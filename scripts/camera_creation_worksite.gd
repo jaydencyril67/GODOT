@@ -63,155 +63,124 @@ signal back_requested
 signal research_requested
 signal startup_progress(message: String, progress: float)
 
-@export_storage var defer_initial_setup := false
-@export_storage var startup_setup_complete := false
-@export_storage var persistent_cache_snapshot := false
+var defer_initial_setup := false
+var startup_setup_complete := false
 
-@export_storage var worksite_root: Control
-@export_storage var worksite_body: BoxContainer
-@export_storage var preview_region: Control
-@export_storage var preview_container: SubViewportContainer
-@export_storage var preview_viewport: SubViewport
-@export_storage var preview_world: Node3D
-@export_storage var preview_camera: Camera3D
-@export_storage var phone_model: Node3D
-@export_storage var camera_preview_studio: Node
-@export_storage var camera_preview_scene_label: Label
-@export_storage var camera_preview_night_button: Button
-@export_storage var camera_preview_gallery_button: Button
-@export_storage var camera_preview_live_button: Button
-@export_storage var camera_preview_zoom_label: Label
-@export_storage var camera_preview_control_buttons: Array[Control] = []
-@export_storage var camera_preview_night_enabled := false
+var worksite_root: Control
+var worksite_body: BoxContainer
+var preview_region: Control
+var preview_container: SubViewportContainer
+var preview_viewport: SubViewport
+var preview_world: Node3D
+var preview_camera: Camera3D
+var phone_model: Node3D
+var camera_preview_studio: Node
+var camera_preview_scene_label: Label
+var camera_preview_night_button: Button
+var camera_preview_gallery_button: Button
+var camera_preview_live_button: Button
+var camera_preview_zoom_label: Label
+var camera_preview_control_buttons: Array[Control] = []
+var camera_preview_night_enabled := false
 
-@export_storage var right_panel_column: VBoxContainer
-@export_storage var selection_scroll: ScrollContainer
-@export_storage var selection_stack: VBoxContainer
-@export_storage var progress_number: Label
-@export_storage var progress_bar: ProgressBar
-@export_storage var step_title_label: Label
-@export_storage var wizard_back_button: Button
-@export_storage var next_button: Button
+var right_panel_column: VBoxContainer
+var selection_scroll: ScrollContainer
+var selection_stack: VBoxContainer
+var progress_number: Label
+var progress_bar: ProgressBar
+var step_title_label: Label
+var wizard_back_button: Button
+var next_button: Button
 
-@export_storage var current_wizard_step := 1
-@export_storage var preview_mouse_dragging := false
-@export_storage var preview_touch_points: Dictionary = {}
+var current_wizard_step := 1
+var preview_mouse_dragging := false
+var preview_touch_points: Dictionary = {}
 
-@export_storage var rear_camera_modules: Array[Dictionary] = []
-@export_storage var rear_flash_modules: Array[Dictionary] = []
-@export_storage var rear_camera_count_research_level := 0
-@export_storage var rear_flash_count_research_level := 0
-@export_storage var rear_camera_mp_research_level := 0
-@export_storage var rear_camera_mp_sliders: Array[VSlider] = []
-@export_storage var rear_camera_mp_value_labels: Array[Label] = []
-@export_storage var rear_camera_mp_max_labels: Array[Label] = []
-@export_storage var rear_camera_mp_slider_camera_ids: Array[int] = []
-@export_storage var rear_camera_mp_step_content: VBoxContainer
+var rear_camera_modules: Array[Dictionary] = []
+var rear_flash_modules: Array[Dictionary] = []
+var rear_camera_count_research_level := 0
+var rear_flash_count_research_level := 0
+var rear_camera_mp_research_level := 0
+var rear_camera_mp_sliders: Array[VSlider] = []
+var rear_camera_mp_value_labels: Array[Label] = []
+var rear_camera_mp_max_labels: Array[Label] = []
+var rear_camera_mp_slider_camera_ids: Array[int] = []
+var rear_camera_mp_step_content: VBoxContainer
 
-@export_storage var front_camera_enabled := false
-@export_storage var front_camera_style := "Bezel Camera"
-@export_storage var front_camera_research_level := 0
-@export_storage var front_camera_mp_research_level := 0
-@export_storage var front_camera_megapixels := 1
-@export_storage var front_camera_secondary_megapixels := 1
-@export_storage var front_camera_step_content: VBoxContainer
-@export_storage var front_camera_mp_step_content: VBoxContainer
-@export_storage var camera_sensor_step_content: VBoxContainer
-@export_storage var camera_sensor_camera_switcher: HBoxContainer
-@export_storage var camera_sensor_rear_camera_button: Button
-@export_storage var camera_sensor_front_camera_button: Button
-@export_storage var camera_sensor_enable_row: HBoxContainer
-@export_storage var camera_sensor_enable_label: Label
-@export_storage var camera_sensor_enabled_toggle: TextureButton
-@export_storage var camera_sensor_research_levels: Dictionary = {}
-@export_storage var technology_level_value_label: Label
-@export_storage var last_technology_level_text := ""
-@export_storage var technology_level_refresh_accumulator := 0.0
-@export_storage var camera_sensor_name_label: Label
-@export_storage var camera_sensor_previous_button: Button
-@export_storage var camera_sensor_next_button: Button
-@export_storage var camera_sensor_selected_camera := "REAR"
-@export_storage var camera_sensor_selected_index := 0
-@export_storage var camera_sensor_enabled_states: Dictionary = {"REAR": {}, "FRONT": {}}
-@export_storage var camera_sensor_checked_texture: Texture2D
-@export_storage var camera_sensor_unchecked_texture: Texture2D
-@export_storage var front_camera_enable_button: Button
-@export_storage var front_camera_style_label: Label
-@export_storage var front_camera_research_label: Label
-@export_storage var front_camera_style_previous_button: Button
-@export_storage var front_camera_style_next_button: Button
-@export_storage var front_camera_mp_sliders: Array[VSlider] = []
-@export_storage var front_camera_mp_value_labels: Array[Label] = []
-@export_storage var front_camera_mp_max_labels: Array[Label] = []
-@export_storage var rear_hardware_mode := "CAMERA"
-@export_storage var rear_camera_selected_index := -1
-@export_storage var rear_flash_selected_index := -1
-@export_storage var next_rear_camera_id := 1
-@export_storage var next_rear_flash_id := 1
+var front_camera_enabled := false
+var front_camera_style := "Bezel Camera"
+var front_camera_research_level := 0
+var front_camera_mp_research_level := 0
+var front_camera_megapixels := 1
+var front_camera_secondary_megapixels := 1
+var front_camera_step_content: VBoxContainer
+var front_camera_mp_step_content: VBoxContainer
+var camera_sensor_step_content: VBoxContainer
+var camera_sensor_camera_switcher: HBoxContainer
+var camera_sensor_rear_camera_button: Button
+var camera_sensor_front_camera_button: Button
+var camera_sensor_enable_row: HBoxContainer
+var camera_sensor_enable_label: Label
+var camera_sensor_enabled_toggle: TextureButton
+var camera_sensor_research_levels: Dictionary = {}
+var technology_level_value_label: Label
+var last_technology_level_text := ""
+var technology_level_refresh_accumulator := 0.0
+var camera_sensor_name_label: Label
+var camera_sensor_previous_button: Button
+var camera_sensor_next_button: Button
+var camera_sensor_selected_camera := "REAR"
+var camera_sensor_selected_index := 0
+var camera_sensor_enabled_states: Dictionary = {"REAR": {}, "FRONT": {}}
+var camera_sensor_checked_texture: Texture2D
+var camera_sensor_unchecked_texture: Texture2D
+var front_camera_enable_button: Button
+var front_camera_style_label: Label
+var front_camera_research_label: Label
+var front_camera_style_previous_button: Button
+var front_camera_style_next_button: Button
+var front_camera_mp_sliders: Array[VSlider] = []
+var front_camera_mp_value_labels: Array[Label] = []
+var front_camera_mp_max_labels: Array[Label] = []
+var rear_hardware_mode := "CAMERA"
+var rear_camera_selected_index := -1
+var rear_flash_selected_index := -1
+var next_rear_camera_id := 1
+var next_rear_flash_id := 1
 
-@export_storage var rear_hardware_step_content: VBoxContainer
-@export_storage var rear_hardware_controls_view: VBoxContainer
-@export_storage var rear_hardware_selection_view: VBoxContainer
-@export_storage var rear_hardware_mode_switchers: HBoxContainer
-@export_storage var rear_hardware_camera_mode_button: Button
-@export_storage var rear_hardware_flash_mode_button: Button
-@export_storage var rear_hardware_design_mode_button: Button
-@export_storage var rear_hardware_selection_button: Button
-@export_storage var rear_hardware_size_label: Label
-@export_storage var rear_hardware_size_slider: HSlider
-@export_storage var rear_hardware_add_button: Button
-@export_storage var rear_hardware_remove_button: Button
-@export_storage var rear_hardware_move_buttons: Array[Button] = []
-@export_storage var right_panel_mode := "CAMERA"
+var rear_hardware_step_content: VBoxContainer
+var rear_hardware_controls_view: VBoxContainer
+var rear_hardware_selection_view: VBoxContainer
+var rear_hardware_mode_switchers: HBoxContainer
+var rear_hardware_camera_mode_button: Button
+var rear_hardware_flash_mode_button: Button
+var rear_hardware_design_mode_button: Button
+var rear_hardware_selection_button: Button
+var rear_hardware_size_label: Label
+var rear_hardware_size_slider: HSlider
+var rear_hardware_add_button: Button
+var rear_hardware_remove_button: Button
+var rear_hardware_move_buttons: Array[Button] = []
+var right_panel_mode := "CAMERA"
 
-@export_storage var camera_back_design_boxes: Array[Dictionary] = []
-@export_storage var camera_back_design_research_level := 0
-@export_storage var camera_back_design_selected_index := -1
-@export_storage var next_camera_back_design_id := 1
-@export_storage var camera_back_design_mode := "MOVE"
-@export_storage var camera_back_design_size_action := "EXPAND"
-@export_storage var camera_back_design_color := Color("#a5adb6")
-@export_storage var camera_back_design_view: VBoxContainer
-@export_storage var camera_back_design_selection_view: VBoxContainer
-@export_storage var camera_back_design_selection_button: Button
-@export_storage var camera_back_design_capacity_label: Label
-@export_storage var camera_back_design_size_label: Label
-@export_storage var camera_back_design_rounding_label: Label
-@export_storage var camera_back_design_rounding_slider: HSlider
-@export_storage var camera_back_design_move_buttons: Array[Button] = []
+var camera_back_design_boxes: Array[Dictionary] = []
+var camera_back_design_research_level := 0
+var camera_back_design_selected_index := -1
+var next_camera_back_design_id := 1
+var camera_back_design_mode := "MOVE"
+var camera_back_design_size_action := "EXPAND"
+var camera_back_design_color := Color("#a5adb6")
+var camera_back_design_view: VBoxContainer
+var camera_back_design_selection_view: VBoxContainer
+var camera_back_design_selection_button: Button
+var camera_back_design_capacity_label: Label
+var camera_back_design_size_label: Label
+var camera_back_design_rounding_label: Label
+var camera_back_design_rounding_slider: HSlider
+var camera_back_design_move_buttons: Array[Button] = []
 
 
-class GlassArrowButton extends Button:
-	var points_right := true
 
-	func _ready() -> void:
-		focus_mode = Control.FOCUS_NONE
-		custom_minimum_size = Vector2(54, 54)
-		mouse_filter = Control.MOUSE_FILTER_STOP
-		queue_redraw()
-		mouse_entered.connect(queue_redraw)
-		mouse_exited.connect(queue_redraw)
-		button_down.connect(queue_redraw)
-		button_up.connect(queue_redraw)
-
-	func _draw() -> void:
-		var centre := size * 0.5
-		var radius := minf(size.x, size.y) * 0.5 - 2.0
-		var fill := Color("#292D2F") if disabled else (Color("#6F4B20") if is_hovered() else Color("#15191C"))
-		if is_pressed():
-			fill = Color("#523817") if not disabled else Color("#24282A")
-		draw_circle(centre + Vector2(0, 2), radius + 1.0, Color(0, 0, 0, 0.42))
-		draw_circle(centre, radius, fill)
-		draw_arc(centre, radius - 1.0, PI * 1.08, PI * 1.92, 48, Color(0.94, 0.91, 0.84, 0.78 if not disabled else 0.24), 1.5, true)
-		draw_arc(centre, radius - 1.5, -PI * 0.08, PI * 0.88, 48, Color(0.79, 0.61, 0.35, 0.36 if not disabled else 0.10), 1.0, true)
-		var direction := 1.0 if points_right else -1.0
-		var arrow_color := Color("#F2EDE4") if not disabled else Color("#8C8983")
-		var tip := centre + Vector2(direction * 7.0, 0)
-		var upper := centre + Vector2(-direction * 4.5, -7.0)
-		var lower := centre + Vector2(-direction * 4.5, 7.0)
-		draw_line(upper, tip, arrow_color, 2.8, true)
-		draw_line(tip, lower, arrow_color, 2.8, true)
-		draw_line(centre + Vector2(-direction * 5.0, 0), centre + Vector2(direction * 6.0, 0), arrow_color, 2.8, true)
 
 
 func set_defer_initial_setup(value: bool) -> void:
@@ -244,15 +213,16 @@ func prepare_for_initial_load() -> bool:
 
 
 func _build_preview_world_batched() -> void:
-	preview_container = SubViewportContainer.new()
-	preview_container.name = "CameraPreviewViewportContainer"
-	preview_container.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	preview_container.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	preview_region = find_child("CameraPreviewRegion", true, false) as Control
+	preview_container = find_child("CameraPreviewViewportContainer", true, false) as SubViewportContainer
+	preview_viewport = find_child("CameraPreviewViewport", true, false) as SubViewport
+	preview_world = find_child("CameraStudioPreviewWorld", true, false) as Node3D
+	if preview_region == null or preview_container == null or preview_viewport == null or preview_world == null:
+		push_error("Camera Worksite authored preview nodes are missing from camera_creation_worksite.tscn.")
+		return
+
 	preview_container.stretch = true
 	preview_container.mouse_filter = Control.MOUSE_FILTER_STOP
-
-	preview_viewport = SubViewport.new()
-	preview_viewport.name = "CameraPreviewViewport"
 	preview_viewport.size = Vector2i(640, 640)
 	preview_viewport.msaa_3d = Viewport.MSAA_DISABLED
 	preview_viewport.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED
@@ -261,28 +231,31 @@ func _build_preview_world_batched() -> void:
 	preview_viewport.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
 	preview_viewport.own_world_3d = true
 	preview_viewport.transparent_bg = true
-	preview_container.add_child(preview_viewport)
-	preview_container.visibility_changed.connect(Callable(self, "_apply_preview_render_budget"))
-	startup_progress.emit("Building Camera Worksite preview", 12.0)
+	var render_budget_callback := Callable(self, "_apply_preview_render_budget")
+	if not preview_container.visibility_changed.is_connected(render_budget_callback):
+		preview_container.visibility_changed.connect(render_budget_callback)
+	startup_progress.emit("Binding Camera Worksite preview", 12.0)
 	await get_tree().process_frame
 
-	preview_world = Node3D.new()
-	preview_world.name = "CameraStudioPreviewWorld"
-	preview_viewport.add_child(preview_world)
-
 	_build_preview_environment()
-	startup_progress.emit("Building Camera Worksite preview", 35.0)
+	startup_progress.emit("Preparing Camera Worksite lighting", 35.0)
 	await get_tree().process_frame
 	_build_preview_lighting()
 
 	phone_model = CameraLessPhoneModelScript.new() as Node3D
+	if phone_model == null:
+		push_error("Camera Worksite phone preview model could not be instantiated.")
+		return
 	phone_model.name = "CameraLessPhoneModel"
 	phone_model.call("build_camera_less", _create_inactive_screen_texture())
 	preview_world.add_child(phone_model)
-	startup_progress.emit("Building Camera Worksite preview", 55.0)
+	startup_progress.emit("Preparing Camera Worksite handset", 55.0)
 	await get_tree().process_frame
 
 	camera_preview_studio = CameraPreviewStudioScript.new()
+	if camera_preview_studio == null:
+		push_error("Camera Worksite preview studio could not be instantiated.")
+		return
 	camera_preview_studio.name = "CameraPreviewStudio"
 	add_child(camera_preview_studio)
 	phone_model.call("set_screen_texture", camera_preview_studio.call("get_screen_texture"))
@@ -295,9 +268,9 @@ func _build_preview_world_batched() -> void:
 	preview_camera.far = 100.0
 	preview_world.add_child(preview_camera)
 	preview_camera.current = true
-	startup_progress.emit("Building Camera Worksite preview", 100.0)
+	_apply_preview_render_budget()
+	startup_progress.emit("Camera Worksite preview ready", 100.0)
 	await get_tree().process_frame
-
 
 func _create_inactive_screen_texture() -> Texture2D:
 	var image := Image.create(4, 4, false, Image.FORMAT_RGBA8)
@@ -368,257 +341,89 @@ func _build_preview_lighting() -> void:
 
 
 func _build_interface_batched() -> void:
-	var layer := CanvasLayer.new()
-	layer.name = "CameraCreationWorksiteInterface"
-	layer.layer = 40
-	# CanvasLayer visibility is independent of the hidden Node3D worksite.
-	# During deferred career startup, keep this interface off-screen until opened.
-	layer.visible = not defer_initial_setup
-	add_child(layer)
+	var interface_layer := get_node_or_null("CameraCreationWorksiteInterface") as CanvasLayer
+	if interface_layer == null:
+		push_error("Camera Worksite interface layer is missing from camera_creation_worksite.tscn.")
+		return
+	interface_layer.visible = not defer_initial_setup
 
-	worksite_root = Control.new()
-	worksite_root.name = "WorksiteRoot"
-	worksite_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	worksite_root = interface_layer.get_node_or_null("WorksiteRoot") as Control
+	worksite_body = find_child("WorksiteMainContent", true, false) as BoxContainer
+	preview_region = find_child("CameraPreviewRegion", true, false) as Control
+	right_panel_column = find_child("CameraCreationRightPanel", true, false) as VBoxContainer
+	selection_scroll = find_child("CameraSelectionScroll", true, false) as ScrollContainer
+	selection_stack = find_child("CameraSelectionControls", true, false) as VBoxContainer
+	step_title_label = find_child("CameraStepTitle", true, false) as Label
+	progress_number = find_child("WorksiteProgressNumber", true, false) as Label
+	progress_bar = find_child("WizardProgressBar", true, false) as ProgressBar
+	wizard_back_button = find_child("WizardBackIconButton", true, false) as Button
+	next_button = find_child("NextStepIconButton", true, false) as Button
+	var worksite_back_button := find_child("WorksiteBackButton", true, false) as Button
+	if worksite_root == null or worksite_body == null or preview_region == null or right_panel_column == null or selection_scroll == null or selection_stack == null or step_title_label == null or progress_number == null or progress_bar == null or wizard_back_button == null or next_button == null or worksite_back_button == null:
+		push_error("Camera Worksite authored interface is incomplete. Check camera_creation_worksite.tscn node names.")
+		return
+
+	var resize_callback := Callable(self, "_apply_responsive_layout")
+	if not worksite_root.resized.is_connected(resize_callback):
+		worksite_root.resized.connect(resize_callback)
 	worksite_root.mouse_filter = Control.MOUSE_FILTER_STOP
-	layer.add_child(worksite_root)
+	var backdrop := find_child("WorksiteBackdrop", true, false) as ColorRect
+	if backdrop != null:
+		backdrop.mouse_filter = Control.MOUSE_FILTER_STOP
 
-	var backdrop := ColorRect.new()
-	backdrop.name = "WorksiteBackdrop"
-	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	backdrop.color = Color("#292B2D")
-	backdrop.mouse_filter = Control.MOUSE_FILTER_STOP
-	worksite_root.add_child(backdrop)
+	_style_button(worksite_back_button, false)
+	worksite_back_button.pressed.connect(func() -> void: back_requested.emit())
+	wizard_back_button.pressed.connect(_on_wizard_back_pressed)
+	next_button.pressed.connect(_on_next_pressed)
 
-	worksite_root.resized.connect(_apply_responsive_layout)
-
-	worksite_body = BoxContainer.new()
-	worksite_body.name = "WorksiteMainContent"
-	worksite_body.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	worksite_body.offset_left = 20.0
-	worksite_body.offset_right = -20.0
-	worksite_body.offset_top = 4.0
-	worksite_body.offset_bottom = -12.0
-	worksite_body.add_theme_constant_override("separation", 0)
-	worksite_root.add_child(worksite_body)
-
-	preview_region = Control.new()
-	preview_region.name = "CameraPreviewRegion"
-	preview_region.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	preview_region.size_flags_stretch_ratio = 1.12
-	preview_region.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	worksite_body.add_child(preview_region)
-
-	preview_region.add_child(preview_container)
-	preview_container.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	preview_container.mouse_filter = Control.MOUSE_FILTER_STOP
 	_build_camera_preview_controls()
-	startup_progress.emit("Building Camera Worksite interface", 20.0)
-	await get_tree().process_frame
-	# The container can override viewport settings while mounting or becoming
-	# visible. Reapply the complete low-end rendering budget after layout.
-	_apply_preview_render_budget()
-
-	right_panel_column = VBoxContainer.new()
-	right_panel_column.name = "CameraCreationRightPanel"
-	right_panel_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	right_panel_column.size_flags_stretch_ratio = 0.88
-	right_panel_column.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	right_panel_column.add_theme_constant_override("separation", 8)
-	worksite_body.add_child(right_panel_column)
-
-	selection_scroll = ScrollContainer.new()
-	selection_scroll.name = "CameraSelectionScroll"
-	selection_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	selection_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	selection_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	selection_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
-	var scroll_bar := selection_scroll.get_v_scroll_bar()
-	scroll_bar.modulate = Color(1.0, 1.0, 1.0, 0.0)
-	scroll_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	right_panel_column.add_child(selection_scroll)
 	_build_camera_technology_level_footer()
-	startup_progress.emit("Building Camera Worksite interface", 32.0)
-	await get_tree().process_frame
-
-	var selection_region := MarginContainer.new()
-	selection_region.name = "CameraSelectionRegion"
-	selection_region.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	selection_region.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	selection_region.add_theme_constant_override("margin_left", 22)
-	selection_region.add_theme_constant_override("margin_right", 18)
-	selection_region.add_theme_constant_override("margin_top", 20)
-	selection_region.add_theme_constant_override("margin_bottom", 20)
-	selection_scroll.add_child(selection_region)
-
-	selection_stack = VBoxContainer.new()
-	selection_stack.name = "CameraSelectionControls"
-	selection_stack.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	selection_stack.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	selection_stack.alignment = BoxContainer.ALIGNMENT_CENTER
-	selection_stack.add_theme_constant_override("separation", 14)
-	selection_region.add_child(selection_stack)
-
-
-	step_title_label = _label("", 24, Color("#F2EDE4"))
-	step_title_label.name = "CameraStepTitle"
-	selection_stack.add_child(step_title_label)
-
-	var divider := ColorRect.new()
-	divider.name = "CameraStepDivider"
-	divider.custom_minimum_size = Vector2(0.0, 1.0)
-	divider.color = Color(0.58, 0.46, 0.29, 0.42)
-	selection_stack.add_child(divider)
-
 	_build_rear_hardware_step_controls()
-	startup_progress.emit("Building Camera Worksite interface", 48.0)
-	await get_tree().process_frame
 	_build_rear_camera_mp_step_controls()
-	startup_progress.emit("Building Camera Worksite interface", 60.0)
-	await get_tree().process_frame
 	_build_front_camera_step_controls()
-	startup_progress.emit("Building Camera Worksite interface", 72.0)
-	await get_tree().process_frame
 	_build_front_camera_mp_step_controls()
-	startup_progress.emit("Building Camera Worksite interface", 84.0)
-	await get_tree().process_frame
 	_build_camera_sensor_step_controls()
-	_refresh_camera_technology_level_display()
-	startup_progress.emit("Building Camera Worksite interface", 93.0)
-	await get_tree().process_frame
 
-
-	var progress := VBoxContainer.new()
-	progress.name = "WorksiteProgress"
-	progress.anchor_left = 1.0
-	progress.anchor_right = 1.0
-	progress.anchor_top = 0.0
-	progress.anchor_bottom = 0.0
-	progress.offset_left = -170.0
-	progress.offset_top = 12.0
-	progress.offset_right = -20.0
-	progress.offset_bottom = 50.0
-	progress.add_theme_constant_override("separation", 4)
-	worksite_root.add_child(progress)
-
-	progress_number = _label("STEP 1 / 4", 11, Color("#E5E0D6"), HORIZONTAL_ALIGNMENT_CENTER)
-	progress_number.name = "WorksiteProgressNumber"
-	progress_number.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	progress.add_child(progress_number)
-
-	progress_bar = ProgressBar.new()
-	progress_bar.name = "WizardProgressBar"
-	progress_bar.custom_minimum_size = Vector2(0, 7)
-	progress_bar.min_value = 0
-	progress_bar.max_value = WIZARD_STEPS.size()
-	progress_bar.value = 1
-	progress_bar.show_percentage = false
 	var progress_fill := StyleBoxFlat.new()
 	progress_fill.bg_color = Color("#C58A3A")
 	progress_fill.set_corner_radius_all(4)
-	var progress_track := StyleBoxFlat.new()
-	progress_track.bg_color = Color("#292D2F")
-	progress_track.set_corner_radius_all(4)
+	var progress_background := StyleBoxFlat.new()
+	progress_background.bg_color = Color("#343638")
+	progress_background.set_corner_radius_all(4)
 	progress_bar.add_theme_stylebox_override("fill", progress_fill)
-	progress_bar.add_theme_stylebox_override("background", progress_track)
-	progress.add_child(progress_bar)
+	progress_bar.add_theme_stylebox_override("background", progress_background)
 
-	var back_button := Button.new()
-	back_button.name = "WorksiteBackButton"
-	back_button.text = "BACK"
-	back_button.anchor_left = 0.0
-	back_button.anchor_right = 0.0
-	back_button.anchor_top = 0.0
-	back_button.anchor_bottom = 0.0
-	back_button.offset_left = 20.0
-	back_button.offset_top = 12.0
-	back_button.offset_right = 102.0
-	back_button.offset_bottom = 60.0
-	back_button.focus_mode = Control.FOCUS_NONE
-	_style_button(back_button, false)
-	back_button.pressed.connect(_on_back_pressed)
-	worksite_root.add_child(back_button)
-
-
-	wizard_back_button = GlassArrowButton.new()
-	wizard_back_button.name = "WizardBackIconButton"
-	wizard_back_button.points_right = false
-	wizard_back_button.anchor_left = 0.0
-	wizard_back_button.anchor_right = 0.0
-	wizard_back_button.anchor_top = 1.0
-	wizard_back_button.anchor_bottom = 1.0
-	wizard_back_button.offset_left = 20.0
-	wizard_back_button.offset_top = -74.0
-	wizard_back_button.offset_right = 74.0
-	wizard_back_button.offset_bottom = -20.0
-	wizard_back_button.pressed.connect(_on_wizard_back_pressed)
-	worksite_root.add_child(wizard_back_button)
-
-	next_button = GlassArrowButton.new()
-	next_button.name = "NextStepIconButton"
-	next_button.points_right = true
-	next_button.anchor_left = 1.0
-	next_button.anchor_right = 1.0
-	next_button.anchor_top = 1.0
-	next_button.anchor_bottom = 1.0
-	next_button.offset_left = -74.0
-	next_button.offset_top = -74.0
-	next_button.offset_right = -20.0
-	next_button.offset_bottom = -20.0
-	next_button.pressed.connect(_on_next_pressed)
-	worksite_root.add_child(next_button)
+	for fixed_button_name in [
+		"CameraPreviewChangeViewButton",
+		"CameraPreviewNightModeButton",
+		"CameraPreviewZoomOutButton",
+		"CameraPreviewZoomInButton",
+		"CameraPreviewCaptureButton",
+		"CameraPreviewGalleryButton",
+		"CameraPreviewLiveButton",
+		"FrontCameraEnablement",
+		"DecreaseFrontCameraButton",
+		"IncreaseFrontCameraButton",
+		"CameraSensorRearCameraButton",
+		"CameraSensorFrontCameraButton",
+		"PreviousCameraSensorButton",
+		"NextCameraSensorButton"
+	]:
+		var fixed_button := find_child(fixed_button_name, true, false) as Button
+		if fixed_button != null:
+			fixed_button.focus_mode = Control.FOCUS_NONE
 
 	_apply_responsive_layout()
-	startup_progress.emit("Building Camera Worksite interface", 100.0)
+	_apply_preview_render_budget()
+	startup_progress.emit("Bound authored Camera Worksite interface", 100.0)
 	await get_tree().process_frame
 
-
 func _build_camera_technology_level_footer() -> void:
-	if not is_instance_valid(right_panel_column):
+	technology_level_value_label = find_child("CameraTechnologyLevelValue", true, false) as Label
+	if technology_level_value_label == null:
+		push_error("Camera Worksite Technology Level value label is missing from the authored scene.")
 		return
-
-	var footer_margin := MarginContainer.new()
-	footer_margin.name = "CameraTechnologyLevelSafeArea"
-	footer_margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	footer_margin.add_theme_constant_override("margin_right", 88)
-	right_panel_column.add_child(footer_margin)
-
-	var panel := PanelContainer.new()
-	panel.name = "CameraTechnologyLevelPanel"
-	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	panel.custom_minimum_size = Vector2(0, 64)
-	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var panel_style := StyleBoxFlat.new()
-	panel_style.bg_color = Color("#202224")
-	panel_style.border_color = Color(0.77, 0.54, 0.25, 0.78)
-	panel_style.set_border_width_all(1)
-	panel_style.set_corner_radius_all(9)
-	panel_style.content_margin_left = 12
-	panel_style.content_margin_right = 12
-	panel_style.content_margin_top = 8
-	panel_style.content_margin_bottom = 8
-	panel.add_theme_stylebox_override("panel", panel_style)
-	footer_margin.add_child(panel)
-
-	var row := HBoxContainer.new()
-	row.name = "CameraTechnologyLevelRow"
-	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 8)
-	panel.add_child(row)
-
-	var title := _label("TECHNOLOGY LEVEL", 12, Color("#D3AA6B"))
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	row.add_child(title)
-
-	technology_level_value_label = _label("0.00 TP", 22, Color("#F2EEE7"))
-	technology_level_value_label.name = "CameraTechnologyLevelValue"
-	technology_level_value_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	technology_level_value_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	technology_level_value_label.custom_minimum_size = Vector2(88, 0)
-	row.add_child(technology_level_value_label)
-
+	_refresh_camera_technology_level_display()
 
 func _refresh_camera_technology_level_display() -> void:
 	if not is_instance_valid(technology_level_value_label):
@@ -757,180 +562,61 @@ func _on_back_pressed() -> void:
 
 
 func _build_rear_hardware_step_controls() -> void:
-	rear_hardware_step_content = VBoxContainer.new()
-	rear_hardware_step_content.name = "RareCameraStepControls"
-	rear_hardware_step_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	rear_hardware_step_content.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	rear_hardware_step_content.add_theme_constant_override("separation", 9)
-	selection_stack.add_child(rear_hardware_step_content)
+	rear_hardware_step_content = find_child("RareCameraStepControls", true, false) as VBoxContainer
+	rear_hardware_mode_switchers = find_child("RearHardwareModeSwitchers", true, false) as HBoxContainer
+	rear_hardware_camera_mode_button = find_child("RearHardwareModeCamera", true, false) as Button
+	rear_hardware_flash_mode_button = find_child("RearHardwareModeFlash", true, false) as Button
+	rear_hardware_design_mode_button = find_child("RearHardwareModeDesign", true, false) as Button
+	rear_hardware_controls_view = find_child("RearHardwareControls", true, false) as VBoxContainer
+	rear_hardware_selection_button = find_child("RearHardwareItemSelector", true, false) as Button
+	rear_hardware_size_label = find_child("RearHardwareSizeValue", true, false) as Label
+	rear_hardware_size_slider = find_child("RearHardwareHorizontalSizeSlider", true, false) as HSlider
+	rear_hardware_add_button = find_child("RearHardwareAddButton", true, false) as Button
+	rear_hardware_remove_button = find_child("RearHardwareRemoveButton", true, false) as Button
+	if rear_hardware_step_content == null or rear_hardware_mode_switchers == null or rear_hardware_camera_mode_button == null or rear_hardware_flash_mode_button == null or rear_hardware_design_mode_button == null or rear_hardware_controls_view == null or rear_hardware_selection_button == null or rear_hardware_size_label == null or rear_hardware_size_slider == null or rear_hardware_add_button == null or rear_hardware_remove_button == null:
+		push_error("Camera Worksite rear-hardware controls are incomplete in the authored scene.")
+		return
 
-	rear_hardware_mode_switchers = HBoxContainer.new()
-	rear_hardware_mode_switchers.name = "RearHardwareModeSwitchers"
-	rear_hardware_mode_switchers.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	rear_hardware_mode_switchers.add_theme_constant_override("separation", 6)
-	rear_hardware_step_content.add_child(rear_hardware_mode_switchers)
+	rear_hardware_move_buttons.clear()
+	for button_name in ["RearHardwarePadUpButton", "RearHardwarePadLeftButton", "RearHardwarePadRightButton", "RearHardwarePadDownButton"]:
+		var move_button := find_child(button_name, true, false) as Button
+		if move_button == null:
+			push_error("Camera Worksite is missing %s." % button_name)
+			return
+		rear_hardware_move_buttons.append(move_button)
 
-	rear_hardware_camera_mode_button = Button.new()
-	rear_hardware_camera_mode_button.name = "RearHardwareModeCamera"
-	rear_hardware_camera_mode_button.text = "CAMERA"
-	rear_hardware_camera_mode_button.custom_minimum_size = Vector2(0, 36)
-	rear_hardware_camera_mode_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	rear_hardware_camera_mode_button.pressed.connect(_set_rear_hardware_mode.bind("CAMERA"))
 	_style_button(rear_hardware_camera_mode_button, true)
-	rear_hardware_mode_switchers.add_child(rear_hardware_camera_mode_button)
-
-	rear_hardware_flash_mode_button = Button.new()
-	rear_hardware_flash_mode_button.name = "RearHardwareModeFlash"
-	rear_hardware_flash_mode_button.text = "FLASH"
-	rear_hardware_flash_mode_button.custom_minimum_size = Vector2(0, 36)
-	rear_hardware_flash_mode_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	rear_hardware_flash_mode_button.pressed.connect(_set_rear_hardware_mode.bind("FLASH"))
 	_style_button(rear_hardware_flash_mode_button, false)
-	rear_hardware_mode_switchers.add_child(rear_hardware_flash_mode_button)
-
-	rear_hardware_design_mode_button = Button.new()
-	rear_hardware_design_mode_button.name = "RearHardwareModeDesign"
-	rear_hardware_design_mode_button.text = "DESIGN"
-	rear_hardware_design_mode_button.custom_minimum_size = Vector2(0, 36)
-	rear_hardware_design_mode_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	rear_hardware_design_mode_button.pressed.connect(_show_camera_back_design_controls)
 	_style_button(rear_hardware_design_mode_button, false)
-	rear_hardware_mode_switchers.add_child(rear_hardware_design_mode_button)
-
-	rear_hardware_controls_view = VBoxContainer.new()
-	rear_hardware_controls_view.name = "RearHardwareControls"
-	rear_hardware_controls_view.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	rear_hardware_controls_view.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	rear_hardware_controls_view.add_theme_constant_override("separation", 7)
-	rear_hardware_step_content.add_child(rear_hardware_controls_view)
-
-	var heading := _label("REAR CAMERA & FLASH", 16, Color("#E5E0D6"), HORIZONTAL_ALIGNMENT_CENTER)
-	rear_hardware_controls_view.add_child(heading)
-
-	var management := HBoxContainer.new()
-	management.name = "RearHardwareManagementStrip"
-	management.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	management.add_theme_constant_override("separation", 6)
-	rear_hardware_controls_view.add_child(management)
-
-	rear_hardware_selection_button = Button.new()
-	rear_hardware_selection_button.name = "RearHardwareItemSelector"
-	rear_hardware_selection_button.custom_minimum_size = Vector2(0, 42)
-	rear_hardware_selection_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	rear_hardware_selection_button.pressed.connect(_show_rear_hardware_selection_controls)
 	_style_button(rear_hardware_selection_button, true)
-	management.add_child(rear_hardware_selection_button)
-
-	var size_section := VBoxContainer.new()
-	size_section.name = "RearHardwareSizeSection"
-	size_section.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	size_section.add_theme_constant_override("separation", 3)
-	rear_hardware_controls_view.add_child(size_section)
-
-	var size_header := HBoxContainer.new()
-	size_header.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	size_header.add_theme_constant_override("separation", 8)
-	size_section.add_child(size_header)
-
-	var size_heading := _label("SIZE", 10, Color("#B8AFA2"))
-	size_heading.name = "RearHardwareSizeHeading"
-	size_heading.custom_minimum_size = Vector2(42, 0)
-	size_heading.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	size_heading.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	size_heading.autowrap_mode = TextServer.AUTOWRAP_OFF
-	size_heading.clip_text = true
-	size_header.add_child(size_heading)
-
-	rear_hardware_size_label = _label("ADD A COMPONENT TO BEGIN", 11, Color("#E5E0D6"))
-	rear_hardware_size_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	rear_hardware_size_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	rear_hardware_size_label.autowrap_mode = TextServer.AUTOWRAP_OFF
-	size_header.add_child(rear_hardware_size_label)
-
-	rear_hardware_size_slider = HSlider.new()
-	rear_hardware_size_slider.name = "RearHardwareHorizontalSizeSlider"
-	rear_hardware_size_slider.min_value = REAR_HARDWARE_SIZE_MIN
-	rear_hardware_size_slider.max_value = REAR_HARDWARE_SIZE_MAX
-	rear_hardware_size_slider.step = 0.005
-	rear_hardware_size_slider.custom_minimum_size = Vector2(0, 24)
-	rear_hardware_size_slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	rear_hardware_size_slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_style_rear_hardware_slider(rear_hardware_size_slider)
+	_style_rear_hardware_circle_button(rear_hardware_add_button, true, 64.0)
+	_style_rear_hardware_circle_button(rear_hardware_remove_button, false, 64.0)
+	for move_button in rear_hardware_move_buttons:
+		_style_rear_hardware_circle_button(move_button, true, 48.0)
+
+	rear_hardware_camera_mode_button.pressed.connect(_set_rear_hardware_mode.bind("CAMERA"))
+	rear_hardware_flash_mode_button.pressed.connect(_set_rear_hardware_mode.bind("FLASH"))
+	rear_hardware_design_mode_button.pressed.connect(_show_camera_back_design_controls)
+	rear_hardware_selection_button.pressed.connect(_show_rear_hardware_selection_controls)
 	rear_hardware_size_slider.value_changed.connect(_on_rear_hardware_size_changed)
-	size_section.add_child(rear_hardware_size_slider)
+	rear_hardware_add_button.pressed.connect(_add_rear_hardware_module)
+	rear_hardware_remove_button.pressed.connect(_remove_rear_hardware_module)
+	var pad_directions := {
+		"RearHardwarePadUpButton": Vector2i(0, 1),
+		"RearHardwarePadLeftButton": Vector2i(-1, 0),
+		"RearHardwarePadRightButton": Vector2i(1, 0),
+		"RearHardwarePadDownButton": Vector2i(0, -1)
+	}
+	for button_name in pad_directions:
+		var pad_button := find_child(button_name, true, false) as Button
+		pad_button.pressed.connect(_on_rear_hardware_pad_pressed.bind(pad_directions[button_name]))
+	var move_center := find_child("RearHardwareMoveCenterButton", true, false) as Button
+	if move_center != null:
+		_apply_shared_page_typography(move_center, 11)
+		_style_button(move_center, true)
 
-	var viewport_size := get_viewport().get_visible_rect().size
-	var tight := viewport_size.y < 560.0 or viewport_size.x < 520.0
-	var icon_diameter := 56.0 if tight else 64.0
-	var pad_control_row := HBoxContainer.new()
-	pad_control_row.name = "RearHardwarePadWithManagement"
-	pad_control_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	pad_control_row.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	pad_control_row.add_theme_constant_override("separation", 10 if tight else 14)
-	rear_hardware_controls_view.add_child(pad_control_row)
-
-	rear_hardware_add_button = _make_rear_hardware_icon_button(
-		pad_control_row, "RearHardwareAddButton", "+", "Add camera or flash",
-		Callable(self, "_add_rear_hardware_module"), icon_diameter, true
-	)
-
-	var pad_center := CenterContainer.new()
-	pad_center.name = "RearHardwareDirectionControllerCenter"
-	pad_center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	pad_center.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	pad_control_row.add_child(pad_center)
-
-	var pad_shell := PanelContainer.new()
-	pad_shell.name = "RearHardwareDirectionController"
-	pad_shell.custom_minimum_size = Vector2(204, 204) if not tight else Vector2(184, 184)
-	var pad_style := StyleBoxFlat.new()
-	pad_style.bg_color = Color(0.12, 0.13, 0.14, 0.72)
-	pad_style.border_color = Color(0.58, 0.46, 0.29, 0.72)
-	pad_style.set_border_width_all(1)
-	pad_style.set_corner_radius_all(16)
-	pad_style.content_margin_left = 8
-	pad_style.content_margin_right = 8
-	pad_style.content_margin_top = 8
-	pad_style.content_margin_bottom = 8
-	pad_shell.add_theme_stylebox_override("panel", pad_style)
-	pad_center.add_child(pad_shell)
-
-	var pad := GridContainer.new()
-	pad.name = "RearHardwareDirectionPad"
-	pad.columns = 3
-	pad.add_theme_constant_override("h_separation", 18 if not tight else 16)
-	pad.add_theme_constant_override("v_separation", 6)
-	pad.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	pad.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	pad_shell.add_child(pad)
-
-	_add_rear_hardware_pad_spacer(pad, tight)
-	_add_rear_hardware_pad_button(pad, "↑", Vector2i(0, 1), tight)
-	_add_rear_hardware_pad_spacer(pad, tight)
-	_add_rear_hardware_pad_button(pad, "←", Vector2i(-1, 0), tight)
-
-	var move_label := Button.new()
-	move_label.name = "RearHardwareMoveCenterButton"
-	move_label.text = "MOVE"
-	move_label.custom_minimum_size = Vector2(64, 38)
-	move_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_apply_shared_page_typography(move_label, 11)
-	_style_button(move_label, true)
-	pad.add_child(move_label)
-
-	_add_rear_hardware_pad_button(pad, "→", Vector2i(1, 0), tight)
-	_add_rear_hardware_pad_spacer(pad, tight)
-	_add_rear_hardware_pad_button(pad, "↓", Vector2i(0, -1), tight)
-	_add_rear_hardware_pad_spacer(pad, tight)
-
-	rear_hardware_remove_button = _make_rear_hardware_icon_button(
-		pad_control_row, "RearHardwareRemoveButton", "−", "Remove selected component",
-		Callable(self, "_remove_rear_hardware_module"), icon_diameter, false
-	)
-	rear_hardware_step_content.visible = false
 	_refresh_rear_hardware_panel()
-
-
 
 func set_back_raised_design_research_level(level: int) -> void:
 	var updated_level := clampi(level, 0, MAX_CAMERA_BACK_DESIGN_BOXES)
@@ -954,36 +640,31 @@ func set_rear_flash_count_research_level(level: int) -> void:
 
 
 func _build_rear_camera_mp_step_controls() -> void:
-	rear_camera_mp_step_content = VBoxContainer.new()
-	rear_camera_mp_step_content.name = "RearCameraMegapixelStepControls"
-	rear_camera_mp_step_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	rear_camera_mp_step_content.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	rear_camera_mp_step_content.add_theme_constant_override("separation", 8)
-	rear_camera_mp_step_content.visible = false
-	selection_stack.add_child(rear_camera_mp_step_content)
+	rear_camera_mp_step_content = find_child("RearCameraMegapixelStepControls", true, false) as VBoxContainer
+	if rear_camera_mp_step_content == null:
+		push_error("Camera Worksite rear camera MP step is missing from the authored scene.")
+		return
 	_refresh_rear_camera_mp_controls()
-
 
 func _refresh_rear_camera_mp_controls() -> void:
 	if not is_instance_valid(rear_camera_mp_step_content):
 		return
-	for child in rear_camera_mp_step_content.get_children():
-		rear_camera_mp_step_content.remove_child(child)
-		child.free()
+	var existing_row := rear_camera_mp_step_content.get_node_or_null("RearCameraMegapixelOptions")
+	if existing_row != null:
+		rear_camera_mp_step_content.remove_child(existing_row)
+		existing_row.free()
 	rear_camera_mp_sliders.clear()
 	rear_camera_mp_value_labels.clear()
 	rear_camera_mp_max_labels.clear()
 	rear_camera_mp_slider_camera_ids.clear()
 
-	var heading := _label("REAR CAMERA MP", 19, Color("#D3AA6B"), HORIZONTAL_ALIGNMENT_CENTER)
-	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	rear_camera_mp_step_content.add_child(heading)
-
+	var hint := rear_camera_mp_step_content.get_node_or_null("RearCameraMPHint") as Label
 	if rear_camera_modules.is_empty():
-		var hint := _label("Add rear cameras in Step 1 first", 11, Color("#A9A092"), HORIZONTAL_ALIGNMENT_CENTER)
-		hint.autowrap_mode = TextServer.AUTOWRAP_WORD
-		rear_camera_mp_step_content.add_child(hint)
+		if hint != null:
+			hint.visible = true
 		return
+	if hint != null:
+		hint.visible = false
 
 	var slider_row := HBoxContainer.new()
 	slider_row.name = "RearCameraMegapixelOptions"
@@ -996,9 +677,7 @@ func _refresh_rear_camera_mp_controls() -> void:
 		var camera_data: Dictionary = rear_camera_modules[camera_index]
 		var camera_id := int(camera_data.get("id", camera_index + 1))
 		var megapixels := int(camera_data.get("mp", ResearchManagerScript.REAR_CAMERA_MP_BASE))
-		var card := _make_rear_camera_mp_slider_card(camera_index + 1, camera_id, megapixels)
-		slider_row.add_child(card)
-
+		slider_row.add_child(_make_rear_camera_mp_slider_card(camera_index + 1, camera_id, megapixels))
 
 func _make_rear_camera_mp_slider_card(camera_number: int, camera_id: int, current_mp: int) -> VBoxContainer:
 	var card := VBoxContainer.new()
@@ -1067,83 +746,24 @@ func _get_rear_camera_mp_maximum() -> int:
 
 
 func _build_front_camera_step_controls() -> void:
-	front_camera_step_content = VBoxContainer.new()
-	front_camera_step_content.name = "FrontCameraStepControls"
-	front_camera_step_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	front_camera_step_content.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	front_camera_step_content.add_theme_constant_override("separation", 12)
-	front_camera_step_content.visible = false
-	selection_stack.add_child(front_camera_step_content)
+	front_camera_step_content = find_child("FrontCameraStepControls", true, false) as VBoxContainer
+	front_camera_enable_button = find_child("FrontCameraEnablement", true, false) as Button
+	front_camera_style_label = find_child("FrontCameraStyleValue", true, false) as Label
+	front_camera_style_previous_button = find_child("DecreaseFrontCameraButton", true, false) as Button
+	front_camera_style_next_button = find_child("IncreaseFrontCameraButton", true, false) as Button
+	front_camera_research_label = find_child("FrontCameraResearchProgress", true, false) as Label
+	if front_camera_step_content == null or front_camera_enable_button == null or front_camera_style_label == null or front_camera_style_previous_button == null or front_camera_style_next_button == null or front_camera_research_label == null:
+		push_error("Camera Worksite front-camera controls are incomplete in the authored scene.")
+		return
 
-	var heading := _label("FRONT CAMERA", 19, Color("#D3AA6B"), HORIZONTAL_ALIGNMENT_CENTER)
-	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	heading.autowrap_mode = TextServer.AUTOWRAP_OFF
-	front_camera_step_content.add_child(heading)
-
-	var enable_row := HBoxContainer.new()
-	enable_row.name = "FrontCameraEnablementRow"
-	enable_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	enable_row.custom_minimum_size = Vector2(0.0, 44.0)
-	enable_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	enable_row.add_theme_constant_override("separation", 9)
-	front_camera_step_content.add_child(enable_row)
-
-	front_camera_enable_button = Button.new()
-	front_camera_enable_button.name = "FrontCameraEnablement"
-	front_camera_enable_button.text = "ENABLED" if front_camera_enabled else "DISABLED"
-	front_camera_enable_button.toggle_mode = true
-	front_camera_enable_button.button_pressed = front_camera_enabled
-	front_camera_enable_button.custom_minimum_size = Vector2(112, 38)
-	front_camera_enable_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	front_camera_enable_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	front_camera_enable_button.focus_mode = Control.FOCUS_NONE
+	front_camera_enable_button.set_pressed_no_signal(front_camera_enabled)
 	_style_button(front_camera_enable_button, front_camera_enabled)
-	front_camera_enable_button.toggled.connect(_on_front_camera_enabled_toggled)
-	enable_row.add_child(front_camera_enable_button)
-
-	var enable_description := _label("Front Camera", 13, Color("#E5E0D6"))
-	enable_description.custom_minimum_size = Vector2(104.0, 0.0)
-	enable_description.autowrap_mode = TextServer.AUTOWRAP_OFF
-	enable_description.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	enable_row.add_child(enable_description)
-
-	front_camera_style_label = _label("", 15, Color("#F2EDE4"), HORIZONTAL_ALIGNMENT_CENTER)
-	front_camera_style_label.name = "FrontCameraStyleValue"
-	front_camera_style_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	front_camera_style_label.autowrap_mode = TextServer.AUTOWRAP_OFF
-	front_camera_step_content.add_child(front_camera_style_label)
-
-	var style_controls := HBoxContainer.new()
-	style_controls.name = "FrontCameraStyleControls"
-	style_controls.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	style_controls.alignment = BoxContainer.ALIGNMENT_CENTER
-	style_controls.add_theme_constant_override("separation", 18)
-	front_camera_step_content.add_child(style_controls)
-
-	front_camera_style_previous_button = Button.new()
-	front_camera_style_previous_button.name = "DecreaseFrontCameraButton"
-	front_camera_style_previous_button.text = "‹"
-	front_camera_style_previous_button.custom_minimum_size = Vector2(52, 44)
-	front_camera_style_previous_button.focus_mode = Control.FOCUS_NONE
 	_style_button(front_camera_style_previous_button, false)
-	front_camera_style_previous_button.pressed.connect(_change_front_camera_style.bind(-1))
-	style_controls.add_child(front_camera_style_previous_button)
-
-	front_camera_style_next_button = Button.new()
-	front_camera_style_next_button.name = "IncreaseFrontCameraButton"
-	front_camera_style_next_button.text = "›"
-	front_camera_style_next_button.custom_minimum_size = Vector2(52, 44)
-	front_camera_style_next_button.focus_mode = Control.FOCUS_NONE
 	_style_button(front_camera_style_next_button, false)
+	front_camera_enable_button.toggled.connect(_on_front_camera_enabled_toggled)
+	front_camera_style_previous_button.pressed.connect(_change_front_camera_style.bind(-1))
 	front_camera_style_next_button.pressed.connect(_change_front_camera_style.bind(1))
-	style_controls.add_child(front_camera_style_next_button)
-
-	front_camera_research_label = _label("", 10, Color("#A9A092"), HORIZONTAL_ALIGNMENT_CENTER)
-	front_camera_research_label.name = "FrontCameraResearchProgress"
-	front_camera_research_label.autowrap_mode = TextServer.AUTOWRAP_WORD
-	front_camera_step_content.add_child(front_camera_research_label)
 	_refresh_front_camera_step_controls()
-
 
 func _refresh_front_camera_step_controls() -> void:
 	if not is_instance_valid(front_camera_step_content):
@@ -1199,35 +819,30 @@ func set_front_camera_research_level(level: int) -> void:
 
 
 func _build_front_camera_mp_step_controls() -> void:
-	front_camera_mp_step_content = VBoxContainer.new()
-	front_camera_mp_step_content.name = "FrontCameraMegapixelStepControls"
-	front_camera_mp_step_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	front_camera_mp_step_content.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	front_camera_mp_step_content.add_theme_constant_override("separation", 8)
-	front_camera_mp_step_content.visible = false
-	selection_stack.add_child(front_camera_mp_step_content)
+	front_camera_mp_step_content = find_child("FrontCameraMegapixelStepControls", true, false) as VBoxContainer
+	if front_camera_mp_step_content == null:
+		push_error("Camera Worksite front camera MP step is missing from the authored scene.")
+		return
 	_refresh_front_camera_mp_controls()
-
 
 func _refresh_front_camera_mp_controls() -> void:
 	if not is_instance_valid(front_camera_mp_step_content):
 		return
-	for child in front_camera_mp_step_content.get_children():
-		front_camera_mp_step_content.remove_child(child)
-		child.free()
+	var existing_row := front_camera_mp_step_content.get_node_or_null("FrontCameraMegapixelOptions")
+	if existing_row != null:
+		front_camera_mp_step_content.remove_child(existing_row)
+		existing_row.free()
 	front_camera_mp_sliders.clear()
 	front_camera_mp_value_labels.clear()
 	front_camera_mp_max_labels.clear()
 
-	var heading := _label("FRONT CAMERA MP", 19, Color("#D3AA6B"), HORIZONTAL_ALIGNMENT_CENTER)
-	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	front_camera_mp_step_content.add_child(heading)
-
+	var hint := front_camera_mp_step_content.get_node_or_null("FrontCameraMPHint") as Label
 	if not front_camera_enabled:
-		var hint := _label("Enable the front camera in Step 3 first", 11, Color("#A9A092"), HORIZONTAL_ALIGNMENT_CENTER)
-		hint.autowrap_mode = TextServer.AUTOWRAP_WORD
-		front_camera_mp_step_content.add_child(hint)
+		if hint != null:
+			hint.visible = true
 		return
+	if hint != null:
+		hint.visible = false
 
 	var slider_row := HBoxContainer.new()
 	slider_row.name = "FrontCameraMegapixelOptions"
@@ -1238,7 +853,6 @@ func _refresh_front_camera_mp_controls() -> void:
 	slider_row.add_child(_make_front_camera_mp_slider_card(1, front_camera_megapixels))
 	if front_camera_style == "Dual Punch-Hole":
 		slider_row.add_child(_make_front_camera_mp_slider_card(2, front_camera_secondary_megapixels))
-
 
 func _make_front_camera_mp_slider_card(camera_number: int, current_mp: int) -> VBoxContainer:
 	var card := VBoxContainer.new()
@@ -1310,118 +924,30 @@ func _get_front_camera_mp_maximum() -> int:
 
 func _build_camera_preview_controls() -> void:
 	camera_preview_control_buttons.clear()
-	var overlay := Control.new()
-	overlay.name = "CameraPreviewStudioControls"
-	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	preview_region.add_child(overlay)
+	camera_preview_scene_label = find_child("CameraPreviewSceneLabel", true, false) as Label
+	camera_preview_night_button = find_child("CameraPreviewNightModeButton", true, false) as Button
+	camera_preview_gallery_button = find_child("CameraPreviewGalleryButton", true, false) as Button
+	camera_preview_live_button = find_child("CameraPreviewLiveButton", true, false) as Button
+	camera_preview_zoom_label = find_child("CameraPreviewZoomLabel", true, false) as Label
+	var change_view := find_child("CameraPreviewChangeViewButton", true, false) as Button
+	var zoom_out := find_child("CameraPreviewZoomOutButton", true, false) as Button
+	var zoom_in := find_child("CameraPreviewZoomInButton", true, false) as Button
+	var capture := find_child("CameraPreviewCaptureButton", true, false) as Button
+	if camera_preview_scene_label == null or camera_preview_night_button == null or camera_preview_gallery_button == null or camera_preview_live_button == null or camera_preview_zoom_label == null or change_view == null or zoom_out == null or zoom_in == null or capture == null:
+		push_error("Camera Worksite preview controls are incomplete in the authored scene.")
+		return
 
-	var top_row := HBoxContainer.new()
-	top_row.name = "CameraPreviewTopControls"
-	top_row.anchor_right = 1.0
-	top_row.offset_left = 10.0
-	top_row.offset_top = 10.0
-	top_row.offset_right = -10.0
-	top_row.offset_bottom = 54.0
-	top_row.add_theme_constant_override("separation", 7)
-	top_row.mouse_filter = Control.MOUSE_FILTER_PASS
-	overlay.add_child(top_row)
-
-	var change_view := Button.new()
-	change_view.name = "CameraPreviewChangeViewButton"
-	change_view.text = "CHANGE VIEW"
-	change_view.custom_minimum_size = Vector2(112.0, 40.0)
-	_style_button(change_view, true)
+	for button in [change_view, camera_preview_night_button, zoom_out, zoom_in, capture, camera_preview_gallery_button, camera_preview_live_button]:
+		_style_button(button, button in [change_view, capture])
+		camera_preview_control_buttons.append(button)
 	change_view.pressed.connect(_on_camera_preview_change_view)
-	top_row.add_child(change_view)
-	camera_preview_control_buttons.append(change_view)
-
-	camera_preview_scene_label = _label("01 / 30  COLOUR & TEXTURE LAB", 11, Color("#EEE9DF"), HORIZONTAL_ALIGNMENT_LEFT)
-	camera_preview_scene_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	camera_preview_scene_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	camera_preview_scene_label.clip_text = true
-	top_row.add_child(camera_preview_scene_label)
-
-	camera_preview_night_button = Button.new()
-	camera_preview_night_button.name = "CameraPreviewNightModeButton"
-	camera_preview_night_button.text = "NIGHT LOCKED"
-	camera_preview_night_button.custom_minimum_size = Vector2(104.0, 40.0)
-	_style_button(camera_preview_night_button, false)
 	camera_preview_night_button.pressed.connect(_on_camera_preview_night_pressed)
-	top_row.add_child(camera_preview_night_button)
-	camera_preview_control_buttons.append(camera_preview_night_button)
-
-	var bottom_row := HBoxContainer.new()
-	bottom_row.name = "CameraPreviewBottomControls"
-	bottom_row.anchor_top = 1.0
-	bottom_row.anchor_right = 1.0
-	bottom_row.anchor_bottom = 1.0
-	bottom_row.offset_left = 10.0
-	bottom_row.offset_top = -50.0
-	bottom_row.offset_right = -10.0
-	bottom_row.offset_bottom = -10.0
-	bottom_row.add_theme_constant_override("separation", 6)
-	bottom_row.mouse_filter = Control.MOUSE_FILTER_PASS
-	overlay.add_child(bottom_row)
-
-	var zoom_out := Button.new()
-	zoom_out.name = "CameraPreviewZoomOutButton"
-	zoom_out.text = "−"
-	zoom_out.custom_minimum_size = Vector2(38.0, 38.0)
-	_style_button(zoom_out, false)
 	zoom_out.pressed.connect(_on_camera_preview_zoom_out)
-	bottom_row.add_child(zoom_out)
-	camera_preview_control_buttons.append(zoom_out)
-
-	var zoom_in := Button.new()
-	zoom_in.name = "CameraPreviewZoomInButton"
-	zoom_in.text = "+"
-	zoom_in.custom_minimum_size = Vector2(38.0, 38.0)
-	_style_button(zoom_in, false)
 	zoom_in.pressed.connect(_on_camera_preview_zoom_in)
-	bottom_row.add_child(zoom_in)
-	camera_preview_control_buttons.append(zoom_in)
-
-	camera_preview_zoom_label = _label("1.0x", 11, Color("#EEE9DF"), HORIZONTAL_ALIGNMENT_CENTER)
-	camera_preview_zoom_label.custom_minimum_size = Vector2(40.0, 38.0)
-	camera_preview_zoom_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	bottom_row.add_child(camera_preview_zoom_label)
-
-	var spacer := Control.new()
-	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	bottom_row.add_child(spacer)
-
-	var capture := Button.new()
-	capture.name = "CameraPreviewCaptureButton"
-	capture.text = "CAPTURE"
-	capture.custom_minimum_size = Vector2(76.0, 38.0)
-	_style_button(capture, true)
 	capture.pressed.connect(_on_camera_preview_capture)
-	bottom_row.add_child(capture)
-	camera_preview_control_buttons.append(capture)
-
-	camera_preview_gallery_button = Button.new()
-	camera_preview_gallery_button.name = "CameraPreviewGalleryButton"
-	camera_preview_gallery_button.text = "GALLERY"
-	camera_preview_gallery_button.custom_minimum_size = Vector2(68.0, 38.0)
-	_style_button(camera_preview_gallery_button, false)
-	camera_preview_gallery_button.disabled = true
 	camera_preview_gallery_button.pressed.connect(_on_camera_preview_gallery)
-	bottom_row.add_child(camera_preview_gallery_button)
-	camera_preview_control_buttons.append(camera_preview_gallery_button)
-
-	camera_preview_live_button = Button.new()
-	camera_preview_live_button.name = "CameraPreviewLiveButton"
-	camera_preview_live_button.text = "LIVE"
-	camera_preview_live_button.custom_minimum_size = Vector2(46.0, 38.0)
-	_style_button(camera_preview_live_button, false)
-	camera_preview_live_button.disabled = true
 	camera_preview_live_button.pressed.connect(_on_camera_preview_live)
-	bottom_row.add_child(camera_preview_live_button)
-	camera_preview_control_buttons.append(camera_preview_live_button)
-
 	_refresh_camera_preview_controls()
-
 
 func _on_camera_preview_change_view() -> void:
 	if is_instance_valid(camera_preview_studio):
@@ -1505,122 +1031,43 @@ func _is_camera_preview_control_at(position_value: Vector2) -> bool:
 
 
 func _build_camera_sensor_step_controls() -> void:
-	camera_sensor_step_content = VBoxContainer.new()
-	camera_sensor_step_content.name = "CameraSensorStepControls"
-	camera_sensor_step_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	camera_sensor_step_content.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	camera_sensor_step_content.custom_minimum_size = Vector2(0, 300)
-	camera_sensor_step_content.add_theme_constant_override("separation", 14)
-	camera_sensor_step_content.visible = false
-	selection_stack.add_child(camera_sensor_step_content)
-
-	var heading := _label("CAMERA SENSORS", 20, Color("#D3AA6B"), HORIZONTAL_ALIGNMENT_CENTER)
-	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	camera_sensor_step_content.add_child(heading)
-
-	camera_sensor_camera_switcher = HBoxContainer.new()
-	camera_sensor_camera_switcher.name = "CameraSensorCameraSwitcher"
-	camera_sensor_camera_switcher.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	camera_sensor_camera_switcher.add_theme_constant_override("separation", 8)
-	camera_sensor_step_content.add_child(camera_sensor_camera_switcher)
-
-	camera_sensor_rear_camera_button = Button.new()
-	camera_sensor_rear_camera_button.name = "CameraSensorRearCameraButton"
-	camera_sensor_rear_camera_button.text = "REAR CAMERA"
-	camera_sensor_rear_camera_button.custom_minimum_size = Vector2(0, 42)
-	camera_sensor_rear_camera_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	camera_sensor_rear_camera_button.toggle_mode = true
-	_style_button(camera_sensor_rear_camera_button, false)
-	camera_sensor_rear_camera_button.pressed.connect(_on_camera_sensor_camera_selected.bind("REAR"))
-	camera_sensor_camera_switcher.add_child(camera_sensor_rear_camera_button)
-
-	camera_sensor_front_camera_button = Button.new()
-	camera_sensor_front_camera_button.name = "CameraSensorFrontCameraButton"
-	camera_sensor_front_camera_button.text = "FRONT CAMERA"
-	camera_sensor_front_camera_button.custom_minimum_size = Vector2(0, 42)
-	camera_sensor_front_camera_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	camera_sensor_front_camera_button.toggle_mode = true
-	_style_button(camera_sensor_front_camera_button, false)
-	camera_sensor_front_camera_button.pressed.connect(_on_camera_sensor_camera_selected.bind("FRONT"))
-	camera_sensor_camera_switcher.add_child(camera_sensor_front_camera_button)
-
-	camera_sensor_enable_row = HBoxContainer.new()
-	camera_sensor_enable_row.name = "CameraSensorEnableRow"
-	camera_sensor_enable_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	camera_sensor_enable_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	camera_sensor_enable_row.custom_minimum_size = Vector2(124, 42)
-	camera_sensor_enable_row.add_theme_constant_override("separation", 8)
-	camera_sensor_step_content.add_child(camera_sensor_enable_row)
-
-	camera_sensor_enable_label = _label("ENABLE", 14, Color("#EEE9DF"))
-	camera_sensor_enable_label.custom_minimum_size = Vector2(72, 0)
-	camera_sensor_enable_label.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	camera_sensor_enable_label.autowrap_mode = TextServer.AUTOWRAP_OFF
-	camera_sensor_enable_label.clip_text = true
-	camera_sensor_enable_row.add_child(camera_sensor_enable_label)
+	camera_sensor_step_content = find_child("CameraSensorStepControls", true, false) as VBoxContainer
+	camera_sensor_camera_switcher = find_child("CameraSensorCameraSwitcher", true, false) as HBoxContainer
+	camera_sensor_rear_camera_button = find_child("CameraSensorRearCameraButton", true, false) as Button
+	camera_sensor_front_camera_button = find_child("CameraSensorFrontCameraButton", true, false) as Button
+	camera_sensor_enable_row = find_child("CameraSensorEnableRow", true, false) as HBoxContainer
+	camera_sensor_enable_label = find_child("CameraSensorEnableLabel", true, false) as Label
+	camera_sensor_enabled_toggle = find_child("CameraSensorEnabledToggle", true, false) as TextureButton
+	camera_sensor_name_label = find_child("SelectedCameraSensor", true, false) as Label
+	camera_sensor_previous_button = find_child("PreviousCameraSensorButton", true, false) as Button
+	camera_sensor_next_button = find_child("NextCameraSensorButton", true, false) as Button
+	if camera_sensor_step_content == null or camera_sensor_camera_switcher == null or camera_sensor_rear_camera_button == null or camera_sensor_front_camera_button == null or camera_sensor_enable_row == null or camera_sensor_enable_label == null or camera_sensor_enabled_toggle == null or camera_sensor_name_label == null or camera_sensor_previous_button == null or camera_sensor_next_button == null:
+		push_error("Camera Worksite sensor controls are incomplete in the authored scene.")
+		return
 
 	camera_sensor_checked_texture = _make_camera_sensor_checkbox_icon(true)
 	camera_sensor_unchecked_texture = _make_camera_sensor_checkbox_icon(false)
-	camera_sensor_enabled_toggle = TextureButton.new()
-	camera_sensor_enabled_toggle.name = "CameraSensorEnabledToggle"
-	camera_sensor_enabled_toggle.custom_minimum_size = Vector2(42, 42)
-	camera_sensor_enabled_toggle.ignore_texture_size = true
-	camera_sensor_enabled_toggle.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
-	camera_sensor_enabled_toggle.toggle_mode = true
-	camera_sensor_enabled_toggle.focus_mode = Control.FOCUS_NONE
-	camera_sensor_enabled_toggle.mouse_filter = Control.MOUSE_FILTER_STOP
 	camera_sensor_enabled_toggle.texture_normal = camera_sensor_unchecked_texture
 	camera_sensor_enabled_toggle.texture_hover = camera_sensor_unchecked_texture
 	camera_sensor_enabled_toggle.texture_pressed = camera_sensor_checked_texture
 	camera_sensor_enabled_toggle.texture_disabled = camera_sensor_unchecked_texture
 	camera_sensor_enabled_toggle.toggled.connect(_on_camera_sensor_toggled)
-	camera_sensor_enable_row.add_child(camera_sensor_enabled_toggle)
-
-	var navigation_center := CenterContainer.new()
-	navigation_center.name = "CameraSensorNavigationCenter"
-	navigation_center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	navigation_center.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	camera_sensor_step_content.add_child(navigation_center)
-
-	var navigation := HBoxContainer.new()
-	navigation.name = "CameraSensorNavigation"
-	navigation.alignment = BoxContainer.ALIGNMENT_CENTER
-	navigation.add_theme_constant_override("separation", 30)
-	navigation_center.add_child(navigation)
-
-	camera_sensor_previous_button = Button.new()
-	camera_sensor_previous_button.name = "PreviousCameraSensorButton"
-	camera_sensor_previous_button.text = "−"
-	camera_sensor_previous_button.custom_minimum_size = Vector2(56, 48)
-	camera_sensor_previous_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	_style_button(camera_sensor_previous_button, false)
-	camera_sensor_previous_button.pressed.connect(_on_camera_sensor_previous_pressed)
-	navigation.add_child(camera_sensor_previous_button)
-
-	camera_sensor_name_label = _label("Portrait Mode", 19, Color("#EEE9DF"), HORIZONTAL_ALIGNMENT_CENTER)
-	camera_sensor_name_label.name = "SelectedCameraSensor"
-	camera_sensor_name_label.custom_minimum_size = Vector2(150, 56)
-	camera_sensor_name_label.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	camera_sensor_name_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	camera_sensor_name_label.autowrap_mode = TextServer.AUTOWRAP_WORD
-	navigation.add_child(camera_sensor_name_label)
-
-	camera_sensor_next_button = Button.new()
-	camera_sensor_next_button.name = "NextCameraSensorButton"
-	camera_sensor_next_button.text = "+"
-	camera_sensor_next_button.custom_minimum_size = Vector2(56, 48)
-	camera_sensor_next_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	_style_button(camera_sensor_next_button, false)
-	camera_sensor_next_button.pressed.connect(_on_camera_sensor_next_pressed)
-	navigation.add_child(camera_sensor_next_button)
 
 	for camera_type in ["REAR", "FRONT"]:
 		var camera_states: Dictionary = {}
 		for sensor_name in CAMERA_SENSOR_COMPONENTS:
 			camera_states[sensor_name] = false
 		camera_sensor_enabled_states[camera_type] = camera_states
-	_refresh_camera_sensor_controls()
 
+	_style_button(camera_sensor_rear_camera_button, true)
+	_style_button(camera_sensor_front_camera_button, false)
+	_style_button(camera_sensor_previous_button, false)
+	_style_button(camera_sensor_next_button, false)
+	camera_sensor_rear_camera_button.pressed.connect(_on_camera_sensor_camera_selected.bind("REAR"))
+	camera_sensor_front_camera_button.pressed.connect(_on_camera_sensor_camera_selected.bind("FRONT"))
+	camera_sensor_previous_button.pressed.connect(_on_camera_sensor_previous_pressed)
+	camera_sensor_next_button.pressed.connect(_on_camera_sensor_next_pressed)
+	_refresh_camera_sensor_controls()
 
 func _make_camera_sensor_checkbox_icon(checked: bool) -> Texture2D:
 	var image := Image.new()
