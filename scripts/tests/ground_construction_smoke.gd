@@ -4,6 +4,7 @@ const GroundSurfaceLibraryScript = preload("res://scripts/world/ground_surface_l
 const GroundConstructionManagerScript = preload("res://scripts/world/ground_construction_manager.gd")
 const GroundConstructionWorksiteScene: PackedScene = preload("res://scenes/ground_construction_worksite.tscn")
 const GroundPlotSurfaceScene: PackedScene = preload("res://scenes/ground_plot_surface.tscn")
+const CampusLandPlotsScene: PackedScene = preload("res://scenes/campus_land_plots.tscn")
 const CampusGroundBaseScene: PackedScene = preload("res://scenes/campus_ground_base.tscn")
 const CampusLandPlotScene: PackedScene = preload("res://scenes/campus_land_plot.tscn")
 const FenceWorkerProfilesScript = preload("res://scripts/world/fence_worker_profiles.gd")
@@ -132,6 +133,17 @@ func _run_test() -> void:
 		_fail("Ground construction worksite must load from its authored TSCN with the manager script attached.")
 		return
 	authored_worksite.free()
+
+	var authored_land_plots := CampusLandPlotsScene.instantiate() as Node3D
+	if not is_instance_valid(authored_land_plots) or authored_land_plots.get_child_count() != 32:
+		_fail("The campus land-plots TSCN must author all 32 plot instances without runtime scene generation.")
+		return
+	for plot_index in range(32):
+		var authored_section := authored_land_plots.get_node_or_null("Section_%02d" % (plot_index + 1)) as Node3D
+		if not is_instance_valid(authored_section) or authored_section.get_node_or_null("Plot_Ground") == null:
+			_fail("The authored campus land-plots TSCN is missing a plot or its ground surface.")
+			return
+	authored_land_plots.free()
 
 	var authored_plot_surface := GroundPlotSurfaceScene.instantiate() as MeshInstance3D
 	if not is_instance_valid(authored_plot_surface) or not (authored_plot_surface.mesh is PlaneMesh):
