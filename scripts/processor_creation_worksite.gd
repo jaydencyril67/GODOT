@@ -204,7 +204,6 @@ var preview_viewport: SubViewport
 var processor_preview_world: Node3D
 var processor_root: Node3D
 var preview_camera: Camera3D
-var package_size: OptionButton
 var processor_color := Color("#101214")
 var processor_gradient_color := Color("#536DFE")
 var processor_gradient_enabled := false
@@ -899,7 +898,6 @@ func _on_processor_model_batch_progress(_message: String, progress: float) -> vo
 
 
 func _style_design_selector_button(button: Button) -> void:
-	_style_button(button, false)
 	button.custom_minimum_size = Vector2(56, 48)
 	button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
