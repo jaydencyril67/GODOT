@@ -43,6 +43,36 @@ func _run_camera_worksite_test() -> void:
 		"WorksiteBackButton",
 		"WizardBackIconButton",
 		"NextStepIconButton",
+		"CameraPreviewStudioControls",
+		"CameraPreviewTopControls",
+		"CameraPreviewChangeViewButton",
+		"CameraPreviewSceneLabel",
+		"CameraPreviewNightModeButton",
+		"CameraPreviewBottomControls",
+		"CameraPreviewZoomOutButton",
+		"CameraPreviewZoomInButton",
+		"CameraPreviewZoomLabel",
+		"CameraPreviewCaptureButton",
+		"CameraPreviewGalleryButton",
+		"CameraPreviewLiveButton",
+		"RearHardwareModeSwitchers",
+		"RearHardwareControls",
+		"RearHardwareItemSelector",
+		"RearHardwareHorizontalSizeSlider",
+		"RearHardwareAddButton",
+		"RearHardwareRemoveButton",
+		"RearCameraMPHint",
+		"RearCameraMegapixelOptions",
+		"FrontCameraEnablement",
+		"FrontCameraStyleValue",
+		"FrontCameraResearchProgress",
+		"FrontCameraMPHint",
+		"FrontCameraMegapixelOptions",
+		"CameraSensorCameraSwitcher",
+		"CameraSensorEnableRow",
+		"CameraSensorEnabledToggle",
+		"CameraSensorNavigation",
+		"CameraTechnologyLevelValue",
 		"CameraStudioWorldEnvironment",
 		"CameraStudioKeyLight",
 		"CameraStudioRimLight",
@@ -70,6 +100,39 @@ func _run_camera_worksite_test() -> void:
 		_fail("Camera Worksite must load its authored TSCN directly without generated-scene caching.")
 		worksite.free()
 		return
+
+	for method_name in [
+		"_bind_authored_interface_batched",
+		"_bind_rear_hardware_step_controls",
+		"_bind_front_camera_step_controls",
+		"_bind_camera_preview_controls",
+		"_bind_camera_sensor_step_controls"
+	]:
+		var method_start := camera_worksite_script.find("func " + method_name + "(")
+		var method_end := camera_worksite_script.find("\nfunc ", method_start + 1)
+		var method_source := camera_worksite_script.substr(method_start, method_end - method_start) if method_start >= 0 and method_end > method_start else ""
+		for constructor_name in [
+			"CanvasLayer.new()",
+			"Control.new()",
+			"ColorRect.new()",
+			"BoxContainer.new()",
+			"VBoxContainer.new()",
+			"HBoxContainer.new()",
+			"ScrollContainer.new()",
+			"MarginContainer.new()",
+			"Button.new()",
+			"Label.new()",
+			"ProgressBar.new()",
+			"PanelContainer.new()",
+			"GridContainer.new()",
+			"TextureButton.new()",
+			"HSlider.new()"
+		]:
+			if method_source.contains(constructor_name):
+				_fail("Camera Worksite authored binding method %s still constructs fixed UI node %s." % [method_name, constructor_name])
+				worksite.free()
+				return
+
 	var cache_script := FileAccess.get_file_as_string("res://scripts/core/digital_world_cache.gd")
 	if not cache_script.contains('path.get_extension().to_lower() in ["tscn", "scn"]') or not cache_script.contains("ResourceLoader.CACHE_MODE_IGNORE_DEEP"):
 		_fail("SmartCache must bypass authored TSCN and SCN resources instead of storing them in its runtime cache.")
@@ -254,8 +317,9 @@ func _run_camera_worksite_test() -> void:
 		return
 	worksite.call("_on_next_pressed")
 	var no_camera_hint := worksite.find_child("RearCameraMegapixelStepControls", true, false) as VBoxContainer
-	var empty_mp_message := no_camera_hint.get_child(1) as Label if no_camera_hint != null and no_camera_hint.get_child_count() > 1 else null
-	if int(worksite.get("current_wizard_step")) != 2 or progress_bar.value != 2 or initial_rear_panel.visible or no_camera_hint == null or no_camera_hint.find_child("RearCameraMegapixelOptions", true, false) != null or empty_mp_message == null or empty_mp_message.text != "Add rear cameras in Step 1 first":
+	var empty_mp_options := no_camera_hint.get_node_or_null("RearCameraMegapixelOptions") as HBoxContainer if no_camera_hint != null else null
+	var empty_mp_message := no_camera_hint.get_node_or_null("RearCameraMPHint") as Label if no_camera_hint != null else null
+	if int(worksite.get("current_wizard_step")) != 2 or progress_bar.value != 2 or initial_rear_panel.visible or no_camera_hint == null or empty_mp_options == null or empty_mp_options.visible or empty_mp_options.get_child_count() != 0 or empty_mp_message == null or not empty_mp_message.visible or empty_mp_message.text != "Add rear cameras in Step 1 first":
 		_fail("Step 2 should show the empty rear-camera MP prompt when no cameras exist.")
 		worksite.free()
 		return

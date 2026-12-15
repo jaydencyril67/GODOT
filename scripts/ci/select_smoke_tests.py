@@ -161,6 +161,7 @@ RULES: dict[str, tuple[str, ...]] = {
         "scripts/screen_technology_system.gd",
         "scripts/os_worksite_phone_model.gd",
         "scenes/camera_creation_worksite.tscn",
+        "scripts/camera_worksite_glass_arrow_button.gd",
         "scripts/tests/camera_creation_worksite_smoke.gd",
     ),
     "camera-worksite-smoke": (
@@ -173,6 +174,7 @@ RULES: dict[str, tuple[str, ...]] = {
         "scripts/screen_technology_system.gd",
         "scripts/os_worksite_phone_model.gd",
         "scenes/camera_creation_worksite.tscn",
+        "scripts/camera_worksite_glass_arrow_button.gd",
         "scripts/tests/camera_creation_worksite_smoke.gd",
     ),
     "lock-screen-designer-smoke": (

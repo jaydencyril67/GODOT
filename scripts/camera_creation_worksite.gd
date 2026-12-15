@@ -600,29 +600,25 @@ func _bind_rear_camera_mp_step_controls() -> void:
 func _refresh_rear_camera_mp_controls() -> void:
 	if not is_instance_valid(rear_camera_mp_step_content):
 		return
-	var existing_row := rear_camera_mp_step_content.get_node_or_null("RearCameraMegapixelOptions")
-	if existing_row != null:
-		rear_camera_mp_step_content.remove_child(existing_row)
-		existing_row.free()
+	var hint := rear_camera_mp_step_content.get_node_or_null("RearCameraMPHint") as Label
+	var slider_row := rear_camera_mp_step_content.get_node_or_null("RearCameraMegapixelOptions") as HBoxContainer
+	if hint == null or slider_row == null:
+		push_error("Camera Worksite rear-camera MP authored hint or options row is missing.")
+		return
+
+	for child in slider_row.get_children():
+		slider_row.remove_child(child)
+		child.free()
 	rear_camera_mp_sliders.clear()
 	rear_camera_mp_value_labels.clear()
 	rear_camera_mp_max_labels.clear()
 	rear_camera_mp_slider_camera_ids.clear()
 
-	var hint := rear_camera_mp_step_content.get_node_or_null("RearCameraMPHint") as Label
-	if rear_camera_modules.is_empty():
-		if hint != null:
-			hint.visible = true
+	var has_rear_cameras := not rear_camera_modules.is_empty()
+	hint.visible = not has_rear_cameras
+	slider_row.visible = has_rear_cameras
+	if not has_rear_cameras:
 		return
-	if hint != null:
-		hint.visible = false
-
-	var slider_row := HBoxContainer.new()
-	slider_row.name = "RearCameraMegapixelOptions"
-	slider_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	slider_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	slider_row.add_theme_constant_override("separation", 5)
-	rear_camera_mp_step_content.add_child(slider_row)
 
 	for camera_index in range(rear_camera_modules.size()):
 		var camera_data: Dictionary = rear_camera_modules[camera_index]
@@ -779,28 +775,24 @@ func _bind_front_camera_mp_step_controls() -> void:
 func _refresh_front_camera_mp_controls() -> void:
 	if not is_instance_valid(front_camera_mp_step_content):
 		return
-	var existing_row := front_camera_mp_step_content.get_node_or_null("FrontCameraMegapixelOptions")
-	if existing_row != null:
-		front_camera_mp_step_content.remove_child(existing_row)
-		existing_row.free()
+	var hint := front_camera_mp_step_content.get_node_or_null("FrontCameraMPHint") as Label
+	var slider_row := front_camera_mp_step_content.get_node_or_null("FrontCameraMegapixelOptions") as HBoxContainer
+	if hint == null or slider_row == null:
+		push_error("Camera Worksite front-camera MP authored hint or options row is missing.")
+		return
+
+	for child in slider_row.get_children():
+		slider_row.remove_child(child)
+		child.free()
 	front_camera_mp_sliders.clear()
 	front_camera_mp_value_labels.clear()
 	front_camera_mp_max_labels.clear()
 
-	var hint := front_camera_mp_step_content.get_node_or_null("FrontCameraMPHint") as Label
+	hint.visible = not front_camera_enabled
+	slider_row.visible = front_camera_enabled
 	if not front_camera_enabled:
-		if hint != null:
-			hint.visible = true
 		return
-	if hint != null:
-		hint.visible = false
 
-	var slider_row := HBoxContainer.new()
-	slider_row.name = "FrontCameraMegapixelOptions"
-	slider_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	slider_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	slider_row.add_theme_constant_override("separation", 12)
-	front_camera_mp_step_content.add_child(slider_row)
 	slider_row.add_child(_make_front_camera_mp_slider_card(1, front_camera_megapixels))
 	if front_camera_style == "Dual Punch-Hole":
 		slider_row.add_child(_make_front_camera_mp_slider_card(2, front_camera_secondary_megapixels))
