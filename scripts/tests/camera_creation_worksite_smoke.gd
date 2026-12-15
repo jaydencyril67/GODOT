@@ -1,6 +1,6 @@
 extends SceneTree
 
-const WorksiteScene = preload("res://scenes/camera_creation_worksite.tscn")
+const CAMERA_WORKSITE_SCENE_PATH := "res://scenes/camera_creation_worksite.tscn"
 const ResearchManagerScript = preload("res://scripts/digitalworld_research_manager.gd")
 
 
@@ -9,7 +9,15 @@ func _initialize() -> void:
 
 
 func _run_camera_worksite_test() -> void:
-	var worksite := WorksiteScene.instantiate() as Node3D
+	var worksite_scene_resource := ResourceLoader.load(
+		CAMERA_WORKSITE_SCENE_PATH,
+		"PackedScene",
+		ResourceLoader.CACHE_MODE_IGNORE_DEEP
+	) as PackedScene
+	if worksite_scene_resource == null:
+		_fail("Camera Creation Worksite authored TSCN failed to load with resource caching disabled.")
+		return
+	var worksite := worksite_scene_resource.instantiate() as Node3D
 	if worksite == null:
 		_fail("Camera Creation Worksite scene failed to instantiate.")
 		return
@@ -35,6 +43,11 @@ func _run_camera_worksite_test() -> void:
 		"WorksiteBackButton",
 		"WizardBackIconButton",
 		"NextStepIconButton"
+		"CameraStudioWorldEnvironment",
+		"CameraStudioKeyLight",
+		"CameraStudioRimLight",
+		"CameraStudioFillLight",
+		"CameraStudioPreviewCamera"
 	]:
 		if worksite.find_child(node_name, true, false) == null:
 			_fail("Authored Camera Worksite scene is missing %s before runtime setup." % node_name)
@@ -47,6 +60,11 @@ func _run_camera_worksite_test() -> void:
 		worksite.free()
 		return
 
+
+	if camera_worksite_script.contains("CanvasLayer.new()") or camera_worksite_script.contains("SubViewportContainer.new()") or camera_worksite_script.contains("SubViewport.new()") or camera_worksite_script.contains("WorldEnvironment.new()") or camera_worksite_script.contains("DirectionalLight3D.new()") or camera_worksite_script.contains("OmniLight3D.new()") or camera_worksite_script.contains("Camera3D.new()"):
+		_fail("Camera Worksite fixed interface and preview nodes must be authored in the TSCN, not generated at runtime.")
+		worksite.free()
+		return
 	var game_script := FileAccess.get_file_as_string("res://scripts/digitalworld_game.gd")
 	if game_script.contains("_camera_worksite_snapshot_values") or game_script.contains("_camera_worksite_snapshot_hit") or game_script.contains("_load_generated_scene_snapshot(\"camera-worksite\"") or game_script.contains("_save_generated_scene_snapshot(\"camera-worksite\""):
 		_fail("Camera Worksite must load its authored TSCN directly without generated-scene caching.")

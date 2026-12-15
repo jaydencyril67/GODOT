@@ -212,12 +212,14 @@ func prepare_for_initial_load() -> bool:
 	return true
 
 
+
 func _build_preview_world_batched() -> void:
 	preview_region = find_child("CameraPreviewRegion", true, false) as Control
 	preview_container = find_child("CameraPreviewViewportContainer", true, false) as SubViewportContainer
 	preview_viewport = find_child("CameraPreviewViewport", true, false) as SubViewport
 	preview_world = find_child("CameraStudioPreviewWorld", true, false) as Node3D
-	if preview_region == null or preview_container == null or preview_viewport == null or preview_world == null:
+	preview_camera = find_child("CameraStudioPreviewCamera", true, false) as Camera3D
+	if preview_region == null or preview_container == null or preview_viewport == null or preview_world == null or preview_camera == null:
 		push_error("Camera Worksite authored preview nodes are missing from camera_creation_worksite.tscn.")
 		return
 
@@ -260,13 +262,6 @@ func _build_preview_world_batched() -> void:
 	add_child(camera_preview_studio)
 	phone_model.call("set_screen_texture", camera_preview_studio.call("get_screen_texture"))
 
-	preview_camera = Camera3D.new()
-	preview_camera.name = "CameraStudioPreviewCamera"
-	preview_camera.position = Vector3(0.0, 0.0, -DEFAULT_PREVIEW_DISTANCE)
-	preview_camera.fov = 38.0
-	preview_camera.near = 0.05
-	preview_camera.far = 100.0
-	preview_world.add_child(preview_camera)
 	preview_camera.current = true
 	_apply_preview_render_budget()
 	startup_progress.emit("Camera Worksite preview ready", 100.0)
@@ -278,19 +273,22 @@ func _create_inactive_screen_texture() -> Texture2D:
 	return ImageTexture.create_from_image(image)
 
 
+
 func _build_preview_environment() -> void:
-	var environment_node := WorldEnvironment.new()
-	environment_node.name = "CameraStudioWorldEnvironment"
+	var environment_node := preview_world.get_node_or_null("CameraStudioWorldEnvironment") as WorldEnvironment
+	if environment_node == null:
+		push_error("Camera Worksite authored WorldEnvironment is missing from camera_creation_worksite.tscn.")
+		return
 
 	var environment := Environment.new()
 	var studio_sky := Sky.new()
 	var sky_material := ProceduralSkyMaterial.new()
-	sky_material.sky_top_color = Color("#35383A")
+	sky_material.sky_top_color = Color("#77736C")
 	sky_material.sky_horizon_color = Color("#D5CFC3")
-	sky_material.ground_horizon_color = Color("#77736C")
-	sky_material.ground_bottom_color = Color("#17191B")
-	sky_material.sky_energy_multiplier = 0.85
-	sky_material.ground_energy_multiplier = 0.65
+	sky_material.ground_horizon_color = Color("#716C63")
+	sky_material.ground_bottom_color = Color("#34312D")
+	sky_material.sky_energy_multiplier = 0.9
+	sky_material.ground_energy_multiplier = 0.72
 	sky_material.sun_angle_max = 0.0
 	sky_material.sun_curve = 0.08
 	studio_sky.sky_material = sky_material
@@ -303,42 +301,15 @@ func _build_preview_environment() -> void:
 	environment.ambient_light_color = Color("#B6B0A5")
 	environment.ambient_light_energy = 0.66
 	environment.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
-	sky_material.sky_top_color = Color("#77736C")
-	sky_material.sky_horizon_color = Color("#D5CFC3")
-	sky_material.ground_horizon_color = Color("#716C63")
-	sky_material.ground_bottom_color = Color("#34312D")
-	sky_material.sky_energy_multiplier = 0.9
-	sky_material.ground_energy_multiplier = 0.72
 	environment_node.environment = environment
-	preview_world.add_child(environment_node)
 
 
 func _build_preview_lighting() -> void:
-	var key_light := DirectionalLight3D.new()
-	key_light.name = "CameraStudioKeyLight"
-	key_light.rotation_degrees = Vector3(-28.0, -32.0, 0.0)
-	key_light.light_color = Color("#EEE9DF")
-	key_light.light_color = Color("#fffdf8")
-	key_light.light_energy = 1.20
-	key_light.shadow_enabled = false
-	preview_world.add_child(key_light)
-
-	var rim_light := DirectionalLight3D.new()
-	rim_light.name = "CameraStudioRimLight"
-	rim_light.rotation_degrees = Vector3(18.0, 142.0, -8.0)
-	rim_light.light_color = Color("#C7BBA6")
-	rim_light.light_energy = 0.78
-	rim_light.shadow_enabled = false
-	preview_world.add_child(rim_light)
-
-	var fill_light := OmniLight3D.new()
-	fill_light.name = "CameraStudioFillLight"
-	fill_light.position = Vector3(-2.2, 1.4, -2.8)
-	fill_light.light_color = Color("#D8D1C5")
-	fill_light.light_energy = 0.38
-	fill_light.omni_range = 8.0
-	preview_world.add_child(fill_light)
-
+	var key_light := preview_world.get_node_or_null("CameraStudioKeyLight") as DirectionalLight3D
+	var rim_light := preview_world.get_node_or_null("CameraStudioRimLight") as DirectionalLight3D
+	var fill_light := preview_world.get_node_or_null("CameraStudioFillLight") as OmniLight3D
+	if key_light == null or rim_light == null or fill_light == null:
+		push_error("Camera Worksite authored studio lights are incomplete in camera_creation_worksite.tscn.")
 
 func _build_interface_batched() -> void:
 	var interface_layer := get_node_or_null("CameraCreationWorksiteInterface") as CanvasLayer

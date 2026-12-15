@@ -101,6 +101,34 @@ render_target_update_mode = 2
 
 [node name="CameraStudioPreviewWorld" type="Node3D" parent="CameraCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/CameraPreviewRegion/CameraPreviewViewportContainer/CameraPreviewViewport"]
 
+[node name="CameraStudioWorldEnvironment" type="WorldEnvironment" parent="CameraCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/CameraPreviewRegion/CameraPreviewViewportContainer/CameraPreviewViewport/CameraStudioPreviewWorld"]
+
+[node name="CameraStudioKeyLight" type="DirectionalLight3D" parent="CameraCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/CameraPreviewRegion/CameraPreviewViewportContainer/CameraPreviewViewport/CameraStudioPreviewWorld"]
+rotation = Vector3(-0.488692, -0.558505, 0)
+light_color = Color(1, 0.992157, 0.972549, 1)
+light_energy = 1.2
+shadow_enabled = false
+
+[node name="CameraStudioRimLight" type="DirectionalLight3D" parent="CameraCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/CameraPreviewRegion/CameraPreviewViewportContainer/CameraPreviewViewport/CameraStudioPreviewWorld"]
+rotation = Vector3(0.314159, 2.478368, -0.139626)
+light_color = Color(0.780392, 0.733333, 0.65098, 1)
+light_energy = 0.78
+shadow_enabled = false
+
+[node name="CameraStudioFillLight" type="OmniLight3D" parent="CameraCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/CameraPreviewRegion/CameraPreviewViewportContainer/CameraPreviewViewport/CameraStudioPreviewWorld"]
+position = Vector3(-2.2, 1.4, -2.8)
+light_color = Color(0.847059, 0.819608, 0.772549, 1)
+light_energy = 0.38
+omni_range = 8.0
+shadow_enabled = false
+
+[node name="CameraStudioPreviewCamera" type="Camera3D" parent="CameraCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/CameraPreviewRegion/CameraPreviewViewportContainer/CameraPreviewViewport/CameraStudioPreviewWorld"]
+position = Vector3(0, 0, -4.6)
+fov = 38.0
+near = 0.05
+far = 100.0
+current = true
+
 [node name="CameraPreviewStudioControls" type="Control" parent="CameraCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/CameraPreviewRegion"]
 layout_mode = 1
 anchors_preset = 15
