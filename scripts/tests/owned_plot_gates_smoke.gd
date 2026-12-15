@@ -60,6 +60,28 @@ func _run_test() -> void:
 			return
 		open_model.free()
 
+	# The worksite must remain a checked-in scene resource, not a generated
+	# runtime TSCN or a globally preloaded/cached PackedScene.
+	var authored_worksite_scene := ResourceLoader.load(
+		"res://scenes/gate_installation_worksite.tscn",
+		"PackedScene",
+		ResourceLoader.CACHE_MODE_IGNORE
+	) as PackedScene
+	if authored_worksite_scene == null:
+		_fail("The authored gate installation worksite TSCN could not be loaded with cache disabled.")
+		return
+	var authored_worksite_probe := authored_worksite_scene.instantiate() as Node3D
+	if authored_worksite_probe == null:
+		_fail("The authored gate installation worksite TSCN did not instantiate.")
+		return
+	for station_index in range(3):
+		var station_probe := authored_worksite_probe.get_node_or_null("GateSupplyStation_%02d" % (station_index + 1)) as Node3D
+		if station_probe == null or station_probe.get_child_count() != 6:
+			_fail("The checked-in gate worksite TSCN must own all three complete supply stations.")
+			return
+	authored_worksite_probe.free()
+	authored_worksite_scene = null
+
 	var world := Node3D.new()
 	world.name = "OwnedPlotGateSmokeWorld"
 	root.add_child(world)
