@@ -44,6 +44,11 @@ func _run_test() -> void:
 		if os_runtime_source.contains(forbidden_token):
 			_fail("OS Worksite runtime script contains forbidden TSCN generation/caching code: " + forbidden_token)
 			return
+	# Dynamic asset categories and wallpaper previews still come from live data.
+	for dynamic_data_token in ["STEP_ASSET_PATHS", "_asset_file_cache", "ProceduralWallpaperLibrary.create_wallpaper_control"]:
+		if not os_runtime_source.contains(dynamic_data_token):
+			_fail("OS Worksite lost a data-driven asset/wallpaper path: " + dynamic_data_token)
+			return
 
 	var game_source := FileAccess.get_file_as_string("res://scripts/digitalworld_game.gd")
 	var prepare_start := game_source.find("func _prepare_os_creation_worksite")
