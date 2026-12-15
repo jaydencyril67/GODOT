@@ -88,6 +88,8 @@ RULES: dict[str, tuple[str, ...]] = {
         "scripts/research_landing_screen.gd",
         "scenes/phone_research.tscn",
         "scripts/tests/phone_research_landing_smoke.gd",
+        "scripts/digitalworld_game.gd",
+        "scripts/core/digital_world_cache.gd",
     ),
     "project-dashboard-smoke": (
         "scripts/project_dashboard.gd",
