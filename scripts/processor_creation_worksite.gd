@@ -811,34 +811,12 @@ func _build_processor_preview_batched() -> bool:
 		return false
 
 	var environment_node := preview_viewport.get_node_or_null("WorldEnvironment") as WorldEnvironment
-	if not is_instance_valid(environment_node):
-		push_error("Processor Worksite authored WorldEnvironment node is missing.")
+	if not is_instance_valid(environment_node) or environment_node.environment == null:
+		push_error("Processor Worksite authored WorldEnvironment or static Environment resource is missing.")
 		return false
 
-	# Configure the WorldEnvironment already authored in the TSCN. The preview
-	# world, camera and studio lights are persistent scene nodes, not runtime UI.
-	var environment := Environment.new()
-	var studio_sky := Sky.new()
-	var studio_sky_material := ProceduralSkyMaterial.new()
-	studio_sky_material.sky_top_color = Color("#77736C")
-	studio_sky_material.sky_horizon_color = Color("#D5CFC3")
-	studio_sky_material.ground_horizon_color = Color("#716C63")
-	studio_sky_material.ground_bottom_color = Color("#34312D")
-	studio_sky_material.sky_energy_multiplier = 0.9
-	studio_sky_material.ground_energy_multiplier = 0.72
-	studio_sky_material.sun_angle_max = 0.0
-	studio_sky_material.sun_curve = 0.08
-	studio_sky.sky_material = studio_sky_material
-	studio_sky.radiance_size = Sky.RADIANCE_SIZE_128
-
-	environment.background_mode = Environment.BG_COLOR
-	environment.background_color = Color(0.0, 0.0, 0.0, 0.0)
-	environment.sky = studio_sky
-	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	environment.ambient_light_color = Color("#B6B0A5")
-	environment.ambient_light_energy = 0.66
-	environment.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
-	environment_node.environment = environment
+	# The complete studio Environment and sky are authored in the TSCN.
+	# Runtime setup only activates the camera and builds data-driven models.
 
 	# The camera position/lens and lights are scene-authored. Only activate the
 	# camera after the viewport is attached to the active worksite.

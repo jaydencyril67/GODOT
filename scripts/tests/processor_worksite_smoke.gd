@@ -33,7 +33,7 @@ func _run_processor_worksite_test() -> void:
 		_fail("Processor Worksite script source could not be inspected for scene-generation regressions.")
 		worksite.free()
 		return
-	for forbidden_token in ["persistent_cache_snapshot", "PackedScene.new()", "ResourceSaver", "save_generated_scene_snapshot"]:
+	for forbidden_token in ["persistent_cache_snapshot", "PackedScene.new()", "ResourceSaver", "save_generated_scene_snapshot", "Environment.new()", "Sky.new()", "ProceduralSkyMaterial.new()"]:
 		if worksite_script_source.contains(forbidden_token):
 			_fail("Processor Worksite runtime script contains forbidden scene caching/generation code: " + forbidden_token)
 			worksite.free()
@@ -58,6 +58,10 @@ func _run_processor_worksite_test() -> void:
 	var authored_preview_key_light := authored_preview_world.get_node_or_null("PhoneStyleStudioKeyLight") as DirectionalLight3D if authored_preview_world != null else null
 	var authored_preview_rim_light := authored_preview_world.get_node_or_null("PhoneStyleStudioRimLight") as DirectionalLight3D if authored_preview_world != null else null
 	var authored_preview_fill_light := authored_preview_world.get_node_or_null("PhoneStyleStudioFillLight") as OmniLight3D if authored_preview_world != null else null
+	if authored_preview_environment != null and (authored_preview_environment.environment == null or authored_preview_environment.environment.sky == null or not (authored_preview_environment.environment.sky.sky_material is ProceduralSkyMaterial)):
+		_fail("Processor studio Environment and procedural sky must be authored in the PackedScene.")
+		worksite.free()
+		return
 	if authored_interface == null or authored_selection == null or authored_cpu_slider == null or authored_gradient_panel == null or authored_preview_viewport == null or authored_preview_environment == null or authored_preview_world == null or authored_preview_camera == null or authored_preview_key_light == null or authored_preview_rim_light == null or authored_preview_fill_light == null or authored_selection.get_child_count() != 8 or authored_preview_world.get_child_count() != 4:
 		_fail("Processor Worksite fixed UI and preview rig must be authored in the PackedScene.")
 		worksite.free()
