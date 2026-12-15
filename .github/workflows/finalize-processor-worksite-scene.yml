@@ -43,4 +43,6 @@ jobs:
             exit 1
           fi
           git commit -m "Remove serialized runtime state from Processor Worksite scene"
+          git fetch origin main
+          git rebase origin/main
           git push origin HEAD:main
