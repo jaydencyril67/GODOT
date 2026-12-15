@@ -21,7 +21,7 @@ func _run_checks() -> void:
 		landing.queue_free()
 		quit(1)
 		return
-	if not scene_cache_policy_source.contains('if scope != "company-campus"') or not cache_source.contains('path.get_extension().to_lower() == "tscn"'):
+	if not scene_cache_policy_source.contains("ResourceLoader.CACHE_MODE_IGNORE_DEEP") or not cache_source.contains('in ["tscn", "scn"]'):
 		_fail("SmartCache must exclude authored TSCN resources and generated snapshots.")
 		landing.queue_free()
 		quit(1)
