@@ -3,6 +3,7 @@ extends SceneTree
 const GroundSurfaceLibraryScript = preload("res://scripts/world/ground_surface_library.gd")
 const GroundConstructionManagerScript = preload("res://scripts/world/ground_construction_manager.gd")
 const GroundConstructionWorksiteScene: PackedScene = preload("res://scenes/ground_construction_worksite.tscn")
+const GroundPlotSurfaceScene: PackedScene = preload("res://scenes/ground_plot_surface.tscn")
 const FenceWorkerProfilesScript = preload("res://scripts/world/fence_worker_profiles.gd")
 
 const EXPECTED_GROUNDS := [
@@ -129,6 +130,16 @@ func _run_test() -> void:
 		_fail("Ground construction worksite must load from its authored TSCN with the manager script attached.")
 		return
 	authored_worksite.free()
+
+	var authored_plot_surface := GroundPlotSurfaceScene.instantiate() as MeshInstance3D
+	if not is_instance_valid(authored_plot_surface) or not (authored_plot_surface.mesh is PlaneMesh):
+		_fail("Each plot ground must instantiate the authored PlaneMesh scene.")
+		return
+	var authored_plot_mesh := authored_plot_surface.mesh as PlaneMesh
+	if not is_equal_approx(authored_plot_mesh.size.x, 94.0) or not is_equal_approx(authored_plot_mesh.size.y, 138.0):
+		_fail("The authored plot ground scene must preserve the 94 m by 138 m plot footprint.")
+		return
+	authored_plot_surface.free()
 
 	var profiles := FenceWorkerProfilesScript.get_profiles()
 	var crew_controller := GroundConstructionManagerScript.new()
