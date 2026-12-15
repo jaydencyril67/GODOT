@@ -66,7 +66,6 @@ const LEGACY_LOCAL_CAREER_PATH := "user://digitalworld_save.cfg"
 # Bump a scope version whenever its generated scene structure changes.
 const CAMPUS_SNAPSHOT_VERSION := 5
 const CAMERA_WORKSITE_SNAPSHOT_VERSION := 3
-const OS_WORKSITE_SNAPSHOT_VERSION := 3
 const STAFF_SCREEN_SNAPSHOT_VERSION := 3
 const GAME_START_DATE_UNIX := 1577836800.0 # 2020-01-01 00:00:00 UTC
 const ACCOUNT_CONNECTION_CHECK_INTERVAL_SECONDS := 12.0
@@ -206,9 +205,6 @@ var _gate_asset_library_script = null
 var _ground_surface_library_script = null
 var _confirm_modal_script = null
 var _campus_snapshot_hit := false
-var _os_worksite_snapshot_hit := false
-var _os_worksite_snapshot_save_pending := false
-var _os_worksite_brand_refresh_values: Dictionary = {}
 var _camera_worksite_snapshot_hit := false
 var _staff_market_snapshot_hit := false
 var _staff_management_snapshot_hit := false
@@ -331,12 +327,6 @@ func _camera_worksite_snapshot_values() -> Dictionary:
 	return {
 		"schema": CAMERA_WORKSITE_SNAPSHOT_VERSION,
 		"layout": "camera-creation-worksite-v1"
-	}
-
-func _os_worksite_snapshot_values() -> Dictionary:
-	return {
-		"schema": OS_WORKSITE_SNAPSHOT_VERSION,
-		"layout": "os-creation-worksite-v1"
 	}
 
 func _staff_screen_snapshot_values() -> Dictionary:
@@ -3908,14 +3898,6 @@ func _are_career_startup_scenes_ready() -> bool:
 
 
 func _finish_campus_loading() -> void:
-	if is_instance_valid(os_creation_worksite) and bool(os_creation_worksite.get("setup_complete")):
-		if not _os_worksite_snapshot_hit or _os_worksite_snapshot_save_pending:
-			if _save_generated_scene_snapshot("os-worksite", os_creation_worksite, _os_worksite_snapshot_values(), OS_WORKSITE_SNAPSHOT_VERSION):
-				_os_worksite_snapshot_hit = true
-				_os_worksite_snapshot_save_pending = false
-				if not _os_worksite_brand_refresh_values.is_empty():
-					_smart_cache_mark_runtime_refreshed("career.worksite.os_brand", _os_worksite_brand_refresh_values)
-					_os_worksite_brand_refresh_values.clear()
 	if campus_loading_finish_started:
 		return
 	# Do not dismiss preparation until every scene required by the first
@@ -4643,11 +4625,14 @@ func _on_os_worksite_setup_failed(message: String) -> void:
 func _prepare_os_creation_worksite() -> void:
 	if is_instance_valid(os_creation_worksite):
 		return
-	var os_values := _os_worksite_snapshot_values()
-	var cached_scene := _load_generated_scene_snapshot("os-worksite", os_values, OS_WORKSITE_SNAPSHOT_VERSION)
-	_os_worksite_snapshot_hit = cached_scene != null
-	_os_worksite_snapshot_save_pending = not _os_worksite_snapshot_hit
-	var worksite_scene := cached_scene if cached_scene != null else _load_feature_scene(OS_CREATION_WORKSITE_SCENE_PATH, "OS Creation Worksite")
+
+	# Remove the obsolete per-career OS Worksite snapshot. The interface is now
+	# a fixed authored TSCN and must always load from its source scene.
+	var cache := _get_smart_cache_node()
+	if cache != null:
+		cache.call("remove_generated_scene_snapshot", _generated_scene_cache_key("os-worksite"))
+
+	var worksite_scene := _load_feature_scene(OS_CREATION_WORKSITE_SCENE_PATH, "OS Creation Worksite")
 	if worksite_scene == null:
 		return
 	os_creation_worksite = worksite_scene.instantiate() as Node3D
@@ -4655,17 +4640,12 @@ func _prepare_os_creation_worksite() -> void:
 		push_error("OS Creation Worksite scene could not be initialized during company startup.")
 		return
 	os_creation_worksite.name = "OS_Creation_Worksite"
-	if _os_worksite_snapshot_hit:
-		_restore_cached_scene_node_references(os_creation_worksite)
 	os_creation_worksite.call("set_preparing_for_first_load", true)
 
-	var os_brand_values := {"logo_id": clampi(int(career.get("logo_id", 1)), 1, 50)}
-	if not _os_worksite_snapshot_hit or _smart_cache_needs_runtime_refresh("career.worksite.os_brand", os_brand_values):
-		os_creation_worksite.set_company_logo_texture(_company_logo_texture(int(os_brand_values["logo_id"])))
-		_os_worksite_snapshot_save_pending = true
-		_os_worksite_brand_refresh_values = os_brand_values.duplicate(true)
-	else:
-		_os_worksite_brand_refresh_values.clear()
+	# Company branding remains live career data and is reapplied to the authored
+	# scene every time it is instantiated; it is never stored in a scene snapshot.
+	var logo_id := clampi(int(career.get("logo_id", 1)), 1, 50)
+	os_creation_worksite.set_company_logo_texture(_company_logo_texture(logo_id))
 
 	os_creation_worksite.process_mode = Node.PROCESS_MODE_DISABLED
 	os_creation_worksite.connect("back_requested", Callable(self, "_return_from_os_creation_worksite"))
