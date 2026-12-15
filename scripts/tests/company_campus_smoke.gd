@@ -1,7 +1,6 @@
 extends SceneTree
 
 const FenceConstructionManagerScript = preload("res://scripts/world/fence_construction_manager.gd")
-const CacheScript: Script = preload("res://scripts/core/digital_world_cache.gd")
 
 var _test_failed := false
 
@@ -11,9 +10,7 @@ func _initialize() -> void:
 
 const TEST_ROOT_NODE_NAMES := [
 	"Company_Campus_Smoke",
-	"Cached_Company_Campus_Smoke",
 	"FenceEndpointCleanupProbe",
-	"SmartCache_Campus_Smoke"
 ]
 
 func _run_test() -> void:
@@ -1687,68 +1684,14 @@ func _run_test_body() -> void:
 		_fail("Launching Project did not leave the phone on its home screen.")
 		return
 
-	var cache := root.get_node_or_null("SmartCache")
-	if cache == null:
-		cache = CacheScript.new()
-		cache.name = "SmartCache_Campus_Smoke"
-		root.add_child(cache)
-	var campus_cache_values := {"test_schema": 3, "land_parcel_count": 32, "fence_level": 1}
-	campus.set("persistent_cache_snapshot", true)
-	if not bool(cache.call("save_generated_scene_snapshot", "company-campus-smoke-snapshot", campus, campus_cache_values, 3)):
-		_fail("The generated campus could not be packed into a persistent snapshot.")
+	var game_script_source := FileAccess.get_file_as_string("res://scripts/digitalworld_game.gd")
+	if game_script_source.contains("_campus_snapshot_values") or game_script_source.contains("_save_company_campus_snapshot") or game_script_source.contains("_load_generated_scene_snapshot(\"company-campus\"") or game_script_source.contains("_save_generated_scene_snapshot(\"company-campus\""):
+		_fail("The Company Campus must not load or save generated-scene snapshots; it must always load its authored TSCN.")
 		return
-	var cached_campus_scene: PackedScene = cache.call("load_generated_scene_snapshot", "company-campus-smoke-snapshot", campus_cache_values, 3, false, ResourceLoader.CACHE_MODE_REUSE)
-	if cached_campus_scene == null:
-		_fail("The generated campus snapshot could not be reloaded.")
+	var campus_script_source := FileAccess.get_file_as_string("res://scripts/world/company_campus.gd")
+	if campus_script_source.contains("persistent_cache_snapshot") or campus_script_source.contains("_restore_persistent_generation"):
+		_fail("The Company Campus must not retain a persistent generated-scene restore path.")
 		return
-	var restored_campus := cached_campus_scene.instantiate() as Node3D
-	if restored_campus == null:
-		_fail("The cached campus snapshot did not instantiate.")
-		return
-	restored_campus.name = "Cached_Company_Campus_Smoke"
-	var cached_setup_state := {"completed": false}
-	var cached_setup_messages: Array[String] = []
-	restored_campus.connect("setup_completed", func() -> void:
-		cached_setup_state["completed"] = true
-	)
-	restored_campus.connect("setup_progress", func(message: String, _progress: float) -> void:
-		cached_setup_messages.append(message)
-	)
-	root.add_child(restored_campus)
-	if not bool(cached_setup_state.get("completed", false)) or not bool(restored_campus.get_meta("campus_generation_complete", false)):
-		_fail("The cached campus did not restore through the no-regeneration startup path.")
-		return
-	if restored_campus.get_node_or_null("PlayerCharacter") == null or restored_campus.get_node_or_null("PlayerCamera") == null or restored_campus.get_node_or_null("Campus_Sections") == null:
-		_fail("The cached campus did not retain its player, camera, and generated plot geometry.")
-		return
-	if not is_instance_valid(restored_campus.get("player")) or not is_instance_valid(restored_campus.get("player_camera")) or not is_instance_valid(restored_campus.get("player_collision_shape")):
-		_fail("The cached campus did not restore its internal player, camera, and collision references.")
-		return
-	if not is_instance_valid(restored_campus.get("movement_joystick")) or not is_instance_valid(restored_campus.get("phone_device")):
-		_fail("The cached campus did not restore its internal joystick and phone controls.")
-		return
-	var restored_interaction_manager: Node = restored_campus.get("world_interaction_manager")
-	if not is_instance_valid(restored_interaction_manager):
-		_fail("The cached campus did not restore its world interaction manager.")
-		return
-	if not is_instance_valid(restored_interaction_manager.get("_camera")) or not is_instance_valid(restored_interaction_manager.get("_player")) or not is_instance_valid(restored_interaction_manager.get("_action_button")):
-		_fail("The cached campus did not restore nested manager references to its camera, player and action button.")
-		return
-	if cached_setup_messages.has("Preparing campus environment") or not cached_setup_messages.has("Restoring saved campus"):
-		_fail("The cached campus rebuilt its environment instead of reporting a direct restore.")
-		return
-	print("[CampusSmoke] orphan_nodes_before_cached_release=%d" % Node.get_orphan_node_ids().size())
-	# Let the scene tree detach and unregister every render/physics instance
-	# before releasing the PackedScene and deleting its temporary cache files.
-	restored_campus.queue_free()
-	await process_frame
-	await physics_frame
-	await process_frame
-	RenderingServer.force_sync()
-	print("[CampusSmoke] orphan_nodes_after_cached_release=%d" % Node.get_orphan_node_ids().size())
-	cached_campus_scene = null
-	cache.call("remove_generated_scene_snapshot", "company-campus-smoke-snapshot")
-
 	print("COMPANY_CAMPUS_SMOKE_TEST: PASS")
 	campus.queue_free()
 	await process_frame
