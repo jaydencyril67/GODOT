@@ -1,0 +1,5 @@
+[gd_scene load_steps=1 format=3]
+
+[node name="OwnedPlotGateAssets" type="Node3D"]
+metadata/scene_role = "owned_plot_gate_asset_root"
+metadata/dynamic_data_only = true
