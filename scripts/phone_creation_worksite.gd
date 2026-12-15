@@ -3,6 +3,8 @@ extends Node3D
 const ScreenTechnologySystem = preload("res://scripts/screen_technology_system.gd")
 const ResearchManagerScript = preload("res://scripts/digitalworld_research_manager.gd")
 const PhoneWorksiteFeaturePanelScene: PackedScene = preload("res://scenes/phone_worksite_feature_panel.tscn")
+const PhoneWorksiteFrontCameraImportControlsScene: PackedScene = preload("res://scenes/phone_worksite_front_camera_import_controls.tscn")
+const PhoneWorksiteRearCameraImportControlsScene: PackedScene = preload("res://scenes/phone_worksite_rear_camera_import_controls.tscn")
 const PhoneWorksiteHomeButtonControlsScene: PackedScene = preload("res://scenes/phone_worksite_home_button_controls.tscn")
 const PhoneWorksiteThicknessControlsScene: PackedScene = preload("res://scenes/phone_worksite_thickness_controls.tscn")
 const PhoneWorksiteBorderRadiusControlsScene: PackedScene = preload("res://scenes/phone_worksite_border_radius_controls.tscn")
@@ -1501,33 +1503,7 @@ func _show_front_camera_step() -> void:
 
 
 func _show_front_camera_import_controls() -> void:
-	var panel_host := active_feature_panel.get_parent() as Control if is_instance_valid(active_feature_panel) else right_tools_content
-	if not is_instance_valid(panel_host):
-		panel_host = right_tools_content
-	if not is_instance_valid(panel_host):
-		return
-	if is_instance_valid(active_feature_panel) and active_feature_panel.get_parent() == panel_host:
-		panel_host.remove_child(active_feature_panel)
-		active_feature_panel.queue_free()
-	if panel_host == right_tools_content:
-		for old_child in right_tools_content.get_children():
-			old_child.queue_free()
-
-	var panel := PhoneWorksiteFeaturePanelScene.instantiate() as VBoxContainer
-	panel.name = "FrontCameraImportControls"
-	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	# Match the standard Phone Creation worksite hero-to-content spacing.
-	panel.add_theme_constant_override("separation", 16)
-	active_feature_panel = panel
-	panel_host.add_child(panel)
-
-	var heading := _make_label("FRONT CAMERA", 16, Color("#E5E0D6"))
-	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	panel.add_child(heading)
-
-	_create_phone_worksite_centered_action_button(panel, "FrontCameraImportButtonCenter", "FrontCameraImportButton", "IMPORT", 0.0, Vector2(176, 52), false, false, Callable(), "Import from the Camera Worksite (not connected yet)")
+	_mount_camera_import_controls(PhoneWorksiteFrontCameraImportControlsScene)
 
 
 func _show_back_design_step() -> void:
@@ -1539,6 +1515,10 @@ func _show_rear_camera_step() -> void:
 
 
 func _show_rear_camera_import_controls() -> void:
+	_mount_camera_import_controls(PhoneWorksiteRearCameraImportControlsScene)
+
+
+func _mount_camera_import_controls(scene: PackedScene) -> void:
 	var panel_host := active_feature_panel.get_parent() as Control if is_instance_valid(active_feature_panel) else right_tools_content
 	if not is_instance_valid(panel_host):
 		panel_host = right_tools_content
@@ -1551,21 +1531,21 @@ func _show_rear_camera_import_controls() -> void:
 		for old_child in right_tools_content.get_children():
 			old_child.queue_free()
 
-	var panel := PhoneWorksiteFeaturePanelScene.instantiate() as VBoxContainer
-	panel.name = "RearCameraImportControls"
-	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	# Match the standard Phone Creation worksite hero-to-content spacing.
-	panel.add_theme_constant_override("separation", 16)
+	var panel := scene.instantiate() as VBoxContainer
+	if not is_instance_valid(panel):
+		push_error("Phone Worksite camera import scene failed to instantiate.")
+		return
 	active_feature_panel = panel
 	panel_host.add_child(panel)
 
-	var heading := _make_label("REAR CAMERA", 16, Color("#E5E0D6"))
-	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	panel.add_child(heading)
-
-	_create_phone_worksite_centered_action_button(panel, "RearCameraImportButtonCenter", "RearCameraImportButton", "IMPORT", 0.0, Vector2(176, 52), false, false, Callable(), "Import from the Camera Worksite (not connected yet)")
+	# The complete fixed hierarchy and copy are authored in the TSCN.
+	# Runtime code only applies shared Worksite typography and button styling.
+	var heading := panel.get_node("Heading") as Label
+	_apply_research_typography(heading, 18)
+	heading.add_theme_color_override("font_color", Color("#E5E0D6"))
+	var import_button := panel.get_node("ImportButtonCenter/ImportButton") as Button
+	_apply_research_typography(import_button, 13)
+	_style_button(import_button, false)
 
 
 func _show_ram_technology_step() -> void:
