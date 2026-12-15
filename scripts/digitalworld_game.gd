@@ -44,7 +44,7 @@ const PHONE_CREATION_WORKSITE_SCENE_PATH := "res://scenes/phone_creation_worksit
 const OS_CREATION_WORKSITE_SCENE_PATH := "res://scenes/os_creation_worksite.tscn"
 const PROCESSOR_CREATION_WORKSITE_SCENE_PATH := "res://scenes/processor_creation_worksite.tscn"
 const CAMERA_CREATION_WORKSITE_SCENE_PATH := "res://scenes/camera_creation_worksite.tscn"
-const RESEARCH_ALLOCATION_DASHBOARD_SCENE_PATH := "res://scenes/research_allocation_dashboard.tscn"
+const PHONE_RESEARCH_DASHBOARD_SCENE_PATH := "res://scenes/phone_research_dashboard.tscn"
 const PhoneResearchLandingScene: PackedScene = preload("res://scenes/phone_research.tscn")
 const CAMERA_RESEARCH_DASHBOARD_SCENE_PATH := "res://scenes/camera_research_dashboard.tscn"
 const PROCESSOR_RESEARCH_DASHBOARD_SCENE_PATH := "res://scenes/processor_research_dashboard.tscn"
@@ -4242,7 +4242,7 @@ func _show_research_allocation_dashboard(camera_research: bool = false, processo
 		return
 	if is_instance_valid(research_allocation_dashboard):
 		research_allocation_dashboard.queue_free()
-	var dashboard_path := RESEARCH_ALLOCATION_DASHBOARD_SCENE_PATH
+	var dashboard_path := PHONE_RESEARCH_DASHBOARD_SCENE_PATH
 	var dashboard_name := "Phone Research Allocation Dashboard"
 	if camera_research:
 		dashboard_path = CAMERA_RESEARCH_DASHBOARD_SCENE_PATH
