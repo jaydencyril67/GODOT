@@ -214,7 +214,6 @@ RULES: dict[str, tuple[str, ...]] = {
     ),
     "os-boot-lock-screen-smoke": (
         "scripts/os_creation_worksite.gd",
-        "scripts/tools/generate_os_worksite_scene.gd",
         "scripts/os_worksite_phone_model.gd",
         "scripts/os/procedural_os_engine.gd",
         "scripts/ui/digital_lock_screen_clock.gd",
