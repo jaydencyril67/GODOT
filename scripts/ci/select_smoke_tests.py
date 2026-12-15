@@ -331,11 +331,16 @@ def normalize_path(path: str) -> str:
     return path
 
 
+# These two office models are isolated to the worker-character asset
+# regression. Shared worker models and all other asset changes remain global.
+SCOPED_ASSET_PATHS = {
+    "assets/characters/realistic/OfficeMan.glb",
+    "assets/characters/realistic/OfficeWoman.glb",
+}
+
+
 def is_global_full_change(path: str) -> bool:
-    # Known, explicitly mapped assets select only the smoke tests that own
-    # them. Unknown assets still force the full suite through the conservative
-    # assets/ fallback, but must not override an exact ownership rule.
-    if path.startswith("assets/") and matching_jobs_for_path(path):
+    if path in SCOPED_ASSET_PATHS:
         return False
     return (
         path in GLOBAL_FULL_PATHS
@@ -504,7 +509,7 @@ def run_self_tests() -> None:
         ),
         (
             ["assets/characters/realistic/Worker.glb"],
-            {"worker-character-assets-animation-smoke", "construction-skeleton-engine-smoke"},
+            set(ALL_TEST_JOBS),
         ),
         (
             ["project.godot"],
