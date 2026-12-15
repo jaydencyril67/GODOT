@@ -596,22 +596,22 @@ func _ensure_gate_worksite() -> void:
 				push_error("[OwnedPlotGate] Authored gate worksite TSCN could not be instantiated without caching.")
 				continue
 			worksite.name = "Gate_Installation_Worksite" if entrance_index == 0 else "Gate_Installation_Worksite_" + str(frame.get("side", "")).capitalize()
-			worksite.set_meta("worksite_for_plot", _active_plot_id)
-			worksite.set_meta("worksite_for_entrance", gate_id)
-			worksite.set_meta("entrance_side", str(frame.get("side", "")))
-			worksite.set_meta("worker_supply_stations", EXPECTED_WORKER_COUNT)
 			_asset_root.add_child(worksite)
 			_gate_worksite_roots[gate_id] = worksite
-		var gate_position: Vector3 = frame["position"]
-		var outward: Vector3 = frame["outward"]
-		var tangent: Vector3 = frame["tangent"]
-		for worker_index in range(EXPECTED_WORKER_COUNT):
-			var station := worksite.get_node_or_null("GateSupplyStation_%02d" % (worker_index + 1)) as Node3D
-			if not is_instance_valid(station):
-				push_error("[OwnedPlotGate] Authored worksite is missing supply station %d." % (worker_index + 1))
-				continue
-			station.global_position = gate_position + outward * 4.65 + tangent * float(lane_offsets[worker_index])
-			total_station_count += 1
+		var configured := bool(worksite.call(
+			"configure_worksite",
+			_active_plot_id,
+			gate_id,
+			str(frame.get("side", "")),
+			frame["position"],
+			frame["outward"],
+			frame["tangent"],
+			lane_offsets
+		))
+		if configured:
+			total_station_count += EXPECTED_WORKER_COUNT
+		else:
+			push_error("[OwnedPlotGate] Authored worksite rejected dynamic entrance placement for %s." % gate_id)
 	for existing_gate_id_value in _gate_worksite_roots.keys():
 		var existing_gate_id := str(existing_gate_id_value)
 		if desired_gate_ids.has(existing_gate_id):
