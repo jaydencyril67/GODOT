@@ -2,6 +2,7 @@ extends SceneTree
 
 const GroundSurfaceLibraryScript = preload("res://scripts/world/ground_surface_library.gd")
 const GroundConstructionManagerScript = preload("res://scripts/world/ground_construction_manager.gd")
+const GroundConstructionWorksiteScene: PackedScene = preload("res://scenes/ground_construction_worksite.tscn")
 const FenceWorkerProfilesScript = preload("res://scripts/world/fence_worker_profiles.gd")
 
 const EXPECTED_GROUNDS := [
@@ -122,6 +123,12 @@ func _run_test() -> void:
 	if not GroundSurfaceLibraryScript.is_valid_ground("natural_grass") or GroundSurfaceLibraryScript.is_valid_ground("unknown_ground"):
 		_fail("Ground id validation must accept only the four configured finishes.")
 		return
+
+	var authored_worksite := GroundConstructionWorksiteScene.instantiate()
+	if authored_worksite == null or not (authored_worksite is Node3D) or authored_worksite.get_script() != GroundConstructionManagerScript:
+		_fail("Ground construction worksite must load from its authored TSCN with the manager script attached.")
+		return
+	authored_worksite.free()
 
 	var profiles := FenceWorkerProfilesScript.get_profiles()
 	var crew_controller := GroundConstructionManagerScript.new()
