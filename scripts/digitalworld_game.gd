@@ -64,7 +64,6 @@ const OwnedPlotGateConstructionManagerScript = preload("res://scripts/world/owne
 const LEGACY_LOCAL_CAREER_PATH := "user://digitalworld_save.cfg"
 # Bump a scope version whenever its generated scene structure changes.
 const CAMPUS_SNAPSHOT_VERSION := 5
-const PHONE_WORKSITE_SNAPSHOT_VERSION := 3
 const PROCESSOR_WORKSITE_SNAPSHOT_VERSION := 3
 const CAMERA_WORKSITE_SNAPSHOT_VERSION := 3
 const OS_WORKSITE_SNAPSHOT_VERSION := 3
@@ -206,7 +205,6 @@ var _research_manager_script = null
 var _gate_asset_library_script = null
 var _ground_surface_library_script = null
 var _confirm_modal_script = null
-var _phone_worksite_snapshot_hit := false
 var _campus_snapshot_hit := false
 var _os_worksite_snapshot_hit := false
 var _os_worksite_snapshot_save_pending := false
@@ -316,12 +314,6 @@ func _save_generated_scene_snapshot(scope: String, generated_root: Node, values:
 		generated_root.set("persistent_cache_snapshot", false)
 	return saved
 
-
-func _phone_worksite_snapshot_values() -> Dictionary:
-	return {
-		"schema": PHONE_WORKSITE_SNAPSHOT_VERSION,
-		"layout": "phone-creation-worksite-v1"
-	}
 
 func _processor_worksite_snapshot_values() -> Dictionary:
 	return {
@@ -1045,16 +1037,12 @@ func _show_home_scene() -> void:
 	# Restore the prepared workspaces from their device snapshots. Their
 	# immutable layout is never rebuilt for a normal career-data update.
 	_prepare_phone_creation_worksite()
-	var phone_refresh: Dictionary = await _apply_phone_startup_settings_batched()
+	await _apply_phone_startup_settings_batched()
 	var phone_progress_callback := Callable(self, "_update_phone_startup_loading")
 	if not phone_creation_worksite.is_connected("startup_progress", phone_progress_callback):
 		phone_creation_worksite.connect("startup_progress", phone_progress_callback)
 	if not bool(phone_creation_worksite.get("startup_setup_complete")):
 		await phone_creation_worksite.call("prepare_for_initial_load")
-	if bool(phone_creation_worksite.get("startup_setup_complete")) and (not _phone_worksite_snapshot_hit or bool(phone_refresh.get("changed", false))):
-		if _save_generated_scene_snapshot("phone-worksite", phone_creation_worksite, _phone_worksite_snapshot_values(), PHONE_WORKSITE_SNAPSHOT_VERSION):
-			_phone_worksite_snapshot_hit = true
-			_mark_worksite_settings_refreshed(phone_refresh)
 
 	_prepare_processor_creation_worksite()
 	var processor_refresh: Dictionary = await _apply_processor_startup_settings_batched()
@@ -5231,10 +5219,7 @@ func _dispose_phone_creation_worksite() -> void:
 func _prepare_phone_creation_worksite() -> void:
 	if is_instance_valid(phone_creation_worksite):
 		return
-	var snapshot_values := _phone_worksite_snapshot_values()
-	var cached_scene := _load_generated_scene_snapshot("phone-worksite", snapshot_values, PHONE_WORKSITE_SNAPSHOT_VERSION)
-	_phone_worksite_snapshot_hit = cached_scene != null
-	var worksite_scene := cached_scene if cached_scene != null else _load_feature_scene(PHONE_CREATION_WORKSITE_SCENE_PATH, "Phone Creation Worksite")
+	var worksite_scene := _load_feature_scene(PHONE_CREATION_WORKSITE_SCENE_PATH, "Phone Creation Worksite")
 	if worksite_scene == null:
 		return
 	phone_creation_worksite = worksite_scene.instantiate() as Node3D
@@ -5242,8 +5227,6 @@ func _prepare_phone_creation_worksite() -> void:
 		push_error("Phone Creation Worksite scene could not be initialized during company startup.")
 		return
 	phone_creation_worksite.name = "Phone_Creation_Worksite"
-	if _phone_worksite_snapshot_hit:
-		_restore_cached_scene_node_references(phone_creation_worksite)
 	phone_creation_worksite.process_mode = Node.PROCESS_MODE_DISABLED
 	phone_creation_worksite.call("set_defer_initial_setup", true)
 	phone_creation_worksite.connect("back_requested", Callable(self, "_return_from_phone_creation_worksite"))
