@@ -2,11 +2,11 @@
 
 [ext_resource type="Script" path="res://scripts/research_landing_screen.gd" id="1_script"]
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_vignette"]
-shader = SubResource("Shader_vignette")
-
 [sub_resource type="Shader" id="Shader_vignette"]
 code = "shader_type canvas_item;\nvoid fragment() {\n\tvec2 p = SCREEN_UV - vec2(0.5);\n\tfloat edge = smoothstep(0.22, 0.88, length(p));\n\tfloat top_shade = smoothstep(0.0, 0.75, SCREEN_UV.y) * 0.12;\n\tCOLOR = vec4(vec3(0.0), edge * 0.42 + top_shade);\n}"
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_vignette"]
+shader = SubResource("Shader_vignette")
 
 [node name="ResearchLandingScreen" type="Control"]
 layout_mode = 3
