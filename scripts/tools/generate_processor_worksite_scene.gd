@@ -78,7 +78,7 @@ func _add_authored_gradient_direction_panel(worksite: Node3D) -> void:
 
 	var title := worksite.call("_label", "GRADIENT DIRECTION", 16, Color("#D3AA6B")) as Label
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title.vertical_alignment = Control.VERTICAL_ALIGNMENT_CENTER
+	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	header.add_child(title)
 
 	var options := GridContainer.new()
