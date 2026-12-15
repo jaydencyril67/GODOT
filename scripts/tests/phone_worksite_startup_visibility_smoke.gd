@@ -17,6 +17,11 @@ const PhoneWorksiteTextureToggleRowScene: PackedScene = preload("res://scenes/ph
 const PhoneWorksiteValueSliderSectionScene: PackedScene = preload("res://scenes/phone_worksite_value_slider_section.tscn")
 const PhoneWorksiteModeSwitcherRowScene: PackedScene = preload("res://scenes/phone_worksite_mode_switcher_row.tscn")
 const PhoneWorksiteSensorLayoutScene: PackedScene = preload("res://scenes/phone_worksite_sensor_layout.tscn")
+const PhoneWorksiteColorPickerPanelScene: PackedScene = preload("res://scenes/phone_worksite_color_picker_panel.tscn")
+const PhoneWorksiteSoftwareSummaryContentScene: PackedScene = preload("res://scenes/phone_worksite_software_summary_content.tscn")
+const PhoneWorksiteSoftwareSpecificationEntryScene: PackedScene = preload("res://scenes/phone_worksite_software_specification_entry.tscn")
+const PhoneWorksiteSideButtonConfigurationScene: PackedScene = preload("res://scenes/phone_worksite_side_button_configuration.tscn")
+const PhoneWorksiteCameraMPSliderCardScene: PackedScene = preload("res://scenes/phone_worksite_camera_mp_slider_card.tscn")
 
 
 func _initialize() -> void:
@@ -194,6 +199,41 @@ func _run_test() -> void:
 		_fail("Phone Worksite sensor layout template is incomplete.")
 		worksite.free()
 		return
+
+	var color_picker_layout := PhoneWorksiteColorPickerPanelScene.instantiate() as VBoxContainer
+	if color_picker_layout == null or color_picker_layout.get_node_or_null("SpectrumHost") == null or color_picker_layout.get_node_or_null("HueHost") == null or color_picker_layout.get_node_or_null("HexEntry/DeviceColorHexInput") == null or color_picker_layout.get_node_or_null("HexEntry/ApplyDeviceHex") == null:
+		_fail("Phone Worksite colour-picker scene is missing its fixed layout or dynamic widget hosts.")
+		worksite.free()
+		return
+	color_picker_layout.free()
+
+	var software_summary_layout := PhoneWorksiteSoftwareSummaryContentScene.instantiate() as ScrollContainer
+	if software_summary_layout == null or software_summary_layout.get_node_or_null("Content/SpecificationEntries") == null or software_summary_layout.get_node_or_null("Content/Heading") == null:
+		_fail("Phone Worksite software-summary scene is incomplete.")
+		worksite.free()
+		return
+	software_summary_layout.free()
+
+	var software_entry_layout := PhoneWorksiteSoftwareSpecificationEntryScene.instantiate() as HBoxContainer
+	if software_entry_layout == null or software_entry_layout.get_node_or_null("Name") == null or software_entry_layout.get_node_or_null("Value") == null:
+		_fail("Phone Worksite software specification-entry scene is incomplete.")
+		worksite.free()
+		return
+	software_entry_layout.free()
+
+	var side_button_layout := PhoneWorksiteSideButtonConfigurationScene.instantiate() as PanelContainer
+	if side_button_layout == null or side_button_layout.get_node_or_null("Content/HeadingRow/Toggle") == null or side_button_layout.get_node_or_null("Content/ButtonEdgeChoices/Edge_Left") == null or side_button_layout.get_node_or_null("Content/PositionRow/PositionValue") == null:
+		_fail("Phone Worksite side-button configuration scene is incomplete.")
+		worksite.free()
+		return
+	side_button_layout.free()
+
+	var camera_mp_layout := PhoneWorksiteCameraMPSliderCardScene.instantiate() as VBoxContainer
+	if camera_mp_layout == null or camera_mp_layout.get_node_or_null("Title") == null or camera_mp_layout.get_node_or_null("Slider") == null or camera_mp_layout.get_node_or_null("Minimum") == null or camera_mp_layout.get_node_or_null("Maximum") == null:
+		_fail("Phone Worksite camera megapixel slider-card scene is incomplete.")
+		worksite.free()
+		return
+	camera_mp_layout.free()
 	sensor_layout.free()
 
 	# The summary is data-driven: fresh selections populate scene-authored

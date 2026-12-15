@@ -1,0 +1,53 @@
+[gd_scene format=3]
+
+[node name="PhoneWorksiteColorPickerPanel" type="VBoxContainer"]
+size_flags_horizontal = 3
+theme_override_constants/separation = 5
+
+[node name="Heading" type="Label" parent="."]
+layout_mode = 2
+horizontal_alignment = 1
+
+[node name="SpectrumHeading" type="Label" parent="."]
+layout_mode = 2
+text = "COLOR SPECTRUM"
+
+[node name="SpectrumHost" type="Control" parent="."]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="HueHeading" type="Label" parent="."]
+layout_mode = 2
+text = "HUE"
+
+[node name="HueHost" type="Control" parent="."]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 33)
+size_flags_horizontal = 3
+
+[node name="SelectedColorHex" type="Label" parent="."]
+layout_mode = 2
+text = "#FFFFFF"
+
+[node name="HexHeading" type="Label" parent="."]
+layout_mode = 2
+text = "HEX CODE"
+
+[node name="HexEntry" type="HBoxContainer" parent="."]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 5
+
+[node name="DeviceColorHexInput" type="LineEdit" parent="HexEntry"]
+layout_mode = 2
+placeholder_text = "#RRGGBB"
+max_length = 7
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(0, 36)
+
+[node name="ApplyDeviceHex" type="Button" parent="HexEntry"]
+layout_mode = 2
+text = "APPLY"
+custom_minimum_size = Vector2(58, 36)
+focus_mode = 0

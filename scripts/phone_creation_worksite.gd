@@ -20,6 +20,11 @@ const PhoneWorksiteValueSliderSectionScene: PackedScene = preload("res://scenes/
 const PhoneWorksiteModeSwitcherRowScene: PackedScene = preload("res://scenes/phone_worksite_mode_switcher_row.tscn")
 const PhoneWorksiteSensorLayoutScene: PackedScene = preload("res://scenes/phone_worksite_sensor_layout.tscn")
 const PhoneWorksiteSpecificationEntryScene: PackedScene = preload("res://scenes/phone_worksite_specification_entry.tscn")
+const PhoneWorksiteColorPickerPanelScene: PackedScene = preload("res://scenes/phone_worksite_color_picker_panel.tscn")
+const PhoneWorksiteSoftwareSummaryContentScene: PackedScene = preload("res://scenes/phone_worksite_software_summary_content.tscn")
+const PhoneWorksiteSoftwareSpecificationEntryScene: PackedScene = preload("res://scenes/phone_worksite_software_specification_entry.tscn")
+const PhoneWorksiteSideButtonConfigurationScene: PackedScene = preload("res://scenes/phone_worksite_side_button_configuration.tscn")
+const PhoneWorksiteCameraMPSliderCardScene: PackedScene = preload("res://scenes/phone_worksite_camera_mp_slider_card.tscn")
 
 @export_storage var charging_speed_step_visited := false
 @export_storage var wireless_charge_step_visited := false
@@ -2068,41 +2073,30 @@ void fragment() {
 		)
 
 
+
 func _add_worksite_phone_case_toggle(parent: Control) -> void:
-	var row := HBoxContainer.new()
+	var row := PhoneWorksiteTextureToggleRowScene.instantiate() as HBoxContainer
 	row.name = "EnableCustomCaseRow"
 	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_theme_constant_override("separation", 8)
-	parent.add_child(row)
-
-	var caption := _label("ENABLE CUSTOM CASE", 14, Color("#EEE9DF"))
-	caption.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	caption.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	row.add_child(caption)
-
+	var caption := row.get_node("Caption") as Label
+	caption.text = "ENABLE CUSTOM CASE"
+	caption.add_theme_font_size_override("font_size", 14)
+	caption.add_theme_color_override("font_color", Color("#EEE9DF"))
 	var research_level := int(self.get("phone_case_research_level"))
 	var enabled := bool(self.get("phone_case_custom_enabled")) and research_level >= 1
 	caption.text = "ENABLE CUSTOM CASE" if research_level >= 1 else "ENABLE CUSTOM CASE  ·  RESEARCH REQUIRED"
-	var toggle := TextureButton.new()
+	var toggle := row.get_node("Toggle") as TextureButton
 	toggle.name = "EnableCustomPhoneCaseCheckbox"
-	toggle.custom_minimum_size = Vector2(40, 40)
-	toggle.size_flags_horizontal = Control.SIZE_SHRINK_END
-	toggle.ignore_texture_size = true
-	toggle.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
 	var unchecked_icon: Texture2D = self.call("_make_side_button_checkbox_icon", false)
 	var checked_icon: Texture2D = self.call("_make_side_button_checkbox_icon", true)
 	toggle.texture_normal = unchecked_icon
 	toggle.texture_hover = unchecked_icon
 	toggle.texture_pressed = checked_icon
 	toggle.texture_disabled = unchecked_icon
-	toggle.toggle_mode = true
 	toggle.button_pressed = enabled
 	toggle.disabled = research_level < 1
-	toggle.focus_mode = Control.FOCUS_NONE
-	toggle.mouse_filter = Control.MOUSE_FILTER_STOP
 	toggle.toggled.connect(Callable(self, "_on_phone_case_custom_toggled"))
-	row.add_child(toggle)
-
+	parent.add_child(row)
 
 func _show_worksite_phone_case_design_controls() -> void:
 	if not is_instance_valid(selection_stack):
@@ -2783,6 +2777,7 @@ void fragment(){
 	step_panels[31] = panel
 
 
+
 func _add_worksite_charger_toggle(
 	parent: Control,
 	caption: String,
@@ -2790,38 +2785,25 @@ func _add_worksite_charger_toggle(
 	callback_name: String,
 	control_name: String
 ) -> void:
-	var row := HBoxContainer.new()
+	var row := PhoneWorksiteTextureToggleRowScene.instantiate() as HBoxContainer
 	row.name = control_name + "Row"
 	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_theme_constant_override("separation", 8)
-	parent.add_child(row)
-
-	var caption_label := _label(caption, 14, Color("#EEE9DF"))
-	caption_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	caption_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	row.add_child(caption_label)
-
-	var enabled := bool(self.get(property_name))
-	var toggle := TextureButton.new()
+	var caption_label := row.get_node("Caption") as Label
+	caption_label.text = caption
+	caption_label.add_theme_font_size_override("font_size", 14)
+	caption_label.add_theme_color_override("font_color", Color("#EEE9DF"))
+	var toggle := row.get_node("Toggle") as TextureButton
 	toggle.name = control_name
-	toggle.custom_minimum_size = Vector2(40, 40)
-	toggle.size_flags_horizontal = Control.SIZE_SHRINK_END
-	toggle.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	toggle.ignore_texture_size = true
-	toggle.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
+	var enabled := bool(self.get(property_name))
 	var unchecked_icon: Texture2D = self.call("_make_side_button_checkbox_icon", false)
 	var checked_icon: Texture2D = self.call("_make_side_button_checkbox_icon", true)
 	toggle.texture_normal = unchecked_icon
 	toggle.texture_hover = unchecked_icon
 	toggle.texture_pressed = checked_icon
 	toggle.texture_disabled = unchecked_icon
-	toggle.toggle_mode = true
 	toggle.button_pressed = enabled
-	toggle.focus_mode = Control.FOCUS_NONE
-	toggle.mouse_filter = Control.MOUSE_FILTER_STOP
 	toggle.toggled.connect(Callable(self, callback_name))
-	row.add_child(toggle)
-
+	parent.add_child(row)
 
 func _add_charger_research_button(parent: Control, button_name: String, button_text: String = "RESEARCH", center_height: float = 360.0) -> void:
 	_create_phone_worksite_centered_action_button(parent, button_name + "Center", button_name, button_text, center_height, Vector2(0, 48), true, true, Callable(self, "_emit_phone_worksite_research_requested"))
@@ -4783,15 +4765,14 @@ func _on_device_color_hue_changed(hue: float) -> void:
 		spectrum.set_hue(hue)
 		_on_device_body_color_changed(Color.from_hsv(hue, spectrum.saturation, spectrum.brightness))
 
+
 func _build_device_color_picker_panel(use_gradient_color: bool, viewport_size: Vector2) -> VBoxContainer:
-	var picker := VBoxContainer.new()
+	var picker := PhoneWorksiteColorPickerPanelScene.instantiate() as VBoxContainer
 	picker.name = "GradientColorPicker" if use_gradient_color else "NormalColorPicker"
 	picker.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	picker.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	picker.add_theme_constant_override("separation", 5)
-	var heading := _make_label("GRADIENT" if use_gradient_color else "NORMAL", 14, Color("#D3AA6B"))
-	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	picker.add_child(heading)
+	var heading := picker.get_node("Heading") as Label
+	heading.text = "GRADIENT" if use_gradient_color else "NORMAL"
 	var special_color_mode := back_design_color_mode or charger_color_mode or smartwatch_color_mode or power_bank_color_mode or wireless_earbuds_color_mode or box_package_color_mode
 	var selected_color: Color
 	if back_design_color_mode and selected_back_design_box >= 0 and selected_back_design_box < back_design_boxes.size():
@@ -4803,42 +4784,32 @@ func _build_device_color_picker_panel(use_gradient_color: bool, viewport_size: V
 		selected_color = _get_active_color_picker_color()
 	else:
 		selected_color = phone_case_gradient_color if phone_case_color_mode and use_gradient_color else (phone_case_color if phone_case_color_mode else (device_gradient_color if use_gradient_color else device_body_color))
-	picker.add_child(_make_label("COLOR SPECTRUM", 11, Color("#C58A3A")))
+
+	var spectrum_host := picker.get_node("SpectrumHost") as Control
+	spectrum_host.custom_minimum_size = Vector2(0, clampf(viewport_size.y * 0.22, 125.0, 175.0))
 	var spectrum := DeviceColorSpectrum.new()
 	spectrum.name = "DeviceColorSpectrum"
-	spectrum.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	spectrum.custom_minimum_size = Vector2(0, clampf(viewport_size.y * 0.22, 125.0, 175.0))
+	spectrum.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	spectrum.set_color_value(selected_color)
 	spectrum.color_changed.connect(_on_color_picker_panel_changed.bind(use_gradient_color))
-	picker.add_child(spectrum)
-	picker.add_child(_make_label("HUE", 11, Color("#C58A3A")))
+	spectrum_host.add_child(spectrum)
+
+	var hue_host := picker.get_node("HueHost") as Control
+	hue_host.custom_minimum_size = Vector2(0, 33)
 	var hue_bar := DeviceHueBar.new()
 	hue_bar.name = "DeviceColorHue"
-	hue_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hue_bar.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	hue_bar.set_hue(selected_color.h)
 	hue_bar.hue_changed.connect(_on_color_picker_panel_hue_changed.bind(use_gradient_color))
-	picker.add_child(hue_bar)
-	var selected_label := _make_label("#" + selected_color.to_html(false).to_upper(), 12, Color("#EEE9DF"))
-	selected_label.name = "SelectedColorHex"
-	picker.add_child(selected_label)
+	hue_host.add_child(hue_bar)
+
+	var selected_label := picker.get_node("SelectedColorHex") as Label
+	selected_label.text = "#" + selected_color.to_html(false).to_upper()
 	if not use_gradient_color:
 		device_color_hex_label = selected_label
-	picker.add_child(_make_label("HEX CODE", 11, Color("#C58A3A")))
-	var hex_row := HBoxContainer.new()
-	hex_row.name = "CustomHexEntry"
-	hex_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	hex_row.add_theme_constant_override("separation", 5)
-	picker.add_child(hex_row)
-	var hex_input := LineEdit.new()
-	hex_input.name = "DeviceColorHexInput"
-	hex_input.placeholder_text = "#RRGGBB"
+
+	var hex_input := picker.get_node("HexEntry/DeviceColorHexInput") as LineEdit
 	hex_input.text = selected_color.to_html(false).to_upper()
-	hex_input.max_length = 7
-	hex_input.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	hex_input.custom_minimum_size = Vector2(0, 36)
-	hex_input.add_theme_color_override("font_color", Color("#EEE9DF"))
-	hex_input.add_theme_color_override("font_placeholder_color", Color("#928B80"))
-	hex_input.add_theme_color_override("caret_color", Color("#C58A3A"))
 	var hex_normal := StyleBoxFlat.new()
 	hex_normal.bg_color = Color("#202326")
 	hex_normal.set_corner_radius_all(7)
@@ -4852,12 +4823,8 @@ func _build_device_color_picker_panel(use_gradient_color: bool, viewport_size: V
 	hex_input.add_theme_stylebox_override("normal", hex_normal)
 	hex_input.add_theme_stylebox_override("focus", hex_focus)
 	hex_input.add_theme_stylebox_override("read_only", hex_normal)
-	hex_row.add_child(hex_input)
-	var apply_button := Button.new()
-	apply_button.name = "ApplyDeviceHex"
-	apply_button.text = "APPLY"
-	apply_button.custom_minimum_size = Vector2(58, 36)
-	apply_button.focus_mode = Control.FOCUS_NONE
+
+	var apply_button := picker.get_node("HexEntry/ApplyDeviceHex") as Button
 	_apply_research_typography(apply_button, 11)
 	var apply_normal := StyleBoxFlat.new()
 	apply_normal.bg_color = Color("#805821")
@@ -4869,7 +4836,6 @@ func _build_device_color_picker_panel(use_gradient_color: bool, viewport_size: V
 	apply_button.add_theme_stylebox_override("normal", apply_normal)
 	apply_button.add_theme_stylebox_override("hover", apply_hover)
 	apply_button.add_theme_color_override("font_color", Color("#EEE9DF"))
-	hex_row.add_child(apply_button)
 	apply_button.pressed.connect(_on_color_picker_hex_submitted.bind(hex_input, use_gradient_color))
 	hex_input.text_submitted.connect(_on_color_picker_hex_text_submitted.bind(use_gradient_color))
 	return picker
@@ -8577,49 +8543,34 @@ func _camera_mp_slider_index(megapixels: int) -> int:
 func _style_camera_mp_slider(slider: VSlider) -> void:
 	_style_custom_slider(slider)
 
+
 func _make_camera_mp_slider_card(title_text: String, current_mp: int, callback: Callable, research_maximum: int = -1) -> VBoxContainer:
-	var card := VBoxContainer.new()
-	card.custom_minimum_size = Vector2(64, 0)
+	var card := PhoneWorksiteCameraMPSliderCardScene.instantiate() as VBoxContainer
 	card.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	card.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	card.add_theme_constant_override("separation", 2)
-	var title := _make_label(title_text, 11, Color("#D3AA6B"))
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.clip_text = true
-	card.add_child(title)
-
+	var title := card.get_node("Title") as Label
+	title.text = title_text
+	var value_label := card.get_node("Value") as Label
+	var maximum_label := card.get_node("Maximum") as Label
+	var slider := card.get_node("Slider") as VSlider
+	var low_label := card.get_node("Minimum") as Label
 	var uses_research_ceiling := research_maximum >= ResearchManagerScript.FRONT_CAMERA_MP_BASE
 	var maximum_mp: int = research_maximum if uses_research_ceiling else int(CAMERA_MEGAPIXEL_STEPS[CAMERA_MEGAPIXEL_STEPS.size() - 1])
 	var minimum_mp: int = 1 if uses_research_ceiling else int(CAMERA_MEGAPIXEL_STEPS[0])
 	var safe_current_mp := clampi(current_mp, minimum_mp, maximum_mp)
-	var value_label := _make_label("%d MP" % safe_current_mp, 12, Color.WHITE)
-	value_label.name = "CameraMPValueLabel"
-	value_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	card.add_child(value_label)
-	var high_label := _make_label("%d" % maximum_mp, 9, Color("#A9A092"))
-	high_label.name = "CameraMPMaximumLabel"
-	high_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	card.add_child(high_label)
-
-	var slider := VSlider.new()
-	slider.name = "CameraMPValueSlider"
+	value_label.text = "%d MP" % safe_current_mp
+	maximum_label.text = "%d" % maximum_mp
 	slider.min_value = minimum_mp if uses_research_ceiling else 0
 	slider.max_value = maximum_mp if uses_research_ceiling else CAMERA_MEGAPIXEL_STEPS.size() - 1
 	slider.step = 1
 	slider.value = safe_current_mp if uses_research_ceiling else _camera_mp_slider_index(current_mp)
-	slider.custom_minimum_size = Vector2(30, 320)
-	slider.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_style_camera_mp_slider(slider)
 	slider.value_changed.connect(func(value: float) -> void:
 		var megapixels := clampi(roundi(value), minimum_mp, maximum_mp) if uses_research_ceiling else _camera_mp_from_slider_index(roundi(value))
 		value_label.text = "%d MP" % megapixels
 		callback.call(megapixels)
 	)
-	card.add_child(slider)
-	var low_label := _make_label("%d" % minimum_mp, 9, Color("#A9A092"))
-	low_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	card.add_child(low_label)
+	low_label.text = "%d" % minimum_mp
+	_style_camera_mp_slider(slider)
 	return card
 
 func _get_front_camera_mp_layout() -> Array:
@@ -10199,10 +10150,10 @@ func _make_side_button_checkbox_icon(checked: bool) -> Texture2D:
 		return null
 	return ImageTexture.create_from_image(image)
 
+
 func _add_side_button_controls(caption: String, side: String, enabled: bool, position_y: float, edge: String, parent: Control) -> void:
-	var section := PanelContainer.new()
-	section.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	section.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	var section := PhoneWorksiteSideButtonConfigurationScene.instantiate() as PanelContainer
+	section.name = "PowerButtonConfigurationCard" if side == "right" else "VolumeButtonConfigurationCard"
 	var section_style := StyleBoxFlat.new()
 	section_style.bg_color = Color(0.075, 0.080, 0.082, 0.92)
 	section_style.border_color = Color(0.58, 0.46, 0.29, 0.62)
@@ -10213,83 +10164,43 @@ func _add_side_button_controls(caption: String, side: String, enabled: bool, pos
 	section_style.content_margin_top = 9
 	section_style.content_margin_bottom = 9
 	section.add_theme_stylebox_override("panel", section_style)
-	parent.add_child(section)
 
-	var content := VBoxContainer.new()
-	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	content.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	content.add_theme_constant_override("separation", 8)
-	section.add_child(content)
-	var heading_row := HBoxContainer.new()
-	heading_row.alignment = BoxContainer.ALIGNMENT_BEGIN
-	heading_row.custom_minimum_size.y = 40.0
-	heading_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	content.add_child(heading_row)
-	var heading := _make_label(caption, 18, Color("#ffffff"))
-	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	heading.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	heading_row.add_child(heading)
-	# A dedicated TextureButton gives us a fully custom checkbox with an exact-size hit area.
-	var toggle := TextureButton.new()
+	var heading_row := section.get_node("Content/HeadingRow") as HBoxContainer
+	var heading := heading_row.get_node("Caption") as Label
+	heading.text = caption
+	heading.add_theme_font_size_override("font_size", 18)
+	heading.add_theme_color_override("font_color", Color("#ffffff"))
+	var toggle := heading_row.get_node("Toggle") as TextureButton
 	toggle.name = "Custom" + ("Power" if side == "right" else "Volume") + "ButtonCheckbox"
-	toggle.custom_minimum_size = Vector2(36, 36)
-	toggle.size_flags_horizontal = Control.SIZE_SHRINK_END
-	toggle.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	toggle.ignore_texture_size = true
-	toggle.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
 	toggle.texture_normal = _make_side_button_checkbox_icon(false)
 	toggle.texture_hover = _make_side_button_checkbox_icon(false)
 	toggle.texture_pressed = _make_side_button_checkbox_icon(true)
-	toggle.toggle_mode = true
 	toggle.button_pressed = enabled
-	toggle.focus_mode = Control.FOCUS_NONE
-	toggle.mouse_filter = Control.MOUSE_FILTER_STOP
 	toggle.pressed.connect(_on_side_button_toggle_pressed.bind(toggle, side))
-	heading_row.add_child(toggle)
-	var edge_row := HBoxContainer.new()
-	edge_row.name = "ButtonEdgeChoices"
-	edge_row.add_theme_constant_override("separation", 6)
-	content.add_child(edge_row)
+
+	var edge_row := section.get_node("Content/ButtonEdgeChoices") as HBoxContainer
 	for edge_name in ["left", "top", "right"]:
-		var edge_button := Button.new()
-		edge_button.name = "Edge_" + edge_name.capitalize()
-		edge_button.text = edge_name.to_upper()
-		edge_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		edge_button.custom_minimum_size = Vector2(0, 34)
-		edge_button.focus_mode = Control.FOCUS_NONE
-		_style_power_volume_position_button(edge_button)
-		edge_button.toggle_mode = true
+		var edge_button := edge_row.get_node("Edge_" + edge_name.capitalize()) as Button
 		edge_button.button_pressed = edge == edge_name
 		edge_button.pressed.connect(_on_side_button_edge_selected.bind(side, edge_name))
-		edge_row.add_child(edge_button)
-	var position_row := HBoxContainer.new()
-	position_row.custom_minimum_size.y = 54.0
-	position_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	position_row.add_theme_constant_override("separation", 12)
-	content.add_child(position_row)
-	var down := Button.new()
-	down.text = "−"
-	down.custom_minimum_size = Vector2(64, 54)
-	_apply_research_typography(down, 27)
-	_style_power_volume_position_button(down)
+		_style_power_volume_position_button(edge_button)
+
+	var position_row := section.get_node("Content/PositionRow") as HBoxContainer
+	var down := position_row.get_node("DecreasePositionButton") as Button
 	down.pressed.connect(_on_side_button_position_step.bind(side, -1))
-	position_row.add_child(down)
-	var position_label := _make_label("%d%%" % roundi(position_y / 1.20 * 100.0), 17, Color("#D3AA6B"))
-	position_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	position_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	position_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	position_row.add_child(position_label)
-	var up := Button.new()
-	up.text = "+"
-	up.custom_minimum_size = Vector2(64, 54)
-	_apply_research_typography(up, 27)
-	_style_power_volume_position_button(up)
+	_style_power_volume_position_button(down)
+	var position_label := position_row.get_node("PositionValue") as Label
+	position_label.text = "%d%%" % roundi(position_y / 1.20 * 100.0)
+	position_label.add_theme_font_size_override("font_size", 17)
+	position_label.add_theme_color_override("font_color", Color("#D3AA6B"))
+	var up := position_row.get_node("IncreasePositionButton") as Button
 	up.pressed.connect(_on_side_button_position_step.bind(side, 1))
-	position_row.add_child(up)
+	_style_power_volume_position_button(up)
 	if side == "right":
 		power_button_position_label = position_label
 	else:
 		volume_button_position_label = position_label
+	parent.add_child(section)
 
 func _style_power_volume_position_button(button: Button) -> void:
 	for state in ["normal", "hover", "pressed", "focus", "disabled"]:
@@ -12415,6 +12326,7 @@ func _add_phone_mesh_triangle(surface: SurfaceTool, a: Vector3, b: Vector3, c: V
 	surface.set_normal(normal)
 	surface.add_vertex(c)
 
+
 func _build_software_summary_panel() -> void:
 	software_summary_panel = _make_glass_panel(Color(0.075, 0.080, 0.082, 0.92))
 	software_summary_panel.name = "PhoneSoftwareSpecificationPanel"
@@ -12425,38 +12337,12 @@ func _build_software_summary_panel() -> void:
 	software_summary_panel.visible = false
 	preview_stack.add_child(software_summary_panel)
 
-	# The middle preview card becomes a real vertical specification view.
-	var scroll := ScrollContainer.new()
-	scroll.name = "SoftwareSpecificationsVerticalScroll"
-	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	# Keep vertical scrolling active while hiding its visual scrollbar.
-	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
-	scroll.mouse_filter = Control.MOUSE_FILTER_STOP
-	software_summary_panel.add_child(scroll)
-
-	var content := VBoxContainer.new()
-	content.name = "SoftwareSpecificationContent"
-	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	content.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	# Guarantee overflow in the middle panel so touch/mouse scrolling always
-	# has a real vertical range, even on tall displays.
+	var summary_content := PhoneWorksiteSoftwareSummaryContentScene.instantiate() as ScrollContainer
+	software_summary_panel.add_child(summary_content)
+	var content := summary_content.get_node("Content") as VBoxContainer
 	content.custom_minimum_size.y = 900.0
-	content.add_theme_constant_override("separation", 14)
-	scroll.add_child(content)
-
-	var heading := _make_label("SOFTWARE SPECIFICATIONS", 21, Color("#D3AA6B"))
-	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_apply_research_typography(heading, 21)
-	content.add_child(heading)
-	var subtitle := _make_label("DEVICE CONFIGURATION", 14, Color("#B8AFA2"))
-	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_apply_research_typography(subtitle, 14)
-	content.add_child(subtitle)
-	content.add_child(HSeparator.new())
-
 	software_value_labels.clear()
+	var entries := content.get_node("SpecificationEntries") as VBoxContainer
 	var specifications := [
 		["RAM TECHNOLOGY", selected_ram_technology],
 		["RAM", selected_ram_capacity],
@@ -12480,25 +12366,15 @@ func _build_software_summary_panel() -> void:
 		["SENSORS", _get_enabled_sensor_summary()]
 	]
 	for specification in specifications:
-		var row := HBoxContainer.new()
-		row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row.add_theme_constant_override("separation", 8)
-		content.add_child(row)
-		var name_label := _make_label(str(specification[0]) + ":", 15, Color("#E5E0D6"))
-		name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var row := PhoneWorksiteSoftwareSpecificationEntryScene.instantiate() as HBoxContainer
+		entries.add_child(row)
+		var name_label := row.get_node("Name") as Label
+		name_label.text = str(specification[0]) + ":"
 		_apply_research_typography(name_label, 15)
-		row.add_child(name_label)
-		var value_label := _make_label(str(specification[1]), 15, Color.WHITE)
-		value_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		value_label.autowrap_mode = TextServer.AUTOWRAP_WORD
-		value_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var value_label := row.get_node("Value") as Label
+		value_label.text = str(specification[1])
 		_apply_research_typography(value_label, 15)
-		row.add_child(value_label)
 		software_value_labels[str(specification[0])] = value_label
-	var hint := _make_label("Choose a software feature from the left panel to configure this device.", 13, Color("#B8AFA2"))
-	hint.autowrap_mode = TextServer.AUTOWRAP_WORD
-	_apply_research_typography(hint, 13)
-	content.add_child(hint)
 	_update_camera_software_summary()
 
 func _get_front_camera_mp_summary() -> String:
