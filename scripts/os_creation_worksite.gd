@@ -606,13 +606,16 @@ func _show_status_bar_style_controls() -> void:
 	selected_status_bar_style_id = str(lock_screen_designer.call("get_status_bar_style_id"))
 	for style in StatusBarAssetLibrary.get_styles():
 		var style_id := str(style.get("id", ""))
-		var style_button := _make_button("")
-		style_button.name = "StatusBarStyle_" + style_id
-		style_button.custom_minimum_size.y = 48
-		style_button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		var style_button := find_child("StatusBarStyle_" + style_id, true, false) as Button
+		if style_button == null:
+			push_error("[OSWorksite] Missing authored status-bar style button: " + style_id)
+			continue
 		style_button.set_meta("status_style_id", style_id)
-		style_button.pressed.connect(_on_status_bar_style_selected.bind(style_id))
-		content_column.add_child(style_button)
+		style_button.custom_minimum_size.y = 48.0
+		style_button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		if not style_button.pressed.is_connected(_on_status_bar_style_selected.bind(style_id)):
+			style_button.pressed.connect(_on_status_bar_style_selected.bind(style_id))
+		_apply_standard_button_style(style_button)
 		_update_status_bar_style_button(style_button)
 
 func _on_status_bar_style_selected(style_id: String) -> void:
@@ -621,13 +624,15 @@ func _on_status_bar_style_selected(style_id: String) -> void:
 	if is_instance_valid(home_screen_designer):
 		home_screen_designer.call("set_status_bar_style", style_id)
 	selected_status_bar_style_id = style_id
-	for child in content_column.get_children():
-		if child is Button and child.has_meta("status_style_id"):
-			_update_status_bar_style_button(child)
+	for style in StatusBarAssetLibrary.get_styles():
+		var button := find_child("StatusBarStyle_" + str(style.get("id", "")), true, false) as Button
+		if button != null:
+			_update_status_bar_style_button(button)
 	selection_status_label.text = "STATUS BAR  ·  " + str(StatusBarAssetLibrary.get_style(style_id).get("name", style_id))
 
 func _update_status_bar_style_button(style_button: Button) -> void:
-	var style_id := str(style_button.get_meta("status_style_id", ""))
+	var fallback_id := style_button.name.trim_prefix("StatusBarStyle_")
+	var style_id := str(style_button.get_meta("status_style_id", fallback_id))
 	var style_name := str(StatusBarAssetLibrary.get_style(style_id).get("name", style_id))
 	var selected := style_id == selected_status_bar_style_id
 	style_button.text = style_name + ("     SELECTED" if selected else "")
