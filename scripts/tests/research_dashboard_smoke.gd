@@ -112,13 +112,13 @@ func _run_checks() -> void:
 	phone_dashboard.call("configure", dashboard_data)
 	for authored_path in [
 		"ResearchManagementBackground",
-		"ResearchAtmosphere",
+		"ResearchManagementAtmosphere",
 		"ResearchManagementFrame/ResearchManagementPage",
 		"ResearchManagementFrame/ResearchManagementPage/ResearchTopBar/BackButton",
 		"ResearchManagementFrame/ResearchManagementPage/ResearchTopBar/TitleStack/SectionTitle",
 		"ResearchManagementFrame/ResearchManagementPage/ResearchTopBar/CapitalStack/CapitalCaption",
 		"ResearchManagementFrame/ResearchManagementPage/ResearchTopBar/CapitalStack/CapitalValue",
-		"ResearchManagementFrame/ResearchManagementPage/HeaderSeparator",
+		"ResearchManagementFrame/ResearchManagementPage/ResearchHeaderSeparator",
 		"ResearchManagementFrame/ResearchManagementPage/ResearchManagementBody"
 	]:
 		if phone_dashboard.get_node_or_null(authored_path) == null:
