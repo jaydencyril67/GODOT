@@ -1,5 +1,7 @@
 extends Node3D
 
+const AuthoredSceneLoader = preload("res://scripts/core/authored_scene_loader.gd")
+
 const ArchitecturalGlassLibrary = preload("res://scripts/world/architectural_glass_library.gd")
 ## Controls the visible, section-by-section fence demolition and installation.
 ## Timeline is supplied by the authoritative in-game clock in digitalworld_game.gd.
@@ -25,7 +27,7 @@ const CAMPUS_PLOT_COUNT := 32
 const CAMPUS_GRID_COLUMNS := 8
 const SECTION_COLUMN_CENTERS := [-253.0, -347.0, -53.0, -147.0, 147.0, 53.0, 347.0, 253.0]
 const SECTION_ROW_CENTERS := [225.0, 75.0, -75.0, -225.0]
-const RealisticHumanScene: PackedScene = preload("res://scenes/realistic_human_character.tscn")
+const REALISTIC_HUMAN_SCENE_PATH := "res://scenes/realistic_human_character.tscn"
 const FenceWorkerActorScript = preload("res://scripts/world/fence_worker_actor.gd")
 const FenceWorkerProfilesScript = preload("res://scripts/world/fence_worker_profiles.gd")
 const FenceGeometryScript = preload("res://scripts/world/fence_geometry.gd")
@@ -1697,7 +1699,7 @@ func _ensure_workers_ready() -> void:
 		set_meta("worker_asset_status", "invalid_worker_profile_set")
 		push_error("[FenceConstruction] The 10-worker profile set is incomplete.")
 		return
-	_worker_asset_loader = RealisticHumanScene.instantiate() as Node3D
+	_worker_asset_loader = AuthoredSceneLoader.instantiate_scene(REALISTIC_HUMAN_SCENE_PATH, "Realistic Worker Loader") as Node3D
 	if not is_instance_valid(_worker_asset_loader):
 		_worker_assets_failed = true
 		set_meta("worker_asset_status", "human_asset_loader_unavailable")
