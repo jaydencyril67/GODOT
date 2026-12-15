@@ -3,6 +3,7 @@ extends Node3D
 const ScreenTechnologySystem = preload("res://scripts/screen_technology_system.gd")
 const ResearchManagerScript = preload("res://scripts/digitalworld_research_manager.gd")
 const PhoneWorksiteFeaturePanelScene: PackedScene = preload("res://scenes/phone_worksite_feature_panel.tscn")
+const PhoneWorksiteThicknessControlsScene: PackedScene = preload("res://scenes/phone_worksite_thickness_controls.tscn")
 const PhoneWorksiteBorderRadiusControlsScene: PackedScene = preload("res://scenes/phone_worksite_border_radius_controls.tscn")
 const PhoneWorksiteOptionSelectionPanelScene: PackedScene = preload("res://scenes/phone_worksite_option_selection_panel.tscn")
 const PhoneWorksiteLevelSelectorScene: PackedScene = preload("res://scenes/phone_worksite_level_selector.tscn")
@@ -9228,24 +9229,21 @@ func _show_thickness_controls() -> void:
 		return
 	for child in right_tools_content.get_children():
 		child.queue_free()
-	active_feature_panel = PhoneWorksiteFeaturePanelScene.instantiate() as VBoxContainer
+	active_feature_panel = PhoneWorksiteThicknessControlsScene.instantiate() as VBoxContainer
 	active_feature_panel.name = "ThicknessControls"
 	active_feature_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	active_feature_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	active_feature_panel.alignment = BoxContainer.ALIGNMENT_BEGIN
-	active_feature_panel.add_theme_constant_override("separation", 8)
 	right_tools_content.add_child(active_feature_panel)
 
-	var title := _make_label("PHONE THICKNESS", 19, Color.WHITE)
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	active_feature_panel.add_child(title)
+	phone_thickness_value_label = active_feature_panel.get_node("PhoneThicknessValueLabel") as Label
+	_apply_research_typography(phone_thickness_value_label, 16)
+	phone_thickness_value_label.add_theme_color_override("font_color", Color("#C58A3A"))
 
-	phone_thickness_value_label = _make_label("", 16, Color("#C58A3A"))
-	phone_thickness_value_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	active_feature_panel.add_child(phone_thickness_value_label)
-
-	var selector := _create_phone_worksite_level_selector(active_feature_panel, "PhoneThicknessLevelControlsCenter", "PhoneThicknessLevelControls", 30)
-	var controls := selector["controls"] as HBoxContainer
+	var controls_center := active_feature_panel.get_node("PhoneThicknessLevelControlsCenter") as CenterContainer
+	var controls := controls_center.get_node("Controls") as HBoxContainer
+	controls.name = "PhoneThicknessLevelControls"
+	controls.alignment = BoxContainer.ALIGNMENT_CENTER
+	controls.add_theme_constant_override("separation", 30)
 
 	phone_thickness_decrease_button = controls.get_node("DecreaseButton") as Button
 	phone_thickness_decrease_button.name = "DecreasePhoneThicknessButton"
