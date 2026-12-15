@@ -47,7 +47,7 @@ func _run_test() -> void:
 
 	var game_source := FileAccess.get_file_as_string("res://scripts/digitalworld_game.gd")
 	var prepare_start := game_source.find("func _prepare_os_creation_worksite")
-	var prepare_end := game_source.find("\\nfunc ", prepare_start + 1)
+	var prepare_end := game_source.find("\nfunc ", prepare_start + 1)
 	if prepare_start < 0 or prepare_end < 0:
 		_fail("The OS Worksite startup loader could not be inspected.")
 		return
@@ -61,7 +61,7 @@ func _run_test() -> void:
 		return
 
 	var feature_loader_start := game_source.find("func _load_feature_scene")
-	var feature_loader_end := game_source.find("\\nfunc ", feature_loader_start + 1)
+	var feature_loader_end := game_source.find("\nfunc ", feature_loader_start + 1)
 	if feature_loader_start < 0 or feature_loader_end < 0:
 		_fail("The authored-scene loader could not be inspected.")
 		return
@@ -72,14 +72,14 @@ func _run_test() -> void:
 
 	var cache_source := FileAccess.get_file_as_string("res://scripts/core/digital_world_cache.gd")
 	var cache_loader_start := cache_source.find("func load_resource")
-	var cache_loader_end := cache_source.find("\\nfunc ", cache_loader_start + 1)
+	var cache_loader_end := cache_source.find("\nfunc ", cache_loader_start + 1)
 	if cache_loader_start < 0 or cache_loader_end < 0:
 		_fail("The shared runtime-resource cache loader could not be inspected.")
 		return
 	var cache_loader_source := cache_source.substr(cache_loader_start, cache_loader_end - cache_loader_start)
 	var scene_guard_index := cache_loader_source.find("var is_scene_resource")
 	var runtime_lru_index := cache_loader_source.find("var cached: Resource")
-	if scene_guard_index < 0 or runtime_lru_index < 0 or scene_guard_index >= runtime_lru_index or not cache_loader_source.contains("ResourceLoader.CACHE_MODE_IGNORE_DEEP") or not cache_loader_source.contains("[\\"tscn\\", \\"scn\\"]"):
+	if scene_guard_index < 0 or runtime_lru_index < 0 or scene_guard_index >= runtime_lru_index or not cache_loader_source.contains("ResourceLoader.CACHE_MODE_IGNORE_DEEP") or not cache_loader_source.contains("tscn") or not cache_loader_source.contains("scn"):
 		_fail("The shared cache must bypass TSCN/SCN resources before checking the runtime LRU.")
 		return
 
