@@ -1,8 +1,5 @@
 extends Node3D
 
-const OSPhoneModelScript = preload("res://scripts/os_worksite_phone_model.gd")
-const LockScreenDesignerScript = preload("res://scripts/lock_screen_designer.gd")
-const HomeScreenDesignerScript = preload("res://scripts/home_screen_designer.gd")
 const StatusBarAssetLibrary = preload("res://scripts/status_bar_asset_library.gd")
 const ProceduralWallpaperLibrary = preload("res://scripts/os/procedural_wallpaper_library.gd")
 
@@ -40,28 +37,6 @@ const PANEL := Color("#202325")
 const ACCENT := Color("#C58A3A")
 const TEXT := Color("#EEE9DF")
 const MUTED := Color("#A6A096")
-
-class BootOrderDragHandle extends Control:
-	signal reorder_requested(source_index: int, target_index: int)
-	var item_index := -1
-
-	func _get_drag_data(_at_position: Vector2) -> Variant:
-		var preview := PanelContainer.new()
-		preview.custom_minimum_size = Vector2(190, 42)
-		var preview_label := Label.new()
-		preview_label.text = "MOVING BOOT ITEM"
-		preview_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		preview.add_child(preview_label)
-		set_drag_preview(preview)
-		return {"source_index": item_index}
-
-	func _can_drop_data(_at_position: Vector2, data: Variant) -> bool:
-		return data is Dictionary and data.has("source_index") and int(data["source_index"]) != item_index
-
-	func _drop_data(_at_position: Vector2, data: Variant) -> void:
-		if _can_drop_data(_at_position, data):
-			reorder_requested.emit(int(data["source_index"]), item_index)
-
 
 @export_storage var boot_display_order: Array[String] = ["logo", "phone_name", "phone_model"]
 @export_storage var current_step := 0
@@ -120,7 +95,6 @@ class BootOrderDragHandle extends Control:
 @export_storage var _phone_pointer_home_mode := false
 @export_storage var _phone_pointer_clock_mode := false
 @export_storage var setup_complete := false
-@export_storage var persistent_cache_snapshot := false
 @export_storage var preparing_for_first_load := false
 @export_storage var phone_model: Node3D
 @export_storage var phone_screen_texture: Texture2D
@@ -131,18 +105,15 @@ func set_preparing_for_first_load(value: bool) -> void:
 
 
 func _ready() -> void:
-	if persistent_cache_snapshot:
-		setup_complete = true
-		_emit_setup_progress("Restoring saved OS Creation Worksite", 100.0)
-		setup_completed.emit()
-		return
 	await _initialize_worksite()
 
 
 func _initialize_worksite() -> void:
 	setup_complete = false
 	_asset_file_cache.clear()
-	await _build_interface()
+	if not _bind_authored_interface():
+		setup_failed.emit("The authored OS worksite interface is incomplete.")
+		return
 	if not is_instance_valid(phone_model) or not is_instance_valid(phone_screen_texture):
 		setup_failed.emit("The handset preview could not be initialized.")
 		return
@@ -199,362 +170,207 @@ func _initialize_worksite() -> void:
 func _emit_setup_progress(message: String, progress: float) -> void:
 	setup_progress.emit(message, clampf(progress, 0.0, 100.0))
 
-func _build_interface() -> void:
-	_emit_setup_progress("Building OS worksite screen layout", 0.0)
-	var layer := CanvasLayer.new()
-	layer.name = "OSCreationWorksiteInterface"
-	layer.layer = 40
-	layer.visible = not preparing_for_first_load
-	add_child(layer)
+func _bind_authored_interface() -> bool:
+	_emit_setup_progress("Connecting authored OS worksite interface", 0.0)
+	var interface_layer := get_node_or_null("OSCreationWorksiteInterface") as CanvasLayer
+	if interface_layer == null:
+		push_error("[OSWorksite] Missing authored CanvasLayer OSCreationWorksiteInterface.")
+		return false
+	interface_layer.layer = 40
+	interface_layer.visible = not preparing_for_first_load
 
-	root_control = Control.new()
-	root_control.name = "WorksiteRoot"
-	root_control.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	root_control.mouse_filter = Control.MOUSE_FILTER_PASS
-	layer.add_child(root_control)
+	root_control = interface_layer.get_node_or_null("WorksiteRoot") as Control
+	if root_control == null:
+		return false
+	worksite_body = root_control.get_node_or_null("WorksiteMainContent") as HBoxContainer
+	if worksite_body == null:
+		return false
+	preview_region = worksite_body.get_node_or_null("OSPhonePreviewRegion") as Control
+	controls_scroll = worksite_body.get_node_or_null("OSControlsScroll") as ScrollContainer
+	if preview_region == null or controls_scroll == null:
+		return false
+	controls_stack = controls_scroll.find_child("OSControlsStack", true, false) as VBoxContainer
+	if controls_stack == null:
+		return false
 
-	var backdrop := ColorRect.new()
-	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	backdrop.color = BACKGROUND
-	backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root_control.add_child(backdrop)
+	phone_frame = find_child("OSPhone3DPreview", true, false) as SubViewportContainer
+	phone_screen_interface_viewport = find_child("PhoneScreenInterfaceViewport", true, false) as SubViewport
+	phone_screen = find_child("PhoneDisplay", true, false) as ColorRect
+	phone_model = find_child("OSWorksiteHandsetModel", true, false) as Node3D
+	company_logo_preview = find_child("CompanyLogoBootImage", true, false) as TextureRect
+	phone_name_label = find_child("PhoneNameBootLabel", true, false) as Label
+	phone_model_label = find_child("PhoneModelBootLabel", true, false) as Label
+	lock_screen_designer = find_child("AutonomousLockScreenDesignerPreview", true, false) as Control
+	home_screen_designer = find_child("OneUIHomeScreenPreview", true, false) as Control
+	power_button = find_child("SeparateRoundPowerButton", true, false) as Button
+	heading_label = find_child("WorksiteStepHero", true, false) as Label
+	clock_enabled_toggle = find_child("LockScreenClockEnabled", true, false) as Button
+	content_column = find_child("OSStepControls", true, false) as VBoxContainer
+	_step_content_host = content_column
+	selection_status_label = find_child("SelectionStatus", true, false) as Label
+	progress_label = find_child("WorksiteProgressStep", true, false) as Label
+	progress_bar = find_child("WorksiteProgressBar", true, false) as ProgressBar
+	previous_button = find_child("WorksitePreviousArrow", true, false) as Button
+	next_button = find_child("WorksiteNextArrow", true, false) as Button
+	if phone_frame == null or phone_screen_interface_viewport == null or phone_screen == null:
+		push_error("[OSWorksite] The authored handset preview hierarchy is incomplete.")
+		return false
+	if phone_model == null or lock_screen_designer == null or home_screen_designer == null:
+		push_error("[OSWorksite] The authored handset, lock-screen, or home-screen node is missing.")
+		return false
+	if company_logo_preview == null or phone_name_label == null or phone_model_label == null:
+		return false
+	if power_button == null or heading_label == null or clock_enabled_toggle == null:
+		return false
+	if content_column == null or selection_status_label == null or progress_label == null or progress_bar == null:
+		return false
+	if previous_button == null or next_button == null:
+		return false
 
-	# The two work areas occupy exactly half of the available width each.
-	worksite_body = HBoxContainer.new()
-	worksite_body.name = "WorksiteMainContent"
-	worksite_body.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	worksite_body.offset_left = 20.0
-	worksite_body.offset_right = -20.0
-	worksite_body.offset_top = 4.0
-	worksite_body.offset_bottom = -12.0
-	worksite_body.add_theme_constant_override("separation", 0)
-	root_control.add_child(worksite_body)
+	phone_screen_texture = phone_screen_interface_viewport.get_texture()
+	company_logo_preview.texture = company_logo_texture
+	phone_name_label.text = "Digital World"
+	phone_model_label.text = "Test Mobile"
+	_apply_boot_font_weight(phone_name_label, 900)
+	_apply_boot_font_weight(phone_model_label, 900)
 
-	preview_region = Control.new()
-	preview_region.name = "OSPhonePreviewRegion"
-	preview_region.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	preview_region.size_flags_stretch_ratio = 1.08
-	preview_region.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	worksite_body.add_child(preview_region)
-	_emit_setup_progress("Building OS worksite screen layout", 100.0)
-	await get_tree().create_timer(0.18).timeout
-	_emit_setup_progress("Preparing handset screen and boot interface", 0.0)
+	var scrollbar := controls_scroll.get_v_scroll_bar()
+	if scrollbar != null:
+		scrollbar.modulate = Color(1.0, 1.0, 1.0, 0.0)
+		scrollbar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
-	var phone_center := CenterContainer.new()
-	phone_center.name = "PhoneDisplayCenter"
-	phone_center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	phone_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	preview_region.add_child(phone_center)
-
-	# The round power control is a separate object beside the handset.
-	var phone_row := HBoxContainer.new()
-	phone_row.name = "PhoneAndSeparatePowerButton"
-	phone_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	phone_row.add_theme_constant_override("separation", 22)
-	phone_center.add_child(phone_row)
-
-	var power_button_center := CenterContainer.new()
-	power_button_center.name = "PowerButtonCenter"
-	power_button_center.custom_minimum_size = Vector2(58, 58)
-	power_button_center.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	power_button_center.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	phone_row.add_child(power_button_center)
-
-	power_button = Button.new()
-	power_button.name = "SeparateRoundPowerButton"
-	power_button.text = "⏻"
-	power_button.custom_minimum_size = Vector2(58, 58)
-	power_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	power_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	power_button.tooltip_text = "Power on / off"
+	var back_button := find_child("WorksiteBackButton", true, false) as Button
+	if back_button == null:
+		return false
+	back_button.pressed.connect(func() -> void: back_requested.emit())
+	_apply_standard_button_style(back_button)
+	power_button.pressed.connect(_on_power_pressed)
+	power_button.custom_minimum_size = Vector2(58.0, 58.0)
 	power_button.focus_mode = Control.FOCUS_NONE
-	power_button.mouse_filter = Control.MOUSE_FILTER_STOP
-	power_button.disabled = false
+	power_button.tooltip_text = "Power on / off"
 	power_button.z_index = 20
 	power_button.add_theme_font_size_override("font_size", 30)
 	power_button.add_theme_stylebox_override("normal", _make_panel_style(Color("#343638"), Color("#8A8175"), 1, 30))
 	power_button.add_theme_stylebox_override("hover", _make_panel_style(Color("#40382D"), ACCENT, 1, 30))
 	power_button.add_theme_stylebox_override("pressed", _make_panel_style(Color("#17191B"), ACCENT, 1, 30))
 	power_button.add_theme_color_override("font_color", TEXT)
-	power_button.pressed.connect(_on_power_pressed)
-	power_button_center.add_child(power_button)
-	_emit_setup_progress("Preparing handset screen and boot interface", 18.0)
-	await get_tree().process_frame
 
-	# Render a fixed 3D handset in its own viewport. The camera is deliberately
-	# static: the player can power the device, but cannot rotate or drag it.
-	phone_frame = SubViewportContainer.new()
-	phone_frame.name = "OSPhone3DPreview"
-	phone_frame.custom_minimum_size = Vector2(250, 500)
-	phone_frame.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	phone_frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	phone_frame.stretch = true
-	phone_frame.mouse_filter = Control.MOUSE_FILTER_STOP
 	phone_frame.gui_input.connect(_on_phone_preview_gui_input)
-	phone_row.add_child(phone_frame)
+	previous_button.pressed.connect(_previous_step)
+	next_button.pressed.connect(_next_step)
+	_style_arrow_button(previous_button)
+	_style_arrow_button(next_button)
 
-	var phone_viewport := SubViewport.new()
-	phone_viewport.name = "FixedPhone3DViewport"
-	phone_viewport.size = Vector2i(700, 1400)
-	phone_viewport.msaa_3d = Viewport.MSAA_DISABLED
-	phone_viewport.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED
-	phone_viewport.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
-	phone_viewport.scaling_3d_scale = 1.25
-	phone_viewport.own_world_3d = true
-	phone_viewport.transparent_bg = true
-	phone_viewport.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
-	phone_frame.add_child(phone_viewport)
-
-	var phone_world := Node3D.new()
-	phone_world.name = "FixedPhonePreviewWorld"
-	phone_viewport.add_child(phone_world)
-	_emit_setup_progress("Preparing handset screen and boot interface", 38.0)
-	await get_tree().process_frame
-
-	# A dedicated UI viewport supplies the boot image to the 3D glass surface.
-	# The handset model itself is built by the same geometry rules as the
-	# working Phone Creation Worksite, not by a second improvised phone mesh.
-	var screen_viewport := SubViewport.new()
-	phone_screen_interface_viewport = screen_viewport
-	screen_viewport.name = "PhoneScreenInterfaceViewport"
-	screen_viewport.size = Vector2i(680, 1360)
-	screen_viewport.transparent_bg = false
-	screen_viewport.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
-	phone_viewport.add_child(screen_viewport)
-
-	var screen_root := Control.new()
-	screen_root.name = "PhoneScreenInterface"
-	screen_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	screen_viewport.add_child(screen_root)
-
-	phone_screen = ColorRect.new()
-	phone_screen.name = "PhoneDisplay"
-	phone_screen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	phone_screen.color = Color("#000000")
-	phone_screen.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	screen_root.add_child(phone_screen)
-	_emit_setup_progress("Preparing handset screen and boot interface", 58.0)
-	await get_tree().process_frame
-
-	var boot_content := VBoxContainer.new()
-	boot_content.name = "BootScreenContent"
-	boot_content.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	boot_content.alignment = BoxContainer.ALIGNMENT_CENTER
-	boot_content.add_theme_constant_override("separation", 28)
-	boot_content.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	phone_screen.add_child(boot_content)
-
-	company_logo_preview = TextureRect.new()
-	company_logo_preview.name = "CompanyLogoBootImage"
-	company_logo_preview.custom_minimum_size = Vector2(190, 190)
-	company_logo_preview.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	company_logo_preview.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	company_logo_preview.texture = company_logo_texture
-	company_logo_preview.visible = false
-	company_logo_preview.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	boot_content.add_child(company_logo_preview)
-	_emit_setup_progress("Preparing handset screen and boot interface", 75.0)
-	await get_tree().process_frame
-
-	phone_name_label = _make_label("Digital World", 60, TEXT)
-	phone_name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	phone_name_label.visible = false
-	boot_content.add_child(phone_name_label)
-	_apply_boot_font_weight(phone_name_label, 900)
-
-	phone_model_label = _make_label("Test Mobile", 55, Color("#D0CBC2"))
-	phone_model_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	phone_model_label.visible = false
-	boot_content.add_child(phone_model_label)
-	_apply_boot_font_weight(phone_model_label, 900)
-	_emit_setup_progress("Preparing handset screen and boot interface", 84.0)
-	await get_tree().process_frame
-
-	lock_screen_designer = LockScreenDesignerScript.new()
-	lock_screen_designer.name = "AutonomousLockScreenDesignerPreview"
-	lock_screen_designer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	lock_screen_designer.offset_left = 0.0
-	lock_screen_designer.offset_top = 0.0
-	lock_screen_designer.offset_right = 0.0
-	lock_screen_designer.offset_bottom = 0.0
-	lock_screen_designer.visible = false
-	phone_screen.add_child(lock_screen_designer)
-	lock_screen_designer.pin_unlocked.connect(_on_pin_unlocked)
-	_emit_setup_progress("Preparing handset screen and boot interface", 91.0)
-	await get_tree().process_frame
-
-	home_screen_designer = HomeScreenDesignerScript.new()
-	home_screen_designer.name = "OneUIHomeScreenPreview"
-	home_screen_designer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	home_screen_designer.offset_left = 0.0
-	home_screen_designer.offset_top = 0.0
-	home_screen_designer.offset_right = 0.0
-	home_screen_designer.offset_bottom = 0.0
-	home_screen_designer.visible = false
-	phone_screen.add_child(home_screen_designer)
-	_emit_setup_progress("Preparing handset screen and boot interface", 100.0)
-	await get_tree().process_frame
-	await get_tree().create_timer(0.18).timeout
-	_emit_setup_progress("Preparing handset scene connection", 0.0)
-
-	phone_model = OSPhoneModelScript.new()
-	phone_model.name = "OSWorksiteHandsetModel"
-	phone_world.add_child(phone_model)
-	phone_screen_texture = screen_viewport.get_texture()
-	_emit_setup_progress("Preparing handset scene connection", 100.0)
-	await get_tree().create_timer(0.18).timeout
-	_emit_setup_progress("Building OS worksite controls and navigation", 0.0)
-
-	controls_scroll = ScrollContainer.new()
-	controls_scroll.name = "OSControlsScroll"
-	controls_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	controls_scroll.size_flags_stretch_ratio = 0.92
-	controls_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	controls_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	controls_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
-	var scroll_bar := controls_scroll.get_v_scroll_bar()
-	scroll_bar.modulate = Color(1.0, 1.0, 1.0, 0.0)
-	scroll_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	worksite_body.add_child(controls_scroll)
-	_emit_setup_progress("Building OS worksite controls and navigation", 12.0)
-	await get_tree().process_frame
-
-	var controls_margin := MarginContainer.new()
-	controls_margin.name = "OSControlsMargin"
-	controls_margin.add_theme_constant_override("margin_left", 28)
-	controls_margin.add_theme_constant_override("margin_right", 24)
-	controls_margin.add_theme_constant_override("margin_top", 66)
-	controls_margin.add_theme_constant_override("margin_bottom", 20)
-	controls_margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	controls_margin.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	controls_scroll.add_child(controls_margin)
-
-	controls_stack = VBoxContainer.new()
-	controls_stack.name = "OSControlsStack"
-	controls_stack.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	controls_stack.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	controls_stack.add_theme_constant_override("separation", 18)
-	controls_margin.add_child(controls_stack)
-	_emit_setup_progress("Building OS worksite controls and navigation", 24.0)
-	await get_tree().process_frame
-
-	var heading_row := HBoxContainer.new()
-	heading_row.name = "WorksiteStepHeroRow"
-	heading_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	heading_row.add_theme_constant_override("separation", 10)
-	controls_stack.add_child(heading_row)
-
-	heading_label = _make_label("OS SETUP", 22, Color("#D3AA6B"))
-	heading_label.name = "WorksiteStepHero"
-	heading_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	heading_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	heading_row.add_child(heading_label)
-
-	clock_enabled_toggle = Button.new()
-	clock_enabled_toggle.name = "LockScreenClockEnabled"
 	clock_enabled_toggle.toggle_mode = true
-	clock_enabled_toggle.text = "✓  ENABLE" if bool(lock_screen_designer.call("get_display_option", "clock")) else "□  ENABLE"
-	clock_enabled_toggle.custom_minimum_size = Vector2(112, 38)
-	clock_enabled_toggle.size_flags_horizontal = Control.SIZE_SHRINK_END
+	clock_enabled_toggle.custom_minimum_size = Vector2(112.0, 38.0)
 	clock_enabled_toggle.focus_mode = Control.FOCUS_NONE
+	clock_enabled_toggle.toggled.connect(_on_clock_enabled_toggled)
 	clock_enabled_toggle.button_pressed = bool(lock_screen_designer.call("get_display_option", "clock"))
 	_style_clock_enable_toggle(clock_enabled_toggle, clock_enabled_toggle.button_pressed)
-	clock_enabled_toggle.toggled.connect(_on_clock_enabled_toggled)
-	heading_row.add_child(clock_enabled_toggle)
 
-	content_column = VBoxContainer.new()
-	content_column.name = "OSStepControls"
-	content_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	content_column.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	content_column.alignment = BoxContainer.ALIGNMENT_CENTER
-	content_column.add_theme_constant_override("separation", 28)
-	controls_stack.add_child(content_column)
-	_step_content_host = content_column
-	_emit_setup_progress("Building OS worksite controls and navigation", 45.0)
-	await get_tree().process_frame
+	clock_type_row = find_child("ClockTypeSelector", true, false) as HBoxContainer
+	clock_type_value_label = find_child("ClockTypeValueLabel", true, false) as Label
+	clock_type_decrease_button = find_child("ClockTypeDecreaseButton", true, false) as Button
+	clock_type_increase_button = find_child("ClockTypeIncreaseButton", true, false) as Button
+	clock_style_row = find_child("ClockStyleSelector", true, false) as HBoxContainer
+	clock_style_value_label = find_child("ClockStyleValueLabel", true, false) as Label
+	clock_style_decrease_button = find_child("ClockStyleDecreaseButton", true, false) as Button
+	clock_style_increase_button = find_child("ClockStyleIncreaseButton", true, false) as Button
+	clock_position_flex_button = find_child("ClockPositionFlexButton", true, false) as Button
+	clock_position_fixed_button = find_child("ClockPositionFixedButton", true, false) as Button
+	clock_position_description = find_child("ClockPositionDescription", true, false) as Label
+	if clock_type_row == null or clock_type_value_label == null or clock_type_decrease_button == null or clock_type_increase_button == null:
+		return false
+	if clock_style_row == null or clock_style_value_label == null or clock_style_decrease_button == null or clock_style_increase_button == null:
+		return false
+	if clock_position_flex_button == null or clock_position_fixed_button == null or clock_position_description == null:
+		return false
+	clock_type_decrease_button.pressed.connect(_select_lock_screen_clock_type.bind("analog"))
+	clock_type_increase_button.pressed.connect(_select_lock_screen_clock_type.bind("digital"))
+	clock_style_decrease_button.pressed.connect(_on_clock_style_decrease_pressed)
+	clock_style_increase_button.pressed.connect(_on_clock_style_increase_pressed)
+	clock_position_flex_button.pressed.connect(_on_clock_position_mode_selected.bind("flex"))
+	clock_position_fixed_button.pressed.connect(_on_clock_position_mode_selected.bind("fixed"))
+	for selector_button in [clock_type_decrease_button, clock_type_increase_button, clock_style_decrease_button, clock_style_increase_button, clock_position_flex_button, clock_position_fixed_button]:
+		_apply_standard_button_style(selector_button)
 
-	selection_status_label = _make_label("NO ASSET SELECTED", 10, MUTED)
-	selection_status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	selection_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	controls_stack.add_child(selection_status_label)
+	var generate_button := find_child("GenerateNewLockScreenDesign", true, false) as Button
+	if generate_button == null:
+		return false
+	generate_button.pressed.connect(_generate_lock_screen_design)
+	_apply_standard_button_style(generate_button)
+	var lock_options := ["notification", "shortcut", "details", "widget", "unlock"]
+	for option in lock_options:
+		var option_toggle := find_child("LockScreenOption_" + option, true, false) as CheckBox
+		if option_toggle == null:
+			return false
+		option_toggle.toggled.connect(_on_lock_screen_display_toggled.bind(option, option_toggle))
 
-	# Navigation and progress are independent overlays, not header/footer bars.
-	var back_button := _make_button("BACK")
-	back_button.name = "WorksiteBackButton"
-	back_button.anchor_left = 0.0
-	back_button.anchor_top = 0.0
-	back_button.anchor_right = 0.0
-	back_button.anchor_bottom = 0.0
-	back_button.offset_left = 20
-	back_button.offset_top = 12
-	back_button.offset_right = 104
-	back_button.offset_bottom = 58
-	back_button.pressed.connect(func(): back_requested.emit())
-	root_control.add_child(back_button)
-	_emit_setup_progress("Building OS worksite controls and navigation", 60.0)
-	await get_tree().process_frame
+	var boot_labels := {
+		"logo": "Show Company Logo",
+		"phone_name": "Show Phone Name",
+		"phone_model": "Show Phone Model"
+	}
+	for option in ["logo", "phone_name", "phone_model"]:
+		var row := find_child("BootOrderRow_" + option, true, false) as HBoxContainer
+		var drag_handle := find_child("BootOrderDragHandle_" + option, true, false)
+		var toggle := find_child("BootDisplayToggle_" + option, true, false) as Button
+		if row == null or drag_handle == null or toggle == null:
+			return false
+		if drag_handle.has_signal("reorder_requested"):
+			drag_handle.set("item_index", boot_display_order.find(option))
+			drag_handle.connect("reorder_requested", Callable(self, "_on_boot_order_drop"))
+		toggle.toggle_mode = true
+		toggle.focus_mode = Control.FOCUS_NONE
+		toggle.toggled.connect(_on_boot_display_toggled.bind(option, toggle, str(boot_labels[option])))
+		match option:
+			"logo":
+				boot_logo_toggle = toggle
+			"phone_name":
+				boot_phone_name_toggle = toggle
+			"phone_model":
+				boot_phone_model_toggle = toggle
 
-	var progress_box := VBoxContainer.new()
-	progress_box.name = "WorksiteProgress"
-	progress_box.anchor_left = 1.0
-	progress_box.anchor_right = 1.0
-	progress_box.anchor_top = 0.0
-	progress_box.anchor_bottom = 0.0
-	progress_box.offset_left = -180
-	progress_box.offset_top = 12
-	progress_box.offset_right = -20
-	progress_box.offset_bottom = 52
-	progress_box.add_theme_constant_override("separation", 4)
-	root_control.add_child(progress_box)
+	if not lock_screen_designer.pin_unlocked.is_connected(_on_pin_unlocked):
+		lock_screen_designer.pin_unlocked.connect(_on_pin_unlocked)
 
-	progress_label = _make_label("STEP 01 / 11", 11, TEXT)
-	progress_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	progress_box.add_child(progress_label)
+	_step_content_panels.clear()
+	for step_index in range(STEP_NAMES.size()):
+		var panel_name := "OSStepControls_%02d" % step_index
+		var step_panel := find_child(panel_name, true, false) as VBoxContainer
+		if step_panel == null:
+			push_error("[OSWorksite] Missing authored step panel: " + panel_name)
+			return false
+		step_panel.visible = false
+		_step_content_panels[step_index] = step_panel
+	_step_content_panels_built = true
 
-	progress_bar = ProgressBar.new()
-	progress_bar.custom_minimum_size = Vector2(0, 7)
-	progress_bar.min_value = 0
-	progress_bar.max_value = STEP_NAMES.size()
-	progress_bar.show_percentage = false
-	progress_bar.add_theme_stylebox_override("fill", _make_panel_style(ACCENT, ACCENT, 0, 4))
-	progress_bar.add_theme_stylebox_override("background", _make_panel_style(Color("#17191B"), Color("#17191B"), 0, 4))
-	progress_box.add_child(progress_bar)
-	_emit_setup_progress("Building OS worksite controls and navigation", 80.0)
-	await get_tree().process_frame
-
-	previous_button = _make_arrow_button("‹")
-	previous_button.name = "WorksitePreviousArrow"
-	previous_button.anchor_left = 0.0
-	previous_button.anchor_right = 0.0
-	previous_button.anchor_top = 1.0
-	previous_button.anchor_bottom = 1.0
-	previous_button.offset_left = 20
-	previous_button.offset_top = -70
-	previous_button.offset_right = 76
-	previous_button.offset_bottom = -14
-	previous_button.pressed.connect(_previous_step)
-	root_control.add_child(previous_button)
-
-	next_button = _make_arrow_button("›")
-	next_button.name = "WorksiteNextArrow"
-	next_button.anchor_left = 1.0
-	next_button.anchor_right = 1.0
-	next_button.anchor_top = 1.0
-	next_button.anchor_bottom = 1.0
-	next_button.offset_left = -76
-	next_button.offset_top = -70
-	next_button.offset_right = -20
-	next_button.offset_bottom = -14
-	next_button.pressed.connect(_next_step)
-	root_control.add_child(next_button)
-	_emit_setup_progress("Building OS worksite controls and navigation", 95.0)
-	await get_tree().process_frame
-
-	root_control.resized.connect(_apply_responsive_layout)
-	preview_region.resized.connect(_apply_responsive_layout)
+	if not root_control.resized.is_connected(_apply_responsive_layout):
+		root_control.resized.connect(_apply_responsive_layout)
+	if not preview_region.resized.is_connected(_apply_responsive_layout):
+		preview_region.resized.connect(_apply_responsive_layout)
 	call_deferred("_apply_responsive_layout")
-	_emit_setup_progress("Building OS worksite controls and navigation", 100.0)
-	await get_tree().create_timer(0.18).timeout
+	_emit_setup_progress("Authored OS worksite interface connected", 100.0)
+	return true
+
+
+func _apply_standard_button_style(button: Button) -> void:
+	button.focus_mode = Control.FOCUS_NONE
+	button.add_theme_stylebox_override("normal", _make_panel_style(PANEL, Color("#6E5B42"), 1, 9))
+	button.add_theme_stylebox_override("hover", _make_panel_style(Color("#30291F"), ACCENT, 1, 9))
+	button.add_theme_stylebox_override("pressed", _make_panel_style(Color("#211B14"), ACCENT, 1, 9))
+	button.add_theme_color_override("font_color", TEXT)
+	button.add_theme_color_override("font_hover_color", Color("#F2EDE4"))
+
+
+func _style_arrow_button(button: Button) -> void:
+	button.focus_mode = Control.FOCUS_NONE
+	button.custom_minimum_size = Vector2(56.0, 56.0)
+	button.add_theme_font_size_override("font_size", 28)
+	button.add_theme_stylebox_override("normal", _make_panel_style(Color("#17191B"), Color("#6E5B42"), 1, 28))
+	button.add_theme_stylebox_override("hover", _make_panel_style(Color("#30291F"), ACCENT, 1, 28))
+	button.add_theme_stylebox_override("pressed", _make_panel_style(Color("#211B14"), ACCENT, 1, 28))
+	button.add_theme_color_override("font_color", TEXT)
 
 func _apply_responsive_layout() -> void:
 	if not is_instance_valid(phone_frame) or not is_instance_valid(preview_region):
@@ -718,20 +534,14 @@ func _on_phone_preview_gui_input(event: InputEvent) -> void:
 func _build_all_step_content_panels_batched() -> void:
 	if _step_content_panels_built or not is_instance_valid(_step_content_host):
 		return
-	var total_steps := maxi(1, STEP_NAMES.size())
 	for step_index in range(STEP_NAMES.size()):
-		var panel := VBoxContainer.new()
-		panel.name = "OSStepControls_%02d" % step_index
-		panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		panel.alignment = BoxContainer.ALIGNMENT_CENTER
-		panel.add_theme_constant_override("separation", 28)
+		var panel := _step_content_panels.get(step_index) as VBoxContainer
+		if panel == null:
+			setup_failed.emit("The authored OS step panel %02d is missing." % (step_index + 1))
+			return
 		panel.visible = false
-		_step_content_host.add_child(panel)
-		_step_content_panels[step_index] = panel
-		_emit_setup_progress("Building OS worksite step panels", 20.0 * float(step_index + 1) / float(total_steps))
-		await get_tree().process_frame
 
+	var total_steps := maxi(1, STEP_NAMES.size())
 	for step_index in range(STEP_NAMES.size()):
 		content_column = _step_content_panels[step_index] as VBoxContainer
 		var panel_progress_start := 20.0 + 80.0 * float(step_index) / float(total_steps)
@@ -743,17 +553,18 @@ func _build_all_step_content_panels_batched() -> void:
 				_show_lock_screen_clock_controls()
 			2:
 				_show_lock_screen_designer_controls()
+			5:
+				_show_procedural_wallpaper_browser()
 			6:
 				_show_status_bar_style_controls()
 			_:
 				await _show_asset_browser_batched(step_index, panel_progress_start, panel_progress_end)
-		_emit_setup_progress("Building OS worksite step panels", panel_progress_end)
+		_emit_setup_progress("Connecting OS worksite step data", panel_progress_end)
 		await get_tree().process_frame
 
 	_step_content_panels_built = true
-	content_column = _step_content_panels.get(current_step, _step_content_panels[0]) as VBoxContainer
-	_emit_setup_progress("Building OS worksite step panels", 100.0)
-
+	content_column = _step_content_panels[0] as VBoxContainer
+	_emit_setup_progress("Connecting OS worksite step data", 100.0)
 
 func _refresh_boot_order_rows() -> void:
 	if not _step_content_panels.has(0):
@@ -792,8 +603,6 @@ func _show_step(step_index: int) -> void:
 	_update_phone_preview_mode()
 
 func _show_status_bar_style_controls() -> void:
-	_add_note("TEN STATUS BAR STYLES")
-	_add_note("Select a status-bar system. The live phone preview updates immediately using the Android vector assets.")
 	selected_status_bar_style_id = str(lock_screen_designer.call("get_status_bar_style_id"))
 	for style in StatusBarAssetLibrary.get_styles():
 		var style_id := str(style.get("id", ""))
@@ -826,50 +635,20 @@ func _update_status_bar_style_button(style_button: Button) -> void:
 	style_button.add_theme_color_override("font_color", TEXT if selected else MUTED)
 
 func _show_boot_display_controls() -> void:
-	_add_note("BOOT DISPLAY ORDER")
-	_add_note("Drag the grip handle to change the sequence. Switch each item ON or OFF independently.")
 	var labels := {
 		"logo": "Show Company Logo",
 		"phone_name": "Show Phone Name",
 		"phone_model": "Show Phone Model"
 	}
-	for index in range(boot_display_order.size()):
-		var option := boot_display_order[index]
-		var row := HBoxContainer.new()
-		row.name = "BootOrderRow_" + option
-		row.add_theme_constant_override("separation", 8)
-		row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		content_column.add_child(row)
-
-		var position_label := _make_label("%02d" % (index + 1), 12, MUTED)
-		position_label.custom_minimum_size = Vector2(24, 0)
-		position_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		row.add_child(position_label)
-
-		var drag_handle := BootOrderDragHandle.new()
-		drag_handle.name = "BootOrderDragHandle_" + option
-		drag_handle.item_index = index
-		drag_handle.custom_minimum_size = Vector2(38, 54)
-		drag_handle.tooltip_text = "Drag to change boot order"
-		drag_handle.mouse_filter = Control.MOUSE_FILTER_STOP
-		drag_handle.reorder_requested.connect(_on_boot_order_drop)
-		var grip_label := _make_label("☰", 22, Color("#D3AA6B"))
-		grip_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		grip_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		grip_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		grip_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		drag_handle.add_child(grip_label)
-		row.add_child(drag_handle)
-
+	for option in boot_display_order:
+		var row := find_child("BootOrderRow_" + option, true, false) as HBoxContainer
+		var toggle := find_child("BootDisplayToggle_" + option, true, false) as Button
+		if row == null or toggle == null:
+			continue
 		var enabled := _is_boot_display_enabled(option)
-		var toggle := _add_boot_display_toggle(str(labels[option]), option, enabled, row)
-		match option:
-			"logo":
-				boot_logo_toggle = toggle
-			"phone_name":
-				boot_phone_name_toggle = toggle
-			"phone_model":
-				boot_phone_model_toggle = toggle
+		toggle.set_pressed_no_signal(enabled)
+		_style_boot_display_toggle(toggle, enabled, str(labels[option]))
+	_refresh_boot_order_rows()
 
 func _is_boot_display_enabled(option: String) -> bool:
 	match option:
@@ -889,22 +668,6 @@ func _on_boot_order_drop(source_index: int, target_index: int) -> void:
 	var moved_option: String = boot_display_order.pop_at(source_index)
 	boot_display_order.insert(target_index, moved_option)
 	_refresh_boot_order_rows()
-
-func _add_boot_display_toggle(label: String, option: String, initially_enabled: bool, parent: Container = null) -> Button:
-	var toggle := _make_button("")
-	toggle.toggle_mode = true
-	toggle.button_pressed = initially_enabled
-	toggle.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	toggle.custom_minimum_size.y = 54
-	toggle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	toggle.add_theme_font_size_override("font_size", 14)
-	toggle.toggled.connect(_on_boot_display_toggled.bind(option, toggle, label))
-	if parent == null:
-		content_column.add_child(toggle)
-	else:
-		parent.add_child(toggle)
-	_style_boot_display_toggle(toggle, initially_enabled, label)
-	return toggle
 
 func _on_boot_display_toggled(enabled: bool, option: String, toggle: Button, label: String) -> void:
 	_set_boot_display_option(option, enabled)
@@ -956,185 +719,9 @@ func _on_clock_enabled_toggled(enabled: bool) -> void:
 
 
 func _show_lock_screen_clock_controls() -> void:
-	clock_type_row = null
-	clock_type_value_label = null
-	clock_type_decrease_button = null
-	clock_type_increase_button = null
-	clock_style_row = null
-	clock_style_value_label = null
-	clock_style_decrease_button = null
-	clock_style_increase_button = null
-	clock_position_flex_button = null
-	clock_position_fixed_button = null
-	clock_position_description = null
-
-	# Keep each sub-hero heading immediately above its selector. Descriptions
-	# remain available below the selector instead of separating the two.
-	var feature_panel := VBoxContainer.new()
-	feature_panel.name = "LockScreenClockFeaturePanel"
-	feature_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	feature_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	feature_panel.alignment = BoxContainer.ALIGNMENT_CENTER
-	feature_panel.add_theme_constant_override("separation", 28)
-	content_column.add_child(feature_panel)
-
-	var type_section := VBoxContainer.new()
-	type_section.name = "ClockTypeFeatureSection"
-	type_section.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	type_section.add_theme_constant_override("separation", 4)
-	feature_panel.add_child(type_section)
-
-	var type_title := _make_label("CLOCK TYPE", 19, Color("#D3AA6B"))
-	type_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	type_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	type_section.add_child(type_title)
-
-	var type_controls_center := CenterContainer.new()
-	type_controls_center.name = "ClockTypeControlsCenter"
-	type_controls_center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	type_controls_center.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	type_section.add_child(type_controls_center)
-
-	clock_type_row = HBoxContainer.new()
-	clock_type_row.name = "ClockTypeSelector"
-	clock_type_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	clock_type_row.add_theme_constant_override("separation", 14)
-	type_controls_center.add_child(clock_type_row)
-
-	clock_type_decrease_button = _make_button("−")
-	clock_type_decrease_button.name = "ClockTypeDecreaseButton"
-	clock_type_decrease_button.custom_minimum_size = Vector2(56, 48)
-	clock_type_decrease_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	clock_type_decrease_button.alignment = HORIZONTAL_ALIGNMENT_CENTER
-	clock_type_decrease_button.add_theme_font_size_override("font_size", 22)
-	clock_type_decrease_button.pressed.connect(_select_lock_screen_clock_type.bind("analog"))
-	clock_type_row.add_child(clock_type_decrease_button)
-
-	clock_type_value_label = _make_label("", 19, Color("#F2EEE7"))
-	clock_type_value_label.name = "ClockTypeValueLabel"
-	clock_type_value_label.custom_minimum_size.x = 190
-	clock_type_value_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	clock_type_value_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	clock_type_row.add_child(clock_type_value_label)
-
-	clock_type_increase_button = _make_button("+")
-	clock_type_increase_button.name = "ClockTypeIncreaseButton"
-	clock_type_increase_button.custom_minimum_size = Vector2(56, 48)
-	clock_type_increase_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	clock_type_increase_button.alignment = HORIZONTAL_ALIGNMENT_CENTER
-	clock_type_increase_button.add_theme_font_size_override("font_size", 22)
-	clock_type_increase_button.pressed.connect(_select_lock_screen_clock_type.bind("digital"))
-	clock_type_row.add_child(clock_type_increase_button)
-
-	var type_description := _make_label("Choose between analog and digital clock designs for the phone lock screen.", 12, Color("#E5E0D6"))
-	type_description.name = "ClockTypeDescription"
-	type_description.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	type_description.autowrap_mode = TextServer.AUTOWRAP_WORD
-	type_description.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	type_section.add_child(type_description)
-
-	var style_section := VBoxContainer.new()
-	style_section.name = "ClockStyleFeatureSection"
-	style_section.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	style_section.add_theme_constant_override("separation", 4)
-	feature_panel.add_child(style_section)
-
-	var style_title := _make_label("CLOCK STYLE", 19, Color("#D3AA6B"))
-	style_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	style_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	style_section.add_child(style_title)
-
-	var style_controls_center := CenterContainer.new()
-	style_controls_center.name = "ClockStyleControlsCenter"
-	style_controls_center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	style_controls_center.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	style_section.add_child(style_controls_center)
-
-	clock_style_row = HBoxContainer.new()
-	clock_style_row.name = "ClockStyleSelector"
-	clock_style_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	clock_style_row.add_theme_constant_override("separation", 14)
-	style_controls_center.add_child(clock_style_row)
-
-	clock_style_decrease_button = _make_button("−")
-	clock_style_decrease_button.name = "ClockStyleDecreaseButton"
-	clock_style_decrease_button.custom_minimum_size = Vector2(56, 48)
-	clock_style_decrease_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	clock_style_decrease_button.alignment = HORIZONTAL_ALIGNMENT_CENTER
-	clock_style_decrease_button.add_theme_font_size_override("font_size", 22)
-	clock_style_decrease_button.pressed.connect(_on_clock_style_decrease_pressed)
-	clock_style_row.add_child(clock_style_decrease_button)
-
-	clock_style_value_label = _make_label("", 19, Color("#F2EEE7"))
-	clock_style_value_label.name = "ClockStyleValueLabel"
-	clock_style_value_label.custom_minimum_size.x = 190
-	clock_style_value_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	clock_style_value_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	clock_style_row.add_child(clock_style_value_label)
-
-	clock_style_increase_button = _make_button("+")
-	clock_style_increase_button.name = "ClockStyleIncreaseButton"
-	clock_style_increase_button.custom_minimum_size = Vector2(56, 48)
-	clock_style_increase_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	clock_style_increase_button.alignment = HORIZONTAL_ALIGNMENT_CENTER
-	clock_style_increase_button.add_theme_font_size_override("font_size", 22)
-	clock_style_increase_button.pressed.connect(_on_clock_style_increase_pressed)
-	clock_style_row.add_child(clock_style_increase_button)
-
-	var style_description := _make_label("Choose one of the 41 available clock designs for the live phone preview.", 12, Color("#E5E0D6"))
-	style_description.name = "ClockStyleDescription"
-	style_description.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	style_description.autowrap_mode = TextServer.AUTOWRAP_WORD
-	style_description.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	style_section.add_child(style_description)
-
-	var position_section := VBoxContainer.new()
-	position_section.name = "ClockPositionFeatureSection"
-	position_section.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	position_section.add_theme_constant_override("separation", 6)
-	feature_panel.add_child(position_section)
-
-	var position_title := _make_label("CLOCK POSITION", 19, Color("#D3AA6B"))
-	position_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	position_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	position_section.add_child(position_title)
-
-	var position_controls_center := CenterContainer.new()
-	position_controls_center.name = "ClockPositionControlsCenter"
-	position_controls_center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	position_section.add_child(position_controls_center)
-
-	var position_row := HBoxContainer.new()
-	position_row.name = "ClockPositionSelector"
-	position_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	position_row.add_theme_constant_override("separation", 10)
-	position_controls_center.add_child(position_row)
-
-	clock_position_flex_button = _make_button("FLEX")
-	clock_position_flex_button.name = "ClockPositionFlexButton"
-	clock_position_flex_button.custom_minimum_size = Vector2(132, 48)
-	clock_position_flex_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	clock_position_flex_button.pressed.connect(_on_clock_position_mode_selected.bind("flex"))
-	position_row.add_child(clock_position_flex_button)
-
-	clock_position_fixed_button = _make_button("FIXED")
-	clock_position_fixed_button.name = "ClockPositionFixedButton"
-	clock_position_fixed_button.custom_minimum_size = Vector2(132, 48)
-	clock_position_fixed_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	clock_position_fixed_button.pressed.connect(_on_clock_position_mode_selected.bind("fixed"))
-	position_row.add_child(clock_position_fixed_button)
-
-	clock_position_description = _make_label("", 12, Color("#E5E0D6"))
-	clock_position_description.name = "ClockPositionDescription"
-	clock_position_description.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	clock_position_description.autowrap_mode = TextServer.AUTOWRAP_WORD
-	clock_position_description.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	position_section.add_child(clock_position_description)
-
 	_refresh_clock_type_selector()
 	_refresh_clock_style_selector()
 	_refresh_clock_position_controls()
-
 
 func _on_clock_position_mode_selected(mode: String) -> void:
 	if not is_instance_valid(lock_screen_designer):
@@ -1220,47 +807,11 @@ func _show_lock_screen_designer_controls() -> void:
 	else:
 		_update_lock_screen_status(lock_screen_designer.call("get_last_design"))
 
-	var generate_button := _make_button("GENERATE NEW LAYOUT")
-	generate_button.name = "GenerateNewLockScreenDesign"
-	generate_button.custom_minimum_size.y = 54
-	generate_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	generate_button.pressed.connect(_generate_lock_screen_design)
-	content_column.add_child(generate_button)
-
-	var display_options := [
-		{"option": "notification", "label": "Notification"},
-		{"option": "shortcut", "label": "Shortcut"},
-		{"option": "details", "label": "Details"},
-		{"option": "widget", "label": "Widget"},
-		{"option": "unlock", "label": "Unlock"}
-	]
-	for option_data in display_options:
-		_add_lock_screen_display_toggle(str(option_data["label"]), str(option_data["option"]))
-
-
-func _add_lock_screen_display_toggle(label: String, option: String) -> void:
-	var enabled := bool(lock_screen_designer.call("get_display_option", option))
-	var row := HBoxContainer.new()
-	row.name = "LockScreenOptionRow_" + option
-	row.custom_minimum_size = Vector2(0, 54)
-	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_theme_constant_override("separation", 14)
-	content_column.add_child(row)
-
-	var toggle := CheckBox.new()
-	toggle.name = "LockScreenOption_" + option
-	toggle.button_pressed = enabled
-	toggle.custom_minimum_size = Vector2(40, 40)
-	toggle.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	toggle.focus_mode = Control.FOCUS_NONE
-	toggle.toggled.connect(_on_lock_screen_display_toggled.bind(option, toggle))
-	row.add_child(toggle)
-
-	var label_control := _make_label(label, 18, TEXT)
-	label_control.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	label_control.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	row.add_child(label_control)
-
+	var display_options := ["notification", "shortcut", "details", "widget", "unlock"]
+	for option in display_options:
+		var toggle := find_child("LockScreenOption_" + option, true, false) as CheckBox
+		if toggle != null:
+			toggle.set_pressed_no_signal(bool(lock_screen_designer.call("get_display_option", option)))
 
 func _on_lock_screen_display_toggled(enabled: bool, option: String, toggle: CheckBox) -> void:
 	if not bool(lock_screen_designer.call("set_display_option", option, enabled)):
@@ -1341,31 +892,28 @@ func _update_phone_preview_mode() -> void:
 func _show_asset_browser_batched(step_index: int, progress_start: float, progress_end: float) -> void:
 	if step_index == 5:
 		_show_procedural_wallpaper_browser()
-		_emit_setup_progress("Building procedural wallpaper gallery", progress_end)
+		_emit_setup_progress("Connecting procedural wallpaper gallery", progress_end)
 		await get_tree().process_frame
 		return
 	var path := str(STEP_ASSET_PATHS.get(step_index, ""))
-	var path_label := _make_label(path.replace("res://", ""), 10, Color("#D3AA6B"))
-	path_label.autowrap_mode = TextServer.AUTOWRAP_WORD
-	content_column.add_child(path_label)
+	var path_label := content_column.get_node_or_null("AssetPathLabel") as Label
+	if path_label == null:
+		push_error("[OSWorksite] Missing authored AssetPathLabel for step %02d." % (step_index + 1))
+		return
+	path_label.text = path.replace("res://", "")
 
 	var files: Array[String] = []
-	if step_index == 5 and is_instance_valid(lock_screen_designer):
-		var wallpaper_paths: Array = lock_screen_designer.call("get_wallpaper_paths")
-		for wallpaper_path in wallpaper_paths:
-			files.append(str(wallpaper_path))
+	var cached_files: Variant = _asset_file_cache.get(step_index, null)
+	if cached_files is Array:
+		for cached_path in cached_files:
+			files.append(str(cached_path))
 	else:
-		var cached_files: Variant = _asset_file_cache.get(step_index, null)
-		if cached_files is Array:
-			for cached_path in cached_files:
-				files.append(str(cached_path))
-		else:
-			await _collect_files_batched(path, files, STEP_NAMES[step_index].to_lower())
-			files.sort()
+		await _collect_files_batched(path, files, STEP_NAMES[step_index].to_lower())
+		files.sort()
 
 	if files.is_empty():
 		_add_note("No collected files are present in this category yet. This category is ready for its assets.")
-		_emit_setup_progress("Building OS worksite step panels", progress_end)
+		_emit_setup_progress("Connecting OS worksite step data", progress_end)
 		await get_tree().process_frame
 		return
 
@@ -1373,6 +921,7 @@ func _show_asset_browser_batched(step_index: int, progress_start: float, progres
 	for file_index in range(total_files):
 		var file_path := files[file_index]
 		var item := _make_button(file_path.trim_prefix(path + "/"))
+		item.name = "AssetEntry_%04d" % file_index
 		item.custom_minimum_size.y = 48
 		item.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		item.alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -1380,58 +929,14 @@ func _show_asset_browser_batched(step_index: int, progress_start: float, progres
 		content_column.add_child(item)
 		if (file_index + 1) % 16 == 0 or file_index + 1 == total_files:
 			var ratio := float(file_index + 1) / float(total_files)
-			_emit_setup_progress("Building OS worksite step panels", lerpf(progress_start, progress_end, ratio))
+			_emit_setup_progress("Connecting OS worksite step data", lerpf(progress_start, progress_end, ratio))
 			await get_tree().process_frame
 
-
-func _show_asset_browser(step_index: int) -> void:
-	if step_index == 5:
-		_show_procedural_wallpaper_browser()
-		return
-	var path := str(STEP_ASSET_PATHS.get(step_index, ""))
-
-	var path_label := _make_label(path.replace("res://", ""), 10, Color("#D3AA6B"))
-	path_label.autowrap_mode = TextServer.AUTOWRAP_WORD
-	content_column.add_child(path_label)
-
-	var files: Array[String] = []
-	if step_index == 5 and is_instance_valid(lock_screen_designer):
-		var wallpaper_paths: Array = lock_screen_designer.call("get_wallpaper_paths")
-		for wallpaper_path in wallpaper_paths:
-			files.append(str(wallpaper_path))
-	else:
-		var cached_files: Variant = _asset_file_cache.get(step_index, null)
-		if cached_files is Array:
-			for cached_path in cached_files:
-				files.append(str(cached_path))
-		else:
-			_collect_files(path, files)
-			files.sort()
-	if files.is_empty():
-		_add_note("No collected files are present in this category yet. This category is ready for its assets.")
-		return
-
-	for file_path in files:
-		var item := _make_button(file_path.trim_prefix(path + "/"))
-		item.custom_minimum_size.y = 48
-		item.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		item.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		item.pressed.connect(_select_asset.bind(file_path))
-		content_column.add_child(item)
-
 func _show_procedural_wallpaper_browser() -> void:
-	var title := _make_label("PROCEDURAL ARTWORK  ·  GENERATED IN REAL TIME", 12, Color("#D3AA6B"))
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	content_column.add_child(title)
-	_add_note("Choose a style. Each design is rendered by a lightweight Godot shader; no wallpaper image is bundled.")
-	var grid := GridContainer.new()
-	grid.name = "ProceduralWallpaperGrid"
-	grid.columns = 2
-	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	grid.add_theme_constant_override("h_separation", 12)
-	grid.add_theme_constant_override("v_separation", 12)
-	content_column.add_child(grid)
+	var grid := content_column.get_node_or_null("ProceduralWallpaperGrid") as GridContainer
+	if grid == null:
+		push_error("[OSWorksite] Missing authored ProceduralWallpaperGrid.")
+		return
 	for preset in ProceduralWallpaperLibrary.get_wallpapers():
 		var wallpaper_id := str(preset.get("id", ""))
 		var tile := Button.new()
@@ -1479,7 +984,6 @@ func _show_procedural_wallpaper_browser() -> void:
 		tile.add_child(label)
 		tile.pressed.connect(_select_asset.bind(wallpaper_id))
 		grid.add_child(tile)
-
 
 func _collect_files_batched(folder_path: String, output: Array[String], category_name: String) -> void:
 	var pending_directories: Array[String] = [folder_path]
