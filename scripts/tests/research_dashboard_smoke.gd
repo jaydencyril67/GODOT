@@ -110,6 +110,27 @@ func _run_checks() -> void:
 		quit(1)
 		return
 	phone_dashboard.call("configure", dashboard_data)
+	for authored_path in [
+		"ResearchManagementBackground",
+		"ResearchAtmosphere",
+		"ResearchManagementFrame/ResearchManagementPage",
+		"ResearchManagementFrame/ResearchManagementPage/ResearchTopBar/BackButton",
+		"ResearchManagementFrame/ResearchManagementPage/ResearchTopBar/TitleStack/SectionTitle",
+		"ResearchManagementFrame/ResearchManagementPage/ResearchTopBar/CapitalStack/CapitalCaption",
+		"ResearchManagementFrame/ResearchManagementPage/ResearchTopBar/CapitalStack/CapitalValue",
+		"ResearchManagementFrame/ResearchManagementPage/HeaderSeparator",
+		"ResearchManagementFrame/ResearchManagementPage/ResearchManagementBody"
+	]:
+		if phone_dashboard.get_node_or_null(authored_path) == null:
+			_fail("Phone Research authored dashboard scene is missing fixed node: " + authored_path)
+			host.queue_free()
+			quit(1)
+			return
+	if phone_dashboard.get_node("ResearchManagementFrame/ResearchManagementPage/ResearchTopBar/CapitalStack/CapitalValue").text == "$0":
+		_fail("Phone Research did not populate the authored capital label with the live company balance.")
+		host.queue_free()
+		quit(1)
+		return
 	if not _has_full_dashboard_shell(phone_dashboard):
 		_fail("Phone Research is missing part of its established dashboard structure.")
 		host.queue_free()
