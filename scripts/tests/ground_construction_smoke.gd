@@ -4,6 +4,8 @@ const GroundSurfaceLibraryScript = preload("res://scripts/world/ground_surface_l
 const GroundConstructionManagerScript = preload("res://scripts/world/ground_construction_manager.gd")
 const GroundConstructionWorksiteScene: PackedScene = preload("res://scenes/ground_construction_worksite.tscn")
 const GroundPlotSurfaceScene: PackedScene = preload("res://scenes/ground_plot_surface.tscn")
+const CampusGroundBaseScene: PackedScene = preload("res://scenes/campus_ground_base.tscn")
+const CampusLandPlotScene: PackedScene = preload("res://scenes/campus_land_plot.tscn")
 const FenceWorkerProfilesScript = preload("res://scripts/world/fence_worker_profiles.gd")
 
 const EXPECTED_GROUNDS := [
@@ -140,6 +142,28 @@ func _run_test() -> void:
 		_fail("The authored plot ground scene must preserve the 94 m by 138 m plot footprint.")
 		return
 	authored_plot_surface.free()
+
+	var campus_ground_base := CampusGroundBaseScene.instantiate() as Node3D
+	var campus_terrain := campus_ground_base.get_node_or_null("Terrain") as MeshInstance3D if is_instance_valid(campus_ground_base) else null
+	var campus_ground_collider := campus_ground_base.get_node_or_null("GroundCollider/CollisionShape3D") as CollisionShape3D if is_instance_valid(campus_ground_base) else null
+	if not is_instance_valid(campus_terrain) or not (campus_terrain.mesh is PlaneMesh):
+		_fail("The campus ground base must load its authored terrain PlaneMesh from TSCN.")
+		return
+	var campus_terrain_mesh := campus_terrain.mesh as PlaneMesh
+	if not is_equal_approx(campus_terrain_mesh.size.x, 800.0) or not is_equal_approx(campus_terrain_mesh.size.y, 600.0):
+		_fail("The authored campus terrain must preserve the 800 m by 600 m footprint.")
+		return
+	if not is_instance_valid(campus_ground_collider) or not (campus_ground_collider.shape is BoxShape3D):
+		_fail("The campus ground collision must be authored in the campus ground TSCN.")
+		return
+	campus_ground_base.free()
+
+	var campus_land_plot := CampusLandPlotScene.instantiate() as Node3D
+	var campus_plot_ground := campus_land_plot.get_node_or_null("Plot_Ground") as MeshInstance3D if is_instance_valid(campus_land_plot) else null
+	if not is_instance_valid(campus_plot_ground) or not (campus_plot_ground.mesh is PlaneMesh):
+		_fail("Campus land plots must load their ground surface through the authored land-plot TSCN.")
+		return
+	campus_land_plot.free()
 
 	var profiles := FenceWorkerProfilesScript.get_profiles()
 	var crew_controller := GroundConstructionManagerScript.new()
