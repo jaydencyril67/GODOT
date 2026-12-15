@@ -11,6 +11,17 @@ func _run_processor_worksite_test() -> void:
 	if worksite == null:
 		_fail("Processor Creation Worksite scene failed to instantiate.")
 		return
+	var authored_interface := worksite.get_node_or_null("ProcessorCreationWorksiteInterface") as CanvasLayer
+	var authored_selection := worksite.find_child("ProcessorSelectionControls", true, false) as VBoxContainer
+	var authored_cpu_slider := worksite.find_child("ProcessorCpuCoreSlider", true, false) as HSlider
+	var authored_gradient_panel := worksite.find_child("ProcessorGradientDirectionControls", true, false) as Control
+	if authored_interface == null or authored_selection == null or authored_cpu_slider == null or authored_gradient_panel == null or authored_selection.get_child_count() != 8:
+		_fail("Processor Worksite's complete eight-step UI is not authored in the PackedScene.")
+		worksite.free()
+		return
+	var authored_interface_id := authored_interface.get_instance_id()
+	var authored_selection_id := authored_selection.get_instance_id()
+	var authored_step_count := authored_selection.get_child_count()
 	worksite.call("set_defer_initial_setup", true)
 	worksite.process_mode = Node.PROCESS_MODE_DISABLED
 	worksite.hide()
@@ -23,6 +34,14 @@ func _run_processor_worksite_test() -> void:
 	var interface_layer := worksite.get_node_or_null("ProcessorCreationWorksiteInterface") as CanvasLayer
 	if interface_layer == null or interface_layer.visible:
 		_fail("Processor Worksite CanvasLayer leaked through the hidden startup scene.")
+		worksite.free()
+		return
+	if interface_layer.get_instance_id() != authored_interface_id or authored_selection.get_instance_id() != authored_selection_id or authored_selection.get_child_count() != authored_step_count:
+		_fail("Processor first-load setup rebuilt or duplicated the authored UI hierarchy.")
+		worksite.free()
+		return
+	if authored_gradient_panel.visible or worksite.find_children("*", "CanvasLayer", true, false).size() != 1:
+		_fail("Processor Worksite's authored gradient subpanel or interface layer has an invalid startup state.")
 		worksite.free()
 		return
 	# Reveal only after the production-style deferred preparation has completed.
@@ -118,7 +137,7 @@ func _run_processor_worksite_test() -> void:
 	var technology_toggle := worksite.find_child("ProcessorTechnologyEnabledToggle", true, false) as TextureButton
 	var technology_previous := worksite.find_child("PreviousProcessorTechnologyButton", true, false) as Button
 	var technology_next := worksite.find_child("NextProcessorTechnologyButton", true, false) as Button
-	var technology_states: Dictionary = worksite.get("processor_technology_enabled_states")
+var technology_states: Dictionary = worksite.get("processor_technology_enabled_states")
 	var processor_research_button := worksite.find_child("ProcessorResearchButton", true, false) as Button
 	var technology_level_panel := worksite.find_child("ProcessorTechnologyLevelPanel", true, false) as PanelContainer
 	var technology_level_value := worksite.find_child("ProcessorTechnologyLevelValue", true, false) as Label
