@@ -119,6 +119,7 @@ RULES: dict[str, tuple[str, ...]] = {
     ),
     "processor-worksite-smoke": (
         "scripts/processor_creation_worksite.gd",
+        "scripts/core/digital_world_cache.gd",
         "scripts/digitalworld_game.gd",
         "scripts/processor_design_library.gd",
         "scripts/processor_research_dashboard.gd",
@@ -454,7 +455,7 @@ def run_self_tests() -> None:
         ),
         (
             ["scripts/core/digital_world_cache.gd"],
-            {"smart-cache-manager-smoke", "company-campus-smoke", "research-dashboard-smoke"},
+            {"smart-cache-manager-smoke", "company-campus-smoke", "research-dashboard-smoke", "processor-worksite-smoke"},
         ),
         (
             ["scripts/tests/digital_world_cache_smoke.gd"],
