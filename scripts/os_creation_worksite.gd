@@ -265,7 +265,12 @@ func _bind_authored_interface() -> bool:
 	clock_enabled_toggle.custom_minimum_size = Vector2(112.0, 38.0)
 	clock_enabled_toggle.focus_mode = Control.FOCUS_NONE
 	clock_enabled_toggle.toggled.connect(_on_clock_enabled_toggled)
-	clock_enabled_toggle.button_pressed = bool(lock_screen_designer.call("get_display_option", "clock"))
+	# Seed the authored toggle without emitting its signal. The lock-screen
+	# designer has not generated its initial design yet, so a signal here would
+	# call set_display_option() too early and incorrectly reset the default ON state.
+	clock_enabled_toggle.set_pressed_no_signal(
+		bool(lock_screen_designer.call("get_display_option", "clock"))
+	)
 	_style_clock_enable_toggle(clock_enabled_toggle, clock_enabled_toggle.button_pressed)
 
 	clock_type_row = find_child("ClockTypeSelector", true, false) as HBoxContainer
