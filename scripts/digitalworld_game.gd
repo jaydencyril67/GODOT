@@ -63,6 +63,7 @@ const BuildingConstructionScheduleScript = preload("res://scripts/world/building
 const OwnedPlotGateConstructionManagerScript = preload("res://scripts/world/owned_plot_gate_construction_manager.gd")
 const LEGACY_LOCAL_CAREER_PATH := "user://digitalworld_save.cfg"
 const STAFF_SCREEN_SNAPSHOT_VERSION := 3
+const STAFF_MARKET_CANDIDATE_COUNT := 30
 const GAME_START_DATE_UNIX := 1577836800.0 # 2020-01-01 00:00:00 UTC
 const ACCOUNT_CONNECTION_CHECK_INTERVAL_SECONDS := 12.0
 const ACCOUNT_CONNECTION_REQUEST_TIMEOUT_SECONDS := 60.0
@@ -5077,10 +5078,13 @@ func _ensure_staff_data() -> void:
 		career["staff_employees"] = []
 	if not bool(career.get("staff_market_initialized", false)):
 		var initial_candidates: Array = []
-		for index in range(50):
+		for index in range(STAFF_MARKET_CANDIDATE_COUNT):
 			initial_candidates.append(_generate_staff_candidate())
 		career["staff_candidates"] = initial_candidates
 		career["staff_market_initialized"] = true
+	# Trim existing saved markets so every career uses the same 30-candidate limit.
+	while career["staff_candidates"].size() > STAFF_MARKET_CANDIDATE_COUNT:
+		career["staff_candidates"].pop_back()
 	# Remove retired staff attributes from existing saves during migration.
 	for candidate_value in career["staff_candidates"]:
 		if candidate_value is Dictionary:
@@ -5185,10 +5189,10 @@ func _refresh_staff_market_on_startup_batched() -> void:
 		return
 
 	var refreshed_market: Array = []
-	for index in range(50):
+	for index in range(STAFF_MARKET_CANDIDATE_COUNT):
 		refreshed_market.append(_generate_staff_candidate())
-		if (index + 1) % 5 == 0 or index + 1 == 50:
-			_update_campus_loading_range("Refreshing monthly Staff market", float(index + 1) * 2.0, 0.0, 2.0)
+		if (index + 1) % 5 == 0 or index + 1 == STAFF_MARKET_CANDIDATE_COUNT:
+			_update_campus_loading_range("Refreshing monthly Staff market", float(index + 1) * 100.0 / float(STAFF_MARKET_CANDIDATE_COUNT), 0.0, 2.0)
 			await get_tree().process_frame
 	career["staff_candidates"] = refreshed_market
 	career["staff_market_initialized"] = true
@@ -5209,9 +5213,9 @@ func _process_staff_market_refresh(current_month: String) -> void:
 	var previous_month_index := int(previous_parts[0]) * 12 + int(previous_parts[1])
 	if current_month_index <= previous_month_index:
 		return
-	# Replace all 50 candidates once per in-game month, even off the staff screens.
+	# Replace all 30 candidates once per in-game month, even off the staff screens.
 	var refreshed_market: Array = []
-	for index in range(50):
+	for index in range(STAFF_MARKET_CANDIDATE_COUNT):
 		refreshed_market.append(_generate_staff_candidate())
 	career["staff_candidates"] = refreshed_market
 	career["staff_market_initialized"] = true
