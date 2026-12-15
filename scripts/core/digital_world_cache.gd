@@ -40,17 +40,17 @@ func _notification(what: int) -> void:
 func load_resource(path: String) -> Resource:
 	if path.is_empty():
 		return null
+	# Scene resources are load-only assets. Bypass the LRU before checking it,
+	# so a previous generic load can never return a cached PackedScene.
+	var is_scene_resource := path.get_extension().to_lower() in ["tscn", "scn"]
+	if is_scene_resource:
+		return ResourceLoader.load(path, "PackedScene", ResourceLoader.CACHE_MODE_IGNORE_DEEP) as PackedScene
 	var cached: Resource = _resources.get(path) as Resource
 	if is_instance_valid(cached):
 		_touch_runtime_resource(path)
 		return cached
-	# Authored and packed scenes are source assets, not runtime cache entries.
-	# Ignore the scene and its dependencies so navigation always loads the
-	# authored project resource instead of retaining a second scene cache.
-	var is_scene_resource := path.get_extension().to_lower() in ["tscn", "scn"]
-	var cache_mode := ResourceLoader.CACHE_MODE_IGNORE_DEEP if is_scene_resource else ResourceLoader.CACHE_MODE_REUSE
-	var loaded: Resource = ResourceLoader.load(path, "", cache_mode)
-	if is_instance_valid(loaded) and not is_scene_resource and not loaded is PackedScene:
+	var loaded: Resource = ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_REUSE)
+	if is_instance_valid(loaded) and not (loaded is PackedScene):
 		_remember_runtime_resource(path, loaded)
 	return loaded
 
