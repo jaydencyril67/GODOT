@@ -1,4 +1,4 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://scripts/camera_creation_worksite.gd" id="1_worksite"]
 [ext_resource type="Script" path="res://scripts/camera_worksite_glass_arrow_button.gd" id="2_arrow"]
@@ -97,7 +97,7 @@ msaa_3d = 0
 screen_space_aa = 0
 scaling_3d_mode = 1
 scaling_3d_scale = 1.0
-render_target_update_mode = 4
+render_target_update_mode = 2
 
 [node name="CameraStudioPreviewWorld" type="Node3D" parent="CameraCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/CameraPreviewRegion/CameraPreviewViewportContainer/CameraPreviewViewport"]
 
@@ -198,7 +198,7 @@ custom_minimum_size = Vector2(46, 38)
 focus_mode = 0
 disabled = true
 
-[node name="CameraCreationRightPanel" type="VBoxContainer" parent="CameraCreationWorksite/WorksiteRoot/WorksiteMainContent"]
+[node name="CameraCreationRightPanel" type="VBoxContainer" parent="CameraCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent"]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
@@ -355,8 +355,8 @@ theme_override_styles/panel = SubResource("StyleBoxFlat_camera_pad")
 [node name="RearHardwareDirectionPad" type="GridContainer" parent="CameraCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/CameraCreationRightPanel/CameraSelectionScroll/CameraSelectionRegion/CameraSelectionControls/RareCameraStepControls/RearHardwareControls/RearHardwarePadWithManagement/RearHardwareDirectionControllerCenter/RearHardwareDirectionController"]
 layout_mode = 2
 columns = 3
-size_flags_horizontal = 4
-size_flags_vertical = 4
+size_flags_horizontal = 8
+size_flags_vertical = 8
 theme_override_constants/h_separation = 18
 theme_override_constants/v_separation = 6
 
@@ -436,11 +436,6 @@ theme_override_colors/font_color = Color(0.662745, 0.627451, 0.572549, 1)
 horizontal_alignment = 1
 autowrap_mode = 2
 
-[node name="RearCameraMegapixelOptions" type="HBoxContainer" parent="CameraCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/CameraCreationRightPanel/CameraSelectionScroll/CameraSelectionRegion/CameraSelectionControls/RearCameraMegapixelStepControls"]
-layout_mode = 2
-size_flags_horizontal = 3
-alignment = 1
-theme_override_constants/separation = 5
 
 [node name="FrontCameraStepControls" type="VBoxContainer" parent="CameraCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/CameraCreationRightPanel/CameraSelectionScroll/CameraSelectionRegion/CameraSelectionControls"]
 layout_mode = 2
@@ -533,11 +528,6 @@ theme_override_colors/font_color = Color(0.662745, 0.627451, 0.572549, 1)
 horizontal_alignment = 1
 autowrap_mode = 2
 
-[node name="FrontCameraMegapixelOptions" type="HBoxContainer" parent="CameraCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/CameraCreationRightPanel/CameraSelectionScroll/CameraSelectionRegion/CameraSelectionControls/FrontCameraMegapixelStepControls"]
-layout_mode = 2
-size_flags_horizontal = 3
-alignment = 1
-theme_override_constants/separation = 12
 
 [node name="CameraSensorStepControls" type="VBoxContainer" parent="CameraCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/CameraCreationRightPanel/CameraSelectionScroll/CameraSelectionRegion/CameraSelectionControls"]
 layout_mode = 2
