@@ -2216,7 +2216,7 @@ func _show_worksite_charger_controls(page: String = "HOME") -> void:
 		page_title.add_theme_font_size_override("font_size", 17)
 		page_title.add_theme_color_override("font_color", Color("#D3AA6B"))
 		page_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		page_title.vertical_alignment = Control.VERTICAL_ALIGNMENT_CENTER
+		page_title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		panel.add_child(header)
 		match normalized_page:
 			"PLUG":
