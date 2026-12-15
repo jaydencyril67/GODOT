@@ -19,9 +19,11 @@ const CampusBuildingPlacementManagerScript = preload("res://scripts/world/campus
 const OSPhoneModelScript = preload("res://scripts/os_worksite_phone_model.gd")
 const FenceConstructionManagerScript = preload("res://scripts/world/fence_construction_manager.gd")
 const OwnedPlotGateConstructionManagerScript = preload("res://scripts/world/owned_plot_gate_construction_manager.gd")
-const GroundConstructionManagerScene: PackedScene = preload("res://scenes/ground_construction_worksite.tscn")
+const AuthoredSceneLoader = preload("res://scripts/core/authored_scene_loader.gd")
+const GROUND_CONSTRUCTION_WORKSITE_SCENE_PATH := "res://scenes/ground_construction_worksite.tscn"
+const CAMPUS_GROUND_BASE_SCENE_PATH := "res://scenes/campus_ground_base.tscn"
+const CAMPUS_LAND_PLOT_SCENE_PATH := "res://scenes/campus_land_plot.tscn"
 const GroundSurfaceLibraryScript = preload("res://scripts/world/ground_surface_library.gd")
-const GroundPlotSurfaceScene: PackedScene = preload("res://scenes/ground_plot_surface.tscn")
 const FenceGeometryScript = preload("res://scripts/world/fence_geometry.gd")
 const TrackedExcavatorScene: PackedScene = preload("res://assets/machinery/tracked_excavator.glb")
 const TelehandlerScene: PackedScene = preload("res://assets/machinery/telehandler.glb")
@@ -1555,15 +1557,22 @@ func _build_environment_batched() -> void:
 
 
 func _build_terrain_batched() -> void:
-	var terrain := MeshInstance3D.new()
-	terrain.name = "Terrain"
+	# Campus ground geometry and collision are authored resources. Only the
+	# career-dependent material and rendering metadata are assigned at runtime.
+	var ground_base := AuthoredSceneLoader.instantiate_scene(
+		CAMPUS_GROUND_BASE_SCENE_PATH,
+		"Campus Ground Base"
+	) as Node3D
+	if not is_instance_valid(ground_base):
+		push_error("[Company Campus] The authored campus ground base could not be loaded.")
+		return
+	add_child(ground_base)
+	var terrain := ground_base.get_node_or_null("Terrain") as MeshInstance3D
+	if not is_instance_valid(terrain):
+		push_error("[Company Campus] The authored campus ground base is missing Terrain.")
+		return
 	terrain.set_meta("ground_layout", "asphalt_grey_non_plot_with_grass_inside_32_plots")
 	terrain.set_meta("grass_layout", "grass_inside_plot_footprints_only")
-	var terrain_mesh := PlaneMesh.new()
-	terrain_mesh.size = Vector2(CAMPUS_WIDTH, CAMPUS_DEPTH)
-	terrain_mesh.subdivide_width = 1
-	terrain_mesh.subdivide_depth = 1
-	terrain.mesh = terrain_mesh
 
 	# Shared ground is a dark, slightly textured asphalt grey rather than pure black.
 	# The actual road corridors are a little lighter, with centre-line markings.
@@ -1587,7 +1596,6 @@ func _build_terrain_batched() -> void:
 	terrain.set_meta("ground_render_strategy", "single_plane_shared_256px_mipmapped_texture")
 	terrain.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	terrain.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-	add_child(terrain)
 
 	_plot_grass_material = StandardMaterial3D.new()
 	_plot_grass_material.albedo_texture = await _create_grass_texture_batched(0.0, 18.0)
@@ -1599,16 +1607,6 @@ func _build_terrain_batched() -> void:
 		1.0
 	)
 	_plot_grass_material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-
-	var ground_body := StaticBody3D.new()
-	ground_body.name = "GroundCollider"
-	ground_body.position.y = -0.5
-	var ground_shape := CollisionShape3D.new()
-	var ground_box := BoxShape3D.new()
-	ground_box.size = Vector3(CAMPUS_WIDTH, 1.0, CAMPUS_DEPTH)
-	ground_shape.shape = ground_box
-	ground_body.add_child(ground_shape)
-	add_child(ground_body)
 	setup_progress.emit("Generating campus grounds and landscaping", 18.0)
 	await get_tree().process_frame
 	await _add_grass_instances_batched(18.0, 65.0)
@@ -1664,7 +1662,7 @@ func _is_saved_plot_natural_grass(plot_index: int) -> bool:
 	return true
 
 
-func _add_plot_ground_surface(section: Node3D) -> void:
+func _configure_plot_ground_surface(section: Node3D) -> void:
 	if _plot_grass_material == null:
 		return
 	var plot_id := str(section.get_meta("property_id", "LAND-01"))
@@ -1675,18 +1673,16 @@ func _add_plot_ground_surface(section: Node3D) -> void:
 			if GroundSurfaceLibraryScript.is_valid_ground(saved_type):
 				ground_type = saved_type
 			break
-	var plot_ground := GroundPlotSurfaceScene.instantiate() as MeshInstance3D
+	var plot_ground := section.get_node_or_null("Plot_Ground") as MeshInstance3D
 	if not is_instance_valid(plot_ground):
-		push_error("[Company Campus] The authored ground plot surface scene could not be instantiated.")
+		push_error("[Company Campus] The authored campus land plot is missing Plot_Ground.")
 		return
-	plot_ground.name = "Plot_Ground"
 	plot_ground.material_override = _plot_grass_material if ground_type == "natural_grass" else GroundSurfaceLibraryScript.create_material(ground_type)
 	plot_ground.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	plot_ground.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	plot_ground.set_meta("ground_type", ground_type)
 	plot_ground.set_meta("plot_ground_surface", true)
 	plot_ground.set_meta("property_id", plot_id)
-	section.add_child(plot_ground)
 
 
 func _build_campus_sections_batched(progress_start: float, progress_end: float) -> void:
@@ -1754,7 +1750,13 @@ func _build_campus_sections_batched(progress_start: float, progress_end: float) 
 		var row_index := floori(float(section_index) / float(CAMPUS_GRID_COLUMNS))
 		var column_index := section_index % CAMPUS_GRID_COLUMNS
 		var center := Vector3(SECTION_COLUMN_CENTERS[column_index], 0.0, SECTION_ROW_CENTERS[row_index])
-		var section := Node3D.new()
+		var section := AuthoredSceneLoader.instantiate_scene(
+			CAMPUS_LAND_PLOT_SCENE_PATH,
+			"Campus Land Plot"
+		) as Node3D
+		if not is_instance_valid(section):
+			push_error("[Company Campus] An authored campus land plot could not be loaded.")
+			return
 		section.name = "Section_%02d" % (section_index + 1)
 		section.position = center
 		var parcel_id := "LAND-%02d" % (section_index + 1)
@@ -1779,7 +1781,7 @@ func _build_campus_sections_batched(progress_start: float, progress_end: float) 
 		section.set_meta("tenure_status", parcel_tenure)
 		section.set_meta("section_bounds_local", Vector4(-SECTION_HALF_WIDTH, -SECTION_HALF_DEPTH, SECTION_HALF_WIDTH, SECTION_HALF_DEPTH))
 		section_root.add_child(section)
-		_add_plot_ground_surface(section)
+		_configure_plot_ground_surface(section)
 
 		var side_specs: Array[Dictionary] = [
 			{"side": "south", "start": center + Vector3(SECTION_HALF_WIDTH, 0.0, -SECTION_HALF_DEPTH), "direction": Vector3.LEFT, "length": SECTION_HALF_WIDTH * 2.0},
@@ -1918,7 +1920,13 @@ func _build_campus_sections_batched(progress_start: float, progress_end: float) 
 	fence_construction_manager.call("set_clock_paused", configured_game_clock_paused)
 	_build_idle_construction_machinery()
 
-	ground_construction_manager = GroundConstructionManagerScene.instantiate() as Node3D
+	ground_construction_manager = AuthoredSceneLoader.instantiate_scene(
+		GROUND_CONSTRUCTION_WORKSITE_SCENE_PATH,
+		"Ground Construction Worksite"
+	) as Node3D
+	if not is_instance_valid(ground_construction_manager):
+		push_error("[Company Campus] The authored Ground Construction Worksite could not be loaded.")
+		return
 	ground_construction_manager.name = "Ground_Construction_Manager"
 	add_child(ground_construction_manager)
 	ground_construction_manager.call(
