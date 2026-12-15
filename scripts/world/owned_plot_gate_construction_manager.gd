@@ -6,6 +6,7 @@ const AuthoredSceneLoader = preload("res://scripts/core/authored_scene_loader.gd
 ## It never edits the campus's locked/unowned property gates and has no machinery.
 
 const GateAssetsScript = preload("res://scripts/world/owned_plot_gate_assets.gd")
+const AuthoredSceneLoader = preload("res://scripts/core/authored_scene_loader.gd")
 const GATE_WORKSITE_SCENE_PATH := "res://scenes/gate_installation_worksite.tscn"
 const REALISTIC_HUMAN_SCENE_PATH := "res://scenes/realistic_human_character.tscn"
 const FenceWorkerActorScript = preload("res://scripts/world/fence_worker_actor.gd")
@@ -45,8 +46,10 @@ var _gate_tweens: Dictionary = {}
 func initialize(installed_gates: Dictionary, pending_gate: Dictionary, game_date_unix: float) -> void:
 	name = "Owned_Plot_Gate_Construction_Manager"
 	_game_date_unix = game_date_unix
-	_asset_root = Node3D.new()
-	_asset_root.name = "Owned_Plot_Gate_Assets"
+	_asset_root = AuthoredSceneLoader.instantiate_scene("res://scenes/owned_plot_gate_assets_root.tscn", "Owned Plot Gate Asset Root") as Node3D
+	if not is_instance_valid(_asset_root):
+		push_error("[OwnedPlotGate] Authored gate asset root could not be instantiated.")
+		return
 	add_child(_asset_root)
 	set_meta("manager_version", "owned_plot_gate_installation_v1")
 	set_meta("construction_target", "player_owned_plot_entrance_only")
@@ -485,16 +488,6 @@ func _set_gate_interaction_action(gate_body: StaticBody3D, action: String) -> vo
 			child.set_meta("interaction_action", action)
 
 
-func _add_gate_pillar_collisions(gate_body: StaticBody3D) -> void:
-	for post_x in [-3.70, 3.70]:
-		var collision := CollisionShape3D.new()
-		collision.name = "GatePillarCollision"
-		var shape := BoxShape3D.new()
-		shape.size = Vector3(0.60, 2.65, 0.68)
-		collision.shape = shape
-		collision.position = Vector3(post_x, 1.5, 0.0)
-		gate_body.add_child(collision)
-
 
 func _sync_construction_gate_model() -> void:
 	if _pending.is_empty() or not is_instance_valid(_asset_root):
@@ -565,12 +558,8 @@ func _sync_construction_gate_model() -> void:
 		if not is_instance_valid(gate_body):
 			continue
 		if is_instance_valid(gate_model):
-			GateAssetsScript.apply_assembly_stage(gate_model, assembly_stage)
-		for child in gate_body.get_children():
-			if child is CollisionShape3D and child.name == "GatePillarCollision":
-				gate_body.remove_child(child)
-				child.queue_free()
-		if assembly_stage >= 2:
+			GateAssetsScript.apply_assembly_stage(gate_body, assembly_stage)
+if assembly_stage >= 2:
 			_add_gate_pillar_collisions(gate_body)
 		gate_body.set_meta("gate_assembly_stage", assembly_stage)
 		gate_body.set_meta("gate_assembly_progress", progress)
