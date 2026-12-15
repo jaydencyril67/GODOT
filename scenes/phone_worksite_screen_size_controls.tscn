@@ -1,0 +1,24 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/phone_worksite_screen_size_sliders.tscn" id="1_sliders"]
+
+[node name="ScreenSizeControls" type="VBoxContainer"]
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 12
+
+[node name="Title" type="Label" parent="."]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "SCREEN SIZE"
+horizontal_alignment = 1
+
+[node name="Explanation" type="Label" parent="."]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Adjust the display width and height independently."
+autowrap_mode = 2
+horizontal_alignment = 1
+
+[node name="ScreenSizeSliders" parent="." instance=ExtResource("1_sliders")]
+layout_mode = 2
