@@ -49,6 +49,7 @@ func initialize(installed_gates: Dictionary, pending_gate: Dictionary, game_date
 	if not is_instance_valid(_asset_root):
 		push_error("[OwnedPlotGate] Authored gate asset root could not be instantiated.")
 		return
+	_asset_root.name = "Owned_Plot_Gate_Assets"
 	add_child(_asset_root)
 	set_meta("manager_version", "owned_plot_gate_installation_v1")
 	set_meta("construction_target", "player_owned_plot_entrance_only")
