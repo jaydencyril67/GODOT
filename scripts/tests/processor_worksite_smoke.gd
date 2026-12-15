@@ -38,6 +38,10 @@ func _run_processor_worksite_test() -> void:
 			_fail("Processor Worksite runtime script contains forbidden runtime UI construction or scene caching/generation code: " + forbidden_token)
 			worksite.free()
 			return
+	if not worksite_script_source.contains("if selected_design_index < 0 or selected_design_index >= processor_designs.size():") or not worksite_script_source.contains("var selected_profile: Dictionary = processor_designs[selected_design_index]"):
+		_fail("Processor design saving must validate and resolve the currently selected profile before reading it.")
+		worksite.free()
+		return
 	if FileAccess.file_exists("res://scripts/tools/repack_processor_worksite_scene.gd"):
 		_fail("Temporary Processor Worksite scene repacking tooling must be removed after authoring.")
 		worksite.free()
