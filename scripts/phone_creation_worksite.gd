@@ -2738,8 +2738,49 @@ func _on_wizard_back_pressed() -> void:
 		selection_scroll.scroll_vertical = 0
 		return
 	var previous_step := wizard_step - 1
-	var previous_builder := ""
-	_show_worksite_step(previous_step, previous_builder)
+	_show_worksite_step_by_index(previous_step)
+
+
+func _show_worksite_step_by_index(step: int) -> void:
+	# Back navigation must rebuild the selected authored panel now that step
+	# instances are intentionally not retained between visits.
+	match step:
+		1: _show_thickness_step()
+		2: _show_border_radius_step()
+		3: _show_screen_tech_step()
+		4: _show_screen_size_step()
+		5: _show_screen_type_step()
+		6: _show_power_volume_step()
+		7: _show_speakers_step()
+		8: _show_charge_port_step()
+		9: _show_side_button_step()
+		10: _show_home_button_step()
+		11: _show_device_color_step()
+		12: _show_front_camera_step()
+		13: _show_back_design_step()
+		14: _show_rear_camera_step()
+		15: _show_ram_technology_step()
+		16: _show_ram_step()
+		17: _show_internal_storage_step()
+		18: _show_internet_selection_step()
+		19: _show_wifi_step()
+		20: _show_bluetooth_step()
+		21: _show_battery_step()
+		22: _show_charging_speed_step()
+		23: _show_wireless_charge_step()
+		24: _show_sensors_step()
+		25: _show_memory_clock_step()
+		26: _show_refresh_rate_step()
+		27: _show_cooling_system_step()
+		28: _show_box_package_step()
+		29: _show_phone_case_step()
+		30: _show_charger_step()
+		31: _show_protection_glass_step()
+		32: _show_wireless_earbuds_step()
+		33: _show_smartwatch_step()
+		34: _show_power_bank_step()
+		_:
+			push_warning("Phone Worksite has no navigation builder for step %d." % step)
 
 
 func _style_arrow_button(button: Button) -> void:
