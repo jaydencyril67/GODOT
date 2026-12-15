@@ -62,6 +62,16 @@ func _run_processor_worksite_test() -> void:
 		_fail("Processor studio Environment and procedural sky must be authored in the PackedScene.")
 		worksite.free()
 		return
+	if authored_preview_environment != null and authored_preview_environment.environment != null:
+		var authored_environment := authored_preview_environment.environment
+		if authored_environment.background_mode != Environment.BG_COLOR or authored_environment.background_color.a > 0.001 or authored_environment.ambient_light_source != Environment.AMBIENT_SOURCE_COLOR or not is_equal_approx(authored_environment.ambient_light_energy, 0.66) or authored_environment.reflected_light_source != Environment.REFLECTION_SOURCE_SKY:
+			_fail("Processor preview Environment resource differs from its authored transparent studio configuration.")
+			worksite.free()
+			return
+		if authored_environment.sky.radiance_size != Sky.RADIANCE_SIZE_128:
+			_fail("Processor preview Sky resource does not use the authored 128px radiance budget.")
+			worksite.free()
+			return
 	if authored_interface == null or authored_selection == null or authored_cpu_slider == null or authored_gradient_panel == null or authored_preview_viewport == null or authored_preview_environment == null or authored_preview_world == null or authored_preview_camera == null or authored_preview_key_light == null or authored_preview_rim_light == null or authored_preview_fill_light == null or authored_selection.get_child_count() != 8 or authored_preview_world.get_child_count() != 4:
 		_fail("Processor Worksite fixed UI and preview rig must be authored in the PackedScene.")
 		worksite.free()
