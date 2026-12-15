@@ -4,10 +4,11 @@ const SCENE_PATH := "res://scenes/processor_creation_worksite.tscn"
 
 
 func _initialize() -> void:
-	call_deferred("_repack_authored_scene")
+	_repack_authored_scene()
 
 
 func _repack_authored_scene() -> void:
+	print("PROCESSOR_WORKSITE_REPACK: loading authored scene")
 	var source_scene := load(SCENE_PATH) as PackedScene
 	if source_scene == null:
 		_fail("Could not load the Processor Worksite scene.")
@@ -22,6 +23,7 @@ func _repack_authored_scene() -> void:
 		return
 
 	worksite.call("set_defer_initial_setup", true)
+	print("PROCESSOR_WORKSITE_REPACK: binding authored controls")
 	root.add_child(worksite)
 
 	var interface_layer := worksite.get_node_or_null("ProcessorCreationWorksiteInterface") as CanvasLayer
@@ -42,11 +44,13 @@ func _repack_authored_scene() -> void:
 	gradient_panel.visible = false
 	_set_scene_owners(worksite, worksite)
 
+	print("PROCESSOR_WORKSITE_REPACK: packing scene tree")
 	var packed_scene := PackedScene.new()
 	var pack_error := packed_scene.pack(worksite)
 	if pack_error != OK:
 		_fail("PackedScene.pack failed with error %d." % pack_error)
 		return
+	print("PROCESSOR_WORKSITE_REPACK: saving clean scene")
 	var save_error := ResourceSaver.save(packed_scene, SCENE_PATH)
 	if save_error != OK:
 		_fail("Could not save the repacked Processor Worksite scene. Error %d." % save_error)
