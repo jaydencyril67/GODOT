@@ -273,7 +273,7 @@ func _run_test() -> void:
 		return
 	for entrance_side in ["East", "South"]:
 		var authored_worksite := asset_root.get_node_or_null("Gate_Installation_Worksite" if entrance_side == "East" else "Gate_Installation_Worksite_" + entrance_side) as Node3D
-		if authored_worksite == null or not bool(authored_worksite.get_meta("authored_scene_instance", true)):
+		if authored_worksite == null or str(authored_worksite.get_meta("scene_role", "")) != "authored_gate_installation_worksite" or not bool(authored_worksite.get_meta("dynamic_data_only", false)):
 			_fail("Each gate worksite must be instantiated from its authored TSCN scene.")
 			return
 		for station_index in range(3):
