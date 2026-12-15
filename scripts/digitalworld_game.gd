@@ -258,12 +258,14 @@ func _smart_cache_mark_runtime_refreshed(scope: String, values: Variant) -> void
 
 
 func _load_feature_scene(scene_path: String, feature_name: String) -> PackedScene:
-	var cache := _get_smart_cache_node()
-	var scene_resource: Resource = cache.call("load_packed_scene", scene_path) if cache != null else ResourceLoader.load(scene_path)
-	if not (scene_resource is PackedScene):
+	# Authored TSCN resources are loaded directly. SmartCache is reserved for
+	# durable generated-world snapshots, career data and remote asset recovery;
+	# it must not serialize or maintain a second cache for authored Worksite UI.
+	var scene_resource := ResourceLoader.load(scene_path, "PackedScene", ResourceLoader.CACHE_MODE_REUSE) as PackedScene
+	if scene_resource == null:
 		push_error("[DigitalWorld] Failed to load %s from %s." % [feature_name, scene_path])
 		return null
-	return scene_resource as PackedScene
+	return scene_resource
 
 
 func _generated_scene_cache_key(scope: String) -> String:
