@@ -228,6 +228,7 @@ RULES: dict[str, tuple[str, ...]] = {
         "scripts/tests/world_globe_smoke.gd",
     ),
     "company-campus-smoke": (
+        "scripts/core/digital_world_cache.gd",
         "scripts/world/company_campus.gd",
         "scripts/world/campus_building_placement_manager.gd",
         "scripts/world/campus_joystick.gd",
@@ -291,6 +292,7 @@ RULES: dict[str, tuple[str, ...]] = {
         "scripts/tests/human_factory_native_animation_smoke.gd",
     ),
     "smart-cache-manager-smoke": (
+        "scripts/core/digital_world_cache.gd",
         "scripts/tests/digital_world_cache_smoke.gd",
         "scripts/network/api_client.gd",
         "scripts/digitalworld_game.gd",
@@ -451,6 +453,10 @@ def run_self_tests() -> None:
         ),
         (
             {"smart-cache-manager-smoke", "company-campus-smoke", "research-dashboard-smoke", "processor-worksite-smoke"},
+        ),
+        (
+            ["scripts/core/digital_world_cache.gd"],
+            {"smart-cache-manager-smoke", "company-campus-smoke", "research-dashboard-smoke"},
         ),
         (
             ["scripts/tests/digital_world_cache_smoke.gd"],
