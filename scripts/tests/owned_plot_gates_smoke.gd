@@ -271,6 +271,16 @@ func _run_test() -> void:
 	if not bool(manager.get_meta("gate_worksite_enabled", false)) or int(manager.get_meta("gate_worksite_station_count", 0)) != 6 or int(manager.get_meta("gate_worksite_entrance_count", 0)) != 2:
 		_fail("Every entrance must receive its own construction site and supply stations.")
 		return
+	for entrance_side in ["East", "South"]:
+		var authored_worksite := asset_root.get_node_or_null("Gate_Installation_Worksite" if entrance_side == "East" else "Gate_Installation_Worksite_" + entrance_side) as Node3D
+		if authored_worksite == null or not bool(authored_worksite.get_meta("authored_scene_instance", true)):
+			_fail("Each gate worksite must be instantiated from its authored TSCN scene.")
+			return
+		for station_index in range(3):
+			var authored_station := authored_worksite.get_node_or_null("GateSupplyStation_%02d" % (station_index + 1)) as Node3D
+			if authored_station == null or authored_station.get_child_count() != 6:
+				_fail("The authored gate worksite must contain all three complete supply stations.")
+				return
 	await physics_frame
 	await process_frame
 
