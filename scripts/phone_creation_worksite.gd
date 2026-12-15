@@ -47,6 +47,12 @@ const PhoneWorksiteRuntimeLabelScene: PackedScene = preload("res://scenes/phone_
 const PhoneWorksiteRuntimeTextureRectScene: PackedScene = preload("res://scenes/phone_worksite_runtime_texture_rect.tscn")
 const PhoneWorksiteRuntimeGridScene: PackedScene = preload("res://scenes/phone_worksite_runtime_grid.tscn")
 const PhoneWorksiteRuntimeTextureButtonScene: PackedScene = preload("res://scenes/phone_worksite_runtime_texture_button.tscn")
+const PhoneWorksiteRuntimeCenterScene: PackedScene = preload("res://scenes/phone_worksite_runtime_center.tscn")
+const PhoneWorksiteRuntimeScrollScene: PackedScene = preload("res://scenes/phone_worksite_runtime_scroll.tscn")
+const PhoneWorksiteGlassButtonReflectionScene: PackedScene = preload("res://scenes/phone_worksite_glass_button_reflection.tscn")
+const PhoneWorksiteScreenTechGlassReflectionScene: PackedScene = preload("res://scenes/phone_worksite_screen_tech_glass_reflection.tscn")
+const PhoneWorksiteDeviceColorSpectrumScene: PackedScene = preload("res://scenes/phone_worksite_device_color_spectrum.tscn")
+const PhoneWorksiteDeviceHueBarScene: PackedScene = preload("res://scenes/phone_worksite_device_hue_bar.tscn")
 
 @export_storage var charging_speed_step_visited := false
 @export_storage var wireless_charge_step_visited := false
@@ -71,33 +77,6 @@ const CHARGE_PORT_RESEARCH_ORDER := [
 	"Apple Lightning",
 	"USB Type-C"
 ]
-class GlassButtonReflection extends Control:
-	var accent := Color("#C58A3A")
-
-	func _ready() -> void:
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
-		set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		resized.connect(queue_redraw)
-
-	func _draw() -> void:
-		if size.x <= 4.0 or size.y <= 4.0:
-			return
-		# Fine warm-silver specular streak across the upper glass edge.
-		var segments := 48
-		for i in range(segments):
-			var start_x := size.x * float(i) / float(segments)
-			var end_x := size.x * float(i + 1) / float(segments)
-			var midpoint := (float(i) + 0.5) / float(segments)
-			var highlight := exp(-pow((midpoint - 0.34) / 0.29, 2.0))
-			var alpha := 0.09 + 0.30 * highlight
-			draw_line(Vector2(start_x, 1.2), Vector2(end_x, 1.2), Color(0.97, 1.0, 0.98, alpha), 1.2, true)
-		# Restrained edge reflections make the surface feel polished, not neon.
-		var side_color := Color(accent.r, accent.g, accent.b, 0.24)
-		draw_line(Vector2(1.2, 9.0), Vector2(1.2, maxf(9.0, size.y - 9.0)), side_color, 1.0, true)
-		draw_line(Vector2(size.x - 1.2, 9.0), Vector2(size.x - 1.2, maxf(9.0, size.y - 9.0)), side_color, 1.0, true)
-		draw_line(Vector2(12.0, size.y - 2.0), Vector2(size.x - 12.0, size.y - 2.0), Color(0.82, 0.72, 0.55, 0.10), 1.0, true)
-
-
 @export_storage var selected_phone_type := "Standard"
 @export_storage var phone_type_research_level := 0
 @export_storage var phone_type_level := 0
@@ -154,148 +133,6 @@ const ROTATION_STEP := deg_to_rad(10.0)
 # Deliberately low so a normal finger movement makes a controlled turn.
 
 const DRAG_SENSITIVITY := 0.0024
-
-class ScreenTechGlassReflection extends Control:
-	var accent := Color("#C58A3A")
-
-	func _ready() -> void:
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
-		set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		resized.connect(queue_redraw)
-
-	func _draw() -> void:
-		if size.x <= 4.0 or size.y <= 4.0:
-			return
-		for i in range(32):
-			var x0 := size.x * float(i) / 32.0
-			var x1 := size.x * float(i + 1) / 32.0
-			var mid := (float(i) + 0.5) / 32.0
-			var highlight := exp(-pow((mid - 0.34) / 0.29, 2.0))
-			draw_line(Vector2(x0, 1.2), Vector2(x1, 1.2), Color(0.97, 1.0, 0.98, 0.09 + 0.30 * highlight), 1.2, true)
-		draw_line(Vector2(1.2, 9.0), Vector2(1.2, maxf(9.0, size.y - 9.0)), Color(accent.r, accent.g, accent.b, 0.24), 1.0, true)
-		draw_line(Vector2(size.x - 1.2, 9.0), Vector2(size.x - 1.2, maxf(9.0, size.y - 9.0)), Color(accent.r, accent.g, accent.b, 0.24), 1.0, true)
-		draw_line(Vector2(12.0, size.y - 2.0), Vector2(size.x - 12.0, size.y - 2.0), Color(0.82, 0.72, 0.55, 0.10), 1.0, true)
-
-class DeviceColorSpectrum extends Control:
-	signal color_changed(color: Color)
-	var hue := 0.0
-	var saturation := 1.0
-	var brightness := 1.0
-	var spectrum_texture: ImageTexture
-	var dragging := false
-
-	func _ready() -> void:
-		# Keep the minimum height configured by the color panel; do not overwrite it here.
-		mouse_filter = Control.MOUSE_FILTER_STOP
-		_rebuild_spectrum()
-		queue_redraw()
-
-	func set_hue(value: float) -> void:
-		hue = fposmod(value, 1.0)
-		_rebuild_spectrum()
-		queue_redraw()
-
-	func set_color_value(color: Color) -> void:
-		var next_hue := color.h
-		if not is_equal_approx(hue, next_hue):
-			hue = next_hue
-			_rebuild_spectrum()
-		saturation = color.s
-		brightness = color.v
-		queue_redraw()
-
-	func _rebuild_spectrum() -> void:
-		var image := Image.create(128, 128, false, Image.FORMAT_RGBA8)
-		for y in range(128):
-			for x in range(128):
-				image.set_pixel(x, y, Color.from_hsv(hue, float(x) / 127.0, 1.0 - float(y) / 127.0))
-		spectrum_texture = ImageTexture.create_from_image(image)
-
-	func _draw() -> void:
-		var rect := Rect2(Vector2.ZERO, size)
-		if spectrum_texture:
-			draw_texture_rect(spectrum_texture, rect, false)
-		draw_rect(rect, Color("#C58A3A"), false, 1.0)
-		var cursor := Vector2(saturation * size.x, (1.0 - brightness) * size.y)
-		draw_circle(cursor, 7.0, Color("#071522"))
-		draw_arc(cursor, 7.0, 0.0, TAU, 32, Color.WHITE, 2.0, true)
-		draw_circle(cursor, 2.0, Color.WHITE)
-
-	func _gui_input(event: InputEvent) -> void:
-		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
-			dragging = event.pressed
-			if dragging:
-				_update_from_position(event.position)
-				accept_event()
-		elif event is InputEventMouseMotion and dragging:
-			_update_from_position(event.position)
-			accept_event()
-		elif event is InputEventScreenTouch:
-			dragging = event.pressed
-			if dragging:
-				_update_from_position(event.position)
-				accept_event()
-		elif event is InputEventScreenDrag and dragging:
-			_update_from_position(event.position)
-			accept_event()
-
-	func _update_from_position(point: Vector2) -> void:
-		if size.x <= 0.0 or size.y <= 0.0:
-			return
-		saturation = clampf(point.x / size.x, 0.0, 1.0)
-		brightness = 1.0 - clampf(point.y / size.y, 0.0, 1.0)
-		queue_redraw()
-		color_changed.emit(Color.from_hsv(hue, saturation, brightness))
-
-class DeviceHueBar extends Control:
-	signal hue_changed(hue: float)
-	var hue := 0.0
-	var dragging := false
-
-	func _ready() -> void:
-		# 1.5x the original 22 px hue strip height for a taller, easier target.
-		custom_minimum_size = Vector2(0, 33)
-		mouse_filter = Control.MOUSE_FILTER_STOP
-		queue_redraw()
-
-	func set_hue(value: float) -> void:
-		hue = fposmod(value, 1.0)
-		queue_redraw()
-
-	func _draw() -> void:
-		var segments := 72
-		var segment_width := size.x / float(segments)
-		for i in range(segments):
-			var x := float(i) * segment_width
-			draw_rect(Rect2(x, 2.0, segment_width + 1.0, maxf(1.0, size.y - 4.0)), Color.from_hsv(float(i) / float(segments - 1), 1.0, 1.0))
-		var marker_x := hue * size.x
-		draw_line(Vector2(marker_x, 0.0), Vector2(marker_x, size.y), Color("#071522"), 5.0)
-		draw_line(Vector2(marker_x, 0.0), Vector2(marker_x, size.y), Color.WHITE, 2.0)
-
-	func _gui_input(event: InputEvent) -> void:
-		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
-			dragging = event.pressed
-			if dragging:
-				_update_hue(event.position.x)
-				accept_event()
-		elif event is InputEventMouseMotion and dragging:
-			_update_hue(event.position.x)
-			accept_event()
-		elif event is InputEventScreenTouch:
-			dragging = event.pressed
-			if dragging:
-				_update_hue(event.position.x)
-				accept_event()
-		elif event is InputEventScreenDrag and dragging:
-			_update_hue(event.position.x)
-			accept_event()
-
-	func _update_hue(x: float) -> void:
-		if size.x <= 0.0:
-			return
-		hue = clampf(x / size.x, 0.0, 1.0)
-		queue_redraw()
-		hue_changed.emit(hue)
 
 @export_storage var phone_body: MeshInstance3D
 
@@ -1792,7 +1629,7 @@ func _show_worksite_box_package_controls() -> void:
 	panel.add_child(heading)
 
 	if box_package_research_level <= 0:
-		var research_center := CenterContainer.new()
+		var research_center := PhoneWorksiteRuntimeCenterScene.instantiate() as CenterContainer
 		research_center.name = "BoxPackageResearchControlsCenter"
 		research_center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		research_center.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -2000,7 +1837,7 @@ func _show_worksite_phone_case_controls() -> void:
 	panel.add_child(heading)
 
 	if int(self.get("phone_case_research_level")) <= 0:
-		var research_center := CenterContainer.new()
+		var research_center := PhoneWorksiteRuntimeCenterScene.instantiate() as CenterContainer
 		research_center.name = "PhoneCaseResearchControlsCenter"
 		research_center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		research_center.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -3027,9 +2864,9 @@ func _style_button(button: Button, selected: bool) -> void:
 
 
 func _add_glass_reflection(button: Button, selected: bool) -> void:
-	var reflection := button.get_node_or_null("GlassReflection") as GlassButtonReflection
+	var reflection := button.get_node_or_null("GlassReflection") as PhoneWorksiteGlassButtonReflection
 	if not is_instance_valid(reflection):
-		reflection = GlassButtonReflection.new()
+		reflection = PhoneWorksiteGlassButtonReflectionScene.instantiate() as PhoneWorksiteGlassButtonReflection
 		reflection.name = "GlassReflection"
 		button.add_child(reflection)
 	reflection.accent = Color("#C58A3A") if selected else Color("#C5BDB2")
@@ -4147,7 +3984,7 @@ func _make_tools_card(card_name: String, include_controls: bool) -> PanelContain
 	if not include_controls:
 		return tools_panel
 
-	var tools_scroll := ScrollContainer.new()
+	var tools_scroll := PhoneWorksiteRuntimeScrollScene.instantiate() as ScrollContainer
 	tools_scroll.name = card_name + "Scroll"
 	left_tools_scroll = tools_scroll
 	tools_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -4680,7 +4517,7 @@ func _on_back_design_use_device_color_toggled(enabled: bool) -> void:
 	if is_instance_valid(device_color_hex_label): device_color_hex_label.text = "#" + _get_active_color_picker_color().to_html(false).to_upper()
 
 func _on_device_color_hue_changed(hue: float) -> void:
-	var spectrum := active_feature_panel.get_node_or_null("DeviceColorSpectrum") as DeviceColorSpectrum if is_instance_valid(active_feature_panel) else null
+	var spectrum := active_feature_panel.get_node_or_null("PhoneWorksiteDeviceColorSpectrum") as PhoneWorksiteDeviceColorSpectrum if is_instance_valid(active_feature_panel) else null
 	if is_instance_valid(spectrum):
 		spectrum.set_hue(hue)
 		_on_device_body_color_changed(Color.from_hsv(hue, spectrum.saturation, spectrum.brightness))
@@ -4719,8 +4556,8 @@ func _build_device_color_picker_panel(use_gradient_color: bool, viewport_size: V
 
 	var spectrum_host := picker.get_node("SpectrumHost") as Control
 	spectrum_host.custom_minimum_size = Vector2(0, clampf(viewport_size.y * 0.22, 125.0, 175.0))
-	var spectrum := DeviceColorSpectrum.new()
-	spectrum.name = "DeviceColorSpectrum"
+	var spectrum := PhoneWorksiteDeviceColorSpectrumScene.instantiate() as PhoneWorksiteDeviceColorSpectrum
+	spectrum.name = "PhoneWorksiteDeviceColorSpectrum"
 	spectrum.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	spectrum.set_color_value(selected_color)
 	spectrum.color_changed.connect(_on_color_picker_panel_changed.bind(use_gradient_color))
@@ -4728,7 +4565,7 @@ func _build_device_color_picker_panel(use_gradient_color: bool, viewport_size: V
 
 	var hue_host := picker.get_node("HueHost") as Control
 	hue_host.custom_minimum_size = Vector2(0, 33)
-	var hue_bar := DeviceHueBar.new()
+	var hue_bar := PhoneWorksiteDeviceHueBarScene.instantiate() as PhoneWorksiteDeviceHueBar
 	hue_bar.name = "DeviceColorHue"
 	hue_bar.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	hue_bar.set_hue(selected_color.h)
@@ -4795,7 +4632,7 @@ func _on_color_picker_panel_hue_changed(hue: float, use_gradient_color: bool) ->
 	_on_gradient_color_target_selected(use_gradient_color)
 	var picker_name := "GradientColorPicker" if use_gradient_color else "NormalColorPicker"
 	var picker := active_feature_panel.get_node_or_null("DeviceColorPickerColumns/" + picker_name) if is_instance_valid(active_feature_panel) else null
-	var spectrum := picker.get_node_or_null("DeviceColorSpectrum") as DeviceColorSpectrum if is_instance_valid(picker) else null
+	var spectrum := picker.get_node_or_null("PhoneWorksiteDeviceColorSpectrum") as PhoneWorksiteDeviceColorSpectrum if is_instance_valid(picker) else null
 	if is_instance_valid(spectrum):
 		spectrum.set_hue(hue)
 		_on_device_body_color_changed(Color.from_hsv(hue, spectrum.saturation, spectrum.brightness))
@@ -4977,9 +4814,9 @@ func _refresh_device_color_editor_controls() -> void:
 			selected_color = _get_active_color_picker_color()
 		else:
 			selected_color = phone_case_gradient_color if phone_case_color_mode and use_gradient_color else (phone_case_color if phone_case_color_mode else (device_gradient_color if use_gradient_color else device_body_color))
-		var spectrum := picker.get_node_or_null("DeviceColorSpectrum") as DeviceColorSpectrum
+		var spectrum := picker.get_node_or_null("PhoneWorksiteDeviceColorSpectrum") as PhoneWorksiteDeviceColorSpectrum
 		if is_instance_valid(spectrum): spectrum.set_color_value(selected_color)
-		var hue_bar := picker.get_node_or_null("DeviceColorHue") as DeviceHueBar
+		var hue_bar := picker.get_node_or_null("DeviceColorHue") as PhoneWorksiteDeviceHueBar
 		if is_instance_valid(hue_bar): hue_bar.set_hue(selected_color.h)
 		var hex_label := picker.get_node_or_null("SelectedColorHex") as Label
 		if is_instance_valid(hex_label):
@@ -6254,10 +6091,10 @@ func _style_screen_type_option(option: Button, _rank: int, selected: bool) -> vo
 	option.add_theme_color_override("font_hover_color", Color("#ffffff"))
 	option.add_theme_color_override("font_pressed_color", Color("#ffffff"))
 	option.add_theme_color_override("font_disabled_color", Color("#928B80"))
-	var reflection := option.get_node_or_null("ScreenTechGlassReflection") as ScreenTechGlassReflection
+	var reflection := option.get_node_or_null("PhoneWorksiteScreenTechGlassReflection") as PhoneWorksiteScreenTechGlassReflection
 	if not is_instance_valid(reflection):
-		reflection = ScreenTechGlassReflection.new()
-		reflection.name = "ScreenTechGlassReflection"
+		reflection = PhoneWorksiteScreenTechGlassReflectionScene.instantiate() as PhoneWorksiteScreenTechGlassReflection
+		reflection.name = "PhoneWorksiteScreenTechGlassReflection"
 		option.add_child(reflection)
 	reflection.accent = Color("#C58A3A") if selected else Color("#C5BDB2")
 	reflection.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -13101,7 +12938,7 @@ func _show_wireless_charge_controls() -> void:
 		wireless_charging_speed_range_label = null
 		wireless_charging_speed_slider = null
 		wireless_charging_speed_maximum_label = null
-		var research_center := CenterContainer.new()
+		var research_center := PhoneWorksiteRuntimeCenterScene.instantiate() as CenterContainer
 		research_center.name = "WirelessChargingResearchControlsCenter"
 		research_center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		research_center.size_flags_vertical = Control.SIZE_EXPAND_FILL
