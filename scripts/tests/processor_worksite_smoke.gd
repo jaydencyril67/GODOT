@@ -65,7 +65,14 @@ func _run_processor_worksite_test() -> void:
 	if authored_preview_environment != null and authored_preview_environment.environment != null:
 		var authored_environment := authored_preview_environment.environment
 		if authored_environment.background_mode != Environment.BG_COLOR or authored_environment.background_color.a > 0.001 or authored_environment.ambient_light_source != Environment.AMBIENT_SOURCE_COLOR or not is_equal_approx(authored_environment.ambient_light_energy, 0.66) or authored_environment.reflected_light_source != Environment.REFLECTION_SOURCE_SKY:
-			_fail("Processor preview Environment resource differs from its authored transparent studio configuration.")
+			var environment_state := "background_mode=%s, background_alpha=%s, ambient_source=%s, ambient_energy=%s, reflection_source=%s" % [
+				str(authored_environment.background_mode),
+				str(authored_environment.background_color.a),
+				str(authored_environment.ambient_light_source),
+				str(authored_environment.ambient_light_energy),
+				str(authored_environment.reflected_light_source)
+			]
+			_fail("Processor preview Environment resource differs from its authored transparent studio configuration: " + environment_state)
 			worksite.free()
 			return
 		if authored_environment.sky.radiance_size != Sky.RADIANCE_SIZE_128:
