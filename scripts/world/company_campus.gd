@@ -1460,6 +1460,7 @@ func _build_terrain_batched() -> void:
 	if not is_instance_valid(ground_base):
 		push_error("[Company Campus] The authored campus ground base could not be loaded.")
 		return
+	ground_base.name = "Campus_Ground_Base"
 	add_child(ground_base)
 	var terrain := ground_base.get_node_or_null("Terrain") as MeshInstance3D
 	if not is_instance_valid(terrain):
