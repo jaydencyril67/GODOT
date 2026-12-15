@@ -119,6 +119,8 @@ RULES: dict[str, tuple[str, ...]] = {
     ),
     "processor-worksite-smoke": (
         "scripts/processor_creation_worksite.gd",
+        "scripts/digitalworld_game.gd",
+        "scripts/core/digital_world_cache.gd",
         "scripts/processor_design_library.gd",
         "scripts/processor_research_dashboard.gd",
         "scenes/processor_creation_worksite.tscn",
