@@ -81,6 +81,7 @@ RULES: dict[str, tuple[str, ...]] = {
     "research-dashboard-smoke": (
         "scripts/digitalworld_research_manager.gd",
         "scripts/research_allocation_dashboard.gd",
+        "scenes/phone_research_dashboard.tscn",
         "scripts/camera_research_dashboard.gd",
         "scripts/screen_technology_system.gd",
         "scripts/tests/research_dashboard_smoke.gd",
