@@ -84,6 +84,60 @@ func _run_camera_worksite_test() -> void:
 			worksite.free()
 			return
 
+	var authored_fixed_node_ids: Dictionary = {}
+	for fixed_node_name in [
+		"CameraCreationWorksiteInterface",
+		"WorksiteRoot",
+		"WorksiteBackdrop",
+		"WorksiteMainContent",
+		"CameraPreviewRegion",
+		"CameraPreviewViewportContainer",
+		"CameraPreviewViewport",
+		"CameraStudioPreviewWorld",
+		"CameraStudioWorldEnvironment",
+		"CameraStudioKeyLight",
+		"CameraStudioRimLight",
+		"CameraStudioFillLight",
+		"CameraStudioPreviewCamera",
+		"CameraPreviewStudioControls",
+		"CameraCreationRightPanel",
+		"CameraSelectionScroll",
+		"CameraSelectionControls",
+		"RareCameraStepControls",
+		"RearCameraMegapixelStepControls",
+		"FrontCameraStepControls",
+		"FrontCameraMegapixelStepControls",
+		"CameraSensorStepControls",
+		"CameraTechnologyLevelPanel",
+		"WorksiteProgress",
+		"WizardProgressBar",
+		"WorksiteBackButton",
+		"WizardBackIconButton",
+		"NextStepIconButton"
+	]:
+		var fixed_node := worksite.find_child(fixed_node_name, true, false)
+		if fixed_node == null:
+			_fail("Authored fixed Camera Worksite node is missing before setup: " + fixed_node_name)
+			worksite.free()
+			return
+		authored_fixed_node_ids[fixed_node_name] = fixed_node.get_instance_id()
+
+	var camera_authored_environment_node := worksite.find_child("CameraStudioWorldEnvironment", true, false) as WorldEnvironment
+	if camera_authored_environment_node == null or camera_authored_environment_node.environment == null:
+		_fail("Camera preview Environment must be a serialized TSCN subresource before runtime setup.")
+		worksite.free()
+		return
+	var camera_authored_environment := camera_authored_environment_node.environment
+	if camera_authored_environment.background_mode != Environment.BG_COLOR or camera_authored_environment.background_color.a > 0.001 or camera_authored_environment.ambient_light_source != Environment.AMBIENT_SOURCE_COLOR or not is_equal_approx(camera_authored_environment.ambient_light_energy, 0.66) or camera_authored_environment.reflected_light_source != Environment.REFLECTION_SOURCE_SKY:
+		_fail("Camera preview Environment must retain the authored transparent studio configuration.")
+		worksite.free()
+		return
+	var camera_authored_sky := camera_authored_environment.sky
+	if camera_authored_sky == null or camera_authored_sky.radiance_size != Sky.RADIANCE_SIZE_128 or not (camera_authored_sky.sky_material is ProceduralSkyMaterial):
+		_fail("Camera preview Sky and 128px radiance resource must be authored in the TSCN.")
+		worksite.free()
+		return
+
 	var camera_worksite_script := FileAccess.get_file_as_string("res://scripts/camera_creation_worksite.gd")
 	if camera_worksite_script.contains("@export_storage") or camera_worksite_script.contains("persistent_cache_snapshot") or camera_worksite_script.contains("ResourceSaver") or camera_worksite_script.contains("PackedScene.pack"):
 		_fail("Camera Worksite script must keep runtime state dynamic and must not serialize or generate TSCN snapshots.")
@@ -160,6 +214,13 @@ func _run_camera_worksite_test() -> void:
 		_fail("Camera Worksite did not finish its batched first-load preparation.")
 		worksite.free()
 		return
+
+	for fixed_node_name in authored_fixed_node_ids:
+		var fixed_node_after_setup := worksite.find_child(str(fixed_node_name), true, false)
+		if fixed_node_after_setup == null or fixed_node_after_setup.get_instance_id() != int(authored_fixed_node_ids[fixed_node_name]):
+			_fail("Camera Worksite runtime setup rebuilt or replaced fixed authored node: " + str(fixed_node_name))
+			worksite.free()
+			return
 	var interface_layer := worksite.get_node_or_null("CameraCreationWorksiteInterface") as CanvasLayer
 	if interface_layer == null or interface_layer.visible:
 		_fail("Camera Worksite CanvasLayer leaked through the hidden startup scene.")
