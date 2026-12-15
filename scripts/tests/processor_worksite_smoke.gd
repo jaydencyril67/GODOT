@@ -156,7 +156,7 @@ func _run_processor_worksite_test() -> void:
 	var technology_toggle := worksite.find_child("ProcessorTechnologyEnabledToggle", true, false) as TextureButton
 	var technology_previous := worksite.find_child("PreviousProcessorTechnologyButton", true, false) as Button
 	var technology_next := worksite.find_child("NextProcessorTechnologyButton", true, false) as Button
-var technology_states: Dictionary = worksite.get("processor_technology_enabled_states")
+	var technology_states: Dictionary = worksite.get("processor_technology_enabled_states")
 	var processor_research_button := worksite.find_child("ProcessorResearchButton", true, false) as Button
 	var technology_level_panel := worksite.find_child("ProcessorTechnologyLevelPanel", true, false) as PanelContainer
 	var technology_level_value := worksite.find_child("ProcessorTechnologyLevelValue", true, false) as Label
