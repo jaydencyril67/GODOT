@@ -1201,9 +1201,22 @@ func _create_gate_preview(design_id: String) -> SubViewportContainer:
 	ground.position.y = -0.06
 	ground.material_override = _preview_material(Color("#304237"), 0.96)
 	model_root.add_child(ground)
-	var gate_model := GateAssetsScript.create_gate_model(design_id, false)
+	var gate_design := GateAssetsScript.get_design(design_id)
+	var gate_scene_path := str(gate_design.get("scene_path", ""))
+	var gate_model := AuthoredSceneLoader.instantiate_scene(gate_scene_path, "Gate design preview") as StaticBody3D
 	if is_instance_valid(gate_model):
+		gate_model.name = "GatePreview_" + design_id
+		gate_model.collision_layer = 0
+		gate_model.collision_mask = 0
 		model_root.add_child(gate_model)
+		var authored_model := gate_model.get_node_or_null("GateModel_" + design_id) as Node3D
+		if is_instance_valid(authored_model):
+			var left_pivot := authored_model.get_node_or_null("GateLeafPivot_Left") as Node3D
+			var right_pivot := authored_model.get_node_or_null("GateLeafPivot_Right") as Node3D
+			if is_instance_valid(left_pivot):
+				left_pivot.rotation.y = PI * 0.5
+			if is_instance_valid(right_pivot):
+				right_pivot.rotation.y = -PI * 0.5
 
 	var camera := Camera3D.new()
 	camera.name = "GatePreviewCamera"
