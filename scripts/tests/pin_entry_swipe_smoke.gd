@@ -2,7 +2,7 @@ extends SceneTree
 
 const LockScreenDesignerScript = preload("res://scripts/lock_screen_designer.gd")
 const AppIconLibrary = preload("res://scripts/app_icon_library.gd")
-const WorksiteScript = preload("res://scripts/os_creation_worksite.gd")
+const WorksiteScene = preload("res://scenes/os_creation_worksite.tscn")
 const PIN_BACKSPACE_PATH := "res://assets/system-ui/godot/pin-entry/pin_backspace.svg"
 const LOCK_TO_UNLOCK_ANIMATION := "res://assets/lock-screen/aosp/Animations/lock_to_unlock.json"
 
@@ -80,7 +80,7 @@ func _run_test() -> void:
 		return
 	designer.free()
 
-	var worksite: Node = WorksiteScript.new()
+	var worksite: Node = WorksiteScene.instantiate()
 	worksite.name = "PinEntrySwipeWorksiteSmokeTest"
 	root.add_child(worksite)
 	for _frame_index in range(1200):
