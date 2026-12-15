@@ -106,7 +106,7 @@ text = "$0"
 horizontal_alignment = 2
 autowrap_mode = 0
 
-[node name="HeaderSeparator" type="ColorRect" parent="ResearchManagementFrame/ResearchManagementPage"]
+[node name="ResearchHeaderSeparator" type="ColorRect" parent="ResearchManagementFrame/ResearchManagementPage"]
 custom_minimum_size = Vector2(0, 1)
 layout_mode = 2
 size_flags_vertical = 0
