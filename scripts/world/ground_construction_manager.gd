@@ -1,5 +1,7 @@
 extends Node3D
 
+const AuthoredSceneLoader = preload("res://scripts/core/authored_scene_loader.gd")
+
 const CAMPUS_PLOT_COUNT := 32
 const CAMPUS_GRID_COLUMNS := 8
 const SECTION_COLUMN_CENTERS := [-253.0, -347.0, -53.0, -147.0, 147.0, 53.0, 347.0, 253.0]
@@ -8,7 +10,7 @@ const SECTION_ROW_CENTERS := [225.0, 75.0, -75.0, -225.0]
 ## The ten-person crew patrols and inspects; it never performs ground work.
 
 const GroundLibraryScript = preload("res://scripts/world/ground_surface_library.gd")
-const RealisticHumanScene: PackedScene = preload("res://scenes/realistic_human_character.tscn")
+const REALISTIC_HUMAN_SCENE_PATH := "res://scenes/realistic_human_character.tscn"
 const FenceWorkerActorScript = preload("res://scripts/world/fence_worker_actor.gd")
 const FenceWorkerProfilesScript = preload("res://scripts/world/fence_worker_profiles.gd")
 
@@ -608,7 +610,7 @@ func _begin_worker_loading() -> void:
 		set_meta("worker_asset_status", "worker_profiles_unavailable")
 		push_warning("[GroundConstruction] The shared worker profiles are incomplete.")
 		return
-	_worker_loader = RealisticHumanScene.instantiate() as Node3D
+	_worker_loader = AuthoredSceneLoader.instantiate_scene(REALISTIC_HUMAN_SCENE_PATH, "Realistic Worker Loader") as Node3D
 	if not is_instance_valid(_worker_loader):
 		_workers_failed = true
 		set_meta("worker_asset_status", "worker_asset_loader_unavailable")
