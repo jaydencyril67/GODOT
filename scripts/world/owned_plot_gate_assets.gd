@@ -132,6 +132,33 @@ static func create_gate_model(design_id: String, leaves_open: bool = false) -> N
 	return root
 
 
+static func create_gate_model(design_id: String, leaves_open: bool = false) -> Node3D:
+	var design := get_design(design_id)
+	if design.is_empty():
+		return null
+	var gate_body := AuthoredSceneLoader.instantiate_scene(str(design.get("scene_path", "")), "Gate model " + design_id) as StaticBody3D
+	if not is_instance_valid(gate_body):
+		return null
+	var model := gate_body.get_node_or_null("GateModel_" + design_id) as Node3D
+	if not is_instance_valid(model):
+		gate_body.free()
+		return null
+	gate_body.remove_child(model)
+	gate_body.free()
+	model.set_meta("gate_passage_clear_when_open", leaves_open)
+	model.set_meta("gate_design_id", design_id)
+	model.set_meta("gate_leaf_count", 2)
+	model.set_meta("gate_leaves_open", leaves_open)
+	if leaves_open:
+		var left_pivot := model.get_node_or_null("GateLeafPivot_Left") as Node3D
+		var right_pivot := model.get_node_or_null("GateLeafPivot_Right") as Node3D
+		if is_instance_valid(left_pivot):
+			left_pivot.rotation.y = PI * 0.5
+		if is_instance_valid(right_pivot):
+			right_pivot.rotation.y = -PI * 0.5
+	return model
+
+
 static func get_assembly_stage(progress_ratio: float) -> int:
 	# Seven visible construction states: empty site, foundations, piers, caps,
 	# leaf frames, infill panels, then finishing hardware.
