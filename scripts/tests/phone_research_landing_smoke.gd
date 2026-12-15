@@ -40,6 +40,31 @@ func _run_checks() -> void:
 		return
 	landing.queue_free()
 	await process_frame
+	var game_source := FileAccess.get_file_as_string("res://scripts/digitalworld_game.gd")
+	var loader_start := game_source.find("func _load_feature_scene(")
+	var loader_end := game_source.find("\nfunc _generated_scene_cache_key", loader_start)
+	if loader_start < 0 or loader_end < 0:
+		_fail("Authored scene loader could not be located for cache verification.")
+		landing.queue_free()
+		quit(1)
+		return
+	var loader_source := game_source.substr(loader_start, loader_end - loader_start)
+	if not loader_source.contains("ResourceLoader.CACHE_MODE_IGNORE_DEEP") or loader_source.contains("CACHE_MODE_REUSE"):
+		_fail("Authored TSCN loading must bypass the engine scene and dependency cache.")
+		landing.queue_free()
+		quit(1)
+		return
+	var cache_source := FileAccess.get_file_as_string("res://scripts/core/digital_world_cache.gd")
+	if not cache_source.contains("CACHE_MODE_IGNORE_DEEP if is_scene_resource") or not cache_source.contains("not is_scene_resource"):
+		_fail("The shared resource cache must never retain authored or packed scene resources.")
+		landing.queue_free()
+		quit(1)
+		return
+	if cache_source.contains(".tscn") and cache_source.contains("ResourceSaver.save"):
+		_fail("Runtime cache code must not save authored TSCN files.")
+		landing.queue_free()
+		quit(1)
+		return
 	print("PHONE_RESEARCH_LANDING_TSCN_SMOKE_TEST: PASS")
 	quit(0)
 
