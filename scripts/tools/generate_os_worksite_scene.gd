@@ -20,7 +20,7 @@ func _generate_scene() -> void:
 		return
 
 	# Build while the root is outside the SceneTree. Its runtime _ready() setup
-	# must never run during scene authoring.
+	# must never run during scene authoring or generate interface nodes at launch.
 	var worksite := source_scene.instantiate() as Node3D
 	if worksite == null:
 		_fail("Could not instantiate the OS Worksite root.")
