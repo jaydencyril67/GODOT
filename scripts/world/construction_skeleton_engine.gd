@@ -1,7 +1,7 @@
 extends Node3D
+class_name ConstructionSkeletonEngine
 
 const AuthoredSceneLoader = preload("res://scripts/core/authored_scene_loader.gd")
-class_name ConstructionSkeletonEngine
 ## Temporary construction frame generator with batched static physics.
 ## It owns only temporary construction geometry and never modifies or replaces
 ## a finished building. It has no dependency on payments or plot pinning.
