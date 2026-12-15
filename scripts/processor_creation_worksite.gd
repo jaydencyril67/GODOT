@@ -8,9 +8,9 @@ signal research_requested
 signal design_saved(design: Dictionary)
 signal startup_progress(message: String, progress: float)
 
-@export_storage var defer_initial_setup := false
-@export_storage var startup_setup_complete := false
-@export_storage var persistent_cache_snapshot := false
+var defer_initial_setup := false
+var startup_setup_complete := false
+var persistent_cache_snapshot := false
 
 const ACCENT := Color("#C58A3A")
 const TEXT := Color("#EEEAE2")
@@ -51,255 +51,10 @@ class GlassArrowButton extends Button:
 	var points_right := true
 
 	func _ready() -> void:
-		focus_mode = Control.FOCUS_NONE
-		custom_minimum_size = Vector2(54, 54)
-		mouse_filter = Control.MOUSE_FILTER_STOP
-		queue_redraw()
-		mouse_entered.connect(queue_redraw)
-		mouse_exited.connect(queue_redraw)
-		button_down.connect(queue_redraw)
-		button_up.connect(queue_redraw)
-
-	func _draw() -> void:
-		var centre := size * 0.5
-		var radius := minf(size.x, size.y) * 0.5 - 2.0
-		var fill := Color(0.28, 0.20, 0.11, 0.96) if is_hovered() else Color(0.10, 0.11, 0.12, 0.92)
-		if is_pressed():
-			fill = Color(0.16, 0.11, 0.06, 0.98)
-		draw_circle(centre + Vector2(0, 2), radius + 1.0, Color(0, 0, 0, 0.42))
-		draw_circle(centre, radius, fill)
-		draw_arc(centre, radius - 1.0, PI * 1.08, PI * 1.92, 48, Color(0.94, 0.91, 0.84, 0.78), 1.5, true)
-		draw_arc(centre, radius - 1.5, -PI * 0.08, PI * 0.88, 48, Color(0.79, 0.61, 0.35, 0.36), 1.0, true)
-		var direction := 1.0 if points_right else -1.0
-		var tip := centre + Vector2(direction * 7.0, 0)
-		var upper := centre + Vector2(-direction * 4.5, -7.0)
-		var lower := centre + Vector2(-direction * 4.5, 7.0)
-		draw_line(upper, tip, Color("#F2EDE4"), 2.8, true)
-		draw_line(tip, lower, Color("#F2EDE4"), 2.8, true)
-		draw_line(centre + Vector2(-direction * 5.0, 0), centre + Vector2(direction * 6.0, 0), Color("#F2EDE4"), 2.8, true)
-
-
-class DeviceColorSpectrum extends Control:
-	signal color_changed(color: Color)
-	var hue := 0.0
-	var saturation := 1.0
-	var brightness := 1.0
-	var spectrum_texture: ImageTexture
-	var dragging := false
-
-	func _ready() -> void:
-		mouse_filter = Control.MOUSE_FILTER_STOP
-		_rebuild_spectrum()
-		queue_redraw()
-
-	func set_hue(value: float) -> void:
-		hue = fposmod(value, 1.0)
-		_rebuild_spectrum()
-		queue_redraw()
-
-	func set_color_value(color: Color) -> void:
-		var next_hue := color.h
-		if not is_equal_approx(hue, next_hue):
-			hue = next_hue
-			_rebuild_spectrum()
-		saturation = color.s
-		brightness = color.v
-		queue_redraw()
-
-	func _rebuild_spectrum() -> void:
-		var image := Image.create(128, 128, false, Image.FORMAT_RGBA8)
-		for y in range(128):
-			for x in range(128):
-				image.set_pixel(x, y, Color.from_hsv(hue, float(x) / 127.0, 1.0 - float(y) / 127.0))
-		spectrum_texture = ImageTexture.create_from_image(image)
-
-	func _draw() -> void:
-		var rect := Rect2(Vector2.ZERO, size)
-		if spectrum_texture:
-			draw_texture_rect(spectrum_texture, rect, false)
-		draw_rect(rect, Color("#C58A3A"), false, 1.0)
-		var cursor := Vector2(saturation * size.x, (1.0 - brightness) * size.y)
-		draw_circle(cursor, 7.0, Color("#071522"))
-		draw_arc(cursor, 7.0, 0.0, TAU, 32, Color.WHITE, 2.0, true)
-		draw_circle(cursor, 2.0, Color.WHITE)
-
-	func _gui_input(event: InputEvent) -> void:
-		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
-			dragging = event.pressed
-			if dragging:
-				_update_from_position(event.position)
-				accept_event()
-		elif event is InputEventMouseMotion and dragging:
-			_update_from_position(event.position)
-			accept_event()
-		elif event is InputEventScreenTouch:
-			dragging = event.pressed
-			if dragging:
-				_update_from_position(event.position)
-				accept_event()
-		elif event is InputEventScreenDrag and dragging:
-			_update_from_position(event.position)
-			accept_event()
-
-	func _update_from_position(point: Vector2) -> void:
-		if size.x <= 0.0 or size.y <= 0.0:
-			return
-		saturation = clampf(point.x / size.x, 0.0, 1.0)
-		brightness = 1.0 - clampf(point.y / size.y, 0.0, 1.0)
-		queue_redraw()
-		color_changed.emit(Color.from_hsv(hue, saturation, brightness))
-
-
-class DeviceHueBar extends Control:
-	signal hue_changed(hue: float)
-	var hue := 0.0
-	var dragging := false
-
-	func _ready() -> void:
-		custom_minimum_size = Vector2(0, 33)
-		mouse_filter = Control.MOUSE_FILTER_STOP
-		queue_redraw()
-
-	func set_hue(value: float) -> void:
-		hue = fposmod(value, 1.0)
-		queue_redraw()
-
-	func _draw() -> void:
-		var segments := 72
-		var segment_width := size.x / float(segments)
-		for i in range(segments):
-			var x := float(i) * segment_width
-			draw_rect(Rect2(x, 2.0, segment_width + 1.0, maxf(1.0, size.y - 4.0)), Color.from_hsv(float(i) / float(segments - 1), 1.0, 1.0))
-		var marker_x := hue * size.x
-		draw_line(Vector2(marker_x, 0.0), Vector2(marker_x, size.y), Color("#071522"), 5.0)
-		draw_line(Vector2(marker_x, 0.0), Vector2(marker_x, size.y), Color.WHITE, 2.0)
-
-	func _gui_input(event: InputEvent) -> void:
-		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
-			dragging = event.pressed
-			if dragging:
-				_update_hue(event.position.x)
-				accept_event()
-		elif event is InputEventMouseMotion and dragging:
-			_update_hue(event.position.x)
-			accept_event()
-		elif event is InputEventScreenTouch:
-			dragging = event.pressed
-			if dragging:
-				_update_hue(event.position.x)
-				accept_event()
-		elif event is InputEventScreenDrag and dragging:
-			_update_hue(event.position.x)
-			accept_event()
-
-	func _update_hue(x: float) -> void:
-		if size.x <= 0.0:
-			return
-		hue = clampf(x / size.x, 0.0, 1.0)
-		queue_redraw()
-		hue_changed.emit(hue)
-
-
-@export_storage var preview_viewport: SubViewport
-@export_storage var processor_preview_world: Node3D
-@export_storage var processor_root: Node3D
-@export_storage var preview_camera: Camera3D
-@export_storage var package_size: OptionButton
-@export_storage var processor_color := Color("#101214")
-@export_storage var processor_gradient_color := Color("#536DFE")
-@export_storage var processor_gradient_enabled := false
-@export_storage var processor_gradient_direction := 0
-@export_storage var processor_gradient_color_edit_mode := false
-@export_storage var processor_color_material: Material
-@export_storage var processor_solid_material: StandardMaterial3D
-@export_storage var processor_gradient_material: ShaderMaterial
-@export_storage var status_label: Label
-@export_storage var worksite_body: BoxContainer
-@export_storage var preview_region: Control
-@export_storage var preview_holder: SubViewportContainer
-@export_storage var right_panel_column: VBoxContainer
-@export_storage var selection_scroll: ScrollContainer
-@export_storage var selection_region: MarginContainer
-@export_storage var selection_stack: VBoxContainer
-@export_storage var processor_color_step_host: VBoxContainer
-@export_storage var processor_color_content: VBoxContainer
-@export_storage var gradient_direction_button: Button
-@export_storage var worksite_color_gradient_toggle: TextureButton
-@export_storage var step_pages: Array[Control] = []
-@export_storage var progress_number: Label
-@export_storage var progress_bar: ProgressBar
-@export_storage var wizard_back_button: Button
-@export_storage var next_button: Button
-@export_storage var current_wizard_step := 1
-@export_storage var processor_technology_step_content: VBoxContainer
-@export_storage var processor_technology_enable_label: Label
-@export_storage var processor_technology_enabled_toggle: TextureButton
-@export_storage var processor_technology_name_label: Label
-@export_storage var processor_technology_previous_button: Button
-@export_storage var processor_technology_next_button: Button
-@export_storage var processor_technology_selected_index := 0
-@export_storage var processor_technology_enabled_states: Dictionary = {}
-@export_storage var processor_technology_research_levels: Dictionary = {}
-@export_storage var processor_technology_level_value_label: Label
-@export_storage var processor_technology_checked_texture: Texture2D
-@export_storage var processor_technology_unchecked_texture: Texture2D
-@export_storage var processor_cpu_core_step_content: VBoxContainer
-@export_storage var processor_cpu_core_slider: HSlider
-@export_storage var processor_cpu_core_value_label: Label
-@export_storage var processor_cpu_core_range_label: Label
-@export_storage var processor_cpu_core_research_level := 0
-@export_storage var processor_cpu_core_count := 1
-@export_storage var processor_instruction_scheduler_step_content: VBoxContainer
-@export_storage var processor_instruction_scheduler_slider: HSlider
-@export_storage var processor_instruction_scheduler_value_label: Label
-@export_storage var processor_instruction_scheduler_range_label: Label
-@export_storage var processor_instruction_scheduler_research_level := 0
-@export_storage var processor_instruction_scheduler_selected_level := 0
-@export_storage var processor_l1_cache_step_content: VBoxContainer
-@export_storage var processor_l1_cache_slider: HSlider
-@export_storage var processor_l1_cache_value_label: Label
-@export_storage var processor_l1_cache_range_label: Label
-@export_storage var processor_l1_cache_research_level := 0
-@export_storage var processor_l1_cache_selected_level := 0
-@export_storage var processor_l2_cache_step_content: VBoxContainer
-@export_storage var processor_l2_cache_slider: HSlider
-@export_storage var processor_l2_cache_value_label: Label
-@export_storage var processor_l2_cache_range_label: Label
-@export_storage var processor_l2_cache_research_level := 0
-@export_storage var processor_l2_cache_selected_level := 0
-@export_storage var processor_l3_cache_step_content: VBoxContainer
-@export_storage var processor_l3_cache_slider: HSlider
-@export_storage var processor_l3_cache_value_label: Label
-@export_storage var processor_l3_cache_range_label: Label
-@export_storage var processor_l3_cache_research_level := 0
-@export_storage var processor_l3_cache_selected_level := 0
-@export_storage var package_layers: Array[MeshInstance3D] = []
-@export_storage var die_surface: MeshInstance3D
-@export_storage var die_surfaces: Array[MeshInstance3D] = []
-@export_storage var processor_designs: Array[Dictionary] = []
-@export_storage var processor_models_data: Array[Dictionary] = []
-@export_storage var selected_design_index := 0
-@export_storage var processor_design_research_level := 0
-@export_storage var design_decrease_button: Button
-@export_storage var design_increase_button: Button
-@export_storage var design_value_label: Label
-@export_storage var design_position_label: Label
-@export_storage var drag_active := false
-@export_storage var processor_design := {
-	"name": "DW SILICON 01",
-	"design_id": "dw_silicon_01",
-	"design_name": "DW SILICON 01",
-	"package_size": "12 × 12 mm",
-	"processor_color": "#101214",
-	"processor_gradient_color": "#536DFE",
-	"processor_gradient_enabled": false,
-	"processor_gradient_direction": 0,
-	"cpu_core_count": 1,
-	"instruction_scheduler_entries": 8,
-	"l1_cache_kb": 2,
-	"l2_cache_kb": 128,
-	"l3_cache_kb": 1024
-}
+	_bind_authored_interface_nodes()
+	if defer_initial_setup:
+		return
+	await prepare_for_initial_load()
 
 func set_defer_initial_setup(value: bool) -> void:
 	defer_initial_setup = value
@@ -314,14 +69,143 @@ func _ready() -> void:
 func prepare_for_initial_load() -> bool:
 	if startup_setup_complete:
 		return true
-	startup_progress.emit("Building Processor Creation Worksite interface", 0.0)
-	await _build_interface_batched()
 	startup_progress.emit("Preparing the processor 3D preview", 0.0)
+	_apply_responsive_layout()
+	_set_wizard_step(current_wizard_step)
 	await _build_processor_preview_batched()
 	_apply_design()
 	startup_setup_complete = true
 	startup_progress.emit("Preparing the processor 3D preview", 100.0)
 	return true
+
+
+func _bind_authored_interface_nodes() -> void:
+	preview_viewport = find_child("Processor3DSubViewport", true, false) as SubViewport
+	status_label = find_child("ProcessorDesignStatus", true, false) as Label
+	worksite_body = find_child("WorksiteMainContent", true, false) as BoxContainer
+	preview_region = find_child("ProcessorPreviewRegion", true, false) as Control
+	preview_holder = find_child("ProcessorPreviewViewport", true, false) as SubViewportContainer
+	right_panel_column = find_child("ProcessorCreationRightPanel", true, false) as VBoxContainer
+	selection_scroll = find_child("ProcessorSelectionScroll", true, false) as ScrollContainer
+	selection_region = find_child("ProcessorSelectionRegion", true, false) as MarginContainer
+	selection_stack = find_child("ProcessorSelectionControls", true, false) as VBoxContainer
+	processor_color_step_host = find_child("ProcessorColorStepHost", true, false) as VBoxContainer
+	processor_color_content = find_child("ProcessorColorControls", true, false) as VBoxContainer
+	gradient_direction_button = find_child("ProcessorGradientDirection", true, false) as Button
+	worksite_color_gradient_toggle = find_child("EnableProcessorGradient", true, false) as TextureButton
+	progress_bar = find_child("WizardProgressBar", true, false) as ProgressBar
+	wizard_back_button = find_child("WizardBackIconButton", true, false) as Button
+	next_button = find_child("NextStepIconButton", true, false) as Button
+	processor_technology_step_content = find_child("ProcessorTechnologyStepContent", true, false) as VBoxContainer
+	processor_technology_enable_label = find_child("ProcessorTechnologyEnableLabel", true, false) as Label
+	processor_technology_enabled_toggle = find_child("ProcessorTechnologyEnabledToggle", true, false) as TextureButton
+	processor_technology_name_label = find_child("SelectedProcessorTechnology", true, false) as Label
+	processor_technology_previous_button = find_child("PreviousProcessorTechnologyButton", true, false) as Button
+	processor_technology_next_button = find_child("NextProcessorTechnologyButton", true, false) as Button
+	processor_technology_level_value_label = find_child("ProcessorTechnologyLevelValue", true, false) as Label
+	processor_cpu_core_step_content = find_child("ProcessorCpuCoreStepContent", true, false) as VBoxContainer
+	processor_cpu_core_slider = find_child("ProcessorCpuCoreSlider", true, false) as HSlider
+	processor_cpu_core_value_label = find_child("ProcessorCpuCoreCountValue", true, false) as Label
+	processor_cpu_core_range_label = find_child("ProcessorCpuCoreRangeLabel", true, false) as Label
+	processor_instruction_scheduler_step_content = find_child("ProcessorInstructionSchedulerStepContent", true, false) as VBoxContainer
+	processor_instruction_scheduler_slider = find_child("ProcessorInstructionSchedulerSlider", true, false) as HSlider
+	processor_instruction_scheduler_value_label = find_child("ProcessorInstructionSchedulerEntryValue", true, false) as Label
+	processor_instruction_scheduler_range_label = find_child("ProcessorInstructionSchedulerRangeLabel", true, false) as Label
+	processor_l1_cache_step_content = find_child("ProcessorL1CacheStepContent", true, false) as VBoxContainer
+	processor_l1_cache_slider = find_child("ProcessorL1CacheSlider", true, false) as HSlider
+	processor_l1_cache_value_label = find_child("ProcessorL1CacheCapacityValue", true, false) as Label
+	processor_l1_cache_range_label = find_child("ProcessorL1CacheRangeLabel", true, false) as Label
+	processor_l2_cache_step_content = find_child("ProcessorL2CacheStepContent", true, false) as VBoxContainer
+	processor_l2_cache_slider = find_child("ProcessorL2CacheSlider", true, false) as HSlider
+	processor_l2_cache_value_label = find_child("ProcessorL2CacheCapacityValue", true, false) as Label
+	processor_l2_cache_range_label = find_child("ProcessorL2CacheRangeLabel", true, false) as Label
+	processor_l3_cache_step_content = find_child("ProcessorL3CacheStepContent", true, false) as VBoxContainer
+	processor_l3_cache_slider = find_child("ProcessorL3CacheSlider", true, false) as HSlider
+	processor_l3_cache_value_label = find_child("ProcessorL3CacheCapacityValue", true, false) as Label
+	processor_l3_cache_range_label = find_child("ProcessorL3CacheRangeLabel", true, false) as Label
+	design_decrease_button = find_child("DecreaseProcessorDesignButton", true, false) as Button
+	design_increase_button = find_child("IncreaseProcessorDesignButton", true, false) as Button
+	design_value_label = find_child("ProcessorDesignValueLabel", true, false) as Label
+	design_position_label = find_child("ProcessorDesignPositionLabel", true, false) as Label
+	step_pages.clear()
+	if is_instance_valid(selection_stack):
+		for page in selection_stack.get_children():
+			if page is Control:
+				step_pages.append(page as Control)
+	var progress_container := find_child("WorksiteProgress", true, false) as VBoxContainer
+	if is_instance_valid(progress_container) and progress_container.get_child_count() > 0:
+		progress_number = progress_container.get_child(0) as Label
+	processor_technology_checked_texture = _processor_checkbox_icon(true)
+	processor_technology_unchecked_texture = _processor_checkbox_icon(false)
+	_connect_authored_interface_signals()
+	_refresh_processor_technology_controls()
+	_refresh_processor_cpu_core_controls()
+	_refresh_processor_instruction_scheduler_controls()
+	_refresh_processor_l1_cache_controls()
+	_refresh_processor_l2_cache_controls()
+	_refresh_processor_l3_cache_controls()
+	_refresh_processor_color_controls()
+
+
+func _connect_authored_interface_signals() -> void:
+	var root := find_child("WorksiteRoot", true, false) as Control
+	var back_button := find_child("WorksiteBackButton", true, false) as Button
+	var research_button := find_child("ProcessorResearchButton", true, false) as Button
+	_connect_authored_signal(root, &"resized", Callable(self, "_apply_responsive_layout"))
+	_connect_authored_signal(back_button, &"pressed", Callable(self, "_emit_back_requested"))
+	_connect_authored_signal(research_button, &"pressed", Callable(self, "_emit_research_requested"))
+	_connect_authored_signal(preview_holder, &"gui_input", Callable(self, "_on_preview_input"))
+	_connect_authored_signal(preview_holder, &"visibility_changed", Callable(self, "_apply_preview_render_budget"))
+	_connect_authored_signal(design_decrease_button, &"pressed", Callable(self, "_on_processor_design_decrease_pressed"))
+	_connect_authored_signal(design_increase_button, &"pressed", Callable(self, "_on_processor_design_increase_pressed"))
+	_connect_authored_signal(worksite_color_gradient_toggle, &"pressed", Callable(self, "_on_processor_gradient_toggle_pressed").bind(worksite_color_gradient_toggle))
+	_connect_authored_signal(gradient_direction_button, &"pressed", Callable(self, "_show_processor_gradient_direction_controls"))
+	_connect_authored_signal(wizard_back_button, &"pressed", Callable(self, "_on_wizard_back_pressed"))
+	_connect_authored_signal(next_button, &"pressed", Callable(self, "_on_next_pressed"))
+	_connect_authored_signal(processor_technology_enabled_toggle, &"toggled", Callable(self, "_on_processor_technology_toggled"))
+	_connect_authored_signal(processor_technology_previous_button, &"pressed", Callable(self, "_on_processor_technology_previous_pressed"))
+	_connect_authored_signal(processor_technology_next_button, &"pressed", Callable(self, "_on_processor_technology_next_pressed"))
+	_connect_authored_signal(processor_cpu_core_slider, &"value_changed", Callable(self, "_on_processor_cpu_core_slider_changed"))
+	_connect_authored_signal(processor_instruction_scheduler_slider, &"value_changed", Callable(self, "_on_processor_instruction_scheduler_slider_changed"))
+	_connect_authored_signal(processor_l1_cache_slider, &"value_changed", Callable(self, "_on_processor_l1_cache_slider_changed"))
+	_connect_authored_signal(processor_l2_cache_slider, &"value_changed", Callable(self, "_on_processor_l2_cache_slider_changed"))
+	_connect_authored_signal(processor_l3_cache_slider, &"value_changed", Callable(self, "_on_processor_l3_cache_slider_changed"))
+	for button_name in ["SaveProcessorDesignButton", "SaveProcessorTechnologySettingsButton", "SaveProcessorCpuCoreSettingsButton", "SaveProcessorInstructionSchedulerSettingsButton", "SaveProcessorL1CacheSettingsButton", "SaveProcessorL2CacheSettingsButton", "SaveProcessorL3CacheSettingsButton"]:
+		var save_button := find_child(button_name, true, false) as Button
+		_connect_authored_signal(save_button, &"pressed", Callable(self, "_save_design"))
+	_connect_processor_color_picker_signals(find_child("ProcessorNormalColorPicker", true, false), false)
+	_connect_processor_color_picker_signals(find_child("ProcessorGradientColorPicker", true, false), true)
+	var direction_back := find_child("ProcessorGradientDirectionBackButton", true, false) as Button
+	_connect_authored_signal(direction_back, &"pressed", Callable(self, "_return_to_processor_color_controls"))
+	for index in range(4):
+		var option := find_child("ProcessorGradientDirectionOption%d" % index, true, false) as Button
+		_connect_authored_signal(option, &"pressed", Callable(self, "_select_processor_gradient_direction").bind(index))
+
+
+func _connect_processor_color_picker_signals(picker: Node, use_gradient_color: bool) -> void:
+	if not is_instance_valid(picker):
+		return
+	var spectrum := picker.get_node_or_null("ProcessorColorSpectrum")
+	var hue_bar := picker.get_node_or_null("ProcessorColorHue")
+	var hex_input := picker.get_node_or_null("ProcessorCustomHexEntry/ProcessorColorHexInput") as LineEdit
+	var apply_button := picker.get_node_or_null("ProcessorCustomHexEntry/ApplyProcessorHex") as Button
+	_connect_authored_signal(spectrum, &"color_changed", Callable(self, "_on_processor_color_picker_changed").bind(use_gradient_color))
+	_connect_authored_signal(hue_bar, &"hue_changed", Callable(self, "_on_processor_color_picker_hue_changed").bind(use_gradient_color))
+	_connect_authored_signal(apply_button, &"pressed", Callable(self, "_on_processor_color_hex_apply").bind(hex_input, use_gradient_color))
+	_connect_authored_signal(hex_input, &"text_submitted", Callable(self, "_on_processor_color_hex_text_submitted").bind(use_gradient_color))
+
+
+func _connect_authored_signal(source: Object, signal_name: StringName, callback: Callable) -> void:
+	if is_instance_valid(source) and source.has_signal(signal_name) and not source.is_connected(signal_name, callback):
+		source.connect(signal_name, callback)
+
+
+func _emit_back_requested() -> void:
+	back_requested.emit()
+
+
+func _emit_research_requested() -> void:
+	research_requested.emit()
 
 func configure_design(design: Dictionary) -> void:
 	if design.is_empty():
@@ -334,8 +218,6 @@ func configure_design(design: Dictionary) -> void:
 			restored_index = index
 			break
 	_select_processor_design(restored_index, false)
-	if is_instance_valid(package_size):
-		_select_option(package_size, str(processor_design.get("package_size", "12 × 12 mm")))
 	processor_color = _parse_saved_processor_color(str(processor_design.get("processor_color", "#101214")), Color("#101214"))
 	processor_gradient_color = _parse_saved_processor_color(str(processor_design.get("processor_gradient_color", "#536DFE")), Color("#536DFE"))
 	processor_gradient_enabled = bool(processor_design.get("processor_gradient_enabled", false))
@@ -358,432 +240,6 @@ func configure_design(design: Dictionary) -> void:
 	_refresh_processor_color_controls()
 	if is_instance_valid(status_label):
 		status_label.text = "SAVED PROCESSOR DESIGN LOADED"
-
-func _select_option(option: OptionButton, value: String) -> void:
-	for index in range(option.item_count):
-		if option.get_item_text(index) == value:
-			option.select(index)
-			return
-
-func _build_interface_batched() -> void:
-	var layer := CanvasLayer.new()
-	layer.name = "ProcessorCreationWorksiteInterface"
-	layer.layer = 40
-	# CanvasLayer visibility is independent of the hidden Node3D worksite.
-	# During deferred career startup, keep this interface off-screen until opened.
-	layer.visible = not defer_initial_setup
-	add_child(layer)
-
-	var root := Control.new()
-	root.name = "WorksiteRoot"
-	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	root.mouse_filter = Control.MOUSE_FILTER_STOP
-	layer.add_child(root)
-	root.resized.connect(_apply_responsive_layout)
-
-	var backdrop := ColorRect.new()
-	backdrop.name = "WorksiteBackdrop"
-	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	backdrop.color = Color("#292B2D")
-	backdrop.mouse_filter = Control.MOUSE_FILTER_STOP
-	root.add_child(backdrop)
-
-	worksite_body = BoxContainer.new()
-	worksite_body.name = "WorksiteMainContent"
-	worksite_body.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	worksite_body.offset_left = 20.0
-	worksite_body.offset_right = -20.0
-	worksite_body.offset_top = 4.0
-	worksite_body.offset_bottom = -12.0
-	worksite_body.add_theme_constant_override("separation", 0)
-	root.add_child(worksite_body)
-
-	var back_button := Button.new()
-	back_button.name = "WorksiteBackButton"
-	back_button.text = "BACK"
-	back_button.anchor_left = 0.0
-	back_button.anchor_right = 0.0
-	back_button.anchor_top = 0.0
-	back_button.anchor_bottom = 0.0
-	back_button.offset_left = 20.0
-	back_button.offset_top = 12.0
-	back_button.offset_right = 102.0
-	back_button.offset_bottom = 60.0
-	back_button.focus_mode = Control.FOCUS_NONE
-	_style_button(back_button, false)
-	back_button.pressed.connect(func(): back_requested.emit())
-	root.add_child(back_button)
-
-	var research_button := Button.new()
-	research_button.name = "ProcessorResearchButton"
-	research_button.text = "RESEARCH"
-	research_button.anchor_left = 0.0
-	research_button.anchor_right = 0.0
-	research_button.anchor_top = 0.0
-	research_button.anchor_bottom = 0.0
-	research_button.offset_left = 112.0
-	research_button.offset_top = 12.0
-	research_button.offset_right = 226.0
-	research_button.offset_bottom = 60.0
-	research_button.focus_mode = Control.FOCUS_NONE
-	_style_button(research_button, false)
-	research_button.pressed.connect(func(): research_requested.emit())
-	root.add_child(research_button)
-
-	var progress := VBoxContainer.new()
-	progress.name = "WorksiteProgress"
-	progress.anchor_left = 1.0
-	progress.anchor_right = 1.0
-	progress.anchor_top = 0.0
-	progress.anchor_bottom = 0.0
-	progress.offset_left = -170.0
-	progress.offset_top = 12.0
-	progress.offset_right = -20.0
-	progress.offset_bottom = 50.0
-	progress.add_theme_constant_override("separation", 4)
-	root.add_child(progress)
-
-	progress_number = _label("STEP 1 / %d" % WIZARD_STEP_COUNT, 11, Color("#E5E0D6"))
-	progress_number.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	progress_number.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	progress.add_child(progress_number)
-
-	progress_bar = ProgressBar.new()
-	progress_bar.name = "WizardProgressBar"
-	progress_bar.custom_minimum_size = Vector2(0, 7)
-	progress_bar.min_value = 0
-	progress_bar.max_value = WIZARD_STEP_COUNT
-	progress_bar.value = 1
-	progress_bar.show_percentage = false
-	var progress_fill := StyleBoxFlat.new()
-	progress_fill.bg_color = Color("#C58A3A")
-	progress_fill.set_corner_radius_all(4)
-	var progress_track := StyleBoxFlat.new()
-	progress_track.bg_color = Color("#292D2F")
-	progress_track.set_corner_radius_all(4)
-	progress_bar.add_theme_stylebox_override("fill", progress_fill)
-	progress_bar.add_theme_stylebox_override("background", progress_track)
-	progress.add_child(progress_bar)
-
-	preview_region = Control.new()
-	preview_region.name = "ProcessorPreviewRegion"
-	preview_region.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	preview_region.size_flags_stretch_ratio = 1.12
-	preview_region.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	worksite_body.add_child(preview_region)
-
-	var preview_column := VBoxContainer.new()
-	preview_column.name = "ProcessorPreviewColumn"
-	preview_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	preview_column.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	preview_column.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	preview_column.add_theme_constant_override("separation", 7)
-	preview_region.add_child(preview_column)
-
-	preview_holder = SubViewportContainer.new()
-	preview_holder.name = "ProcessorPreviewViewport"
-	preview_holder.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	preview_holder.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	preview_holder.custom_minimum_size = Vector2(0, 140)
-	preview_holder.stretch = true
-	preview_holder.mouse_filter = Control.MOUSE_FILTER_STOP
-	preview_holder.gui_input.connect(_on_preview_input)
-	preview_column.add_child(preview_holder)
-
-	preview_viewport = SubViewport.new()
-	preview_viewport.name = "Processor3DSubViewport"
-	preview_viewport.size = Vector2i(640, 480)
-	preview_viewport.own_world_3d = true
-	preview_viewport.transparent_bg = true
-	preview_viewport.msaa_3d = Viewport.MSAA_DISABLED
-	preview_viewport.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
-	preview_viewport.scaling_3d_scale = 1.25
-	preview_viewport.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED
-	preview_viewport.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
-	preview_holder.add_child(preview_viewport)
-	preview_holder.visibility_changed.connect(Callable(self, "_apply_preview_render_budget"))
-	startup_progress.emit("Building Processor Creation Worksite interface", 10.0)
-	await get_tree().process_frame
-	_apply_preview_render_budget()
-
-	selection_scroll = ScrollContainer.new()
-	selection_scroll.name = "ProcessorSelectionScroll"
-	selection_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	selection_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	selection_scroll.size_flags_stretch_ratio = 0.88
-	selection_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	selection_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
-	var selection_scroll_bar := selection_scroll.get_v_scroll_bar()
-	selection_scroll_bar.modulate = Color(1.0, 1.0, 1.0, 0.0)
-	selection_scroll_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	right_panel_column = VBoxContainer.new()
-	right_panel_column.name = "ProcessorCreationRightPanel"
-	right_panel_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	right_panel_column.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	right_panel_column.add_theme_constant_override("separation", 8)
-	worksite_body.add_child(right_panel_column)
-	right_panel_column.add_child(selection_scroll)
-	_build_processor_technology_level_footer()
-	startup_progress.emit("Building Processor Creation Worksite interface", 20.0)
-	await get_tree().process_frame
-
-	selection_region = MarginContainer.new()
-	selection_region.name = "ProcessorSelectionRegion"
-	selection_region.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	selection_region.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	selection_region.add_theme_constant_override("margin_left", 22)
-	selection_region.add_theme_constant_override("margin_right", 18)
-	selection_region.add_theme_constant_override("margin_top", 20)
-	selection_region.add_theme_constant_override("margin_bottom", 20)
-	selection_scroll.add_child(selection_region)
-
-	selection_stack = VBoxContainer.new()
-	selection_stack.name = "ProcessorSelectionControls"
-	selection_stack.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	selection_stack.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	selection_stack.add_theme_constant_override("separation", 16)
-	selection_region.add_child(selection_stack)
-
-	var name_page := _create_step_page("SELECT PROCESSOR DESIGN")
-	var design_selector_zone := CenterContainer.new()
-	design_selector_zone.name = "ProcessorDesignSelectorZone"
-	design_selector_zone.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	design_selector_zone.custom_minimum_size = Vector2(0, 168)
-	name_page.add_child(design_selector_zone)
-
-	var selector_column := VBoxContainer.new()
-	selector_column.name = "ProcessorDesignSelector"
-	selector_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	selector_column.alignment = BoxContainer.ALIGNMENT_CENTER
-	selector_column.add_theme_constant_override("separation", 9)
-	design_selector_zone.add_child(selector_column)
-
-	design_position_label = _label("DESIGN 01 / 30", 10, ACCENT)
-	design_position_label.name = "ProcessorDesignPositionLabel"
-	design_position_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	selector_column.add_child(design_position_label)
-
-	var selector_row := HBoxContainer.new()
-	selector_row.name = "ProcessorDesignSelectorControls"
-	selector_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	selector_row.add_theme_constant_override("separation", 14)
-	selector_column.add_child(selector_row)
-
-	design_decrease_button = Button.new()
-	design_decrease_button.name = "DecreaseProcessorDesignButton"
-	design_decrease_button.text = "−"
-	_style_design_selector_button(design_decrease_button)
-	design_decrease_button.pressed.connect(_on_processor_design_decrease_pressed)
-	selector_row.add_child(design_decrease_button)
-
-	design_value_label = _label("DW SILICON 01", 19, Color.WHITE)
-	design_value_label.name = "ProcessorDesignValueLabel"
-	design_value_label.custom_minimum_size.x = 210
-	design_value_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	design_value_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	design_value_label.autowrap_mode = TextServer.AUTOWRAP_WORD
-	selector_row.add_child(design_value_label)
-
-	design_increase_button = Button.new()
-	design_increase_button.name = "IncreaseProcessorDesignButton"
-	design_increase_button.text = "+"
-	_style_design_selector_button(design_increase_button)
-	design_increase_button.pressed.connect(_on_processor_design_increase_pressed)
-	selector_row.add_child(design_increase_button)
-	startup_progress.emit("Building Processor Creation Worksite interface", 30.0)
-	await get_tree().process_frame
-
-	var color_page := _create_step_page("PROCESSOR COLOR")
-	color_page.alignment = BoxContainer.ALIGNMENT_BEGIN
-	color_page.add_theme_constant_override("separation", 8)
-	processor_color_step_host = VBoxContainer.new()
-	processor_color_step_host.name = "ProcessorColorStepHost"
-	processor_color_step_host.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	processor_color_step_host.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	processor_color_step_host.add_theme_constant_override("separation", 6)
-	color_page.add_child(processor_color_step_host)
-	_build_processor_color_controls()
-	startup_progress.emit("Building Processor Creation Worksite interface", 40.0)
-	await get_tree().process_frame
-
-	status_label = _label("DESIGN NOT YET SAVED", 10, MUTED)
-	status_label.name = "ProcessorDesignStatus"
-	status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	color_page.add_child(status_label)
-
-	var save_button := Button.new()
-	save_button.name = "SaveProcessorDesignButton"
-	save_button.text = "SAVE PROCESSOR DESIGN"
-	save_button.custom_minimum_size = Vector2(0, 46)
-	save_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_style_button(save_button, true)
-	save_button.pressed.connect(_save_design)
-	color_page.add_child(save_button)
-
-	var technologies_page := _create_step_page("TECHNOLOGIES")
-	_build_processor_technology_controls(technologies_page)
-	startup_progress.emit("Building Processor Creation Worksite interface", 50.0)
-	await get_tree().process_frame
-	var save_technology_settings_button := Button.new()
-	save_technology_settings_button.name = "SaveProcessorTechnologySettingsButton"
-	save_technology_settings_button.text = "SAVE PROCESSOR DESIGN"
-	save_technology_settings_button.custom_minimum_size = Vector2(0, 46)
-	save_technology_settings_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_style_button(save_technology_settings_button, true)
-	save_technology_settings_button.pressed.connect(_save_design)
-	technologies_page.add_child(save_technology_settings_button)
-
-	var cpu_cores_page := _create_step_page("CPU CORES")
-	_build_processor_cpu_core_controls(cpu_cores_page)
-	startup_progress.emit("Building Processor Creation Worksite interface", 60.0)
-	await get_tree().process_frame
-	var save_cpu_core_settings_button := Button.new()
-	save_cpu_core_settings_button.name = "SaveProcessorCpuCoreSettingsButton"
-	save_cpu_core_settings_button.text = "SAVE PROCESSOR DESIGN"
-	save_cpu_core_settings_button.custom_minimum_size = Vector2(0, 46)
-	save_cpu_core_settings_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_style_button(save_cpu_core_settings_button, true)
-	save_cpu_core_settings_button.pressed.connect(_save_design)
-	cpu_cores_page.add_child(save_cpu_core_settings_button)
-
-	var instruction_scheduler_page := _create_step_page("INSTRUCTION SCHEDULER")
-	_build_processor_instruction_scheduler_controls(instruction_scheduler_page)
-	startup_progress.emit("Building Processor Creation Worksite interface", 68.0)
-	await get_tree().process_frame
-	var save_instruction_scheduler_settings_button := Button.new()
-	save_instruction_scheduler_settings_button.name = "SaveProcessorInstructionSchedulerSettingsButton"
-	save_instruction_scheduler_settings_button.text = "SAVE PROCESSOR DESIGN"
-	save_instruction_scheduler_settings_button.custom_minimum_size = Vector2(0, 46)
-	save_instruction_scheduler_settings_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_style_button(save_instruction_scheduler_settings_button, true)
-	save_instruction_scheduler_settings_button.pressed.connect(_save_design)
-	instruction_scheduler_page.add_child(save_instruction_scheduler_settings_button)
-
-	var l1_cache_page := _create_step_page("L1 CACHE")
-	_build_processor_l1_cache_controls(l1_cache_page)
-	startup_progress.emit("Building Processor Creation Worksite interface", 76.0)
-	await get_tree().process_frame
-	var save_l1_cache_settings_button := Button.new()
-	save_l1_cache_settings_button.name = "SaveProcessorL1CacheSettingsButton"
-	save_l1_cache_settings_button.text = "SAVE PROCESSOR DESIGN"
-	save_l1_cache_settings_button.custom_minimum_size = Vector2(0, 46)
-	save_l1_cache_settings_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_style_button(save_l1_cache_settings_button, true)
-	save_l1_cache_settings_button.pressed.connect(_save_design)
-	l1_cache_page.add_child(save_l1_cache_settings_button)
-
-	var l2_cache_page := _create_step_page("L2 CACHE")
-	_build_processor_l2_cache_controls(l2_cache_page)
-	startup_progress.emit("Building Processor Creation Worksite interface", 84.0)
-	await get_tree().process_frame
-	var save_l2_cache_settings_button := Button.new()
-	save_l2_cache_settings_button.name = "SaveProcessorL2CacheSettingsButton"
-	save_l2_cache_settings_button.text = "SAVE PROCESSOR DESIGN"
-	save_l2_cache_settings_button.custom_minimum_size = Vector2(0, 46)
-	save_l2_cache_settings_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_style_button(save_l2_cache_settings_button, true)
-	save_l2_cache_settings_button.pressed.connect(_save_design)
-	l2_cache_page.add_child(save_l2_cache_settings_button)
-
-	var l3_cache_page := _create_step_page("L3 CACHE")
-	_build_processor_l3_cache_controls(l3_cache_page)
-	startup_progress.emit("Building Processor Creation Worksite interface", 92.0)
-	await get_tree().process_frame
-	var save_l3_cache_settings_button := Button.new()
-	save_l3_cache_settings_button.name = "SaveProcessorL3CacheSettingsButton"
-	save_l3_cache_settings_button.text = "SAVE PROCESSOR DESIGN"
-	save_l3_cache_settings_button.custom_minimum_size = Vector2(0, 46)
-	save_l3_cache_settings_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_style_button(save_l3_cache_settings_button, true)
-	save_l3_cache_settings_button.pressed.connect(_save_design)
-	l3_cache_page.add_child(save_l3_cache_settings_button)
-
-	wizard_back_button = GlassArrowButton.new()
-	wizard_back_button.name = "WizardBackIconButton"
-	wizard_back_button.points_right = false
-	wizard_back_button.anchor_left = 0.0
-	wizard_back_button.anchor_right = 0.0
-	wizard_back_button.anchor_top = 1.0
-	wizard_back_button.anchor_bottom = 1.0
-	wizard_back_button.offset_left = 20.0
-	wizard_back_button.offset_top = -74.0
-	wizard_back_button.offset_right = 74.0
-	wizard_back_button.offset_bottom = -20.0
-	wizard_back_button.pressed.connect(_on_wizard_back_pressed)
-	root.add_child(wizard_back_button)
-
-	next_button = GlassArrowButton.new()
-	next_button.name = "NextStepIconButton"
-	next_button.points_right = true
-	next_button.anchor_left = 1.0
-	next_button.anchor_right = 1.0
-	next_button.anchor_top = 1.0
-	next_button.anchor_bottom = 1.0
-	next_button.offset_left = -74.0
-	next_button.offset_top = -74.0
-	next_button.offset_right = -20.0
-	next_button.offset_bottom = -20.0
-	next_button.pressed.connect(_on_next_pressed)
-	root.add_child(next_button)
-
-	_apply_responsive_layout()
-	_set_wizard_step(1)
-	startup_progress.emit("Building Processor Creation Worksite interface", 100.0)
-	await get_tree().process_frame
-
-
-func _create_step_page(title_text: String) -> VBoxContainer:
-	var page := VBoxContainer.new()
-	page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	page.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	page.alignment = BoxContainer.ALIGNMENT_CENTER
-	page.add_theme_constant_override("separation", 14)
-	page.visible = false
-	selection_stack.add_child(page)
-	step_pages.append(page)
-
-	var heading := _label(title_text, 20, Color("#D3AA6B"))
-	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	page.add_child(heading)
-
-	return page
-
-
-
-
-func _build_processor_technology_level_footer() -> void:
-	var panel := PanelContainer.new()
-	panel.name = "ProcessorTechnologyLevelPanel"
-	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var panel_style := StyleBoxFlat.new()
-	panel_style.bg_color = Color("#141719")
-	panel_style.border_color = Color("#625039")
-	panel_style.set_border_width_all(1)
-	panel_style.set_corner_radius_all(8)
-	panel_style.content_margin_left = 13.0
-	panel_style.content_margin_right = 13.0
-	panel_style.content_margin_top = 7.0
-	panel_style.content_margin_bottom = 7.0
-	panel.add_theme_stylebox_override("panel", panel_style)
-	var row := HBoxContainer.new()
-	row.name = "ProcessorTechnologyLevelRow"
-	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 8)
-	panel.add_child(row)
-	var title := _label("TECHNOLOGY LEVEL", 12, Color("#D3AA6B"))
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	row.add_child(title)
-	processor_technology_level_value_label = _label("0.00 TP", 20, Color("#F2EEE7"))
-	processor_technology_level_value_label.name = "ProcessorTechnologyLevelValue"
-	processor_technology_level_value_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	processor_technology_level_value_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	processor_technology_level_value_label.custom_minimum_size = Vector2(88, 0)
-	row.add_child(processor_technology_level_value_label)
-	right_panel_column.add_child(panel)
-	_refresh_processor_technology_level_display()
-
 
 func set_processor_technology_research_levels(levels: Dictionary) -> void:
 	processor_technology_research_levels = levels.duplicate(true)
@@ -838,85 +294,6 @@ func _get_maximum_processor_design_count() -> int:
 	return ResearchManagerScript.get_processor_design_max_for_level(processor_design_research_level)
 
 
-func _build_processor_cpu_core_controls(parent: VBoxContainer) -> void:
-	processor_cpu_core_step_content = VBoxContainer.new()
-	processor_cpu_core_step_content.name = "ProcessorCpuCoreStepContent"
-	processor_cpu_core_step_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	processor_cpu_core_step_content.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	processor_cpu_core_step_content.alignment = BoxContainer.ALIGNMENT_CENTER
-	processor_cpu_core_step_content.add_theme_constant_override("separation", 18)
-	parent.add_child(processor_cpu_core_step_content)
-
-	var description := _label("SELECT THE NUMBER OF CPU CORES", 12, MUTED)
-	description.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	processor_cpu_core_step_content.add_child(description)
-
-	processor_cpu_core_value_label = _label("1 CORE", 30, Color("#F2EEE7"))
-	processor_cpu_core_value_label.name = "ProcessorCpuCoreCountValue"
-	processor_cpu_core_value_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	processor_cpu_core_step_content.add_child(processor_cpu_core_value_label)
-
-	var slider_row := HBoxContainer.new()
-	slider_row.name = "ProcessorCpuCoreSliderRow"
-	slider_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	slider_row.add_theme_constant_override("separation", 12)
-	processor_cpu_core_step_content.add_child(slider_row)
-
-	var minimum_label := _label("1", 12, MUTED)
-	minimum_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	slider_row.add_child(minimum_label)
-
-	processor_cpu_core_slider = HSlider.new()
-	processor_cpu_core_slider.name = "ProcessorCpuCoreSlider"
-	processor_cpu_core_slider.min_value = 1
-	processor_cpu_core_slider.max_value = _get_maximum_cpu_core_count()
-	processor_cpu_core_slider.step = 1
-	processor_cpu_core_slider.value = processor_cpu_core_count
-	processor_cpu_core_slider.custom_minimum_size = Vector2(0, 46)
-	processor_cpu_core_slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	processor_cpu_core_slider.focus_mode = Control.FOCUS_NONE
-	processor_cpu_core_slider.tick_count = 0
-	_style_processor_cpu_core_slider(processor_cpu_core_slider)
-	processor_cpu_core_slider.value_changed.connect(_on_processor_cpu_core_slider_changed)
-	slider_row.add_child(processor_cpu_core_slider)
-
-	var maximum_label := _label("30", 12, MUTED)
-	maximum_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	slider_row.add_child(maximum_label)
-
-	processor_cpu_core_range_label = _label("AVAILABLE RANGE: 1–1 CORES", 11, ACCENT)
-	processor_cpu_core_range_label.name = "ProcessorCpuCoreRangeLabel"
-	processor_cpu_core_range_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	processor_cpu_core_step_content.add_child(processor_cpu_core_range_label)
-	_refresh_processor_cpu_core_controls()
-
-
-func _style_processor_cpu_core_slider(slider: Slider) -> void:
-	var track := StyleBoxFlat.new()
-	track.bg_color = Color("#26292B")
-	track.border_color = Color("#C58A3A")
-	track.set_border_width_all(2)
-	track.set_corner_radius_all(12)
-	track.content_margin_left = 6
-	track.content_margin_right = 6
-	track.content_margin_top = 6
-	track.content_margin_bottom = 6
-	slider.add_theme_stylebox_override("slider", track)
-	var gradient := Gradient.new()
-	gradient.set_color(0, Color("#FFFFFF"))
-	gradient.set_color(1, Color("#C58A3A"))
-	var grabber := GradientTexture2D.new()
-	grabber.gradient = gradient
-	grabber.width = 32
-	grabber.height = 32
-	slider.add_theme_icon_override("grabber", grabber)
-	slider.add_theme_icon_override("grabber_highlight", grabber)
-	slider.add_theme_stylebox_override("grabber_area", StyleBoxEmpty.new())
-	slider.add_theme_stylebox_override("grabber_area_highlight", StyleBoxEmpty.new())
-	slider.mouse_filter = Control.MOUSE_FILTER_STOP
-	slider.editable = true
-
-
 func _on_processor_cpu_core_slider_changed(value: float) -> void:
 	processor_cpu_core_count = clampi(roundi(value), 1, _get_maximum_cpu_core_count())
 	_refresh_processor_cpu_core_controls()
@@ -935,59 +312,6 @@ func _refresh_processor_cpu_core_controls() -> void:
 	if is_instance_valid(processor_cpu_core_range_label):
 		processor_cpu_core_range_label.text = "AVAILABLE RANGE: 1–%d CORES" % maximum_count
 	_refresh_processor_technology_level_display()
-
-
-func _build_processor_instruction_scheduler_controls(parent: VBoxContainer) -> void:
-	processor_instruction_scheduler_step_content = VBoxContainer.new()
-	processor_instruction_scheduler_step_content.name = "ProcessorInstructionSchedulerStepContent"
-	processor_instruction_scheduler_step_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	processor_instruction_scheduler_step_content.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	processor_instruction_scheduler_step_content.alignment = BoxContainer.ALIGNMENT_CENTER
-	processor_instruction_scheduler_step_content.add_theme_constant_override("separation", 18)
-	parent.add_child(processor_instruction_scheduler_step_content)
-
-	var description := _label("SELECT INSTRUCTION SCHEDULER CAPACITY", 12, MUTED)
-	description.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	processor_instruction_scheduler_step_content.add_child(description)
-
-	processor_instruction_scheduler_value_label = _label("8 ENTRIES", 30, Color("#F2EEE7"))
-	processor_instruction_scheduler_value_label.name = "ProcessorInstructionSchedulerEntryValue"
-	processor_instruction_scheduler_value_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	processor_instruction_scheduler_step_content.add_child(processor_instruction_scheduler_value_label)
-
-	var slider_row := HBoxContainer.new()
-	slider_row.name = "ProcessorInstructionSchedulerSliderRow"
-	slider_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	slider_row.add_theme_constant_override("separation", 12)
-	processor_instruction_scheduler_step_content.add_child(slider_row)
-
-	var minimum_label := _label("8", 12, MUTED)
-	minimum_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	slider_row.add_child(minimum_label)
-
-	processor_instruction_scheduler_slider = HSlider.new()
-	processor_instruction_scheduler_slider.name = "ProcessorInstructionSchedulerSlider"
-	processor_instruction_scheduler_slider.min_value = 0
-	processor_instruction_scheduler_slider.max_value = processor_instruction_scheduler_research_level
-	processor_instruction_scheduler_slider.step = 1
-	processor_instruction_scheduler_slider.value = processor_instruction_scheduler_selected_level
-	processor_instruction_scheduler_slider.custom_minimum_size = Vector2(0, 46)
-	processor_instruction_scheduler_slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	processor_instruction_scheduler_slider.focus_mode = Control.FOCUS_NONE
-	processor_instruction_scheduler_slider.tick_count = 0
-	_style_processor_cpu_core_slider(processor_instruction_scheduler_slider)
-	processor_instruction_scheduler_slider.value_changed.connect(_on_processor_instruction_scheduler_slider_changed)
-	slider_row.add_child(processor_instruction_scheduler_slider)
-
-	var maximum_label := _label("500", 12, MUTED)
-	maximum_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	slider_row.add_child(maximum_label)
-
-	processor_instruction_scheduler_range_label = _label("AVAILABLE RANGE: 8–8 ENTRIES", 11, ACCENT)
-	processor_instruction_scheduler_range_label.name = "ProcessorInstructionSchedulerRangeLabel"
-	processor_instruction_scheduler_range_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	processor_instruction_scheduler_step_content.add_child(processor_instruction_scheduler_range_label)
-	_refresh_processor_instruction_scheduler_controls()
 
 
 func _on_processor_instruction_scheduler_slider_changed(value: float) -> void:
@@ -1013,52 +337,6 @@ func _refresh_processor_instruction_scheduler_controls() -> void:
 
 
 
-func _build_processor_l1_cache_controls(parent: VBoxContainer) -> void:
-	processor_l1_cache_step_content = VBoxContainer.new()
-	processor_l1_cache_step_content.name = "ProcessorL1CacheStepContent"
-	processor_l1_cache_step_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	processor_l1_cache_step_content.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	processor_l1_cache_step_content.alignment = BoxContainer.ALIGNMENT_CENTER
-	processor_l1_cache_step_content.add_theme_constant_override("separation", 18)
-	parent.add_child(processor_l1_cache_step_content)
-	var description := _label("SELECT L1 CACHE CAPACITY", 12, MUTED)
-	description.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	processor_l1_cache_step_content.add_child(description)
-	processor_l1_cache_value_label = _label("2 KB", 30, Color("#F2EEE7"))
-	processor_l1_cache_value_label.name = "ProcessorL1CacheCapacityValue"
-	processor_l1_cache_value_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	processor_l1_cache_step_content.add_child(processor_l1_cache_value_label)
-	var slider_row := HBoxContainer.new()
-	slider_row.name = "ProcessorL1CacheSliderRow"
-	slider_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	slider_row.add_theme_constant_override("separation", 12)
-	processor_l1_cache_step_content.add_child(slider_row)
-	var minimum_label := _label("2 KB", 12, MUTED)
-	minimum_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	slider_row.add_child(minimum_label)
-	processor_l1_cache_slider = HSlider.new()
-	processor_l1_cache_slider.name = "ProcessorL1CacheSlider"
-	processor_l1_cache_slider.min_value = 0
-	processor_l1_cache_slider.max_value = processor_l1_cache_research_level
-	processor_l1_cache_slider.step = 1
-	processor_l1_cache_slider.value = processor_l1_cache_selected_level
-	processor_l1_cache_slider.custom_minimum_size = Vector2(0, 46)
-	processor_l1_cache_slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	processor_l1_cache_slider.focus_mode = Control.FOCUS_NONE
-	processor_l1_cache_slider.tick_count = 0
-	_style_processor_cpu_core_slider(processor_l1_cache_slider)
-	processor_l1_cache_slider.value_changed.connect(_on_processor_l1_cache_slider_changed)
-	slider_row.add_child(processor_l1_cache_slider)
-	var maximum_label := _label("300 KB", 12, MUTED)
-	maximum_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	slider_row.add_child(maximum_label)
-	processor_l1_cache_range_label = _label("AVAILABLE RANGE: 2–2 KB", 11, ACCENT)
-	processor_l1_cache_range_label.name = "ProcessorL1CacheRangeLabel"
-	processor_l1_cache_range_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	processor_l1_cache_step_content.add_child(processor_l1_cache_range_label)
-	_refresh_processor_l1_cache_controls()
-
-
 func _on_processor_l1_cache_slider_changed(value: float) -> void:
 	processor_l1_cache_selected_level = clampi(roundi(value), 0, processor_l1_cache_research_level)
 	_refresh_processor_l1_cache_controls()
@@ -1080,52 +358,6 @@ func _refresh_processor_l1_cache_controls() -> void:
 	_refresh_processor_technology_level_display()
 
 
-func _build_processor_l2_cache_controls(parent: VBoxContainer) -> void:
-	processor_l2_cache_step_content = VBoxContainer.new()
-	processor_l2_cache_step_content.name = "ProcessorL2CacheStepContent"
-	processor_l2_cache_step_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	processor_l2_cache_step_content.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	processor_l2_cache_step_content.alignment = BoxContainer.ALIGNMENT_CENTER
-	processor_l2_cache_step_content.add_theme_constant_override("separation", 18)
-	parent.add_child(processor_l2_cache_step_content)
-	var description := _label("SELECT L2 CACHE CAPACITY", 12, MUTED)
-	description.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	processor_l2_cache_step_content.add_child(description)
-	processor_l2_cache_value_label = _label("128 KB", 30, Color("#F2EEE7"))
-	processor_l2_cache_value_label.name = "ProcessorL2CacheCapacityValue"
-	processor_l2_cache_value_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	processor_l2_cache_step_content.add_child(processor_l2_cache_value_label)
-	var slider_row := HBoxContainer.new()
-	slider_row.name = "ProcessorL2CacheSliderRow"
-	slider_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	slider_row.add_theme_constant_override("separation", 12)
-	processor_l2_cache_step_content.add_child(slider_row)
-	var minimum_label := _label("128 KB", 12, MUTED)
-	minimum_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	slider_row.add_child(minimum_label)
-	processor_l2_cache_slider = HSlider.new()
-	processor_l2_cache_slider.name = "ProcessorL2CacheSlider"
-	processor_l2_cache_slider.min_value = 0
-	processor_l2_cache_slider.max_value = processor_l2_cache_research_level
-	processor_l2_cache_slider.step = 1
-	processor_l2_cache_slider.value = processor_l2_cache_selected_level
-	processor_l2_cache_slider.custom_minimum_size = Vector2(0, 46)
-	processor_l2_cache_slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	processor_l2_cache_slider.focus_mode = Control.FOCUS_NONE
-	processor_l2_cache_slider.tick_count = 0
-	_style_processor_cpu_core_slider(processor_l2_cache_slider)
-	processor_l2_cache_slider.value_changed.connect(_on_processor_l2_cache_slider_changed)
-	slider_row.add_child(processor_l2_cache_slider)
-	var maximum_label := _label("19200 KB", 12, MUTED)
-	maximum_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	slider_row.add_child(maximum_label)
-	processor_l2_cache_range_label = _label("AVAILABLE RANGE: 128–128 KB", 11, ACCENT)
-	processor_l2_cache_range_label.name = "ProcessorL2CacheRangeLabel"
-	processor_l2_cache_range_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	processor_l2_cache_step_content.add_child(processor_l2_cache_range_label)
-	_refresh_processor_l2_cache_controls()
-
-
 func _on_processor_l2_cache_slider_changed(value: float) -> void:
 	processor_l2_cache_selected_level = clampi(roundi(value), 0, processor_l2_cache_research_level)
 	_refresh_processor_l2_cache_controls()
@@ -1145,52 +377,6 @@ func _refresh_processor_l2_cache_controls() -> void:
 	if is_instance_valid(processor_l2_cache_range_label):
 		processor_l2_cache_range_label.text = "AVAILABLE RANGE: 128–%d KB" % maximum_capacity
 	_refresh_processor_technology_level_display()
-
-
-func _build_processor_l3_cache_controls(parent: VBoxContainer) -> void:
-	processor_l3_cache_step_content = VBoxContainer.new()
-	processor_l3_cache_step_content.name = "ProcessorL3CacheStepContent"
-	processor_l3_cache_step_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	processor_l3_cache_step_content.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	processor_l3_cache_step_content.alignment = BoxContainer.ALIGNMENT_CENTER
-	processor_l3_cache_step_content.add_theme_constant_override("separation", 18)
-	parent.add_child(processor_l3_cache_step_content)
-	var description := _label("SELECT L3 CACHE CAPACITY", 12, MUTED)
-	description.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	processor_l3_cache_step_content.add_child(description)
-	processor_l3_cache_value_label = _label("1024 KB", 30, Color("#F2EEE7"))
-	processor_l3_cache_value_label.name = "ProcessorL3CacheCapacityValue"
-	processor_l3_cache_value_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	processor_l3_cache_step_content.add_child(processor_l3_cache_value_label)
-	var slider_row := HBoxContainer.new()
-	slider_row.name = "ProcessorL3CacheSliderRow"
-	slider_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	slider_row.add_theme_constant_override("separation", 12)
-	processor_l3_cache_step_content.add_child(slider_row)
-	var minimum_label := _label("1024 KB", 12, MUTED)
-	minimum_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	slider_row.add_child(minimum_label)
-	processor_l3_cache_slider = HSlider.new()
-	processor_l3_cache_slider.name = "ProcessorL3CacheSlider"
-	processor_l3_cache_slider.min_value = 0
-	processor_l3_cache_slider.max_value = processor_l3_cache_research_level
-	processor_l3_cache_slider.step = 1
-	processor_l3_cache_slider.value = processor_l3_cache_selected_level
-	processor_l3_cache_slider.custom_minimum_size = Vector2(0, 46)
-	processor_l3_cache_slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	processor_l3_cache_slider.focus_mode = Control.FOCUS_NONE
-	processor_l3_cache_slider.tick_count = 0
-	_style_processor_cpu_core_slider(processor_l3_cache_slider)
-	processor_l3_cache_slider.value_changed.connect(_on_processor_l3_cache_slider_changed)
-	slider_row.add_child(processor_l3_cache_slider)
-	var maximum_label := _label("153600 KB", 12, MUTED)
-	maximum_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	slider_row.add_child(maximum_label)
-	processor_l3_cache_range_label = _label("AVAILABLE RANGE: 1,024–1024 KB", 11, ACCENT)
-	processor_l3_cache_range_label.name = "ProcessorL3CacheRangeLabel"
-	processor_l3_cache_range_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	processor_l3_cache_step_content.add_child(processor_l3_cache_range_label)
-	_refresh_processor_l3_cache_controls()
 
 
 func _on_processor_l3_cache_slider_changed(value: float) -> void:
@@ -1232,93 +418,6 @@ func _calculate_processor_technology_points() -> float:
 	total += ResearchManagerScript.get_technology_points_for_progress("L3 Cache", float(processor_l3_cache_selected_level))
 	total += ResearchManagerScript.get_technology_points_for_progress("Processor Design", float(maxi(0, selected_design_index)))
 	return maxf(0.0, total)
-
-
-func _build_processor_technology_controls(parent: VBoxContainer) -> void:
-	processor_technology_step_content = VBoxContainer.new()
-	processor_technology_step_content.name = "ProcessorTechnologyStepContent"
-	processor_technology_step_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	processor_technology_step_content.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	processor_technology_step_content.custom_minimum_size = Vector2(0, 300)
-	processor_technology_step_content.add_theme_constant_override("separation", 14)
-	parent.add_child(processor_technology_step_content)
-
-	var enable_row := HBoxContainer.new()
-	enable_row.name = "ProcessorTechnologyEnableRow"
-	enable_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	enable_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	enable_row.custom_minimum_size = Vector2(124, 42)
-	enable_row.add_theme_constant_override("separation", 8)
-	processor_technology_step_content.add_child(enable_row)
-
-	processor_technology_enable_label = _label("ENABLE", 14, TEXT)
-	processor_technology_enable_label.name = "ProcessorTechnologyEnableLabel"
-	processor_technology_enable_label.custom_minimum_size = Vector2(72, 0)
-	processor_technology_enable_label.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	processor_technology_enable_label.autowrap_mode = TextServer.AUTOWRAP_OFF
-	processor_technology_enable_label.clip_text = true
-	enable_row.add_child(processor_technology_enable_label)
-
-	processor_technology_checked_texture = _processor_checkbox_icon(true)
-	processor_technology_unchecked_texture = _processor_checkbox_icon(false)
-	processor_technology_enabled_toggle = TextureButton.new()
-	processor_technology_enabled_toggle.name = "ProcessorTechnologyEnabledToggle"
-	processor_technology_enabled_toggle.custom_minimum_size = Vector2(42, 42)
-	processor_technology_enabled_toggle.ignore_texture_size = true
-	processor_technology_enabled_toggle.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
-	processor_technology_enabled_toggle.toggle_mode = true
-	processor_technology_enabled_toggle.focus_mode = Control.FOCUS_NONE
-	processor_technology_enabled_toggle.mouse_filter = Control.MOUSE_FILTER_STOP
-	processor_technology_enabled_toggle.texture_normal = processor_technology_unchecked_texture
-	processor_technology_enabled_toggle.texture_hover = processor_technology_unchecked_texture
-	processor_technology_enabled_toggle.texture_pressed = processor_technology_checked_texture
-	processor_technology_enabled_toggle.texture_disabled = processor_technology_unchecked_texture
-	processor_technology_enabled_toggle.toggled.connect(_on_processor_technology_toggled)
-	enable_row.add_child(processor_technology_enabled_toggle)
-
-	var navigation_center := CenterContainer.new()
-	navigation_center.name = "ProcessorTechnologyNavigationCenter"
-	navigation_center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	navigation_center.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	processor_technology_step_content.add_child(navigation_center)
-
-	var navigation := HBoxContainer.new()
-	navigation.name = "ProcessorTechnologyNavigation"
-	navigation.alignment = BoxContainer.ALIGNMENT_CENTER
-	navigation.add_theme_constant_override("separation", 30)
-	navigation_center.add_child(navigation)
-
-	processor_technology_previous_button = Button.new()
-	processor_technology_previous_button.name = "PreviousProcessorTechnologyButton"
-	processor_technology_previous_button.text = "−"
-	processor_technology_previous_button.custom_minimum_size = Vector2(56, 48)
-	processor_technology_previous_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	_style_button(processor_technology_previous_button, false)
-	processor_technology_previous_button.pressed.connect(_on_processor_technology_previous_pressed)
-	navigation.add_child(processor_technology_previous_button)
-
-	processor_technology_name_label = _label(PROCESSOR_TECHNOLOGIES[0], 19, TEXT)
-	processor_technology_name_label.name = "SelectedProcessorTechnology"
-	processor_technology_name_label.custom_minimum_size = Vector2(150, 56)
-	processor_technology_name_label.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	processor_technology_name_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	processor_technology_name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	processor_technology_name_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	processor_technology_name_label.autowrap_mode = TextServer.AUTOWRAP_WORD
-	navigation.add_child(processor_technology_name_label)
-
-	processor_technology_next_button = Button.new()
-	processor_technology_next_button.name = "NextProcessorTechnologyButton"
-	processor_technology_next_button.text = "+"
-	processor_technology_next_button.custom_minimum_size = Vector2(56, 48)
-	processor_technology_next_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	_style_button(processor_technology_next_button, false)
-	processor_technology_next_button.pressed.connect(_on_processor_technology_next_pressed)
-	navigation.add_child(processor_technology_next_button)
-
-	for technology_value in PROCESSOR_TECHNOLOGIES:
-		processor_technology_enabled_states[str(technology_value)] = false
-	_refresh_processor_technology_controls()
 
 
 func _refresh_processor_technology_controls() -> void:
@@ -1583,8 +682,6 @@ func _select_processor_design(index: int, reset_to_preset: bool = true) -> void:
 	die_surface = die_surfaces[0] if not die_surfaces.is_empty() else null
 
 	if reset_to_preset:
-		if is_instance_valid(package_size):
-			_select_option(package_size, str(selected_profile.get("package_size", "12 × 12 mm")))
 
 	# Apply the selected design's default package size and current colour.
 	_refresh_processor_design_controls()
@@ -1791,157 +888,6 @@ func _style_processor_staff_button(button: Button, primary: bool) -> void:
 	button.add_theme_color_override("font_disabled_color", Color("#A9A092"))
 
 
-func _clear_processor_color_step_host() -> void:
-	if not is_instance_valid(processor_color_step_host):
-		return
-	for child in processor_color_step_host.get_children():
-		processor_color_step_host.remove_child(child)
-		child.queue_free()
-
-
-func _build_processor_color_controls() -> void:
-	_clear_processor_color_step_host()
-	processor_color_content = VBoxContainer.new()
-	processor_color_content.name = "ProcessorColorControls"
-	processor_color_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	processor_color_content.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	processor_color_content.add_theme_constant_override("separation", 6)
-	processor_color_step_host.add_child(processor_color_content)
-
-	var gradient_toggle_row := HBoxContainer.new()
-	gradient_toggle_row.name = "EnableProcessorGradientRow"
-	gradient_toggle_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	gradient_toggle_row.add_theme_constant_override("separation", 6)
-	processor_color_content.add_child(gradient_toggle_row)
-
-	var gradient_toggle_label := _label("ENABLE GRADIENT", 13, Color("#D3AA6B"))
-	gradient_toggle_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	gradient_toggle_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	gradient_toggle_row.add_child(gradient_toggle_label)
-
-	worksite_color_gradient_toggle = TextureButton.new()
-	worksite_color_gradient_toggle.name = "EnableProcessorGradient"
-	worksite_color_gradient_toggle.custom_minimum_size = Vector2(36, 36)
-	worksite_color_gradient_toggle.size_flags_horizontal = Control.SIZE_SHRINK_END
-	worksite_color_gradient_toggle.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	worksite_color_gradient_toggle.ignore_texture_size = true
-	worksite_color_gradient_toggle.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
-	worksite_color_gradient_toggle.texture_normal = _processor_checkbox_icon(false)
-	worksite_color_gradient_toggle.texture_hover = _processor_checkbox_icon(false)
-	worksite_color_gradient_toggle.texture_pressed = _processor_checkbox_icon(true)
-	worksite_color_gradient_toggle.toggle_mode = true
-	worksite_color_gradient_toggle.button_pressed = processor_gradient_enabled
-	worksite_color_gradient_toggle.focus_mode = Control.FOCUS_NONE
-	worksite_color_gradient_toggle.mouse_filter = Control.MOUSE_FILTER_STOP
-	worksite_color_gradient_toggle.pressed.connect(_on_processor_gradient_toggle_pressed.bind(worksite_color_gradient_toggle))
-	gradient_toggle_row.add_child(worksite_color_gradient_toggle)
-
-	var gradient_options := VBoxContainer.new()
-	gradient_options.name = "ProcessorGradientOptions"
-	gradient_options.add_theme_constant_override("separation", 7)
-	gradient_options.visible = processor_gradient_enabled
-	processor_color_content.add_child(gradient_options)
-
-	gradient_direction_button = Button.new()
-	gradient_direction_button.name = "ProcessorGradientDirection"
-	gradient_direction_button.text = "GRADIENT DIRECTION  ·  " + _processor_gradient_direction_name(processor_gradient_direction)
-	gradient_direction_button.custom_minimum_size.y = 40
-	gradient_direction_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	gradient_direction_button.focus_mode = Control.FOCUS_NONE
-	_style_processor_staff_button(gradient_direction_button, false)
-	gradient_direction_button.pressed.connect(_show_processor_gradient_direction_controls)
-	gradient_options.add_child(gradient_direction_button)
-
-	var picker_columns := HBoxContainer.new()
-	picker_columns.name = "ProcessorColorPickerColumns"
-	picker_columns.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	picker_columns.add_theme_constant_override("separation", 12)
-	processor_color_content.add_child(picker_columns)
-
-	var color_viewport_size := get_viewport().get_visible_rect().size
-	picker_columns.add_child(_build_processor_color_picker_panel(false, color_viewport_size))
-	picker_columns.add_child(_build_processor_color_picker_panel(true, color_viewport_size))
-	var gradient_picker := picker_columns.get_node_or_null("ProcessorGradientColorPicker") as Control
-	_set_processor_gradient_picker_enabled(gradient_picker, processor_gradient_enabled)
-
-
-func _build_processor_color_picker_panel(use_gradient_color: bool, viewport_size: Vector2) -> VBoxContainer:
-	var picker := VBoxContainer.new()
-	picker.name = "ProcessorGradientColorPicker" if use_gradient_color else "ProcessorNormalColorPicker"
-	picker.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	picker.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	picker.add_theme_constant_override("separation", 5)
-	var heading := _label("GRADIENT" if use_gradient_color else "NORMAL", 14, Color("#D3AA6B"))
-	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	picker.add_child(heading)
-	var selected_color := processor_gradient_color if use_gradient_color else processor_color
-	picker.add_child(_label("COLOR SPECTRUM", 11, Color("#C58A3A")))
-
-	var spectrum := DeviceColorSpectrum.new()
-	spectrum.name = "ProcessorColorSpectrum"
-	spectrum.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	spectrum.custom_minimum_size = Vector2(0, clampf(viewport_size.y * 0.22, 125.0, 175.0))
-	spectrum.set_color_value(selected_color)
-	spectrum.color_changed.connect(_on_processor_color_picker_changed.bind(use_gradient_color))
-	picker.add_child(spectrum)
-
-	picker.add_child(_label("HUE", 11, Color("#C58A3A")))
-	var hue_bar := DeviceHueBar.new()
-	hue_bar.name = "ProcessorColorHue"
-	hue_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	hue_bar.set_hue(selected_color.h)
-	hue_bar.hue_changed.connect(_on_processor_color_picker_hue_changed.bind(use_gradient_color))
-	picker.add_child(hue_bar)
-
-	var selected_label := _label("#" + selected_color.to_html(false).to_upper(), 12, Color("#EEE9DF"))
-	selected_label.name = "ProcessorSelectedColorHex"
-	picker.add_child(selected_label)
-	picker.add_child(_label("HEX CODE", 11, Color("#C58A3A")))
-
-	var hex_row := HBoxContainer.new()
-	hex_row.name = "ProcessorCustomHexEntry"
-	hex_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	hex_row.add_theme_constant_override("separation", 5)
-	picker.add_child(hex_row)
-
-	var hex_input := LineEdit.new()
-	hex_input.name = "ProcessorColorHexInput"
-	hex_input.placeholder_text = "#RRGGBB"
-	hex_input.text = selected_color.to_html(false).to_upper()
-	hex_input.max_length = 7
-	hex_input.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	hex_input.custom_minimum_size = Vector2(0, 36)
-	hex_input.add_theme_color_override("font_color", Color("#EEE9DF"))
-	hex_input.add_theme_color_override("font_placeholder_color", Color("#928B80"))
-	hex_input.add_theme_color_override("caret_color", Color("#C58A3A"))
-	var hex_normal := StyleBoxFlat.new()
-	hex_normal.bg_color = Color("#202326")
-	hex_normal.set_corner_radius_all(7)
-	hex_normal.set_border_width_all(1)
-	hex_normal.border_color = Color("#514B40")
-	hex_normal.content_margin_left = 7.0
-	hex_normal.content_margin_right = 7.0
-	var hex_focus := hex_normal.duplicate() as StyleBoxFlat
-	hex_focus.border_color = Color("#C58A3A")
-	hex_focus.set_border_width_all(2)
-	hex_input.add_theme_stylebox_override("normal", hex_normal)
-	hex_input.add_theme_stylebox_override("focus", hex_focus)
-	hex_input.add_theme_stylebox_override("read_only", hex_normal)
-	hex_row.add_child(hex_input)
-
-	var apply_button := Button.new()
-	apply_button.name = "ApplyProcessorHex"
-	apply_button.text = "APPLY"
-	apply_button.custom_minimum_size = Vector2(58, 36)
-	apply_button.focus_mode = Control.FOCUS_NONE
-	apply_button.add_theme_font_size_override("font_size", 11)
-	_style_processor_staff_button(apply_button, true)
-	hex_row.add_child(apply_button)
-	apply_button.pressed.connect(_on_processor_color_hex_apply.bind(hex_input, use_gradient_color))
-	hex_input.text_submitted.connect(_on_processor_color_hex_text_submitted.bind(use_gradient_color))
-	return picker
-
-
 func _set_processor_gradient_picker_enabled(picker: Control, enabled: bool) -> void:
 	if not is_instance_valid(picker):
 		return
@@ -1988,6 +934,15 @@ func _refresh_processor_color_controls() -> void:
 		gradient_options.visible = processor_gradient_enabled
 	if is_instance_valid(gradient_direction_button):
 		gradient_direction_button.text = "GRADIENT DIRECTION  ·  " + _processor_gradient_direction_name(processor_gradient_direction)
+
+	var direction_options := processor_color_step_host.get_node_or_null("ProcessorGradientDirectionControls/ProcessorGradientDirectionOptions") as GridContainer if is_instance_valid(processor_color_step_host) else null
+	if is_instance_valid(direction_options):
+		for child in direction_options.get_children():
+			if child is Button:
+				var option := child as Button
+				var option_index := int(option.name.trim_prefix("ProcessorGradientDirectionOption"))
+				option.text = _processor_gradient_direction_name(option_index) + ("  ✓" if option_index == processor_gradient_direction else "")
+				_style_processor_staff_button(option, option_index == processor_gradient_direction)
 
 
 func _on_processor_color_picker_changed(color: Color, use_gradient_color: bool) -> void:
@@ -2041,54 +996,18 @@ func _on_processor_gradient_toggle_pressed(toggle: TextureButton) -> void:
 
 
 func _show_processor_gradient_direction_controls() -> void:
-	_clear_processor_color_step_host()
-	var panel := VBoxContainer.new()
-	panel.name = "ProcessorGradientDirectionControls"
-	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	panel.add_theme_constant_override("separation", 10)
-	processor_color_step_host.add_child(panel)
-
-	var header := HBoxContainer.new()
-	header.name = "ProcessorGradientDirectionHeader"
-	header.add_theme_constant_override("separation", 7)
-	panel.add_child(header)
-	var back_button := Button.new()
-	back_button.name = "ProcessorGradientDirectionBackButton"
-	back_button.text = "‹"
-	back_button.custom_minimum_size = Vector2(34, 32)
-	back_button.focus_mode = Control.FOCUS_NONE
-	_style_processor_staff_button(back_button, false)
-	back_button.add_theme_font_size_override("font_size", 25)
-	back_button.pressed.connect(_return_to_processor_color_controls)
-	header.add_child(back_button)
-	var title := _label("GRADIENT DIRECTION", 16, Color("#D3AA6B"))
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	header.add_child(title)
-
-	var options := GridContainer.new()
-	options.name = "ProcessorGradientDirectionOptions"
-	options.columns = 2
-	options.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	options.add_theme_constant_override("h_separation", 8)
-	options.add_theme_constant_override("v_separation", 8)
-	panel.add_child(options)
-	for index in range(4):
-		var option := Button.new()
-		option.name = "ProcessorGradientDirectionOption%d" % index
-		option.text = _processor_gradient_direction_name(index) + ("  ✓" if index == processor_gradient_direction else "")
-		option.custom_minimum_size = Vector2(0, 54)
-		option.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		option.focus_mode = Control.FOCUS_NONE
-		_style_processor_staff_button(option, index == processor_gradient_direction)
-		option.pressed.connect(_select_processor_gradient_direction.bind(index))
-		options.add_child(option)
-
+	if is_instance_valid(processor_color_content):
+		processor_color_content.hide()
+	var direction_controls := processor_color_step_host.get_node_or_null("ProcessorGradientDirectionControls") as Control if is_instance_valid(processor_color_step_host) else null
+	if is_instance_valid(direction_controls):
+		direction_controls.show()
 
 func _return_to_processor_color_controls() -> void:
-	_build_processor_color_controls()
-
+	var direction_controls := processor_color_step_host.get_node_or_null("ProcessorGradientDirectionControls") as Control if is_instance_valid(processor_color_step_host) else null
+	if is_instance_valid(direction_controls):
+		direction_controls.hide()
+	if is_instance_valid(processor_color_content):
+		processor_color_content.show()
 
 func _select_processor_gradient_direction(index: int) -> void:
 	processor_gradient_direction = clampi(index, 0, 3)
@@ -2184,52 +1103,3 @@ func _save_design() -> void:
 	design_saved.emit(processor_design.duplicate(true))
 	status_label.text = "PROCESSOR DESIGN SAVED"
 
-func _label(value: String, font_size: int, color: Color) -> Label:
-	var label := Label.new()
-	label.text = value
-	var font := FontVariation.new()
-	font.base_font = load("res://assets/fonts/STIXTwoText[wght].ttf")
-	font.variation_embolden = 0.7
-	label.add_theme_font_override("font", font)
-	label.add_theme_font_size_override("font_size", font_size)
-	label.add_theme_color_override("font_color", color)
-	label.autowrap_mode = TextServer.AUTOWRAP_WORD
-	return label
-
-func _style_button(button: Button, primary: bool) -> void:
-	button.focus_mode = Control.FOCUS_NONE
-	var normal := StyleBoxFlat.new()
-	normal.bg_color = Color("#674B2A") if primary else Color("#17191B")
-	normal.border_color = ACCENT if primary else Color("#8D7048")
-	normal.set_border_width_all(1)
-	normal.set_corner_radius_all(8)
-	var hover := normal.duplicate() as StyleBoxFlat
-	hover.bg_color = Color("#795A34") if primary else Color("#30271D")
-	var pressed := normal.duplicate() as StyleBoxFlat
-	pressed.bg_color = Color("#4C371F") if primary else Color("#211B14")
-	button.add_theme_stylebox_override("normal", normal)
-	button.add_theme_stylebox_override("hover", hover)
-	button.add_theme_stylebox_override("pressed", pressed)
-	button.add_theme_color_override("font_color", TEXT)
-	button.add_theme_font_size_override("font_size", 13)
-
-func _style_input(input: LineEdit) -> void:
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color("#0E1215")
-	style.border_color = Color("#41484D")
-	style.set_border_width_all(1)
-	style.set_corner_radius_all(6)
-	input.add_theme_stylebox_override("normal", style)
-	input.add_theme_color_override("font_color", TEXT)
-	input.add_theme_color_override("font_placeholder_color", MUTED)
-
-func _style_option(option: OptionButton) -> void:
-	option.custom_minimum_size.y = 40
-	option.focus_mode = Control.FOCUS_NONE
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color("#0E1215")
-	style.border_color = Color("#41484D")
-	style.set_border_width_all(1)
-	style.set_corner_radius_all(6)
-	option.add_theme_stylebox_override("normal", style)
-	option.add_theme_color_override("font_color", TEXT)
