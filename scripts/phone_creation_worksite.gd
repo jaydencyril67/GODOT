@@ -2452,10 +2452,7 @@ func _show_worksite_power_bank_controls() -> void:
 	description.autowrap_mode = TextServer.AUTOWRAP_WORD
 	panel.add_child(description)
 
-	var enablement := _create_phone_worksite_texture_toggle_row(panel, "PowerBankEnableRow", "EnablePowerBankModel", "ENABLE POWER BANK", bool(self.get("power_bank_enabled")), int(self.get("researched_power_bank_level")) <= 0, Callable(self, "_on_power_bank_enabled_toggled"))
-	var enable_row := enablement["row"] as HBoxContainer
-	var enable_label := enablement["caption"] as Label
-	var toggle := enablement["toggle"] as TextureButton
+	_create_phone_worksite_texture_toggle_row(panel, "PowerBankEnableRow", "EnablePowerBankModel", "ENABLE POWER BANK", bool(self.get("power_bank_enabled")), int(self.get("researched_power_bank_level")) <= 0, Callable(self, "_on_power_bank_enabled_toggled"))
 
 	if bool(self.get("power_bank_enabled")) and int(self.get("researched_power_bank_level")) > 0:
 		var capacity_heading := _label("BATTERY CAPACITY", 14, Color("#C58A3A"), HORIZONTAL_ALIGNMENT_CENTER)
@@ -2574,10 +2571,7 @@ func _show_worksite_smartwatch_controls() -> void:
 	description.autowrap_mode = TextServer.AUTOWRAP_WORD
 	panel.add_child(description)
 
-	var enablement := _create_phone_worksite_texture_toggle_row(panel, "SmartwatchEnableRow", "EnableSmartwatchModel", "ENABLE SMART WATCH", bool(self.get("smartwatch_enabled")), false, Callable(self, "_on_smartwatch_enabled_toggled"))
-	var enable_row := enablement["row"] as HBoxContainer
-	var enable_label := enablement["caption"] as Label
-	var toggle := enablement["toggle"] as TextureButton
+	_create_phone_worksite_texture_toggle_row(panel, "SmartwatchEnableRow", "EnableSmartwatchModel", "ENABLE SMART WATCH", bool(self.get("smartwatch_enabled")), false, Callable(self, "_on_smartwatch_enabled_toggled"))
 
 	if bool(self.get("smartwatch_enabled")):
 		var color_button := Button.new()
@@ -2642,10 +2636,7 @@ func _show_worksite_earbuds_controls() -> void:
 	description.autowrap_mode = TextServer.AUTOWRAP_WORD
 	panel.add_child(description)
 
-	var enablement := _create_phone_worksite_texture_toggle_row(panel, "WirelessEarbudsEnableRow", "EnableWirelessEarbudsModel", "ENABLE EARBUDS CASE", bool(self.get("wireless_earbuds_enabled")), false, Callable(self, "_on_earbuds_enabled_toggled"))
-	var enable_row := enablement["row"] as HBoxContainer
-	var enable_label := enablement["caption"] as Label
-	var toggle := enablement["toggle"] as TextureButton
+	_create_phone_worksite_texture_toggle_row(panel, "WirelessEarbudsEnableRow", "EnableWirelessEarbudsModel", "ENABLE EARBUDS CASE", bool(self.get("wireless_earbuds_enabled")), false, Callable(self, "_on_earbuds_enabled_toggled"))
 
 	if bool(self.get("wireless_earbuds_enabled")):
 		var color_button := Button.new()
@@ -2707,10 +2698,7 @@ func _show_worksite_protection_glass_controls() -> void:
 	var description := _label("Install precision-cut tempered glass fitted to the active display, curves and front-camera layout.", 12, Color("#E5E0D6"))
 	description.autowrap_mode = TextServer.AUTOWRAP_WORD
 	panel.add_child(description)
-	var enablement := _create_phone_worksite_texture_toggle_row(panel, "ProtectionGlassEnableRow", "EnableProtectionGlass", "INSTALL PROTECTION GLASS", bool(self.get("screen_protector_enabled")), not screen_enabled or glass_research_level < 1, Callable(self, "_on_screen_protector_toggled"))
-	var enable_row := enablement["row"] as HBoxContainer
-	var enable_label := enablement["caption"] as Label
-	var protector_toggle := enablement["toggle"] as TextureButton
+	_create_phone_worksite_texture_toggle_row(panel, "ProtectionGlassEnableRow", "EnableProtectionGlass", "INSTALL PROTECTION GLASS", bool(self.get("screen_protector_enabled")), not screen_enabled or glass_research_level < 1, Callable(self, "_on_screen_protector_toggled"))
 	if glass_research_level < 1:
 		var research_hint := _label("Normal Glass is locked. Complete Protection Glass research to unlock installation.", 12, Color("#D3AA6B"))
 		research_hint.autowrap_mode = TextServer.AUTOWRAP_WORD
