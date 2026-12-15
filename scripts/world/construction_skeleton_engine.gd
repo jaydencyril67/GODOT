@@ -1,4 +1,6 @@
 extends Node3D
+
+const AuthoredSceneLoader = preload("res://scripts/core/authored_scene_loader.gd")
 class_name ConstructionSkeletonEngine
 ## Temporary construction frame generator with batched static physics.
 ## It owns only temporary construction geometry and never modifies or replaces
@@ -8,7 +10,7 @@ signal progress_changed(progress: float, stage: String)
 signal construction_completed
 signal workers_ready(worker_count: int)
 
-const WorkerAssetLoaderScene: PackedScene = preload("res://scenes/realistic_human_character.tscn")
+const REALISTIC_HUMAN_SCENE_PATH := "res://scenes/realistic_human_character.tscn"
 const WorkerActorScript = preload("res://scripts/world/fence_worker_actor.gd")
 const WorkerProfilesScript = preload("res://scripts/world/construction_skeleton_worker_profiles.gd")
 
@@ -1387,7 +1389,7 @@ func _begin_worker_loading(load_generation: int) -> void:
 		call_deferred("_emit_workers_ready", 0)
 		return
 
-	var loader := WorkerAssetLoaderScene.instantiate() as Node3D
+	var loader := AuthoredSceneLoader.instantiate_scene(REALISTIC_HUMAN_SCENE_PATH, "Construction Worker Asset Loader") as Node3D
 	if not is_instance_valid(loader):
 		_worker_loading = false
 		_worker_asset_status = "loader_unavailable"
