@@ -17,6 +17,9 @@ func _repack_authored_scene() -> void:
 	if worksite == null:
 		_fail("Could not instantiate the Processor Worksite scene.")
 		return
+	if worksite.has_method("_build_interface_batched"):
+		_fail("Legacy runtime interface builder still exists.")
+		return
 
 	worksite.call("set_defer_initial_setup", true)
 	root.add_child(worksite)
