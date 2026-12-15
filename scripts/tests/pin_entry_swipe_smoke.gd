@@ -82,6 +82,13 @@ func _run_test() -> void:
 
 	var worksite: Node = WorksiteScene.instantiate()
 	worksite.name = "PinEntrySwipeWorksiteSmokeTest"
+	var authored_interface := worksite.get_node_or_null("OSCreationWorksiteInterface") as CanvasLayer
+	var authored_phone_preview := worksite.find_child("OSPhone3DPreview", true, false) as SubViewportContainer
+	var authored_lock_screen := worksite.find_child("AutonomousLockScreenDesignerPreview", true, false) as Control
+	if authored_interface == null or authored_phone_preview == null or authored_lock_screen == null:
+		_fail("PIN swipe smoke test requires the authored OS Worksite interface, handset preview, and lock-screen designer.")
+		worksite.free()
+		return
 	root.add_child(worksite)
 	for _frame_index in range(1200):
 		if bool(worksite.get("setup_complete")):
