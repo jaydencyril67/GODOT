@@ -618,7 +618,7 @@ func _run_test() -> void:
 		_fail("Phone Worksite retained a previous step panel after navigation.")
 		worksite.free()
 		return
-	worksite.call("_show_thickness_step")
+	worksite.call("_on_wizard_back_pressed")
 	var second_thickness_panel := worksite.get("active_feature_panel") as Control
 	if second_thickness_panel == null or second_thickness_panel.get_instance_id() == first_thickness_panel_id:
 		_fail("Returning to a Phone Worksite step reused a cached panel instance.")
