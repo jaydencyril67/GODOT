@@ -243,6 +243,8 @@ func _sync_installed_gate_models() -> void:
 		for entrance_index in range(frames.size()):
 			var frame: Dictionary = frames[entrance_index]
 			var gate_body := _create_gate_body(plot_id, frame, design_id, false, entrance_index == 0)
+			if not is_instance_valid(gate_body):
+				continue
 			_asset_root.add_child(gate_body)
 			_gate_roots[str(frame["gate_id"])] = gate_body
 		if not frames.is_empty():
@@ -478,6 +480,8 @@ func _sync_construction_gate_model() -> void:
 					_asset_root.remove_child(gate_body)
 				gate_body.queue_free()
 			gate_body = _create_gate_body(plot_id, frame, design_id, true, entrance_index == 0)
+			if not is_instance_valid(gate_body):
+				continue
 			_asset_root.add_child(gate_body)
 			gate_model = gate_body.get_node_or_null("GateModel_" + design_id) as Node3D
 			_construction_gate_bodies[gate_id] = gate_body
