@@ -886,7 +886,13 @@ func _select_processor_design(index: int, reset_to_preset: bool = true) -> void:
 	die_surface = die_surfaces[0] if not die_surfaces.is_empty() else null
 
 	if reset_to_preset:
-
+		# A deliberate design switch starts from the standard colour preset.
+		# Saved designs call this with false and restore their own colour data.
+		processor_color = Color("#101214")
+		processor_gradient_color = Color("#536DFE")
+		processor_gradient_enabled = false
+		processor_gradient_direction = 0
+		_refresh_processor_color_controls()
 	# Apply the selected design's default package size and current colour.
 	_refresh_processor_design_controls()
 	_apply_design()
