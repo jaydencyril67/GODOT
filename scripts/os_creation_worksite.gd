@@ -354,6 +354,13 @@ func _bind_authored_interface() -> bool:
 	if status_bar_panel == null:
 		push_error("[OSWorksite] Missing authored status-bar step panel.")
 		return false
+	var authored_status_button_count := 0
+	for status_child in status_bar_panel.get_children():
+		if status_child is Button and (status_child as Button).name.begins_with("StatusBarStyle_"):
+			authored_status_button_count += 1
+	if authored_status_button_count != StatusBarAssetLibrary.get_styles().size():
+		push_error("[OSWorksite] The authored scene does not contain exactly one button per status-bar style.")
+		return false
 	for style in StatusBarAssetLibrary.get_styles():
 		var style_id := str(style.get("id", ""))
 		if status_bar_panel.get_node_or_null("StatusBarStyle_" + style_id) as Button == null:
