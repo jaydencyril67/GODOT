@@ -9,6 +9,7 @@ const PhoneWorksiteLevelSelectorScene: PackedScene = preload("res://scenes/phone
 const PhoneWorksiteEnablementRowScene: PackedScene = preload("res://scenes/phone_worksite_enablement_row.tscn")
 const PhoneWorksiteSliderRowScene: PackedScene = preload("res://scenes/phone_worksite_slider_row.tscn")
 const PhoneWorksiteScreenSizeSlidersScene: PackedScene = preload("res://scenes/phone_worksite_screen_size_sliders.tscn")
+const PhoneWorksiteScreenSizeControlsScene: PackedScene = preload("res://scenes/phone_worksite_screen_size_controls.tscn")
 const PhoneWorksiteCenteredSliderScene: PackedScene = preload("res://scenes/phone_worksite_centered_slider.tscn")
 const PhoneWorksiteBackHeaderScene: PackedScene = preload("res://scenes/phone_worksite_back_header.tscn")
 const PhoneWorksiteControlPadScene: PackedScene = preload("res://scenes/phone_worksite_control_pad.tscn")
@@ -252,6 +253,12 @@ func _run_test() -> void:
 		worksite.free()
 		return
 	screen_size_layout.free()
+	var screen_size_panel := PhoneWorksiteScreenSizeControlsScene.instantiate() as VBoxContainer
+	if screen_size_panel == null or screen_size_panel.get_node_or_null("Title") == null or screen_size_panel.get_node_or_null("Explanation") == null or screen_size_panel.get_node_or_null("ScreenSizeSliders/WidthColumn/Slider") == null or screen_size_panel.get_node_or_null("ScreenSizeSliders/HeightColumn/Slider") == null:
+		_fail("Phone Worksite complete screen-size panel scene is incomplete.")
+		worksite.free()
+		return
+	screen_size_panel.free()
 
 	var centered_slider := PhoneWorksiteCenteredSliderScene.instantiate() as CenterContainer
 	if centered_slider == null or centered_slider.get_node_or_null("Slider") == null:
