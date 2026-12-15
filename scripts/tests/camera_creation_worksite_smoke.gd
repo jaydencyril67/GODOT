@@ -14,6 +14,45 @@ func _run_camera_worksite_test() -> void:
 		_fail("Camera Creation Worksite scene failed to instantiate.")
 		return
 
+	# The fixed worksite interface must exist in the authored scene before setup.
+	for node_name in [
+		"WorksiteRoot",
+		"WorksiteBackdrop",
+		"WorksiteMainContent",
+		"CameraPreviewRegion",
+		"CameraPreviewViewportContainer",
+		"CameraPreviewViewport",
+		"CameraStudioPreviewWorld",
+		"CameraSelectionScroll",
+		"CameraSelectionControls",
+		"RareCameraStepControls",
+		"RearCameraMegapixelStepControls",
+		"FrontCameraStepControls",
+		"FrontCameraMegapixelStepControls",
+		"CameraSensorStepControls",
+		"CameraTechnologyLevelPanel",
+		"WizardProgressBar",
+		"WorksiteBackButton",
+		"WizardBackIconButton",
+		"NextStepIconButton"
+	]:
+		if worksite.find_child(node_name, true, false) == null:
+			_fail("Authored Camera Worksite scene is missing %s before runtime setup." % node_name)
+			worksite.free()
+			return
+
+	var camera_worksite_script := FileAccess.get_file_as_string("res://scripts/camera_creation_worksite.gd")
+	if camera_worksite_script.contains("@export_storage") or camera_worksite_script.contains("persistent_cache_snapshot") or camera_worksite_script.contains("ResourceSaver") or camera_worksite_script.contains("PackedScene.pack"):
+		_fail("Camera Worksite script must keep runtime state dynamic and must not serialize or generate TSCN snapshots.")
+		worksite.free()
+		return
+
+	var game_script := FileAccess.get_file_as_string("res://scripts/digitalworld_game.gd")
+	if game_script.contains("_camera_worksite_snapshot_values") or game_script.contains("_camera_worksite_snapshot_hit") or game_script.contains("_load_generated_scene_snapshot(\"camera-worksite\"") or game_script.contains("_save_generated_scene_snapshot(\"camera-worksite\""):
+		_fail("Camera Worksite must load its authored TSCN directly without generated-scene caching.")
+		worksite.free()
+		return
+
 	worksite.call("set_defer_initial_setup", true)
 	worksite.process_mode = Node.PROCESS_MODE_DISABLED
 	worksite.hide()
