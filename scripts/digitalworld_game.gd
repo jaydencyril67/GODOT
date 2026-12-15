@@ -5221,6 +5221,11 @@ func _dispose_phone_creation_worksite() -> void:
 func _prepare_phone_creation_worksite() -> void:
 	if is_instance_valid(phone_creation_worksite):
 		return
+	# Remove legacy per-career Phone Worksite snapshots left by older builds.
+	# The Worksite now comes exclusively from its authored TSCN scene.
+	var cache := _get_smart_cache_node()
+	if cache != null:
+		cache.call("remove_generated_scene_snapshot", _generated_scene_cache_key("phone-worksite"))
 	var worksite_scene := _load_feature_scene(PHONE_CREATION_WORKSITE_SCENE_PATH, "Phone Creation Worksite")
 	if worksite_scene == null:
 		return
