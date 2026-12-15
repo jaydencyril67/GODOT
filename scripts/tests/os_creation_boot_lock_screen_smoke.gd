@@ -1,6 +1,6 @@
 extends SceneTree
 
-const WorksiteScript = preload("res://scripts/os_creation_worksite.gd")
+const WorksiteScene = preload("res://scenes/os_creation_worksite.tscn")
 const LockScreenAssetLibrary = preload("res://scripts/lock_screen_asset_library.gd")
 const ClockFaceAssetLibrary = preload("res://scripts/ui/xmorph_clock_face_asset_library.gd")
 const AppIconLibrary = preload("res://scripts/app_icon_library.gd")
@@ -10,7 +10,7 @@ func _initialize() -> void:
 	call_deferred("_run_test")
 
 func _run_test() -> void:
-	var worksite: Node = WorksiteScript.new()
+	var worksite: Node = WorksiteScene.instantiate()
 	worksite.name = "OSCreationBootLockScreenSmokeTest"
 	# Match production startup: the OS Worksite stays hidden and process-disabled
 	# while its assets are prepared behind the loading screen.
