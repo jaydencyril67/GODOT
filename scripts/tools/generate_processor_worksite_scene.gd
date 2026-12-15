@@ -23,6 +23,8 @@ func _generate_scene() -> void:
 	root.add_child(worksite)
 	await worksite.call("_build_interface_batched")
 	_add_authored_gradient_direction_panel(worksite)
+	_replace_navigation_connections(worksite)
+	_set_scene_owners(worksite, worksite)
 
 	var interface_layer := worksite.get_node_or_null("ProcessorCreationWorksiteInterface") as CanvasLayer
 	if interface_layer == null:
@@ -101,6 +103,26 @@ func _add_authored_gradient_direction_panel(worksite: Node3D) -> void:
 		worksite.call("_style_processor_staff_button", option, index == int(worksite.get("processor_gradient_direction")))
 		option.pressed.connect(Callable(worksite, "_select_processor_gradient_direction").bind(index))
 		options.add_child(option)
+
+
+func _replace_navigation_connections(worksite: Node3D) -> void:
+	var back_button := worksite.find_child("WorksiteBackButton", true, false) as Button
+	var research_button := worksite.find_child("ProcessorResearchButton", true, false) as Button
+	if back_button == null or research_button == null:
+		_fail("Processor navigation buttons are missing from the generated interface.")
+		return
+	for connection in back_button.pressed.get_connections():
+		back_button.pressed.disconnect(connection.callable)
+	for connection in research_button.pressed.get_connections():
+		research_button.pressed.disconnect(connection.callable)
+	back_button.pressed.connect(Callable(worksite, "emit_signal").bind("back_requested"))
+	research_button.pressed.connect(Callable(worksite, "emit_signal").bind("research_requested"))
+
+
+func _set_scene_owners(node: Node, scene_root: Node) -> void:
+	for child in node.get_children():
+		child.owner = scene_root
+		_set_scene_owners(child, scene_root)
 
 
 func _count_nodes(node: Node) -> int:
