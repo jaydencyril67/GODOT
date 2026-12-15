@@ -350,6 +350,16 @@ func _bind_authored_interface() -> bool:
 		_step_content_panels[step_index] = step_panel
 	_step_content_panels_built = false
 
+	var status_bar_panel := _step_content_panels.get(6) as VBoxContainer
+	if status_bar_panel == null:
+		push_error("[OSWorksite] Missing authored status-bar step panel.")
+		return false
+	for style in StatusBarAssetLibrary.get_styles():
+		var style_id := str(style.get("id", ""))
+		if status_bar_panel.get_node_or_null("StatusBarStyle_" + style_id) as Button == null:
+			push_error("[OSWorksite] Missing authored status-bar preset button: " + style_id)
+			return false
+
 	if not root_control.resized.is_connected(_apply_responsive_layout):
 		root_control.resized.connect(_apply_responsive_layout)
 	if not preview_region.resized.is_connected(_apply_responsive_layout):
