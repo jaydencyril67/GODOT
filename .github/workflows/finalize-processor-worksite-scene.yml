@@ -1,0 +1,46 @@
+name: Finalize authored Processor Worksite scene
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - scripts/tools/repack_processor_worksite_scene.gd
+
+permissions:
+  contents: write
+
+jobs:
+  repack:
+    name: Repack the authored Processor Worksite TSCN
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v7
+
+      - name: Install Godot 4.8.0
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.8.0
+          use-dotnet: false
+          include-templates: false
+
+      - name: Import project resources
+        run: godot --headless --editor --path . --import --quit
+
+      - name: Repack authored scene without script-state snapshots
+        run: godot --headless --path . --script res://scripts/tools/repack_processor_worksite_scene.gd
+
+      - name: Commit repacked scene
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add scenes/processor_creation_worksite.tscn
+          if git diff --cached --quiet; then
+            echo "The Processor Worksite scene was already clean."
+            exit 1
+          fi
+          git commit -m "Remove serialized runtime state from Processor Worksite scene"
+          git push origin HEAD:main
