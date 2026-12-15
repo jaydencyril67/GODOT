@@ -17,7 +17,6 @@ const HumanoidStepUpController = preload("res://scripts/world/humanoid_step_up_c
 const WorldInteractionManagerScript = preload("res://scripts/world/world_interaction_manager.gd")
 const CampusBuildingPlacementManagerScript = preload("res://scripts/world/campus_building_placement_manager.gd")
 const OSPhoneModelScript = preload("res://scripts/os_worksite_phone_model.gd")
-const FenceConstructionManagerScript = preload("res://scripts/world/fence_construction_manager.gd")
 const OwnedPlotGateConstructionManagerScript = preload("res://scripts/world/owned_plot_gate_construction_manager.gd")
 const AuthoredSceneLoader = preload("res://scripts/core/authored_scene_loader.gd")
 const GROUND_CONSTRUCTION_WORKSITE_SCENE_PATH := "res://scenes/ground_construction_worksite.tscn"
