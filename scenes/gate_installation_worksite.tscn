@@ -1,4 +1,6 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/gate_installation_worksite.gd" id="1_worksite"]
 
 [sub_resource type="StandardMaterial3D" id="Material_Steel"]
 albedo_color = Color(0.4, 0.458824, 0.482353, 1)
@@ -27,6 +29,7 @@ size = Vector3(0.52, 0.28, 0.34)
 size = Vector3(0.16, 0.44, 0.16)
 
 [node name="GateInstallationWorksite" type="Node3D"]
+script = ExtResource("1_worksite")
 metadata/scene_role = "authored_gate_installation_worksite"
 metadata/dynamic_data_only = true
 
