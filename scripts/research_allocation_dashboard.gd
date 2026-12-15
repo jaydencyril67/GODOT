@@ -87,11 +87,22 @@ func configure(data: Dictionary, pop_alert: Node = null) -> void:
 func _ready() -> void:
 	ui_scale = _calculate_ui_scale()
 	_last_layout_key = _get_layout_key()
-	resized.connect(_on_dashboard_resized)
-	$ResearchManagementFrame/ResearchManagementPage/ResearchTopBar/BackButton.pressed.connect(func(): back_requested.emit())
+	frame_container = get_node("ResearchManagementFrame") as MarginContainer
+	page_root = get_node("ResearchManagementFrame/ResearchManagementPage") as VBoxContainer
+	top_bar_grid = get_node("ResearchManagementFrame/ResearchManagementPage/ResearchTopBar") as GridContainer
+	body = get_node("ResearchManagementFrame/ResearchManagementPage/ResearchManagementBody") as MarginContainer
+	capital_value_label = get_node("ResearchManagementFrame/ResearchManagementPage/ResearchTopBar/CapitalStack/CapitalValue") as Label
+	var back_button := get_node("ResearchManagementFrame/ResearchManagementPage/ResearchTopBar/BackButton") as Button
+	if not back_button.pressed.is_connected(_on_back_pressed):
+		back_button.pressed.connect(_on_back_pressed)
 	capital_value_label.text = _format_currency(company_balance)
+	resized.connect(_on_dashboard_resized)
 	_apply_shell_layout()
 	_render_scene()
+
+
+func _on_back_pressed() -> void:
+	back_requested.emit()
 
 
 func _calculate_ui_scale() -> float:
