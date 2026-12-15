@@ -137,6 +137,12 @@ func _bind_authored_interface_nodes() -> void:
 		progress_number = progress_container.get_child(0) as Label
 	processor_technology_checked_texture = _processor_checkbox_icon(true)
 	processor_technology_unchecked_texture = _processor_checkbox_icon(false)
+	for technology_value in PROCESSOR_TECHNOLOGIES:
+		var technology_name := str(technology_value)
+		if not processor_technology_enabled_states.has(technology_name):
+			processor_technology_enabled_states[technology_name] = false
+		if not processor_technology_research_levels.has(technology_name):
+			processor_technology_research_levels[technology_name] = 0
 	_connect_authored_interface_signals()
 	_refresh_processor_technology_controls()
 	_refresh_processor_cpu_core_controls()
