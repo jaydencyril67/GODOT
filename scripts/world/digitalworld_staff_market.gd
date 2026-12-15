@@ -17,15 +17,15 @@ var company_name := "YOUR COMPANY"
 var company_balance := 0.0
 var department_view := "Marketing"
 
-@onready var screen_title: Label = $Page/Header/Hero/Heading/StaffScreenTitle
-@onready var balance_label: Label = $Page/Header/Hero/Heading/StaffCompanyBalance
-@onready var department_title: Label = $Page/DepartmentHeading
-@onready var card_container: HBoxContainer = $Page/CardScroll/CardContainer
-@onready var back_button: Button = $Page/Header/Hero/BackButton
-@onready var development_button: Button = $Page/DepartmentTabs/DevelopmentButton
-@onready var marketing_button: Button = $Page/DepartmentTabs/MarketingButton
-@onready var research_button: Button = $Page/DepartmentTabs/ResearchButton
-@onready var empty_state: Label = $Page/EmptyState
+@onready var screen_title: Label = $OuterMargin/Page/Header/Hero/Heading/StaffScreenTitle
+@onready var balance_label: Label = $OuterMargin/Page/Header/Hero/Heading/StaffCompanyBalance
+@onready var department_title: Label = $OuterMargin/Page/DepartmentHeading
+@onready var card_container: HBoxContainer = $OuterMargin/Page/CardScroll/CardContainer
+@onready var back_button: Button = $OuterMargin/Page/Header/Hero/BackButton
+@onready var development_button: Button = $OuterMargin/Page/DepartmentTabs/DevelopmentButton
+@onready var marketing_button: Button = $OuterMargin/Page/DepartmentTabs/MarketingButton
+@onready var research_button: Button = $OuterMargin/Page/DepartmentTabs/ResearchButton
+@onready var empty_state: Label = $OuterMargin/Page/EmptyState
 
 func _ready() -> void:
 	mode = default_mode
