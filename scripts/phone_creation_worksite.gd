@@ -2274,6 +2274,8 @@ func _show_worksite_charger_controls(page: String = "HOME") -> void:
 				wattage_slider.max_value = available_wattage_maximum
 				wattage_slider.step = 1
 				wattage_slider.value = clampi(int(self.get("charger_wattage")), 2, available_wattage_maximum)
+				wattage_slider.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+				wattage_slider.size_flags_vertical = Control.SIZE_EXPAND_FILL
 				wattage_slider.value_changed.connect(Callable(self, "_on_charger_wattage_changed"))
 				self.call("_style_custom_slider", wattage_slider)
 				self.set("charger_wattage_slider", wattage_slider)
@@ -4678,6 +4680,7 @@ func _on_device_color_hue_changed(hue: float) -> void:
 		_on_device_body_color_changed(Color.from_hsv(hue, spectrum.saturation, spectrum.brightness))
 
 
+
 func _build_device_color_picker_panel(use_gradient_color: bool, viewport_size: Vector2) -> VBoxContainer:
 	var picker := PhoneWorksiteColorPickerPanelScene.instantiate() as VBoxContainer
 	picker.name = "GradientColorPicker" if use_gradient_color else "NormalColorPicker"
@@ -4685,6 +4688,17 @@ func _build_device_color_picker_panel(use_gradient_color: bool, viewport_size: V
 	picker.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	var heading := picker.get_node("Heading") as Label
 	heading.text = "GRADIENT" if use_gradient_color else "NORMAL"
+	_apply_research_typography(heading, 14)
+	heading.add_theme_color_override("font_color", Color("#D3AA6B"))
+	for node_data in [
+		["SpectrumHeading", 11, Color("#C58A3A")],
+		["HueHeading", 11, Color("#C58A3A")],
+		["HexHeading", 11, Color("#C58A3A")],
+		["SelectedColorHex", 12, Color("#EEE9DF")]
+	]:
+		var styled_label := picker.get_node(str(node_data[0])) as Label
+		_apply_research_typography(styled_label, int(node_data[1]))
+		styled_label.add_theme_color_override("font_color", node_data[2])
 	var special_color_mode := back_design_color_mode or charger_color_mode or smartwatch_color_mode or power_bank_color_mode or wireless_earbuds_color_mode or box_package_color_mode
 	var selected_color: Color
 	if back_design_color_mode and selected_back_design_box >= 0 and selected_back_design_box < back_design_boxes.size():
@@ -4722,6 +4736,9 @@ func _build_device_color_picker_panel(use_gradient_color: bool, viewport_size: V
 
 	var hex_input := picker.get_node("HexEntry/DeviceColorHexInput") as LineEdit
 	hex_input.text = selected_color.to_html(false).to_upper()
+	hex_input.add_theme_color_override("font_color", Color("#EEE9DF"))
+	hex_input.add_theme_color_override("font_placeholder_color", Color("#928B80"))
+	hex_input.add_theme_color_override("caret_color", Color("#C58A3A"))
 	var hex_normal := StyleBoxFlat.new()
 	hex_normal.bg_color = Color("#202326")
 	hex_normal.set_corner_radius_all(7)
@@ -8411,16 +8428,25 @@ func _style_camera_mp_slider(slider: VSlider) -> void:
 	_style_custom_slider(slider)
 
 
+
 func _make_camera_mp_slider_card(title_text: String, current_mp: int, callback: Callable, research_maximum: int = -1) -> VBoxContainer:
 	var card := PhoneWorksiteCameraMPSliderCardScene.instantiate() as VBoxContainer
 	card.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	card.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var title := card.get_node("Title") as Label
 	title.text = title_text
+	_apply_research_typography(title, 11)
+	title.add_theme_color_override("font_color", Color("#D3AA6B"))
 	var value_label := card.get_node("Value") as Label
+	_apply_research_typography(value_label, 12)
+	value_label.add_theme_color_override("font_color", Color.WHITE)
 	var maximum_label := card.get_node("Maximum") as Label
+	_apply_research_typography(maximum_label, 9)
+	maximum_label.add_theme_color_override("font_color", Color("#A9A092"))
 	var slider := card.get_node("Slider") as VSlider
 	var low_label := card.get_node("Minimum") as Label
+	_apply_research_typography(low_label, 9)
+	low_label.add_theme_color_override("font_color", Color("#A9A092"))
 	var uses_research_ceiling := research_maximum >= ResearchManagerScript.FRONT_CAMERA_MP_BASE
 	var maximum_mp: int = research_maximum if uses_research_ceiling else int(CAMERA_MEGAPIXEL_STEPS[CAMERA_MEGAPIXEL_STEPS.size() - 1])
 	var minimum_mp: int = 1 if uses_research_ceiling else int(CAMERA_MEGAPIXEL_STEPS[0])
@@ -8431,6 +8457,8 @@ func _make_camera_mp_slider_card(title_text: String, current_mp: int, callback: 
 	slider.max_value = maximum_mp if uses_research_ceiling else CAMERA_MEGAPIXEL_STEPS.size() - 1
 	slider.step = 1
 	slider.value = safe_current_mp if uses_research_ceiling else _camera_mp_slider_index(current_mp)
+	slider.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	slider.value_changed.connect(func(value: float) -> void:
 		var megapixels := clampi(roundi(value), minimum_mp, maximum_mp) if uses_research_ceiling else _camera_mp_from_slider_index(roundi(value))
 		value_label.text = "%d MP" % megapixels
@@ -12194,6 +12222,7 @@ func _add_phone_mesh_triangle(surface: SurfaceTool, a: Vector3, b: Vector3, c: V
 	surface.add_vertex(c)
 
 
+
 func _build_software_summary_panel() -> void:
 	software_summary_panel = _make_glass_panel(Color(0.075, 0.080, 0.082, 0.92))
 	software_summary_panel.name = "PhoneSoftwareSpecificationPanel"
@@ -12203,11 +12232,23 @@ func _build_software_summary_panel() -> void:
 	software_summary_panel.clip_contents = true
 	software_summary_panel.visible = false
 	preview_stack.add_child(software_summary_panel)
-
 	var summary_content := PhoneWorksiteSoftwareSummaryContentScene.instantiate() as ScrollContainer
+	summary_content.name = "SoftwareSpecificationsVerticalScroll"
+	summary_content.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	summary_content.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	summary_content.mouse_filter = Control.MOUSE_FILTER_STOP
 	software_summary_panel.add_child(summary_content)
 	var content := summary_content.get_node("Content") as VBoxContainer
 	content.custom_minimum_size.y = 900.0
+	var heading := content.get_node("Heading") as Label
+	_apply_research_typography(heading, 21)
+	heading.add_theme_color_override("font_color", Color("#D3AA6B"))
+	var subtitle := content.get_node("Subtitle") as Label
+	_apply_research_typography(subtitle, 14)
+	subtitle.add_theme_color_override("font_color", Color("#B8AFA2"))
+	var hint := content.get_node("Hint") as Label
+	_apply_research_typography(hint, 13)
+	hint.add_theme_color_override("font_color", Color("#B8AFA2"))
 	software_value_labels.clear()
 	var entries := content.get_node("SpecificationEntries") as VBoxContainer
 	var specifications := [
@@ -12238,9 +12279,11 @@ func _build_software_summary_panel() -> void:
 		var name_label := row.get_node("Name") as Label
 		name_label.text = str(specification[0]) + ":"
 		_apply_research_typography(name_label, 15)
+		name_label.add_theme_color_override("font_color", Color("#E5E0D6"))
 		var value_label := row.get_node("Value") as Label
 		value_label.text = str(specification[1])
 		_apply_research_typography(value_label, 15)
+		value_label.add_theme_color_override("font_color", Color.WHITE)
 		software_value_labels[str(specification[0])] = value_label
 	_update_camera_software_summary()
 
