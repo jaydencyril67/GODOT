@@ -28,7 +28,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color("#292B2D")
+color = Color(0.160784, 0.168627, 0.176471, 1.000000)
 mouse_filter = 2
 
 [node name="WorksiteMainContent" type="HBoxContainer" parent="OSCreationWorksiteInterface/WorksiteRoot"]
@@ -80,7 +80,7 @@ size_flags_vertical = 8
 tooltip_text = "Power on / off"
 z_index = 20
 theme_override_font_sizes/font_size = 30
-theme_override_colors/font_color = Color("#EEE9DF")
+theme_override_colors/font_color = Color(0.933333, 0.913725, 0.874510, 1.000000)
 
 [node name="OSPhone3DPreview" type="SubViewportContainer" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSPhonePreviewRegion/PhoneDisplayCenter/PhoneAndSeparatePowerButton"]
 layout_mode = 2
@@ -125,7 +125,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color("#000000")
+color = Color(0.000000, 0.000000, 0.000000, 1.000000)
 mouse_filter = 2
 
 [node name="BootScreenContent" type="VBoxContainer" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSPhonePreviewRegion/PhoneDisplayCenter/PhoneAndSeparatePowerButton/OSPhone3DPreview/FixedPhone3DViewport/PhoneScreenInterfaceViewport/PhoneScreenInterface/PhoneDisplay"]
@@ -151,7 +151,7 @@ mouse_filter = 2
 layout_mode = 2
 text = "Digital World"
 theme_override_font_sizes/font_size = 60
-theme_override_colors/font_color = Color("#EEE9DF")
+theme_override_colors/font_color = Color(0.933333, 0.913725, 0.874510, 1.000000)
 horizontal_alignment = 1
 visible = false
 mouse_filter = 2
@@ -160,7 +160,7 @@ mouse_filter = 2
 layout_mode = 2
 text = "Test Mobile"
 theme_override_font_sizes/font_size = 55
-theme_override_colors/font_color = Color("#D0CBC2")
+theme_override_colors/font_color = Color(0.815686, 0.796078, 0.760784, 1.000000)
 horizontal_alignment = 1
 visible = false
 mouse_filter = 2
@@ -217,7 +217,7 @@ theme_override_constants/separation = 10
 layout_mode = 2
 text = "OS SETUP"
 theme_override_font_sizes/font_size = 22
-theme_override_colors/font_color = Color("#D3AA6B")
+theme_override_colors/font_color = Color(0.827451, 0.666667, 0.419608, 1.000000)
 size_flags_horizontal = 3
 horizontal_alignment = 1
 
@@ -240,7 +240,7 @@ theme_override_constants/separation = 28
 layout_mode = 2
 text = "NO ASSET SELECTED"
 theme_override_font_sizes/font_size = 10
-theme_override_colors/font_color = Color("#A6A096")
+theme_override_colors/font_color = Color(0.650980, 0.627451, 0.588235, 1.000000)
 horizontal_alignment = 1
 autowrap_mode = 3
 
@@ -336,14 +336,14 @@ visible = false
 layout_mode = 2
 text = "BOOT DISPLAY ORDER"
 theme_override_font_sizes/font_size = 17
-theme_override_colors/font_color = Color("#D3AA6B")
+theme_override_colors/font_color = Color(0.827451, 0.666667, 0.419608, 1.000000)
 horizontal_alignment = 1
 
 [node name="BootDisplayOrderDescription" type="Label" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSControlsScroll/OSControlsMargin/OSControlsStack/OSStepControls/OSStepControls_00"]
 layout_mode = 2
 text = "Drag the grip handle to change the sequence. Switch each item ON or OFF independently."
 theme_override_font_sizes/font_size = 11
-theme_override_colors/font_color = Color("#A6A096")
+theme_override_colors/font_color = Color(0.650980, 0.627451, 0.588235, 1.000000)
 horizontal_alignment = 1
 autowrap_mode = 3
 
@@ -356,7 +356,7 @@ theme_override_constants/separation = 8
 layout_mode = 2
 text = "01"
 theme_override_font_sizes/font_size = 12
-theme_override_colors/font_color = Color("#A6A096")
+theme_override_colors/font_color = Color(0.650980, 0.627451, 0.588235, 1.000000)
 custom_minimum_size = Vector2(24, 0)
 vertical_alignment = 1
 
@@ -370,7 +370,7 @@ mouse_filter = 0
 layout_mode = 2
 text = "☰"
 theme_override_font_sizes/font_size = 22
-theme_override_colors/font_color = Color("#D3AA6B")
+theme_override_colors/font_color = Color(0.827451, 0.666667, 0.419608, 1.000000)
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -399,7 +399,7 @@ theme_override_constants/separation = 8
 layout_mode = 2
 text = "02"
 theme_override_font_sizes/font_size = 12
-theme_override_colors/font_color = Color("#A6A096")
+theme_override_colors/font_color = Color(0.650980, 0.627451, 0.588235, 1.000000)
 custom_minimum_size = Vector2(24, 0)
 vertical_alignment = 1
 
@@ -413,7 +413,7 @@ mouse_filter = 0
 layout_mode = 2
 text = "☰"
 theme_override_font_sizes/font_size = 22
-theme_override_colors/font_color = Color("#D3AA6B")
+theme_override_colors/font_color = Color(0.827451, 0.666667, 0.419608, 1.000000)
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -442,7 +442,7 @@ theme_override_constants/separation = 8
 layout_mode = 2
 text = "03"
 theme_override_font_sizes/font_size = 12
-theme_override_colors/font_color = Color("#A6A096")
+theme_override_colors/font_color = Color(0.650980, 0.627451, 0.588235, 1.000000)
 custom_minimum_size = Vector2(24, 0)
 vertical_alignment = 1
 
@@ -456,7 +456,7 @@ mouse_filter = 0
 layout_mode = 2
 text = "☰"
 theme_override_font_sizes/font_size = 22
-theme_override_colors/font_color = Color("#D3AA6B")
+theme_override_colors/font_color = Color(0.827451, 0.666667, 0.419608, 1.000000)
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -492,7 +492,7 @@ theme_override_constants/separation = 4
 layout_mode = 2
 text = "CLOCK TYPE"
 theme_override_font_sizes/font_size = 19
-theme_override_colors/font_color = Color("#D3AA6B")
+theme_override_colors/font_color = Color(0.827451, 0.666667, 0.419608, 1.000000)
 size_flags_horizontal = 3
 horizontal_alignment = 1
 
@@ -517,7 +517,7 @@ theme_override_font_sizes/font_size = 22
 layout_mode = 2
 text = "ANALOG"
 theme_override_font_sizes/font_size = 19
-theme_override_colors/font_color = Color("#F2EEE7")
+theme_override_colors/font_color = Color(0.949020, 0.933333, 0.905882, 1.000000)
 custom_minimum_size = Vector2(190, 0)
 size_flags_horizontal = 3
 horizontal_alignment = 1
@@ -530,11 +530,11 @@ focus_mode = 0
 size_flags_horizontal = 8
 theme_override_font_sizes/font_size = 22
 
-[node name="Choose between analog and digital clock designs for the phone lock screen." type="Label" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSControlsScroll/OSControlsMargin/OSControlsStack/OSStepControls/OSStepControls_01/LockScreenClockFeaturePanel/ClockTypeFeatureSection"]
+[node name="ClockTypeDescription" type="Label" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSControlsScroll/OSControlsMargin/OSControlsStack/OSStepControls/OSStepControls_01/LockScreenClockFeaturePanel/ClockTypeFeatureSection"]
 layout_mode = 2
 text = "Choose between analog and digital clock designs for the phone lock screen."
 theme_override_font_sizes/font_size = 12
-theme_override_colors/font_color = Color("#E5E0D6")
+theme_override_colors/font_color = Color(0.898039, 0.878431, 0.839216, 1.000000)
 size_flags_horizontal = 3
 horizontal_alignment = 1
 autowrap_mode = 2
@@ -548,7 +548,7 @@ theme_override_constants/separation = 4
 layout_mode = 2
 text = "CLOCK STYLE"
 theme_override_font_sizes/font_size = 19
-theme_override_colors/font_color = Color("#D3AA6B")
+theme_override_colors/font_color = Color(0.827451, 0.666667, 0.419608, 1.000000)
 size_flags_horizontal = 3
 horizontal_alignment = 1
 
@@ -573,7 +573,7 @@ theme_override_font_sizes/font_size = 22
 layout_mode = 2
 text = "STYLE 01"
 theme_override_font_sizes/font_size = 19
-theme_override_colors/font_color = Color("#F2EEE7")
+theme_override_colors/font_color = Color(0.949020, 0.933333, 0.905882, 1.000000)
 custom_minimum_size = Vector2(190, 0)
 size_flags_horizontal = 3
 horizontal_alignment = 1
@@ -586,11 +586,11 @@ focus_mode = 0
 size_flags_horizontal = 8
 theme_override_font_sizes/font_size = 22
 
-[node name="Choose one of the 41 available clock designs for the live phone preview." type="Label" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSControlsScroll/OSControlsMargin/OSControlsStack/OSStepControls/OSStepControls_01/LockScreenClockFeaturePanel/ClockStyleFeatureSection"]
+[node name="ClockStyleDescription" type="Label" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSControlsScroll/OSControlsMargin/OSControlsStack/OSStepControls/OSStepControls_01/LockScreenClockFeaturePanel/ClockStyleFeatureSection"]
 layout_mode = 2
 text = "Choose one of the 41 available clock designs for the live phone preview."
 theme_override_font_sizes/font_size = 12
-theme_override_colors/font_color = Color("#E5E0D6")
+theme_override_colors/font_color = Color(0.898039, 0.878431, 0.839216, 1.000000)
 size_flags_horizontal = 3
 horizontal_alignment = 1
 autowrap_mode = 2
@@ -604,7 +604,7 @@ theme_override_constants/separation = 6
 layout_mode = 2
 text = "CLOCK POSITION"
 theme_override_font_sizes/font_size = 19
-theme_override_colors/font_color = Color("#D3AA6B")
+theme_override_colors/font_color = Color(0.827451, 0.666667, 0.419608, 1.000000)
 size_flags_horizontal = 3
 horizontal_alignment = 1
 
@@ -635,7 +635,7 @@ size_flags_horizontal = 3
 layout_mode = 2
 text = "The clock is fixed in place. Choose FLEX to reposition it on the phone preview."
 theme_override_font_sizes/font_size = 12
-theme_override_colors/font_color = Color("#E5E0D6")
+theme_override_colors/font_color = Color(0.898039, 0.878431, 0.839216, 1.000000)
 size_flags_horizontal = 3
 horizontal_alignment = 1
 autowrap_mode = 2
@@ -663,7 +663,7 @@ focus_mode = 0
 layout_mode = 2
 text = "Notification"
 theme_override_font_sizes/font_size = 18
-theme_override_colors/font_color = Color("#EEE9DF")
+theme_override_colors/font_color = Color(0.933333, 0.913725, 0.874510, 1.000000)
 size_flags_horizontal = 3
 vertical_alignment = 1
 
@@ -683,7 +683,7 @@ focus_mode = 0
 layout_mode = 2
 text = "Shortcut"
 theme_override_font_sizes/font_size = 18
-theme_override_colors/font_color = Color("#EEE9DF")
+theme_override_colors/font_color = Color(0.933333, 0.913725, 0.874510, 1.000000)
 size_flags_horizontal = 3
 vertical_alignment = 1
 
@@ -703,7 +703,7 @@ focus_mode = 0
 layout_mode = 2
 text = "Details"
 theme_override_font_sizes/font_size = 18
-theme_override_colors/font_color = Color("#EEE9DF")
+theme_override_colors/font_color = Color(0.933333, 0.913725, 0.874510, 1.000000)
 size_flags_horizontal = 3
 vertical_alignment = 1
 
@@ -723,7 +723,7 @@ focus_mode = 0
 layout_mode = 2
 text = "Widget"
 theme_override_font_sizes/font_size = 18
-theme_override_colors/font_color = Color("#EEE9DF")
+theme_override_colors/font_color = Color(0.933333, 0.913725, 0.874510, 1.000000)
 size_flags_horizontal = 3
 vertical_alignment = 1
 
@@ -743,7 +743,7 @@ focus_mode = 0
 layout_mode = 2
 text = "Unlock"
 theme_override_font_sizes/font_size = 18
-theme_override_colors/font_color = Color("#EEE9DF")
+theme_override_colors/font_color = Color(0.933333, 0.913725, 0.874510, 1.000000)
 size_flags_horizontal = 3
 vertical_alignment = 1
 
@@ -751,49 +751,49 @@ vertical_alignment = 1
 layout_mode = 2
 text = "assets/app_icons"
 theme_override_font_sizes/font_size = 10
-theme_override_colors/font_color = Color("#D3AA6B")
+theme_override_colors/font_color = Color(0.827451, 0.666667, 0.419608, 1.000000)
 autowrap_mode = 2
 
 [node name="AssetPathLabel" type="Label" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSControlsScroll/OSControlsMargin/OSControlsStack/OSStepControls/OSStepControls_04"]
 layout_mode = 2
 text = "assets/system-ui/Widgets"
 theme_override_font_sizes/font_size = 10
-theme_override_colors/font_color = Color("#D3AA6B")
+theme_override_colors/font_color = Color(0.827451, 0.666667, 0.419608, 1.000000)
 autowrap_mode = 2
 
 [node name="AssetPathLabel" type="Label" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSControlsScroll/OSControlsMargin/OSControlsStack/OSStepControls/OSStepControls_07"]
 layout_mode = 2
 text = "assets/system-ui/Quick-Settings"
 theme_override_font_sizes/font_size = 10
-theme_override_colors/font_color = Color("#D3AA6B")
+theme_override_colors/font_color = Color(0.827451, 0.666667, 0.419608, 1.000000)
 autowrap_mode = 2
 
 [node name="AssetPathLabel" type="Label" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSControlsScroll/OSControlsMargin/OSControlsStack/OSStepControls/OSStepControls_08"]
 layout_mode = 2
 text = "assets/system-ui/Notifications"
 theme_override_font_sizes/font_size = 10
-theme_override_colors/font_color = Color("#D3AA6B")
+theme_override_colors/font_color = Color(0.827451, 0.666667, 0.419608, 1.000000)
 autowrap_mode = 2
 
 [node name="AssetPathLabel" type="Label" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSControlsScroll/OSControlsMargin/OSControlsStack/OSStepControls/OSStepControls_09"]
 layout_mode = 2
 text = "assets/system-ui/android-systemui/Navigation"
 theme_override_font_sizes/font_size = 10
-theme_override_colors/font_color = Color("#D3AA6B")
+theme_override_colors/font_color = Color(0.827451, 0.666667, 0.419608, 1.000000)
 autowrap_mode = 2
 
 [node name="AssetPathLabel" type="Label" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSControlsScroll/OSControlsMargin/OSControlsStack/OSStepControls/OSStepControls_10"]
 layout_mode = 2
 text = "assets/system-ui/Recent-Apps"
 theme_override_font_sizes/font_size = 10
-theme_override_colors/font_color = Color("#D3AA6B")
+theme_override_colors/font_color = Color(0.827451, 0.666667, 0.419608, 1.000000)
 autowrap_mode = 2
 
 [node name="WallpaperGalleryTitle" type="Label" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSControlsScroll/OSControlsMargin/OSControlsStack/OSStepControls/OSStepControls_05"]
 layout_mode = 2
 text = "PROCEDURAL ARTWORK  ·  GENERATED IN REAL TIME"
 theme_override_font_sizes/font_size = 12
-theme_override_colors/font_color = Color("#D3AA6B")
+theme_override_colors/font_color = Color(0.827451, 0.666667, 0.419608, 1.000000)
 horizontal_alignment = 1
 autowrap_mode = 3
 
@@ -801,7 +801,7 @@ autowrap_mode = 3
 layout_mode = 2
 text = "Choose a style. Each design is rendered by a lightweight Godot shader; no wallpaper image is bundled."
 theme_override_font_sizes/font_size = 11
-theme_override_colors/font_color = Color("#A6A096")
+theme_override_colors/font_color = Color(0.650980, 0.627451, 0.588235, 1.000000)
 horizontal_alignment = 1
 autowrap_mode = 3
 
@@ -816,16 +816,96 @@ theme_override_constants/v_separation = 12
 layout_mode = 2
 text = "TEN STATUS BAR STYLES"
 theme_override_font_sizes/font_size = 15
-theme_override_colors/font_color = Color("#D3AA6B")
+theme_override_colors/font_color = Color(0.827451, 0.666667, 0.419608, 1.000000)
 horizontal_alignment = 1
 
 [node name="StatusBarStylesDescription" type="Label" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSControlsScroll/OSControlsMargin/OSControlsStack/OSStepControls/OSStepControls_06"]
 layout_mode = 2
 text = "Select a status-bar system. The live phone preview updates immediately using the Android vector assets."
 theme_override_font_sizes/font_size = 11
-theme_override_colors/font_color = Color("#A6A096")
+theme_override_colors/font_color = Color(0.650980, 0.627451, 0.588235, 1.000000)
 horizontal_alignment = 1
 autowrap_mode = 3
+
+[node name="StatusBarStyle_pixel_compact" type="Button" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSControlsScroll/OSControlsMargin/OSControlsStack/OSStepControls/OSStepControls_06"]
+layout_mode = 2
+text = "PIXEL COMPACT"
+custom_minimum_size = Vector2(0, 48)
+focus_mode = 0
+size_flags_horizontal = 3
+alignment = 0
+
+[node name="StatusBarStyle_one_ui_balanced" type="Button" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSControlsScroll/OSControlsMargin/OSControlsStack/OSStepControls/OSStepControls_06"]
+layout_mode = 2
+text = "ONE UI BALANCED"
+custom_minimum_size = Vector2(0, 48)
+focus_mode = 0
+size_flags_horizontal = 3
+alignment = 0
+
+[node name="StatusBarStyle_aosp_classic" type="Button" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSControlsScroll/OSControlsMargin/OSControlsStack/OSStepControls/OSStepControls_06"]
+layout_mode = 2
+text = "AOSP CLASSIC"
+custom_minimum_size = Vector2(0, 48)
+focus_mode = 0
+size_flags_horizontal = 3
+alignment = 0
+
+[node name="StatusBarStyle_material_compact" type="Button" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSControlsScroll/OSControlsMargin/OSControlsStack/OSStepControls/OSStepControls_06"]
+layout_mode = 2
+text = "MATERIAL COMPACT"
+custom_minimum_size = Vector2(0, 48)
+focus_mode = 0
+size_flags_horizontal = 3
+alignment = 0
+
+[node name="StatusBarStyle_connectivity_focus" type="Button" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSControlsScroll/OSControlsMargin/OSControlsStack/OSStepControls/OSStepControls_06"]
+layout_mode = 2
+text = "CONNECTIVITY FOCUS"
+custom_minimum_size = Vector2(0, 48)
+focus_mode = 0
+size_flags_horizontal = 3
+alignment = 0
+
+[node name="StatusBarStyle_battery_first" type="Button" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSControlsScroll/OSControlsMargin/OSControlsStack/OSStepControls/OSStepControls_06"]
+layout_mode = 2
+text = "BATTERY FIRST"
+custom_minimum_size = Vector2(0, 48)
+focus_mode = 0
+size_flags_horizontal = 3
+alignment = 0
+
+[node name="StatusBarStyle_bluetooth_ready" type="Button" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSControlsScroll/OSControlsMargin/OSControlsStack/OSStepControls/OSStepControls_06"]
+layout_mode = 2
+text = "BLUETOOTH READY"
+custom_minimum_size = Vector2(0, 48)
+focus_mode = 0
+size_flags_horizontal = 3
+alignment = 0
+
+[node name="StatusBarStyle_quiet_minimal" type="Button" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSControlsScroll/OSControlsMargin/OSControlsStack/OSStepControls/OSStepControls_06"]
+layout_mode = 2
+text = "QUIET MINIMAL"
+custom_minimum_size = Vector2(0, 48)
+focus_mode = 0
+size_flags_horizontal = 3
+alignment = 0
+
+[node name="StatusBarStyle_network_dense" type="Button" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSControlsScroll/OSControlsMargin/OSControlsStack/OSStepControls/OSStepControls_06"]
+layout_mode = 2
+text = "NETWORK DENSE"
+custom_minimum_size = Vector2(0, 48)
+focus_mode = 0
+size_flags_horizontal = 3
+alignment = 0
+
+[node name="StatusBarStyle_classic_wide" type="Button" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSControlsScroll/OSControlsMargin/OSControlsStack/OSStepControls/OSStepControls_06"]
+layout_mode = 2
+text = "CLASSIC WIDE"
+custom_minimum_size = Vector2(0, 48)
+focus_mode = 0
+size_flags_horizontal = 3
+alignment = 0
 
 [node name="WorksiteBackButton" type="Button" parent="OSCreationWorksiteInterface/WorksiteRoot"]
 layout_mode = 1
@@ -854,7 +934,7 @@ theme_override_constants/separation = 4
 layout_mode = 2
 text = "STEP 01 / 11"
 theme_override_font_sizes/font_size = 11
-theme_override_colors/font_color = Color("#EEE9DF")
+theme_override_colors/font_color = Color(0.933333, 0.913725, 0.874510, 1.000000)
 horizontal_alignment = 1
 
 [node name="WorksiteProgressBar" type="ProgressBar" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteProgress"]
