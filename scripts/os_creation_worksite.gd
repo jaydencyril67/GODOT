@@ -606,18 +606,18 @@ func _show_status_bar_style_controls() -> void:
 	selected_status_bar_style_id = str(lock_screen_designer.call("get_status_bar_style_id"))
 	for style in StatusBarAssetLibrary.get_styles():
 		var style_id := str(style.get("id", ""))
-		var style_button := find_child("StatusBarStyle_" + style_id, true, false) as Button
+		var style_button := content_column.get_node_or_null("StatusBarStyle_" + style_id) as Button
 		if style_button == null:
-			push_error("[OSWorksite] Missing authored status-bar style button: " + style_id)
+			push_error("[OSWorksite] Missing authored status-bar preset button: " + style_id)
 			continue
 		style_button.set_meta("status_style_id", style_id)
-		style_button.custom_minimum_size.y = 48.0
+		style_button.custom_minimum_size = Vector2(0.0, 48.0)
+		style_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		style_button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		if not style_button.pressed.is_connected(_on_status_bar_style_selected.bind(style_id)):
 			style_button.pressed.connect(_on_status_bar_style_selected.bind(style_id))
 		_apply_standard_button_style(style_button)
 		_update_status_bar_style_button(style_button)
-
 func _on_status_bar_style_selected(style_id: String) -> void:
 	if not lock_screen_designer.call("set_status_bar_style", style_id):
 		return
