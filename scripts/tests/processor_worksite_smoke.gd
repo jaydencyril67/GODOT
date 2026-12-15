@@ -33,9 +33,9 @@ func _run_processor_worksite_test() -> void:
 		_fail("Processor Worksite script source could not be inspected for scene-generation regressions.")
 		worksite.free()
 		return
-	for forbidden_token in ["persistent_cache_snapshot", "PackedScene.new()", "ResourceSaver", "save_generated_scene_snapshot", "Environment.new()", "Sky.new()", "ProceduralSkyMaterial.new()"]:
+	for forbidden_token in ["persistent_cache_snapshot", "PackedScene.new()", "ResourceSaver", "save_generated_scene_snapshot", "Environment.new()", "Sky.new()", "ProceduralSkyMaterial.new()", "Control.new()", "Button.new()", "VBoxContainer.new()", "HBoxContainer.new()", "PanelContainer.new()", "CanvasLayer.new()", "ScrollContainer.new()"]:
 		if worksite_script_source.contains(forbidden_token):
-			_fail("Processor Worksite runtime script contains forbidden scene caching/generation code: " + forbidden_token)
+			_fail("Processor Worksite runtime script contains forbidden runtime UI construction or scene caching/generation code: " + forbidden_token)
 			worksite.free()
 			return
 	if FileAccess.file_exists("res://scripts/tools/repack_processor_worksite_scene.gd"):
