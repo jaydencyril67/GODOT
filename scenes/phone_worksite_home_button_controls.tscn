@@ -16,8 +16,6 @@ text = "HOME BUTTON"
 [node name="HomeButtonEnablementRowCenter" parent="." instance=ExtResource("1_enablement")]
 layout_mode = 2
 
-[node name="HomeButtonEnablementRow" parent="HomeButtonEnablementRowCenter/Row" index="0"]
-unique_name_in_owner = false
 
 [node name="HomeButtonValueLabel" type="Label" parent="."]
 layout_mode = 2

@@ -9499,7 +9499,7 @@ func _show_home_button_controls() -> void:
 	title.add_theme_color_override("font_color", Color.WHITE)
 
 	var enablement_center := active_feature_panel.get_node("HomeButtonEnablementRowCenter") as CenterContainer
-	var enablement_row := enablement_center.get_node("HomeButtonEnablementRow") as HBoxContainer
+	var enablement_row := enablement_center.get_node("Row") as HBoxContainer
 	var enablement_label := enablement_row.get_node("Caption") as Label
 	enablement_label.text = "Enable Home Button"
 	enablement_label.custom_minimum_size = Vector2(176, 36)
