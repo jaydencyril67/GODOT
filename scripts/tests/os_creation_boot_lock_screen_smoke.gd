@@ -11,7 +11,31 @@ func _initialize() -> void:
 
 func _run_test() -> void:
 	var worksite: Node = WorksiteScene.instantiate()
+	if not is_instance_valid(worksite):
+		_fail("The authored OS Worksite TSCN could not be instantiated.")
+		return
 	worksite.name = "OSCreationBootLockScreenSmokeTest"
+
+	# Verify fixed interface ownership before any runtime setup executes.
+	var authored_layer := worksite.get_node_or_null("OSCreationWorksiteInterface") as CanvasLayer
+	if authored_layer == null:
+		_fail("The OS Worksite interface must be authored in the TSCN, not created during _ready().")
+		return
+	for step_index in range(11):
+		var authored_panel := worksite.find_child("OSStepControls_%02d" % step_index, true, false) as VBoxContainer
+		if authored_panel == null:
+			_fail("The OS TSCN is missing its authored step panel %02d." % (step_index + 1))
+			return
+	var authored_phone_model := worksite.find_child("OSWorksiteHandsetModel", true, false)
+	if authored_phone_model == null or not authored_phone_model.has_method("build_for_loading"):
+		_fail("The authored scene must retain its scripted handset model component.")
+		return
+	for style in StatusBarAssetLibrary.get_styles():
+		var style_id := str(style.get("id", ""))
+		if worksite.find_child("StatusBarStyle_" + style_id, true, false) == null:
+			_fail("The OS TSCN is missing the authored status-bar preset " + style_id + ".")
+			return
+
 	# Match production startup: the OS Worksite stays hidden and process-disabled
 	# while its assets are prepared behind the loading screen.
 	worksite.call("set_preparing_for_first_load", true)
