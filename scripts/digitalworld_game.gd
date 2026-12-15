@@ -65,7 +65,7 @@ const OwnedPlotGateConstructionManagerScript = preload("res://scripts/world/owne
 const LEGACY_LOCAL_CAREER_PATH := "user://digitalworld_save.cfg"
 # Bump a scope version whenever its generated scene structure changes.
 const CAMPUS_SNAPSHOT_VERSION := 5
-const CAMERA_WORKSITE_SNAPSHOT_VERSION := 3
+
 const STAFF_SCREEN_SNAPSHOT_VERSION := 3
 const GAME_START_DATE_UNIX := 1577836800.0 # 2020-01-01 00:00:00 UTC
 const ACCOUNT_CONNECTION_CHECK_INTERVAL_SECONDS := 12.0
@@ -205,7 +205,7 @@ var _gate_asset_library_script = null
 var _ground_surface_library_script = null
 var _confirm_modal_script = null
 var _campus_snapshot_hit := false
-var _camera_worksite_snapshot_hit := false
+
 var _staff_market_snapshot_hit := false
 var _staff_management_snapshot_hit := false
 
@@ -323,11 +323,7 @@ func _save_generated_scene_snapshot(scope: String, generated_root: Node, values:
 	return saved
 
 
-func _camera_worksite_snapshot_values() -> Dictionary:
-	return {
-		"schema": CAMERA_WORKSITE_SNAPSHOT_VERSION,
-		"layout": "camera-creation-worksite-v1"
-	}
+
 
 func _staff_screen_snapshot_values() -> Dictionary:
 	var viewport_size := get_viewport().get_visible_rect().size
@@ -1063,10 +1059,8 @@ func _show_home_scene() -> void:
 		camera_creation_worksite.connect("startup_progress", camera_progress_callback)
 	if not bool(camera_creation_worksite.get("startup_setup_complete")):
 		await camera_creation_worksite.call("prepare_for_initial_load")
-	if bool(camera_creation_worksite.get("startup_setup_complete")) and (not _camera_worksite_snapshot_hit or bool(camera_refresh.get("changed", false))):
-		if _save_generated_scene_snapshot("camera-worksite", camera_creation_worksite, _camera_worksite_snapshot_values(), CAMERA_WORKSITE_SNAPSHOT_VERSION):
-			_camera_worksite_snapshot_hit = true
-			_mark_worksite_settings_refreshed(camera_refresh)
+	if bool(camera_creation_worksite.get("startup_setup_complete")):
+		_mark_worksite_settings_refreshed(camera_refresh)
 
 	await _prepare_staff_scenes_batched()
 
@@ -4866,10 +4860,12 @@ func _apply_camera_startup_settings_batched() -> Dictionary:
 func _prepare_camera_creation_worksite() -> void:
 	if is_instance_valid(camera_creation_worksite):
 		return
-	var snapshot_values := _camera_worksite_snapshot_values()
-	var cached_scene := _load_generated_scene_snapshot("camera-worksite", snapshot_values, CAMERA_WORKSITE_SNAPSHOT_VERSION)
-	_camera_worksite_snapshot_hit = cached_scene != null
-	var worksite_scene := cached_scene if cached_scene != null else _load_feature_scene(CAMERA_CREATION_WORKSITE_SCENE_PATH, "Camera Creation Worksite")
+	# Remove any legacy serialized camera-worksite snapshot left by older builds.
+	# Camera worksite UI is authored in camera_creation_worksite.tscn and never cached.
+	var stale_cache := _get_smart_cache_node()
+	if stale_cache != null:
+		stale_cache.call("remove_generated_scene_snapshot", _generated_scene_cache_key("camera-worksite"))
+	var worksite_scene := _load_feature_scene(CAMERA_CREATION_WORKSITE_SCENE_PATH, "Camera Creation Worksite")
 	if worksite_scene == null:
 		return
 	camera_creation_worksite = worksite_scene.instantiate() as Node3D
@@ -4877,8 +4873,6 @@ func _prepare_camera_creation_worksite() -> void:
 		push_error("Camera Creation Worksite scene could not be initialized.")
 		return
 	camera_creation_worksite.name = "Camera_Creation_Worksite"
-	if _camera_worksite_snapshot_hit:
-		_restore_cached_scene_node_references(camera_creation_worksite)
 	camera_creation_worksite.process_mode = Node.PROCESS_MODE_DISABLED
 	camera_creation_worksite.call("set_defer_initial_setup", true)
 	camera_creation_worksite.connect("back_requested", Callable(self, "_return_from_camera_creation_worksite"))
