@@ -457,7 +457,7 @@ def run_self_tests() -> None:
         ),
         (
             ["scripts/core/digital_world_cache.gd"],
-            {"smart-cache-manager-smoke", "company-campus-smoke"},
+            {"camera-creation-smoke", "camera-worksite-smoke", "smart-cache-manager-smoke", "company-campus-smoke"},
         ),
         (
             ["scripts/tests/digital_world_cache_smoke.gd"],
