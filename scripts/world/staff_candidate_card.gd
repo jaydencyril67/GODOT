@@ -2,16 +2,15 @@ extends PanelContainer
 
 signal hire_requested(candidate_id: String)
 
-@onready var name_label: Label = $CardMargin/CardContent/CandidateName
-@onready var position_label: Label = $CardMargin/CardContent/CandidatePosition
-@onready var country_label: Label = $CardMargin/CardContent/CandidateCountry
-@onready var department_label: Label = $CardMargin/CardContent/CandidateDepartment
-@onready var age_experience_label: Label = $CardMargin/CardContent/CandidateAgeExperience
-@onready var efficiency_label: Label = $CardMargin/CardContent/CandidateEfficiency
-@onready var education_label: Label = $CardMargin/CardContent/CandidateEducation
-@onready var salary_label: Label = $CardMargin/CardContent/ActionRow/SalaryStack/CandidateSalary
-@onready var hire_button: Button = $CardMargin/CardContent/ActionRow/HireButton
-@onready var status_label: Label = $CardMargin/CardContent/CandidateStatus
+@onready var name_label: Label = $Margin/Body/CandidateName
+@onready var position_label: Label = $Margin/Body/Position
+@onready var country_label: Label = $Margin/Body/Country
+@onready var department_label: Label = $Margin/Body/Department
+@onready var age_experience_label: Label = $Margin/Body/AgeExperience
+@onready var efficiency_label: Label = $Margin/Body/Efficiency
+@onready var education_label: Label = $Margin/Body/Education
+@onready var salary_label: Label = $Margin/Body/Actions/SalaryStack/Salary
+@onready var hire_button: Button = $Margin/Body/Actions/HireButton
 
 var candidate_id := ""
 
@@ -27,7 +26,6 @@ func configure(candidate: Dictionary, hiring_allowed: bool) -> void:
 	education_label.text = "EDUCATION  " + str(candidate.get("education", "—"))
 	salary_label.text = _money(float(candidate.get("monthly_salary", 0.0)))
 	hire_button.disabled = not hiring_allowed
-	status_label.text = "" if hiring_allowed else "STAFF HIRING UNAVAILABLE" if hiring_allowed == false else "STAFF CAPACITY REACHED"
 
 
 func _ready() -> void:

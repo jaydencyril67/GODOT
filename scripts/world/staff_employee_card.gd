@@ -2,15 +2,15 @@ extends PanelContainer
 
 signal dismiss_requested(employee_id: String)
 
-@onready var name_label: Label = $CardMargin/CardContent/EmployeeName
-@onready var position_label: Label = $CardMargin/CardContent/EmployeePosition
-@onready var country_label: Label = $CardMargin/CardContent/EmployeeCountry
-@onready var department_label: Label = $CardMargin/CardContent/EmployeeDepartment
-@onready var age_experience_label: Label = $CardMargin/CardContent/EmployeeAgeExperience
-@onready var efficiency_label: Label = $CardMargin/CardContent/EmployeeEfficiency
-@onready var education_label: Label = $CardMargin/CardContent/EmployeeEducation
-@onready var salary_label: Label = $CardMargin/CardContent/ActionRow/SalaryStack/EmployeeSalary
-@onready var dismiss_button: Button = $CardMargin/CardContent/ActionRow/DismissButton
+@onready var name_label: Label = $Margin/Body/EmployeeName
+@onready var position_label: Label = $Margin/Body/Position
+@onready var country_label: Label = $Margin/Body/Country
+@onready var department_label: Label = $Margin/Body/Department
+@onready var age_experience_label: Label = $Margin/Body/AgeExperience
+@onready var efficiency_label: Label = $Margin/Body/Efficiency
+@onready var education_label: Label = $Margin/Body/Education
+@onready var salary_label: Label = $Margin/Body/Actions/SalaryStack/Salary
+@onready var dismiss_button: Button = $Margin/Body/Actions/DismissButton
 
 var employee_id := ""
 

@@ -11,12 +11,12 @@ const DEPARTMENTS := ["Development", "Marketing", "Research"]
 const CANDIDATE_CARD_SCENE := "res://scenes/staff_candidate_card.tscn"
 const EMPLOYEE_CARD_SCENE := "res://scenes/staff_employee_card.tscn"
 
-@onready var screen_title: Label = $StaffPage/StaffHeader/StaffHeroRow/StaffHeading/StaffScreenTitle
-@onready var balance_label: Label = $StaffPage/StaffHeader/StaffHeroRow/StaffHeading/StaffCompanyBalance
-@onready var back_button: Button = $StaffPage/StaffHeader/StaffHeroRow/StaffBackButton
-@onready var department_selector: HBoxContainer = $StaffPage/StaffContent/StaffDepartmentSelector
-@onready var section_title: Label = $StaffPage/StaffContent/StaffSectionTitle
-@onready var cards_row: HBoxContainer = $StaffPage/StaffContent/StaffCardsScroll/StaffCardsRow
+@onready var screen_title: Label = $OuterMargin/Page/Header/Hero/Heading/StaffScreenTitle
+@onready var balance_label: Label = $OuterMargin/Page/Header/Hero/Heading/StaffCompanyBalance
+@onready var back_button: Button = $OuterMargin/Page/Header/Hero/BackButton
+@onready var department_selector: HBoxContainer = $OuterMargin/Page/DepartmentTabs
+@onready var section_title: Label = $OuterMargin/Page/DepartmentHeading
+@onready var cards_row: HBoxContainer = $OuterMargin/Page/CardScroll/CardContainer
 
 var candidates: Array = []
 var employees: Array = []
@@ -136,7 +136,7 @@ func _populate_department() -> void:
 		card.custom_minimum_size.x = _card_width()
 		count += 1
 	if count == 0:
-		$StaffPage/StaffContent/StaffEmptyState.visible = true
+		$OuterMargin/Page/EmptyState.visible = true
 		$StaffPage/StaffContent/StaffEmptyState.text = "NO " + department_view.to_upper() + (" CANDIDATES" if mode == "market" else " STAFF")
 	else:
 		$StaffPage/StaffContent/StaffEmptyState.visible = false
