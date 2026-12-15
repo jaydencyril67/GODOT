@@ -10,7 +10,6 @@ signal startup_progress(message: String, progress: float)
 
 var defer_initial_setup := false
 var startup_setup_complete := false
-var persistent_cache_snapshot := false
 
 const ACCENT := Color("#C58A3A")
 const TEXT := Color("#EEEAE2")
