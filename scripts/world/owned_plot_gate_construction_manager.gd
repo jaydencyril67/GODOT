@@ -256,7 +256,12 @@ func _sync_installed_gate_models() -> void:
 
 
 func _create_gate_body(plot_id: String, frame: Dictionary, design_id: String, under_construction: bool, primary_entrance: bool = false) -> StaticBody3D:
-	var gate_body := StaticBody3D.new()
+	var design := GateAssetsScript.get_design(design_id)
+	var scene_path := str(design.get("scene_path", ""))
+	var gate_body := AuthoredSceneLoader.instantiate_scene(scene_path, "Owned plot " + design_id + " gate") as StaticBody3D
+	if not is_instance_valid(gate_body):
+		push_error("[OwnedPlotGate] Could not instantiate authored gate scene: " + scene_path)
+		return null
 	var entrance_side := str(frame.get("side", ""))
 	var gate_id := str(frame.get("gate_id", "%s:%s" % [plot_id, entrance_side]))
 	gate_body.name = "OwnedPlotGate_" + plot_id if primary_entrance else "OwnedPlotGate_%s_%s" % [plot_id, entrance_side.capitalize()]
@@ -278,46 +283,33 @@ func _create_gate_body(plot_id: String, frame: Dictionary, design_id: String, un
 	gate_body.set_meta("gate_passage_clear_when_open", true)
 	gate_body.set_meta("gate_motion_duration_seconds", GATE_TRANSITION_SECONDS)
 	gate_body.set_meta("construction_target", "owned_plot_entrance_only")
-	var model := GateAssetsScript.create_gate_model(design_id, true)
-	if is_instance_valid(model):
-		gate_body.add_child(model)
-		if not under_construction:
-			GateAssetsScript.apply_assembly_stage(model, 6)
-	if not under_construction:
-		_add_gate_pillar_collisions(gate_body)
-		_add_gate_leaf_collisions(gate_body, model)
-		_add_gate_interaction_targets(gate_body)
-	return gate_body
-
-func _add_gate_leaf_collisions(gate_body: StaticBody3D, model: Node3D) -> void:
-	var leaf_collision_count := 0
-	for leaf_index in range(2):
-		var is_left_leaf := leaf_index == 0
-		var pivot_name := "GateLeafPivot_Left" if is_left_leaf else "GateLeafPivot_Right"
-		var pivot := model.get_node_or_null(pivot_name) as Node3D
-		if not is_instance_valid(pivot):
-			push_error("[OwnedPlotGate] Missing moving gate hinge pivot: " + pivot_name)
-			continue
-
-		# Both moving leaves use collision shapes owned by the gate's single
-		# StaticBody3D. No second body can remain behind at an earlier pose.
-		var collision := CollisionShape3D.new()
-		collision.name = "GateLeafCollision_Left" if is_left_leaf else "GateLeafCollision_Right"
-		var shape := BoxShape3D.new()
-		shape.size = Vector3(3.35, 2.10, 0.26)
-		collision.shape = shape
-		var centre_offset := Vector3(1.675 if is_left_leaf else -1.675, 1.12, 0.0)
+	var model := gate_body.get_node_or_null("GateModel_" + design_id) as Node3D
+	if not is_instance_valid(model):
+		push_error("[OwnedPlotGate] Authored gate scene is missing its named model root.")
+		gate_body.free()
+		return null
+	for side in ["Left", "Right"]:
+		var pivot := model.get_node_or_null("GateLeafPivot_" + side) as Node3D
+		var collision := gate_body.get_node_or_null("GateLeafCollision_" + side) as CollisionShape3D
+		if not is_instance_valid(pivot) or not is_instance_valid(collision):
+			push_error("[OwnedPlotGate] Authored gate scene is missing a hinge or leaf collider: " + side)
+			gate_body.free()
+			return null
 		collision.set_meta("gate_leaf_collision", true)
-		collision.set_meta("gate_leaf_index", leaf_index)
+		collision.set_meta("gate_leaf_index", 0 if side == "Left" else 1)
 		collision.set_meta("gate_leaf_pivot", pivot)
-		collision.set_meta("gate_leaf_centre_offset", centre_offset)
+		collision.set_meta("gate_leaf_centre_offset", Vector3(1.675 if side == "Left" else -1.675, 1.12, 0.0))
 		pivot.set_meta("gate_leaf_collision_shape", collision)
-		gate_body.add_child(collision)
+		pivot.rotation.y = PI * 0.5 if side == "Left" else -PI * 0.5
 		_update_gate_leaf_collision_transform(collision)
-		leaf_collision_count += 1
-
-	gate_body.set_meta("gate_leaf_collision_shape_count", leaf_collision_count)
+	gate_body.set_meta("gate_leaf_collision_shape_count", 2)
 	gate_body.set_meta("gate_leaf_collision_follows_hinge_animation", true)
+	gate_body.set_meta("gate_interaction_enabled", true)
+	gate_body.set_meta("gate_interaction_target_count", 2)
+	gate_body.set_meta("gate_interaction_mode", "shared_camera_aimed_open_close")
+	_set_gate_interaction_action(gate_body, "Close")
+	GateAssetsScript.apply_assembly_stage(gate_body, 6 if not under_construction else 0)
+	return gate_body
 
 
 func _update_gate_leaf_collision_transform(collision: CollisionShape3D) -> void:
@@ -374,36 +366,6 @@ func _sync_gate_leaf_collision_transforms() -> void:
 			var collision := child as CollisionShape3D
 			if is_instance_valid(collision) and bool(collision.get_meta("gate_leaf_collision", false)):
 				_update_gate_leaf_collision_transform(collision)
-
-
-func _add_gate_interaction_targets(gate_body: StaticBody3D) -> void:
-	var target_count := 0
-	for face in ["Front", "Rear"]:
-		var face_sign := 1.0 if face == "Front" else -1.0
-		var target := Area3D.new()
-		target.name = "GateInteraction" + face
-		target.position = Vector3(0.0, 1.32, face_sign * 0.34)
-		target.collision_layer = 1 << 3
-		target.collision_mask = 0
-		target.monitoring = false
-		target.monitorable = true
-		target.set_meta("interaction_type", "owned_plot_gate")
-		target.set_meta("interaction_action", "Close")
-		target.set_meta("interaction_target_profile", "two_sided_camera_aimed_gate_aperture")
-		target.set_meta("gate_plot_id", str(gate_body.get_meta("property_id", "")))
-		target.set_meta("gate_entrance_id", str(gate_body.get_meta("gate_id", "")))
-		target.set_meta("gate_entrance_side", str(gate_body.get_meta("entrance_side", "")))
-		var hit_shape := CollisionShape3D.new()
-		hit_shape.name = "GateInteractionHitShape"
-		var hit_box := BoxShape3D.new()
-		hit_box.size = Vector3(7.05, 2.64, 0.38)
-		hit_shape.shape = hit_box
-		target.add_child(hit_shape)
-		gate_body.add_child(target)
-		target_count += 1
-	gate_body.set_meta("gate_interaction_enabled", true)
-	gate_body.set_meta("gate_interaction_target_count", target_count)
-	gate_body.set_meta("gate_interaction_mode", "shared_camera_aimed_open_close")
 
 
 func get_gate_interaction_action(gate_body: StaticBody3D) -> String:
@@ -559,8 +521,6 @@ func _sync_construction_gate_model() -> void:
 			continue
 		if is_instance_valid(gate_model):
 			GateAssetsScript.apply_assembly_stage(gate_body, assembly_stage)
-if assembly_stage >= 2:
-			_add_gate_pillar_collisions(gate_body)
 		gate_body.set_meta("gate_assembly_stage", assembly_stage)
 		gate_body.set_meta("gate_assembly_progress", progress)
 		gate_body.set_meta("gate_assembly_state", assembly_state)
