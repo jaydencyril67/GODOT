@@ -82,6 +82,10 @@ func _run_test() -> void:
 	if not feature_loader_source.contains("ResourceLoader.load(scene_path") or feature_loader_source.contains("load_packed_scene"):
 		_fail("Authored TSCN files must load directly instead of passing through the generated-scene cache.")
 		return
+	var cache_source := FileAccess.get_file_as_string("res://scripts/core/digital_world_cache.gd")
+	if cache_source.contains("func load_packed_scene("):
+		_fail("The custom PackedScene resource cache must not be retained for authored TSCN files.")
+		return
 
 	var phone_prepare_start := game_source.find("func _prepare_phone_creation_worksite()")
 	var phone_prepare_end := game_source.find("\nfunc _show_phone_creation_worksite()", phone_prepare_start)
