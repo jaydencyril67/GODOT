@@ -42,7 +42,7 @@ func _run_test() -> void:
 	quit(1 if _test_failed else 0)
 
 func _run_test_body() -> void:
-	var campus_scene := ResourceLoader.load("res://scenes/company_campus.tscn", "PackedScene", ResourceLoader.CACHE_MODE_REUSE) as PackedScene
+	var campus_scene := ResourceLoader.load("res://scenes/company_campus.tscn", "PackedScene", ResourceLoader.CACHE_MODE_IGNORE_DEEP) as PackedScene
 	if campus_scene == null:
 		_fail("The Company Campus scene resource could not be loaded.")
 		return
