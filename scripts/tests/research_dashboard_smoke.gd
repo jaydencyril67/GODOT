@@ -88,6 +88,27 @@ func _run_checks() -> void:
 	var phone_dashboard := PhoneResearchDashboardScene.instantiate() as Control
 	host.add_child(phone_dashboard)
 	await process_frame
+	for required_path in [
+		"ResearchManagementBackground",
+		"ResearchManagementAtmosphere",
+		"ResearchManagementFrame/ResearchManagementPage/ResearchTopBar/BackButton",
+		"ResearchManagementFrame/ResearchManagementPage/ResearchTopBar/TitleStack/SectionTitle",
+		"ResearchManagementFrame/ResearchManagementPage/ResearchTopBar/CapitalStack/CapitalCaption",
+		"ResearchManagementFrame/ResearchManagementPage/ResearchTopBar/CapitalStack/CapitalValue",
+		"ResearchManagementFrame/ResearchManagementPage/ResearchHeaderSeparator",
+		"ResearchManagementFrame/ResearchManagementPage/ResearchManagementBody"
+	]:
+		if phone_dashboard.get_node_or_null(required_path) == null:
+			_fail("Phone Research authored TSCN is missing fixed interface node: " + required_path)
+			host.queue_free()
+			quit(1)
+			return
+	var dashboard_source := FileAccess.get_file_as_string("res://scripts/research_allocation_dashboard.gd")
+	if dashboard_source.contains("func _build_shell()"):
+		_fail("Phone Research still constructs its fixed dashboard shell at runtime.")
+		host.queue_free()
+		quit(1)
+		return
 	phone_dashboard.call("configure", dashboard_data)
 	if not _has_full_dashboard_shell(phone_dashboard):
 		_fail("Phone Research is missing part of its established dashboard structure.")
