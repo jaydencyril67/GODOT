@@ -1,0 +1,40 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/phone_worksite_slider_row.tscn" id="1_slider"]
+
+[node name="PhoneWorksiteWirelessChargeControls" type="VBoxContainer"]
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 10
+
+[node name="Heading" type="Label" parent="."]
+layout_mode = 2
+text = "WIRELESS CHARGING"
+horizontal_alignment = 1
+
+[node name="ResearchCenter" type="CenterContainer" parent="."]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 360)
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="ResearchButton" type="Button" parent="ResearchCenter"]
+layout_mode = 2
+text = "RESEARCH"
+custom_minimum_size = Vector2(0, 48)
+size_flags_horizontal = 3
+focus_mode = 0
+
+[node name="SpeedValue" type="Label" parent="."]
+layout_mode = 2
+horizontal_alignment = 1
+text = "1W"
+
+[node name="SpeedRange" type="Label" parent="."]
+layout_mode = 2
+horizontal_alignment = 1
+
+[node name="SliderRow" parent="." instance=ExtResource("1_slider")]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3

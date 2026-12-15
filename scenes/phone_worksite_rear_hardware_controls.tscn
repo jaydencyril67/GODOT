@@ -38,3 +38,74 @@ size_flags_horizontal = 3
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 0
+
+[node name="AddButton" type="Button" parent="PadControlRow"]
+layout_mode = 2
+text = "+"
+custom_minimum_size = Vector2(56, 56)
+focus_mode = 0
+
+[node name="SpacerTopLeft" type="Control" parent="PadControlRow/PadCenter/PadShell/PadGrid"]
+layout_mode = 2
+custom_minimum_size = Vector2(48, 42)
+mouse_filter = 2
+
+[node name="MoveUpButton" type="Button" parent="PadControlRow/PadCenter/PadShell/PadGrid"]
+layout_mode = 2
+text = "↑"
+custom_minimum_size = Vector2(64, 64)
+size_flags_horizontal = 4
+size_flags_vertical = 4
+focus_mode = 0
+
+[node name="SpacerTopRight" type="Control" parent="PadControlRow/PadCenter/PadShell/PadGrid"]
+layout_mode = 2
+custom_minimum_size = Vector2(48, 42)
+mouse_filter = 2
+
+[node name="MoveLeftButton" type="Button" parent="PadControlRow/PadCenter/PadShell/PadGrid"]
+layout_mode = 2
+text = "←"
+custom_minimum_size = Vector2(64, 64)
+size_flags_horizontal = 4
+size_flags_vertical = 4
+focus_mode = 0
+
+[node name="MoveCenterButton" type="Button" parent="PadControlRow/PadCenter/PadShell/PadGrid"]
+layout_mode = 2
+text = "MOVE"
+custom_minimum_size = Vector2(64, 38)
+focus_mode = 0
+mouse_filter = 2
+
+[node name="MoveRightButton" type="Button" parent="PadControlRow/PadCenter/PadShell/PadGrid"]
+layout_mode = 2
+text = "→"
+custom_minimum_size = Vector2(64, 64)
+size_flags_horizontal = 4
+size_flags_vertical = 4
+focus_mode = 0
+
+[node name="SpacerBottomLeft" type="Control" parent="PadControlRow/PadCenter/PadShell/PadGrid"]
+layout_mode = 2
+custom_minimum_size = Vector2(48, 42)
+mouse_filter = 2
+
+[node name="MoveDownButton" type="Button" parent="PadControlRow/PadCenter/PadShell/PadGrid"]
+layout_mode = 2
+text = "↓"
+custom_minimum_size = Vector2(64, 64)
+size_flags_horizontal = 4
+size_flags_vertical = 4
+focus_mode = 0
+
+[node name="SpacerBottomRight" type="Control" parent="PadControlRow/PadCenter/PadShell/PadGrid"]
+layout_mode = 2
+custom_minimum_size = Vector2(48, 42)
+mouse_filter = 2
+
+[node name="RemoveButton" type="Button" parent="PadControlRow"]
+layout_mode = 2
+text = "−"
+custom_minimum_size = Vector2(56, 56)
+focus_mode = 0

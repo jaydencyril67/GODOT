@@ -32,6 +32,9 @@ const PhoneWorksiteGradientOptionsScene: PackedScene = preload("res://scenes/pho
 const PhoneWorksiteRearHardwareControlsScene: PackedScene = preload("res://scenes/phone_worksite_rear_hardware_controls.tscn")
 const PhoneWorksiteBoxPackageControlsScene: PackedScene = preload("res://scenes/phone_worksite_box_package_controls.tscn")
 const PhoneWorksiteSpeakerControlsScene: PackedScene = preload("res://scenes/phone_worksite_speaker_controls.tscn")
+const PhoneWorksiteWirelessChargeControlsScene: PackedScene = preload("res://scenes/phone_worksite_wireless_charge_controls.tscn")
+const PhoneWorksiteProtectionGlassControlsScene: PackedScene = preload("res://scenes/phone_worksite_protection_glass_controls.tscn")
+const PhoneWorksitePhoneCaseControlsScene: PackedScene = preload("res://scenes/phone_worksite_phone_case_controls.tscn")
 const PhoneWorksiteAccessoryControlsScene: PackedScene = preload("res://scenes/phone_worksite_accessory_controls.tscn")
 const PhoneWorksitePowerBankControlsScene: PackedScene = preload("res://scenes/phone_worksite_power_bank_controls.tscn")
 const PhoneWorksiteChargerPowerSliderRowScene: PackedScene = preload("res://scenes/phone_worksite_charger_power_slider_row.tscn")
@@ -1604,6 +1607,7 @@ func _show_sensors_step() -> void:
 
 
 
+
 func _show_worksite_box_package_controls() -> void:
 	if not is_instance_valid(selection_stack):
 		return
@@ -1616,8 +1620,7 @@ func _show_worksite_box_package_controls() -> void:
 	box_package_color_mode = false
 	var viewport_size := get_viewport().get_visible_rect().size
 	var tight := viewport_size.y < 560.0 or viewport_size.x < 520.0
-	var button_font_size := 12 if tight else 13
-	var panel := PhoneWorksiteFeaturePanelScene.instantiate() as VBoxContainer
+	var panel := PhoneWorksiteBoxPackageControlsScene.instantiate() as VBoxContainer
 	panel.name = "WorksiteBoxPackageControls"
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -1625,65 +1628,40 @@ func _show_worksite_box_package_controls() -> void:
 	active_feature_panel = panel
 	selection_stack.add_child(panel)
 
-	var heading := _make_label("BOX PACKAGE", 16, Color("#E5E0D6"))
-	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	panel.add_child(heading)
-
+	var heading := panel.get_node("Heading") as Label
+	_apply_research_typography(heading, 16)
+	heading.add_theme_color_override("font_color", Color("#E5E0D6"))
+	var research_center := panel.get_node("ResearchCenter") as CenterContainer
+	var editor_layout := panel.get_node("EditorLayout") as VBoxContainer
+	research_center.visible = box_package_research_level <= 0
+	editor_layout.visible = box_package_research_level > 0
 	if box_package_research_level <= 0:
-		var research_center := PhoneWorksiteRuntimeCenterScene.instantiate() as CenterContainer
-		research_center.name = "BoxPackageResearchControlsCenter"
-		research_center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		research_center.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		research_center.custom_minimum_size = Vector2(0, 360)
-		panel.add_child(research_center)
-		var research_button := PhoneWorksiteRuntimeButtonScene.instantiate() as Button
+		var research_button := research_center.get_node("ResearchButton") as Button
 		research_button.name = "BoxPackageResearchButton"
-		research_button.text = "RESEARCH"
-		research_button.custom_minimum_size = Vector2(0, 48)
-		research_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		research_button.focus_mode = Control.FOCUS_NONE
 		_apply_research_typography(research_button, 13)
 		_style_button(research_button, true)
-		research_button.pressed.connect(func(): research_requested.emit())
-		research_center.add_child(research_button)
+		research_button.pressed.connect(_emit_phone_worksite_research_requested)
 		step_panels[28] = panel
 		return
 
-	# Use the same cardless hierarchy as Back Raised Design:
-	# compact mode controls, direct slider rows, then one centred D-pad.
-	var top_controls := PhoneWorksiteRuntimeHBoxScene.instantiate() as HBoxContainer
-	top_controls.name = "BoxPackageTopControls"
-	top_controls.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	top_controls.add_theme_constant_override("separation", 6)
-	panel.add_child(top_controls)
+	var button_font_size := 12 if tight else 13
+	var top_controls := editor_layout.get_node("TopControls") as HBoxContainer
 	for target in ["LOGO", "NAME"]:
-		var target_button := PhoneWorksiteRuntimeButtonScene.instantiate() as Button
+		var target_button := top_controls.get_node("PositionTarget" + target.capitalize()) as Button
 		target_button.name = "BoxPackagePositionTarget_" + target
-		target_button.text = target
-		target_button.custom_minimum_size = Vector2(0, 36 if tight else 39)
-		target_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		target_button.focus_mode = Control.FOCUS_NONE
 		_apply_research_typography(target_button, button_font_size)
 		_style_back_design_button(target_button, str(box_package_position_target) == target)
 		target_button.pressed.connect(_on_worksite_box_package_position_target_selected.bind(target))
-		top_controls.add_child(target_button)
-	var color_button := PhoneWorksiteRuntimeButtonScene.instantiate() as Button
+	var color_button := top_controls.get_node("ColorButton") as Button
 	color_button.name = "EditBoxPackageColor"
-	color_button.text = "COLOR"
-	color_button.custom_minimum_size = Vector2(0, 36 if tight else 39)
-	color_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	color_button.focus_mode = Control.FOCUS_NONE
 	_apply_research_typography(color_button, button_font_size)
 	_style_back_design_button(color_button, false)
 	color_button.pressed.connect(_open_worksite_box_package_color_controls)
-	top_controls.add_child(color_button)
 
-	# Flat, unboxed slider groups match the raised-design rounding control.
 	for target in ["LOGO", "NAME"]:
-		var size_section := PhoneWorksiteValueSliderSectionScene.instantiate() as VBoxContainer
+		var section_path := "LogoSizeSection" if target == "LOGO" else "NameSizeSection"
+		var size_section := editor_layout.get_node(section_path) as VBoxContainer
 		size_section.name = "BoxPackage%sSizeSection" % target.capitalize()
-		size_section.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		panel.add_child(size_section)
 		var size_header := size_section.get_node("Header") as HBoxContainer
 		var size_heading := size_header.get_node("Heading") as Label
 		size_heading.text = "%s SIZE" % target
@@ -1697,7 +1675,6 @@ func _show_worksite_box_package_controls() -> void:
 		size_slider.min_value = 0.45 if target == "LOGO" else 18.0
 		size_slider.max_value = 1.8 if target == "LOGO" else 84.0
 		size_slider.step = 0.05 if target == "LOGO" else 1.0
-		size_slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		size_slider.custom_minimum_size = Vector2(0, 24)
 		size_slider.value = float(box_package_logo_scale) if target == "LOGO" else float(box_package_name_font_size)
 		size_value.text = "%.2fx" % size_slider.value if target == "LOGO" else "%d" % int(round(size_slider.value))
@@ -1707,11 +1684,10 @@ func _show_worksite_box_package_controls() -> void:
 		)
 		_style_back_design_slider(size_slider)
 
-	var position_pad_layout := PhoneWorksiteControlPadScene.instantiate() as HBoxContainer
+	var position_pad_layout := editor_layout.get_node("PositionPadLayout") as HBoxContainer
 	position_pad_layout.name = "BoxPackagePositionControllerLayout"
 	position_pad_layout.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	position_pad_layout.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	panel.add_child(position_pad_layout)
 	var pad_center := position_pad_layout.get_node("PadCenter") as CenterContainer
 	pad_center.name = "BoxPackagePositionControllerCenter"
 	pad_center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1719,44 +1695,39 @@ func _show_worksite_box_package_controls() -> void:
 	var pad_shell := pad_center.get_node("PadShell") as PanelContainer
 	pad_shell.name = "BoxPackagePositionController"
 	pad_shell.custom_minimum_size = Vector2(204, 204) if not tight else Vector2(184, 184)
-	var pad_shell_style := StyleBoxFlat.new()
-	pad_shell_style.bg_color = Color(0.12, 0.13, 0.14, 0.72)
-	pad_shell_style.border_color = Color(0.58, 0.46, 0.29, 0.72)
-	pad_shell_style.set_border_width_all(1)
-	pad_shell_style.set_corner_radius_all(16)
-	pad_shell_style.content_margin_left = 8
-	pad_shell_style.content_margin_right = 8
-	pad_shell_style.content_margin_top = 8
-	pad_shell_style.content_margin_bottom = 8
-	pad_shell.add_theme_stylebox_override("panel", pad_shell_style)
+	var pad_style := StyleBoxFlat.new()
+	pad_style.bg_color = Color(0.12, 0.13, 0.14, 0.72)
+	pad_style.border_color = Color(0.58, 0.46, 0.29, 0.72)
+	pad_style.set_border_width_all(1)
+	pad_style.set_corner_radius_all(16)
+	pad_style.content_margin_left = 8
+	pad_style.content_margin_right = 8
+	pad_style.content_margin_top = 8
+	pad_style.content_margin_bottom = 8
+	pad_shell.add_theme_stylebox_override("panel", pad_style)
 	var position_pad := pad_shell.get_node("PadGrid") as GridContainer
 	position_pad.name = "BoxPackagePositionPad"
 	position_pad.columns = 3
 	position_pad.add_theme_constant_override("h_separation", 18 if not tight else 16)
 	position_pad.add_theme_constant_override("v_separation", 6)
-	position_pad.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	position_pad.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_add_back_design_pad_spacer(position_pad)
-	_add_editor_direction_pad_button(position_pad, "↑", Vector2i(0, 1), tight, Callable(self, "_move_box_package_branding"))
-	_add_back_design_pad_spacer(position_pad)
-	_add_editor_direction_pad_button(position_pad, "←", Vector2i(-1, 0), tight, Callable(self, "_move_box_package_branding"))
-	var reset_button := PhoneWorksiteRuntimeButtonScene.instantiate() as Button
+	for entry in [
+		["MoveUpButton", Vector2i(0, 1)],
+		["MoveLeftButton", Vector2i(-1, 0)],
+		["MoveRightButton", Vector2i(1, 0)],
+		["MoveDownButton", Vector2i(0, -1)]
+	]:
+		var direction_button := position_pad.get_node(str(entry[0])) as Button
+		direction_button.custom_minimum_size = Vector2(64, 64) if tight else Vector2(72, 72)
+		_apply_research_typography(direction_button, 27 if tight else 29)
+		_style_staff_circle_button(direction_button, true, 64.0 if tight else 72.0)
+		direction_button.pressed.connect(_move_box_package_branding.bind(entry[1]))
+	var reset_button := position_pad.get_node("ResetPositionButton") as Button
 	reset_button.name = "ResetBoxPackageBrandingPosition"
-	reset_button.text = "↺"
-	var pad_diameter := 64.0 if tight else 72.0
-	reset_button.custom_minimum_size = Vector2(pad_diameter, pad_diameter)
-	reset_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	reset_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	reset_button.focus_mode = Control.FOCUS_NONE
+	reset_button.custom_minimum_size = Vector2(64, 64) if tight else Vector2(72, 72)
 	_apply_research_typography(reset_button, 25)
-	_style_staff_circle_button(reset_button, true, pad_diameter)
+	_style_staff_circle_button(reset_button, true, 64.0 if tight else 72.0)
 	reset_button.tooltip_text = "Reset position"
-	reset_button.pressed.connect(Callable(self, "_reset_box_package_position"))
-	position_pad.add_child(reset_button)
-	_add_editor_direction_pad_button(position_pad, "→", Vector2i(1, 0), tight, Callable(self, "_move_box_package_branding"))
-	_add_back_design_pad_spacer(position_pad)
-	_add_editor_direction_pad_button(position_pad, "↓", Vector2i(0, -1), tight, Callable(self, "_move_box_package_branding"))
-	_add_back_design_pad_spacer(position_pad)
+	reset_button.pressed.connect(_reset_box_package_position)
 	step_panels[28] = panel
 
 func _add_worksite_box_package_position_spacer(parent: GridContainer) -> void:
@@ -1804,6 +1775,7 @@ func _on_worksite_box_package_position_target_selected(target: String) -> void:
 func _open_worksite_box_package_color_controls() -> void:
 	_show_device_color_controls(false, false, false, false, false, false, true)
 
+
 func _show_worksite_phone_case_controls() -> void:
 	if not is_instance_valid(selection_stack):
 		return
@@ -1816,67 +1788,50 @@ func _show_worksite_phone_case_controls() -> void:
 			stale_case_panel.queue_free()
 			step_panels.erase(29)
 		return
-
 	var previous_panel := self.get("active_feature_panel") as Control
 	if is_instance_valid(previous_panel):
 		var previous_parent := previous_panel.get_parent()
 		if is_instance_valid(previous_parent):
 			previous_parent.remove_child(previous_panel)
 		previous_panel.queue_free()
-
 	self.set("phone_case_color_mode", false)
-	var panel := PhoneWorksiteFeaturePanelScene.instantiate() as VBoxContainer
+	var panel := PhoneWorksitePhoneCaseControlsScene.instantiate() as VBoxContainer
 	panel.name = "WorksitePhoneCaseControls"
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	panel.add_theme_constant_override("separation", 8)
 	self.set("active_feature_panel", panel)
 	selection_stack.add_child(panel)
 
-	var heading := _label("PHONE CASE", 20, Color("#D3AA6B"), HORIZONTAL_ALIGNMENT_CENTER)
-	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	panel.add_child(heading)
+	var heading := panel.get_node("Heading") as Label
+	_apply_research_typography(heading, 20)
+	heading.add_theme_color_override("font_color", Color("#D3AA6B"))
+	var research_center := panel.get_node("ResearchCenter") as CenterContainer
+	var description := panel.get_node("Description") as Label
+	_apply_research_typography(description, 13)
+	description.add_theme_color_override("font_color", Color("#E5E0D6"))
+	var enable_row := panel.get_node("EnableRow") as HBoxContainer
+	enable_row.name = "EnableCustomCaseRow"
+	var caption := enable_row.get_node("Caption") as Label
+	caption.text = "ENABLE CUSTOM CASE"
+	_apply_research_typography(caption, 14)
+	caption.add_theme_color_override("font_color", Color("#EEE9DF"))
+	var toggle := enable_row.get_node("Toggle") as TextureButton
+	toggle.name = "EnableCustomPhoneCaseCheckbox"
+	toggle.texture_normal = _make_side_button_checkbox_icon(false)
+	toggle.texture_hover = _make_side_button_checkbox_icon(false)
+	toggle.texture_pressed = _make_side_button_checkbox_icon(true)
+	toggle.texture_disabled = _make_side_button_checkbox_icon(false)
+	toggle.button_pressed = bool(self.get("phone_case_custom_enabled")) and int(self.get("phone_case_research_level")) >= 1
+	toggle.disabled = int(self.get("phone_case_research_level")) < 1
+	toggle.toggled.connect(_on_phone_case_custom_toggled)
 
-	if int(self.get("phone_case_research_level")) <= 0:
-		var research_center := PhoneWorksiteRuntimeCenterScene.instantiate() as CenterContainer
-		research_center.name = "PhoneCaseResearchControlsCenter"
-		research_center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		research_center.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		research_center.custom_minimum_size = Vector2(0, 360)
-		panel.add_child(research_center)
-		var research_button := PhoneWorksiteRuntimeButtonScene.instantiate() as Button
-		research_button.name = "PhoneCaseResearchButton"
-		research_button.text = "RESEARCH"
-		research_button.custom_minimum_size = Vector2(0, 48)
-		research_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		research_button.focus_mode = Control.FOCUS_NONE
-		_apply_research_typography(research_button, 13)
-		_style_button(research_button, true)
-		research_button.pressed.connect(func(): research_requested.emit())
-		research_center.add_child(research_button)
-		step_panels[29] = panel
-		var locked_preview := self.get("phone_case_preview") as Node3D
-		if is_instance_valid(locked_preview):
-			locked_preview.visible = false
-		return
-
-	var description := _label("Build a protective shell fitted to this phone's current geometry and hardware.", 13, Color("#E5E0D6"))
-	description.autowrap_mode = TextServer.AUTOWRAP_WORD
-	panel.add_child(description)
-
-	_add_worksite_phone_case_toggle(panel)
-
-	if bool(self.get("phone_case_building")):
-		var building_heading := _label("BUILDING CASE", 16, Color("#C58A3A"), HORIZONTAL_ALIGNMENT_CENTER)
-		building_heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		panel.add_child(building_heading)
-
-		var shimmer := PhoneWorksiteRuntimeColorRectScene.instantiate() as ColorRect
-		shimmer.name = "PhoneCaseBuildShimmer"
-		shimmer.custom_minimum_size = Vector2(0, 12)
-		shimmer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var shader := Shader.new()
-		shader.code = """
+	var building_progress := panel.get_node("BuildingProgress") as VBoxContainer
+	var building_heading := building_progress.get_node("Heading") as Label
+	_apply_research_typography(building_heading, 16)
+	building_heading.add_theme_color_override("font_color", Color("#C58A3A"))
+	var shimmer := building_progress.get_node("Shimmer") as ColorRect
+	var shimmer_shader := Shader.new()
+	shimmer_shader.code = """
 shader_type canvas_item;
 uniform vec4 base_color : source_color = vec4(0.06,0.14,0.09,1.0);
 uniform vec4 shine_color : source_color = vec4(0.38,0.78,0.46,1.0);
@@ -1886,41 +1841,45 @@ void fragment() {
 	COLOR = mix(base_color, shine_color, shine * 0.9);
 }
 """
-		var shimmer_material := ShaderMaterial.new()
-		shimmer_material.shader = shader
-		shimmer.material = shimmer_material
-		panel.add_child(shimmer)
+	var shimmer_material := ShaderMaterial.new()
+	shimmer_material.shader = shimmer_shader
+	shimmer.material = shimmer_material
+	var building_note := building_progress.get_node("Note") as Label
+	building_note.text = "Matching cameras, speakers, charging port and side buttons…"
+	_apply_research_typography(building_note, 12)
+	building_note.add_theme_color_override("font_color", Color("#B8AFA2"))
+	var ready_group := panel.get_node("ReadyGroup") as VBoxContainer
+	var ready_label := ready_group.get_node("ReadyLabel") as Label
+	_apply_research_typography(ready_label, 13)
+	ready_label.add_theme_color_override("font_color", Color("#C58A3A"))
+	var color_button := ready_group.get_node("ColorButton") as Button
+	color_button.name = "EditPhoneCaseColor"
+	_style_button(color_button, true)
+	color_button.pressed.connect(_open_worksite_phone_case_color_controls)
+	var design_button := ready_group.get_node("DesignButton") as Button
+	design_button.name = "EditPhoneCaseDesign"
+	_style_button(design_button, false)
+	design_button.pressed.connect(_show_worksite_phone_case_design_controls)
+	var disabled_note := panel.get_node("DisabledNote") as Label
+	disabled_note.text = "Enable the custom case to generate its fitted 3D shell."
+	_apply_research_typography(disabled_note, 12)
+	disabled_note.add_theme_color_override("font_color", Color("#B8AFA2"))
 
-		var building_note := _label("Matching cameras, speakers, charging port and side buttons…", 12, Color("#B8AFA2"))
-		building_note.autowrap_mode = TextServer.AUTOWRAP_WORD
-		panel.add_child(building_note)
-	elif bool(self.get("phone_case_custom_enabled")) and bool(self.get("phone_case_built")):
-		var ready_label := _label("CUSTOM CASE FITTED TO CURRENT DEVICE", 13, Color("#C58A3A"))
-		panel.add_child(ready_label)
-
-		var color_button := PhoneWorksiteRuntimeButtonScene.instantiate() as Button
-		color_button.name = "EditPhoneCaseColor"
-		color_button.text = "CHANGE CASE COLOUR"
-		color_button.custom_minimum_size = Vector2(0, 44)
-		color_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		color_button.focus_mode = Control.FOCUS_NONE
-		_style_button(color_button, true)
-		color_button.pressed.connect(_open_worksite_phone_case_color_controls)
-		panel.add_child(color_button)
-
-		var design_button := PhoneWorksiteRuntimeButtonScene.instantiate() as Button
-		design_button.name = "EditPhoneCaseDesign"
-		design_button.text = "CHANGE CASE DESIGN"
-		design_button.custom_minimum_size = Vector2(0, 44)
-		design_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		design_button.focus_mode = Control.FOCUS_NONE
-		_style_button(design_button, false)
-		design_button.pressed.connect(_show_worksite_phone_case_design_controls)
-		panel.add_child(design_button)
-	else:
-		var disabled_note := _label("Enable the custom case to generate its fitted 3D shell.", 12, Color("#B8AFA2"))
-		disabled_note.autowrap_mode = TextServer.AUTOWRAP_WORD
-		panel.add_child(disabled_note)
+	var research_required := int(self.get("phone_case_research_level")) <= 0
+	var is_building := bool(self.get("phone_case_building"))
+	var is_ready := bool(self.get("phone_case_custom_enabled")) and bool(self.get("phone_case_built")) and not is_building
+	research_center.visible = research_required
+	description.visible = not research_required
+	enable_row.visible = not research_required
+	building_progress.visible = not research_required and is_building
+	ready_group.visible = not research_required and is_ready
+	disabled_note.visible = not research_required and not is_building and not is_ready
+	if research_required:
+		var research_button := research_center.get_node("ResearchButton") as Button
+		research_button.name = "PhoneCaseResearchButton"
+		_apply_research_typography(research_button, 13)
+		_style_button(research_button, true)
+		research_button.pressed.connect(_emit_phone_worksite_research_requested)
 
 	var preview := self.get("phone_case_preview") as Node3D
 	if is_instance_valid(preview):
@@ -1931,8 +1890,6 @@ void fragment() {
 			and not bool(self.get("charger_preview_mode"))
 			and not bool(self.get("box_package_preview_mode"))
 		)
-
-
 
 func _add_worksite_phone_case_toggle(parent: Control) -> void:
 	var row := PhoneWorksiteTextureToggleRowScene.instantiate() as HBoxContainer
@@ -2439,10 +2396,9 @@ func _open_worksite_earbuds_color_controls() -> void:
 			_style_button(back_button, false)
 
 
+
 func _show_worksite_protection_glass_controls() -> void:
-	if not is_instance_valid(selection_stack):
-		return
-	if wizard_step != 31:
+	if not is_instance_valid(selection_stack) or wizard_step != 31:
 		return
 	var previous_panel := self.get("active_feature_panel") as Control
 	if is_instance_valid(previous_panel):
@@ -2450,107 +2406,129 @@ func _show_worksite_protection_glass_controls() -> void:
 		if is_instance_valid(previous_parent):
 			previous_parent.remove_child(previous_panel)
 		previous_panel.queue_free()
-	var panel := PhoneWorksiteFeaturePanelScene.instantiate() as VBoxContainer
+	var panel := PhoneWorksiteProtectionGlassControlsScene.instantiate() as VBoxContainer
 	panel.name = "WorksiteProtectionGlassControls"
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	panel.add_theme_constant_override("separation", 8)
 	self.set("active_feature_panel", panel)
 	selection_stack.add_child(panel)
-	var heading := _label("PROTECTION GLASS", 20, Color("#D3AA6B"), HORIZONTAL_ALIGNMENT_CENTER)
-	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	panel.add_child(heading)
+
+	var heading := panel.get_node("Heading") as Label
+	_apply_research_typography(heading, 20)
+	heading.add_theme_color_override("font_color", Color("#D3AA6B"))
+	var research_center := panel.get_node("ResearchCenter") as CenterContainer
+	var research_button := research_center.get_node("ResearchButton") as Button
+	_apply_research_typography(research_button, 13)
+	_style_button(research_button, true)
+	var description := panel.get_node("Description") as Label
+	description.text = "Install precision-cut tempered glass fitted to the active display, curves and front-camera layout."
+	_apply_research_typography(description, 12)
+	description.add_theme_color_override("font_color", Color("#E5E0D6"))
+	var enable_row := panel.get_node("EnableRow") as HBoxContainer
+	enable_row.name = "ProtectionGlassEnableRow"
+	var enable_caption := enable_row.get_node("Caption") as Label
+	enable_caption.text = "INSTALL PROTECTION GLASS"
+	_apply_research_typography(enable_caption, 14)
+	enable_caption.add_theme_color_override("font_color", Color("#EEE9DF"))
+	var enable_toggle := enable_row.get_node("Toggle") as TextureButton
+	enable_toggle.name = "EnableProtectionGlass"
+	enable_toggle.texture_normal = _make_side_button_checkbox_icon(false)
+	enable_toggle.texture_hover = _make_side_button_checkbox_icon(false)
+	enable_toggle.texture_pressed = _make_side_button_checkbox_icon(true)
+	enable_toggle.button_pressed = bool(self.get("screen_protector_enabled"))
 	var glass_research_level := int(self.get("screen_protector_research_level"))
-	if glass_research_level <= 0:
-		_create_phone_worksite_centered_action_button(panel, "ProtectionGlassResearchControlsCenter", "ProtectionGlassResearchButton", "RESEARCH", 360.0, Vector2(0, 48), true, true, Callable(self, "_emit_phone_worksite_research_requested"))
-		step_panels[31] = panel
-		return
-	var description := _label("Install precision-cut tempered glass fitted to the active display, curves and front-camera layout.", 12, Color("#E5E0D6"))
-	description.autowrap_mode = TextServer.AUTOWRAP_WORD
-	panel.add_child(description)
-	_create_phone_worksite_texture_toggle_row(panel, "ProtectionGlassEnableRow", "EnableProtectionGlass", "INSTALL PROTECTION GLASS", bool(self.get("screen_protector_enabled")), not screen_enabled or glass_research_level < 1, Callable(self, "_on_screen_protector_toggled"))
-	if glass_research_level < 1:
-		var research_hint := _label("Normal Glass is locked. Complete Protection Glass research to unlock installation.", 12, Color("#D3AA6B"))
-		research_hint.autowrap_mode = TextServer.AUTOWRAP_WORD
-		panel.add_child(research_hint)
-		step_panels[31] = panel
-		return
-	if not screen_enabled:
-		var screen_hint := _label("Enable the phone screen first. Protection glass fits the active display surfaces.", 12, Color("#D3AA6B"))
-		screen_hint.autowrap_mode = TextServer.AUTOWRAP_WORD
-		panel.add_child(screen_hint)
-		step_panels[31] = panel
-		return
-	if not bool(self.get("screen_protector_enabled")):
-		var disabled_note := _label("Switch on protection glass to install the fitted 3D layer.", 12, Color("#B8AFA2"))
-		disabled_note.autowrap_mode = TextServer.AUTOWRAP_WORD
-		panel.add_child(disabled_note)
-		step_panels[31] = panel
-		return
-	panel.add_child(_label("GLASS TYPE", 14, Color("#C58A3A")))
-	for glass_type in ["Normal Glass", "Privacy Glass"]:
-		var type_button := PhoneWorksiteChargerOptionButtonScene.instantiate() as Button
-		type_button.name = "ProtectionGlassType_" + glass_type.replace(" ", "")
-		var unlocked: bool = glass_type == "Normal Glass" or glass_research_level >= 2
-		var is_selected: bool = str(self.get("screen_protector_finish")) == glass_type
-		type_button.text = glass_type.to_upper() + ("   ✓" if is_selected else "") + ("" if unlocked else "   LOCKED")
-		type_button.custom_minimum_size = Vector2(0, 44)
-		type_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		type_button.focus_mode = Control.FOCUS_NONE
-		type_button.disabled = not unlocked
-		_style_button(type_button, is_selected)
-		if unlocked:
-			type_button.pressed.connect(Callable(self, "_on_screen_protector_finish_selected").bind(glass_type))
-		panel.add_child(type_button)
-	if glass_research_level < 2:
-		var privacy_hint := _label("Privacy Glass is locked. Complete its second research project to unlock side-angle privacy.", 12, Color("#D3AA6B"))
-		privacy_hint.autowrap_mode = TextServer.AUTOWRAP_WORD
-		panel.add_child(privacy_hint)
-	if bool(self.get("screen_protector_building")):
-		var build_panel := PhoneWorksiteRuntimePanelScene.instantiate() as PanelContainer
-		build_panel.name = "ProtectionGlassBuildLoading"
-		var build_style := StyleBoxFlat.new()
-		build_style.bg_color = Color("#202326")
-		build_style.border_color = Color("#806239")
-		build_style.set_border_width_all(1)
-		build_style.set_corner_radius_all(10)
-		build_style.content_margin_left = 12
-		build_style.content_margin_right = 12
-		build_style.content_margin_top = 12
-		build_style.content_margin_bottom = 12
-		build_panel.add_theme_stylebox_override("panel", build_style)
-		panel.add_child(build_panel)
-		var loading := PhoneWorksiteRuntimeVBoxScene.instantiate() as VBoxContainer
-		loading.add_theme_constant_override("separation", 9)
-		build_panel.add_child(loading)
-		var loading_title := _label("Building protection glass", 16, Color("#EEE9DF"), HORIZONTAL_ALIGNMENT_CENTER)
-		loading.add_child(loading_title)
-		var shimmer := PhoneWorksiteBuildShimmerScene.instantiate() as ColorRect
-		shimmer.name = "ProtectionGlassBuildShimmer"
-		var shimmer_shader := Shader.new()
-		shimmer_shader.code = """
+	enable_toggle.disabled = not screen_enabled or glass_research_level < 1
+	enable_toggle.toggled.connect(_on_screen_protector_toggled)
+
+	var research_hint := panel.get_node("ResearchHint") as Label
+	research_hint.text = "Normal Glass is locked. Complete Protection Glass research to unlock installation."
+	_apply_research_typography(research_hint, 12)
+	research_hint.add_theme_color_override("font_color", Color("#D3AA6B"))
+	var screen_hint := panel.get_node("ScreenHint") as Label
+	screen_hint.text = "Enable the phone screen first. Protection glass fits the active display surfaces."
+	_apply_research_typography(screen_hint, 12)
+	screen_hint.add_theme_color_override("font_color", Color("#D3AA6B"))
+	var disabled_note := panel.get_node("DisabledNote") as Label
+	disabled_note.text = "Switch on protection glass to install the fitted 3D layer."
+	_apply_research_typography(disabled_note, 12)
+	disabled_note.add_theme_color_override("font_color", Color("#B8AFA2"))
+
+	var glass_section := panel.get_node("GlassTypeSection") as VBoxContainer
+	var type_heading := glass_section.get_node("TypeHeading") as Label
+	_apply_research_typography(type_heading, 14)
+	type_heading.add_theme_color_override("font_color", Color("#C58A3A"))
+	var privacy_hint := glass_section.get_node("PrivacyHint") as Label
+	privacy_hint.text = "Privacy Glass is locked. Complete its second research project to unlock side-angle privacy."
+	_apply_research_typography(privacy_hint, 12)
+	privacy_hint.add_theme_color_override("font_color", Color("#D3AA6B"))
+	var normal_button := glass_section.get_node("TypeOptions/NormalGlassButton") as Button
+	var privacy_button := glass_section.get_node("TypeOptions/PrivacyGlassButton") as Button
+	var normal_selected: bool = str(self.get("screen_protector_finish")) == "Normal Glass"
+	var privacy_selected: bool = str(self.get("screen_protector_finish")) == "Privacy Glass"
+	normal_button.text = "NORMAL GLASS" + ("   ✓" if normal_selected else "")
+	privacy_button.text = "PRIVACY GLASS" + ("   ✓" if privacy_selected else "") + ("" if glass_research_level >= 2 else "   LOCKED")
+	normal_button.disabled = glass_research_level < 1
+	privacy_button.disabled = glass_research_level < 2
+	_style_button(normal_button, normal_selected)
+	_style_button(privacy_button, privacy_selected)
+	normal_button.pressed.connect(Callable(self, "_on_screen_protector_finish_selected").bind("Normal Glass"))
+	privacy_button.pressed.connect(Callable(self, "_on_screen_protector_finish_selected").bind("Privacy Glass"))
+
+	var build_panel := panel.get_node("BuildPanel") as PanelContainer
+	var build_style := StyleBoxFlat.new()
+	build_style.bg_color = Color("#202326")
+	build_style.border_color = Color("#806239")
+	build_style.set_border_width_all(1)
+	build_style.set_corner_radius_all(10)
+	build_style.content_margin_left = 12
+	build_style.content_margin_right = 12
+	build_style.content_margin_top = 12
+	build_style.content_margin_bottom = 12
+	build_panel.add_theme_stylebox_override("panel", build_style)
+	var build_heading := build_panel.get_node("BuildContent/BuildHeading") as Label
+	_apply_research_typography(build_heading, 16)
+	build_heading.add_theme_color_override("font_color", Color("#EEE9DF"))
+	var shimmer := build_panel.get_node("BuildContent/Shimmer") as ColorRect
+	var shimmer_shader := Shader.new()
+	shimmer_shader.code = """
 shader_type canvas_item;
 uniform vec4 base_color : source_color = vec4(0.04,0.16,0.08,1.0);
 uniform vec4 shine_color : source_color = vec4(0.38,0.78,0.46,1.0);
-void fragment(){
-	float sweep=fract(UV.x*1.25-TIME*0.72);
-	float shine=smoothstep(0.02,0.18,sweep)*(1.0-smoothstep(0.22,0.42,sweep));
-	COLOR=mix(base_color,shine_color,shine*0.9);
+void fragment() {
+	float sweep = fract(UV.x * 1.25 - TIME * 0.72);
+	float shine = smoothstep(0.02,0.18,sweep) * (1.0-smoothstep(0.22,0.42,sweep));
+	COLOR = mix(base_color, shine_color, shine * 0.9);
 }
 """
-		var shimmer_material := ShaderMaterial.new()
-		shimmer_material.shader = shimmer_shader
-		shimmer.material = shimmer_material
-		loading.add_child(shimmer)
-		var building_note := _label("Matching the display shape, curves and front-camera cutouts…", 11, Color("#B8AFA2"), HORIZONTAL_ALIGNMENT_CENTER)
-		building_note.autowrap_mode = TextServer.AUTOWRAP_WORD
-		loading.add_child(building_note)
-	var cutout_note := _label("CAMERA & SENSOR CUTOUTS  ·  AUTO-FITTED", 11, Color("#C58A3A"), HORIZONTAL_ALIGNMENT_CENTER)
-	cutout_note.autowrap_mode = TextServer.AUTOWRAP_WORD
-	panel.add_child(cutout_note)
+	var shimmer_material := ShaderMaterial.new()
+	shimmer_material.shader = shimmer_shader
+	shimmer.material = shimmer_material
+	var build_note := build_panel.get_node("BuildContent/BuildNote") as Label
+	build_note.text = "Matching the display shape, curves and front-camera cutouts…"
+	_apply_research_typography(build_note, 11)
+	build_note.add_theme_color_override("font_color", Color("#B8AFA2"))
+	var cutout_note := panel.get_node("CutoutNote") as Label
+	_apply_research_typography(cutout_note, 11)
+	cutout_note.add_theme_color_override("font_color", Color("#C58A3A"))
+
+	var research_required := glass_research_level <= 0
+	var missing_screen := not screen_enabled
+	var glass_disabled := not bool(self.get("screen_protector_enabled"))
+	var is_building := bool(self.get("screen_protector_building"))
+	research_center.visible = research_required
+	description.visible = not research_required
+	enable_row.visible = not research_required
+	research_hint.visible = not research_required and glass_research_level < 1
+	screen_hint.visible = not research_required and glass_research_level >= 1 and missing_screen
+	disabled_note.visible = not research_required and glass_research_level >= 1 and not missing_screen and glass_disabled
+	glass_section.visible = not research_required and glass_research_level >= 1 and not missing_screen and not glass_disabled
+	build_panel.visible = glass_section.visible and is_building
+	cutout_note.visible = glass_section.visible
+	privacy_hint.visible = glass_section.visible and glass_research_level < 2
+	if research_required:
+		research_button.name = "ProtectionGlassResearchButton"
+		research_button.pressed.connect(_emit_phone_worksite_research_requested)
 	step_panels[31] = panel
-
-
 
 func _add_worksite_charger_toggle(
 	parent: Control,
@@ -8647,8 +8625,8 @@ func _style_custom_slider(slider: Slider) -> void:
 	slider.mouse_filter = Control.MOUSE_FILTER_STOP
 	slider.editable = true
 
-func _show_rear_camera_controls() -> void:
 
+func _show_rear_camera_controls() -> void:
 	var panel_host := active_feature_panel.get_parent() as Control if is_instance_valid(active_feature_panel) else right_tools_content
 	if not is_instance_valid(panel_host):
 		panel_host = right_tools_content
@@ -8660,77 +8638,53 @@ func _show_rear_camera_controls() -> void:
 	if panel_host == right_tools_content:
 		for old_child in right_tools_content.get_children():
 			old_child.queue_free()
-
 	var viewport_size := get_viewport().get_visible_rect().size
 	var tight := viewport_size.y < 560.0 or viewport_size.x < 520.0
-	var control_height := 40.0 if tight else 44.0
 	var button_font_size := 12 if tight else 13
-
-	active_feature_panel = PhoneWorksiteFeaturePanelScene.instantiate() as VBoxContainer
+	active_feature_panel = PhoneWorksiteRearHardwareControlsScene.instantiate() as VBoxContainer
 	active_feature_panel.name = "RearCameraFlashControls"
 	active_feature_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	active_feature_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	active_feature_panel.add_theme_constant_override("separation", 7 if tight else 9)
 	panel_host.add_child(active_feature_panel)
 
-	var heading := _make_label("REAR CAMERA & FLASH", 16, Color("#E5E0D6"))
-	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	active_feature_panel.add_child(heading)
+	var heading := active_feature_panel.get_node("Heading") as Label
+	_apply_research_typography(heading, 16)
+	heading.add_theme_color_override("font_color", Color("#E5E0D6"))
+	var modes := active_feature_panel.get_node("ModeSwitchers") as HBoxContainer
+	var camera_button := modes.get_node("CameraButton") as Button
+	camera_button.name = "RearHardwareModeCamera"
+	camera_button.custom_minimum_size = Vector2(0, 36 if tight else 39)
+	_apply_research_typography(camera_button, button_font_size)
+	_style_back_design_button(camera_button, rear_hardware_mode == "CAMERA")
+	camera_button.pressed.connect(_set_rear_hardware_mode.bind("CAMERA"))
+	var flash_button := modes.get_node("FlashButton") as Button
+	flash_button.name = "RearHardwareModeFlash"
+	flash_button.custom_minimum_size = Vector2(0, 36 if tight else 39)
+	_apply_research_typography(flash_button, button_font_size)
+	_style_back_design_button(flash_button, rear_hardware_mode == "FLASH")
+	flash_button.pressed.connect(_set_rear_hardware_mode.bind("FLASH"))
 
-	# Mode switchers lead the workspace so Camera/Flash is the first decision.
-	var modes := PhoneWorksiteModeSwitcherRowScene.instantiate() as HBoxContainer
-	modes.name = "RearHardwareModeSwitchers"
-	modes.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	active_feature_panel.add_child(modes)
-	var camera_mode_button := modes.get_node("CameraButton") as Button
-	camera_mode_button.name = "RearHardwareModeCamera"
-	camera_mode_button.text = "CAMERA"
-	camera_mode_button.custom_minimum_size = Vector2(0, 36 if tight else 39)
-	_apply_research_typography(camera_mode_button, button_font_size)
-	_style_back_design_button(camera_mode_button, rear_hardware_mode == "CAMERA")
-	camera_mode_button.pressed.connect(_set_rear_hardware_mode.bind("CAMERA"))
-	var flash_mode_button := modes.get_node("FlashButton") as Button
-	flash_mode_button.name = "RearHardwareModeFlash"
-	flash_mode_button.text = "FLASH"
-	flash_mode_button.custom_minimum_size = Vector2(0, 36 if tight else 39)
-	_apply_research_typography(flash_mode_button, button_font_size)
-	_style_back_design_button(flash_mode_button, rear_hardware_mode == "FLASH")
-	flash_mode_button.pressed.connect(_set_rear_hardware_mode.bind("FLASH"))
-
-	# Component management follows the mode switchers.
-	var management := PhoneWorksiteRuntimeHBoxScene.instantiate() as HBoxContainer
-	management.name = "RearHardwareManagementStrip"
-	management.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	management.add_theme_constant_override("separation", 6)
-	active_feature_panel.add_child(management)
-
-	rear_hardware_selection_button = PhoneWorksiteRuntimeButtonScene.instantiate() as Button
+	var management := active_feature_panel.get_node("ManagementStrip") as HBoxContainer
+	rear_hardware_selection_button = management.get_node("ItemSelector") as Button
 	rear_hardware_selection_button.name = "RearHardwareItemSelector"
 	rear_hardware_selection_button.text = "CAMERA  ▼" if rear_hardware_mode == "CAMERA" else "FLASH  ▼"
-	rear_hardware_selection_button.custom_minimum_size = Vector2(0, control_height)
-	rear_hardware_selection_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	rear_hardware_selection_button.focus_mode = Control.FOCUS_NONE
+	rear_hardware_selection_button.custom_minimum_size = Vector2(0, 40 if tight else 44)
 	_apply_research_typography(rear_hardware_selection_button, button_font_size)
 	_style_back_design_button(rear_hardware_selection_button, true)
 	rear_hardware_selection_button.pressed.connect(_show_rear_hardware_selection_controls)
-	management.add_child(rear_hardware_selection_button)
 
-
-	# Size is now a full-width horizontal control directly below management.
-	var size_section := PhoneWorksiteValueSliderSectionScene.instantiate() as VBoxContainer
-	size_section.name = "RearHardwareSizeSection"
-	size_section.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	active_feature_panel.add_child(size_section)
+	var size_section := active_feature_panel.get_node("SizeSection") as VBoxContainer
 	var size_header := size_section.get_node("Header") as HBoxContainer
 	var size_heading := size_header.get_node("Heading") as Label
 	size_heading.text = "SIZE"
 	_apply_research_typography(size_heading, 10)
 	size_heading.add_theme_color_override("font_color", Color("#B8AFA2"))
 	rear_hardware_size_label = size_header.get_node("ValueLabel") as Label
+	rear_hardware_size_label.name = "RearHardwareSizeValue"
 	rear_hardware_size_label.text = "ADD A COMPONENT TO BEGIN"
 	_apply_research_typography(rear_hardware_size_label, 11)
 	rear_hardware_size_label.add_theme_color_override("font_color", Color("#E5E0D6"))
-	rear_hardware_size_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	rear_hardware_size_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	rear_hardware_size_label.autowrap_mode = TextServer.AUTOWRAP_OFF
 	rear_hardware_size_slider = size_section.get_node("Slider") as HSlider
@@ -8739,64 +8693,66 @@ func _show_rear_camera_controls() -> void:
 	rear_hardware_size_slider.max_value = 0.20
 	rear_hardware_size_slider.step = 0.005
 	rear_hardware_size_slider.custom_minimum_size = Vector2(0, 24)
-	rear_hardware_size_slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	rear_hardware_size_slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_style_back_design_slider(rear_hardware_size_slider)
 	rear_hardware_size_slider.value_changed.connect(_on_rear_hardware_size_changed)
 
-	# Keep the movement pad close to the size control and flank it with
-	# the add/remove controls, vertically centred against the pad.
-	var pad_control_row := PhoneWorksiteControlPadScene.instantiate() as HBoxContainer
-	pad_control_row.name = "RearHardwarePadWithManagement"
-	pad_control_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	pad_control_row.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	pad_control_row.add_theme_constant_override("separation", 10 if tight else 14)
-	active_feature_panel.add_child(pad_control_row)
-	rear_hardware_add_button = _make_editor_icon_button(pad_control_row, "RearHardwareAddButton", "+", "Add camera or flash", Callable(self, "_add_rear_hardware_module"), 64.0 if not tight else 56.0, true)
-	var pad_center := pad_control_row.get_node("PadCenter") as CenterContainer
+	var pad_row := active_feature_panel.get_node("PadControlRow") as HBoxContainer
+	pad_row.name = "RearHardwarePadWithManagement"
+	pad_row.add_theme_constant_override("separation", 10 if tight else 14)
+	var add_button := pad_row.get_node("AddButton") as Button
+	add_button.name = "RearHardwareAddButton"
+	add_button.custom_minimum_size = Vector2(64, 64) if tight else Vector2(56, 56)
+	_apply_research_typography(add_button, 29)
+	_style_staff_circle_button(add_button, true, 64.0 if tight else 56.0)
+	add_button.tooltip_text = "Add camera or flash"
+	add_button.pressed.connect(_add_rear_hardware_module)
+	rear_hardware_add_button = add_button
+	var remove_button := pad_row.get_node("RemoveButton") as Button
+	remove_button.name = "RearHardwareRemoveButton"
+	remove_button.custom_minimum_size = Vector2(64, 64) if tight else Vector2(56, 56)
+	_apply_research_typography(remove_button, 29)
+	_style_staff_circle_button(remove_button, false, 64.0 if tight else 56.0)
+	remove_button.tooltip_text = "Remove selected component"
+	remove_button.pressed.connect(_remove_rear_hardware_module)
+	rear_hardware_remove_button = remove_button
+
+	var pad_center := pad_row.get_node("PadCenter") as CenterContainer
 	pad_center.name = "RearHardwareDirectionControllerCenter"
 	pad_center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	pad_center.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	var pad_shell := pad_center.get_node("PadShell") as PanelContainer
 	pad_shell.name = "RearHardwareDirectionController"
 	pad_shell.custom_minimum_size = Vector2(204, 204) if not tight else Vector2(184, 184)
-	var pad_shell_style := StyleBoxFlat.new()
-	pad_shell_style.bg_color = Color(0.12, 0.13, 0.14, 0.72)
-	pad_shell_style.border_color = Color(0.58, 0.46, 0.29, 0.72)
-	pad_shell_style.set_border_width_all(1)
-	pad_shell_style.set_corner_radius_all(16)
-	pad_shell_style.content_margin_left = 8
-	pad_shell_style.content_margin_right = 8
-	pad_shell_style.content_margin_top = 8
-	pad_shell_style.content_margin_bottom = 8
-	pad_shell.add_theme_stylebox_override("panel", pad_shell_style)
+	var pad_style := StyleBoxFlat.new()
+	pad_style.bg_color = Color(0.12, 0.13, 0.14, 0.72)
+	pad_style.border_color = Color(0.58, 0.46, 0.29, 0.72)
+	pad_style.set_border_width_all(1)
+	pad_style.set_corner_radius_all(16)
+	pad_style.content_margin_left = 8
+	pad_style.content_margin_right = 8
+	pad_style.content_margin_top = 8
+	pad_style.content_margin_bottom = 8
+	pad_shell.add_theme_stylebox_override("panel", pad_style)
 	var pad := pad_shell.get_node("PadGrid") as GridContainer
 	pad.name = "RearHardwareDirectionPad"
 	pad.columns = 3
 	pad.add_theme_constant_override("h_separation", 18 if not tight else 16)
 	pad.add_theme_constant_override("v_separation", 6)
-	pad.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	pad.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_add_back_design_pad_spacer(pad)
-	_add_rear_hardware_pad_button(pad, "↑", Vector2i(0, 1), tight)
-	_add_back_design_pad_spacer(pad)
-	_add_rear_hardware_pad_button(pad, "←", Vector2i(-1, 0), tight)
-	var pad_center_button := PhoneWorksiteRuntimeButtonScene.instantiate() as Button
-	pad_center_button.name = "RearHardwareMoveCenterButton"
-	pad_center_button.text = "MOVE"
-	pad_center_button.custom_minimum_size = Vector2(64, 38)
-	pad_center_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	pad_center_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_apply_research_typography(pad_center_button, 10 if tight else 11)
-	_style_back_design_button(pad_center_button, true)
-	pad_center_button.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	pad.add_child(pad_center_button)
-	_add_rear_hardware_pad_button(pad, "→", Vector2i(1, 0), tight)
-	_add_back_design_pad_spacer(pad)
-	_add_rear_hardware_pad_button(pad, "↓", Vector2i(0, -1), tight)
-	_add_back_design_pad_spacer(pad)
-
-	rear_hardware_remove_button = _make_editor_icon_button(pad_control_row, "RearHardwareRemoveButton", "−", "Remove selected component", Callable(self, "_remove_rear_hardware_module"), 64.0 if not tight else 56.0, false)
+	for entry in [
+		["MoveUpButton", Vector2i(0, 1)],
+		["MoveLeftButton", Vector2i(-1, 0)],
+		["MoveRightButton", Vector2i(1, 0)],
+		["MoveDownButton", Vector2i(0, -1)]
+	]:
+		var move_button := pad.get_node(str(entry[0])) as Button
+		move_button.custom_minimum_size = Vector2(64, 64) if tight else Vector2(72, 72)
+		_apply_research_typography(move_button, 27 if tight else 29)
+		_style_staff_circle_button(move_button, true, 64.0 if tight else 72.0)
+		move_button.pressed.connect(_on_rear_hardware_pad_pressed.bind(entry[1]))
+	var center_move := pad.get_node("MoveCenterButton") as Button
+	center_move.custom_minimum_size = Vector2(64, 38)
+	_apply_research_typography(center_move, 10 if tight else 11)
+	_style_back_design_button(center_move, true)
+	center_move.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_refresh_rear_hardware_panel()
 
 func _add_rear_hardware_pad_button(parent: GridContainer, caption: String, direction: Vector2i, tight: bool) -> void:
@@ -10581,6 +10537,7 @@ func _add_phone_camera_shutter_button(parent: Node3D, position_y: float, radius:
 	parent.add_child(stage_mark)
 
 
+
 func _show_speaker_controls() -> void:
 	if not is_instance_valid(right_tools_content):
 		return
@@ -10599,16 +10556,16 @@ func _show_speaker_controls() -> void:
 	_apply_research_typography(speaker_count_value_label, 16)
 	speaker_count_value_label.add_theme_color_override("font_color", Color("#C58A3A"))
 	speaker_count_value_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-
-	var selector := _create_phone_worksite_level_selector(content, "SpeakerCountControlsCenter", "SpeakerCountLevelControls", 30)
-	var controls := selector["controls"] as HBoxContainer
-	speaker_count_decrease_button = controls.get_node("DecreaseButton") as Button
+	var count_host := content.get_node("SpeakerCountSelectorHost") as VBoxContainer
+	var count_selector := _create_phone_worksite_level_selector(count_host, "SpeakerCountControlsCenter", "SpeakerCountLevelControls", 30)
+	var count_controls := count_selector["controls"] as HBoxContainer
+	speaker_count_decrease_button = count_controls.get_node("DecreaseButton") as Button
 	speaker_count_decrease_button.name = "DecreaseSpeakerCountButton"
 	speaker_count_decrease_button.text = "−"
 	_style_level_selector_button(speaker_count_decrease_button)
 	speaker_count_decrease_button.pressed.connect(_on_speaker_count_decrease_pressed)
-	_add_hardware_selector_value_label(controls, "speaker_count")
-	speaker_count_increase_button = controls.get_node("IncreaseButton") as Button
+	_add_hardware_selector_value_label(count_controls, "speaker_count")
+	speaker_count_increase_button = count_controls.get_node("IncreaseButton") as Button
 	speaker_count_increase_button.name = "IncreaseSpeakerCountButton"
 	speaker_count_increase_button.text = "+"
 	_style_level_selector_button(speaker_count_increase_button)
@@ -10623,9 +10580,10 @@ func _show_speaker_controls() -> void:
 	_apply_research_typography(speaker_quality_value_label, 15)
 	speaker_quality_value_label.add_theme_color_override("font_color", Color.WHITE)
 	speaker_quality_value_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var quality_selector := _create_phone_worksite_level_selector(content, "SpeakerQualityControlsCenter", "SpeakerQualityLevelControls", 18)
-	var quality_controls_center := quality_selector["center"] as CenterContainer
-	quality_controls_center.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var quality_host := content.get_node("SpeakerQualitySelectorHost") as VBoxContainer
+	var quality_selector := _create_phone_worksite_level_selector(quality_host, "SpeakerQualityControlsCenter", "SpeakerQualityLevelControls", 18)
+	var quality_center := quality_selector["center"] as CenterContainer
+	quality_center.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var quality_controls := quality_selector["controls"] as HBoxContainer
 	(quality_selector["value"] as Label).visible = false
 	speaker_quality_decrease_button = quality_controls.get_node("DecreaseButton") as Button
@@ -12865,69 +12823,64 @@ func _update_charging_speed_controls() -> void:
 		speed_label.text = str(selected_charging_speed) + "W"
 	_notify_worksite_power_selection_changed()
 
+
 func _show_wireless_charge_controls() -> void:
 	if not is_instance_valid(right_tools_content):
 		return
 	for child in right_tools_content.get_children():
 		child.queue_free()
-	active_feature_panel = PhoneWorksiteFeaturePanelScene.instantiate() as VBoxContainer
+	active_feature_panel = PhoneWorksiteWirelessChargeControlsScene.instantiate() as VBoxContainer
 	active_feature_panel.name = "WirelessChargeControls"
 	active_feature_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	active_feature_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	active_feature_panel.add_theme_constant_override("separation", 10)
 	right_tools_content.add_child(active_feature_panel)
+	var heading := active_feature_panel.get_node("Heading") as Label
+	_apply_research_typography(heading, 17)
+	heading.add_theme_color_override("font_color", Color("#D3AA6B"))
 
-	var heading := _make_label("WIRELESS CHARGING", 17, Color("#D3AA6B"))
-	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	active_feature_panel.add_child(heading)
+	var research_center := active_feature_panel.get_node("ResearchCenter") as CenterContainer
+	var research_button := research_center.get_node("ResearchButton") as Button
+	_apply_research_typography(research_button, 13)
+	_style_button(research_button, true)
+	var value_label := active_feature_panel.get_node("SpeedValue") as Label
+	var range_label := active_feature_panel.get_node("SpeedRange") as Label
+	var slider_row := active_feature_panel.get_node("SliderRow") as HBoxContainer
+	var minimum_label := slider_row.get_node("MinimumLabel") as Label
+	var maximum_label := slider_row.get_node("MaximumLabel") as Label
+	var slider := slider_row.get_node("Slider") as VSlider
 
 	if researched_wireless_charging_level <= 0:
 		wireless_charging_speed_value_label = null
 		wireless_charging_speed_range_label = null
 		wireless_charging_speed_slider = null
 		wireless_charging_speed_maximum_label = null
-		var research_center := PhoneWorksiteRuntimeCenterScene.instantiate() as CenterContainer
-		research_center.name = "WirelessChargingResearchControlsCenter"
-		research_center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		research_center.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		research_center.custom_minimum_size = Vector2(0, 360)
-		active_feature_panel.add_child(research_center)
-		var research_button := PhoneWorksiteRuntimeButtonScene.instantiate() as Button
+		research_center.visible = true
+		value_label.visible = false
+		range_label.visible = false
+		slider_row.visible = false
 		research_button.name = "WirelessChargingResearchButton"
-		research_button.text = "RESEARCH"
-		research_button.custom_minimum_size = Vector2(0, 48)
-		research_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		research_button.focus_mode = Control.FOCUS_NONE
-		_apply_research_typography(research_button, 13)
-		_style_button(research_button, true)
-		research_button.pressed.connect(func(): research_requested.emit())
-		research_center.add_child(research_button)
+		research_button.pressed.connect(_emit_phone_worksite_research_requested)
 		return
 
-	wireless_charging_speed_value_label = _make_label(_get_wireless_charging_summary(), 29, Color.WHITE)
-	wireless_charging_speed_value_label.name = "WirelessChargingSpeedValue"
-	wireless_charging_speed_value_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	active_feature_panel.add_child(wireless_charging_speed_value_label)
-
-	wireless_charging_speed_range_label = _make_label("", 12, Color("#B8AFA2"))
-	wireless_charging_speed_range_label.name = "WirelessChargingSpeedRange"
-	wireless_charging_speed_range_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	active_feature_panel.add_child(wireless_charging_speed_range_label)
-
-	var slider_row := PhoneWorksiteSliderRowScene.instantiate() as HBoxContainer
-	slider_row.name = "WirelessChargingSliderRow"
-	slider_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	slider_row.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	active_feature_panel.add_child(slider_row)
-	var minimum_label := slider_row.get_node("MinimumLabel") as Label
+	research_center.visible = false
+	value_label.visible = true
+	range_label.visible = true
+	slider_row.visible = true
+	value_label.name = "WirelessChargingSpeedValue"
+	range_label.name = "WirelessChargingSpeedRange"
+	wireless_charging_speed_value_label = value_label
+	wireless_charging_speed_range_label = range_label
+	_apply_research_typography(value_label, 29)
+	value_label.add_theme_color_override("font_color", Color.WHITE)
+	_apply_research_typography(range_label, 12)
+	range_label.add_theme_color_override("font_color", Color("#B8AFA2"))
 	minimum_label.text = "1W"
 	_apply_research_typography(minimum_label, 11)
 	minimum_label.add_theme_color_override("font_color", Color("#B8AFA2"))
-	var maximum_label := slider_row.get_node("MaximumLabel") as Label
 	maximum_label.text = str(maxi(1, _get_wireless_charging_maximum())) + "W"
 	_apply_research_typography(maximum_label, 11)
 	maximum_label.add_theme_color_override("font_color", Color("#B8AFA2"))
-	wireless_charging_speed_slider = slider_row.get_node("Slider") as VSlider
+	wireless_charging_speed_slider = slider
 	wireless_charging_speed_slider.name = "WirelessChargingVerticalSlider"
 	wireless_charging_speed_slider.min_value = 1
 	wireless_charging_speed_slider.max_value = maxi(1, _get_wireless_charging_maximum())
@@ -12938,9 +12891,7 @@ func _show_wireless_charge_controls() -> void:
 	wireless_charging_speed_slider.value_changed.connect(_on_wireless_charging_speed_changed)
 	_style_custom_slider(wireless_charging_speed_slider)
 	wireless_charging_speed_maximum_label = maximum_label
-
 	_update_wireless_charge_controls()
-
 
 func _on_wireless_charging_speed_changed(value: float) -> void:
 	if researched_wireless_charging_level <= 0:

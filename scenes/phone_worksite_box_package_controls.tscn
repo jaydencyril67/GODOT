@@ -68,6 +68,32 @@ layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 0
 
+[node name="SpacerTopLeft" type="Control" parent="EditorLayout/PositionPadLayout/PadCenter/PadShell/PadGrid"]
+layout_mode = 2
+custom_minimum_size = Vector2(48, 42)
+mouse_filter = 2
+
+[node name="MoveUpButton" type="Button" parent="EditorLayout/PositionPadLayout/PadCenter/PadShell/PadGrid"]
+layout_mode = 2
+text = "↑"
+custom_minimum_size = Vector2(64, 64)
+size_flags_horizontal = 4
+size_flags_vertical = 4
+focus_mode = 0
+
+[node name="SpacerTopRight" type="Control" parent="EditorLayout/PositionPadLayout/PadCenter/PadShell/PadGrid"]
+layout_mode = 2
+custom_minimum_size = Vector2(48, 42)
+mouse_filter = 2
+
+[node name="MoveLeftButton" type="Button" parent="EditorLayout/PositionPadLayout/PadCenter/PadShell/PadGrid"]
+layout_mode = 2
+text = "←"
+custom_minimum_size = Vector2(64, 64)
+size_flags_horizontal = 4
+size_flags_vertical = 4
+focus_mode = 0
+
 [node name="ResetPositionButton" type="Button" parent="EditorLayout/PositionPadLayout/PadCenter/PadShell/PadGrid"]
 layout_mode = 2
 text = "↺"
@@ -75,3 +101,29 @@ custom_minimum_size = Vector2(64, 64)
 size_flags_horizontal = 4
 size_flags_vertical = 4
 focus_mode = 0
+
+[node name="MoveRightButton" type="Button" parent="EditorLayout/PositionPadLayout/PadCenter/PadShell/PadGrid"]
+layout_mode = 2
+text = "→"
+custom_minimum_size = Vector2(64, 64)
+size_flags_horizontal = 4
+size_flags_vertical = 4
+focus_mode = 0
+
+[node name="SpacerBottomLeft" type="Control" parent="EditorLayout/PositionPadLayout/PadCenter/PadShell/PadGrid"]
+layout_mode = 2
+custom_minimum_size = Vector2(48, 42)
+mouse_filter = 2
+
+[node name="MoveDownButton" type="Button" parent="EditorLayout/PositionPadLayout/PadCenter/PadShell/PadGrid"]
+layout_mode = 2
+text = "↓"
+custom_minimum_size = Vector2(64, 64)
+size_flags_horizontal = 4
+size_flags_vertical = 4
+focus_mode = 0
+
+[node name="SpacerBottomRight" type="Control" parent="EditorLayout/PositionPadLayout/PadCenter/PadShell/PadGrid"]
+layout_mode = 2
+custom_minimum_size = Vector2(48, 42)
+mouse_filter = 2
