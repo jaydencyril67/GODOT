@@ -53,16 +53,16 @@ func _run() -> void:
 	management.call("open", "management", [], [employee], -1, "Smoke Company", 900000)
 	await process_frame
 
-	var market_row := market.get_node("StaffPage/StaffContent/StaffCardsScroll/StaffCardsRow") as HBoxContainer
-	var management_row := management.get_node("StaffPage/StaffContent/StaffCardsScroll/StaffCardsRow") as HBoxContainer
+	var market_row := market.get_node("OuterMargin/Page/CardScroll/CardContainer") as HBoxContainer
+	var management_row := management.get_node("OuterMargin/Page/CardScroll/CardContainer") as HBoxContainer
 	if market_row.get_child_count() != 1:
 		_fail("Staff Market did not instantiate its authored candidate-card scene.")
 		return
 	if management_row.get_child_count() != 1:
 		_fail("Staff Management did not instantiate its authored employee-card scene.")
 		return
-	var candidate_name := market_row.get_child(0).get_node("CardMargin/CardContent/CandidateName") as Label
-	var employee_name := management_row.get_child(0).get_node("CardMargin/CardContent/EmployeeName") as Label
+	var candidate_name := market_row.get_child(0).get_node("Margin/Body/CandidateName") as Label
+	var employee_name := management_row.get_child(0).get_node("Margin/Body/EmployeeName") as Label
 	if candidate_name.text != "MARKET CANDIDATE" or employee_name.text != "CURRENT EMPLOYEE":
 		_fail("Dynamic candidate or employee data was not applied to the authored card scenes.")
 		return

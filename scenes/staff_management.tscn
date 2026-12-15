@@ -1,5 +1,7 @@
 [gd_scene load_steps=8 format=3]
 
+[ext_resource type="Script" path="res://scripts/world/digitalworld_staff_market.gd" id="1_script"]
+
 [sub_resource type="StyleBoxFlat" id="BackNormal"]
 bg_color = Color(0.16, 0.17, 0.18, 1)
 border_color = Color(0.34, 0.33, 0.30, 1)
@@ -43,7 +45,6 @@ corner_radius_top_right = 9
 corner_radius_bottom_right = 9
 corner_radius_bottom_left = 9
 
-[ext_resource type="Script" path="res://scripts/world/digitalworld_staff_market.gd" id="1_script"]
 
 [node name="DigitalWorldStaffManagement" type="Control"]
 layout_mode = 3
