@@ -5259,6 +5259,16 @@ func _prepare_staff_scenes_batched() -> void:
 			str(career.get("company_name", "YOUR COMPANY")), float(career.get("balance", 0.0))
 		)
 
+	staff_market_screen.call(
+		"refresh_data_batched", "market",
+		career.get("staff_candidates", []), career.get("staff_employees", []), -1,
+		str(career.get("company_name", "YOUR COMPANY")), float(career.get("balance", 0.0))
+	)
+	staff_management_screen.call(
+		"refresh_data_batched", "management",
+		career.get("staff_candidates", []), career.get("staff_employees", []), -1,
+		str(career.get("company_name", "YOUR COMPANY")), float(career.get("balance", 0.0))
+	)
 	staff_market_screen.hide()
 	staff_management_screen.hide()
 	staff_ui_layer.process_mode = Node.PROCESS_MODE_DISABLED
