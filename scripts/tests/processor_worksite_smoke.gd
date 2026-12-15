@@ -16,7 +16,7 @@ func _run_processor_worksite_test() -> void:
 	# startup flags are rebound from the authored tree rather than serialized.
 	var scene_source := FileAccess.get_file_as_string("res://scenes/processor_creation_worksite.tscn")
 	var root_node_start := scene_source.find("[node name=\"ProcessorCreationWorksite\"")
-	var root_node_end := scene_source.find("\\n[node name=\"", root_node_start + 1)
+	var root_node_end := scene_source.find("\n[node name=\"", root_node_start + 1)
 	if root_node_start < 0 or root_node_end < 0:
 		_fail("Processor Worksite root node block could not be inspected in the authored TSCN.")
 		return
