@@ -37,20 +37,6 @@ func _notification(what: int) -> void:
 		_save_asset_index()
 		_save_refresh_signatures()
 
-func load_packed_scene(path: String) -> PackedScene:
-	if path.is_empty():
-		return null
-	var cached: Resource = _resources.get(path) as Resource
-	if cached is PackedScene:
-		_touch_runtime_resource(path)
-		return cached as PackedScene
-	var loaded: Resource = ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_REUSE)
-	if not (loaded is PackedScene):
-		return null
-	_remember_runtime_resource(path, loaded)
-	return loaded as PackedScene
-
-
 func load_resource(path: String) -> Resource:
 	if path.is_empty():
 		return null
