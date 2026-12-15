@@ -1,9 +1,11 @@
 extends Node3D
+
+const AuthoredSceneLoader = preload("res://scripts/core/authored_scene_loader.gd")
 ## Owns campus construction visuals and installs the reusable production building runtime at completion.
 
 const ConstructionSkeletonEngineScript = preload("res://scripts/world/construction_skeleton_engine.gd")
 const ConstructionWorkerProfilesScript = preload("res://scripts/world/construction_skeleton_worker_profiles.gd")
-const BuildingRuntimeScene: PackedScene = preload("res://scenes/building_runtime.tscn")
+const BUILDING_RUNTIME_SCENE_PATH := "res://scenes/building_runtime.tscn"
 
 const FLOOR_TO_FLOOR_HEIGHT_METRES := 3.8
 const PROGRESS_UPDATE_EPSILON := 0.0005
@@ -287,7 +289,7 @@ func _ensure_completed_building(project: Dictionary) -> bool:
 		push_error("[CampusConstruction] Cannot reveal a finished building without its saved Worksite configuration: " + project_id)
 		return false
 
-	var finished_building := BuildingRuntimeScene.instantiate() as Node3D
+	var finished_building := AuthoredSceneLoader.instantiate_scene(BUILDING_RUNTIME_SCENE_PATH, "Building Runtime") as Node3D
 	if not is_instance_valid(finished_building):
 		push_error("[CampusConstruction] The reusable Building Runtime scene could not be instantiated for " + project_id)
 		return false
