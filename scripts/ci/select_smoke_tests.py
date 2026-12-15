@@ -452,9 +452,6 @@ def run_self_tests() -> None:
             {"api-client-session-smoke", "smart-cache-manager-smoke"},
         ),
         (
-            {"smart-cache-manager-smoke", "company-campus-smoke", "research-dashboard-smoke", "processor-worksite-smoke"},
-        ),
-        (
             ["scripts/core/digital_world_cache.gd"],
             {"smart-cache-manager-smoke", "company-campus-smoke", "research-dashboard-smoke"},
         ),
