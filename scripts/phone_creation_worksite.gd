@@ -766,12 +766,12 @@ func prepare_for_initial_load() -> bool:
 		return true
 	screen_quality_state = ScreenTechnologySystem.create_state()
 	current_screen_technology = ScreenTechnologySystem.get_technology_name(0)
-	startup_progress.emit("Building Phone Creation preview", 0.0)
+	startup_progress.emit("Preparing Phone Creation preview", 0.0)
 	await _build_preview_world_batched()
-	startup_progress.emit("Building Phone Creation interface", 0.0)
+	startup_progress.emit("Connecting Phone Creation controls", 0.0)
 	await _build_interface_batched()
 	startup_setup_complete = true
-	startup_progress.emit("Building Phone Creation interface", 100.0)
+	startup_progress.emit("Connecting Phone Creation controls", 100.0)
 	return true
 
 func set_company_branding(company_name: String, logo_id: int) -> void:
@@ -896,7 +896,7 @@ func _build_interface_batched() -> void:
 				preview_environment.environment.background_mode = Environment.BG_COLOR
 				preview_environment.environment.background_color = Color(0.0, 0.0, 0.0, 0.0)
 			_apply_worksite_preview_studio_lighting(preview_viewport)
-	startup_progress.emit("Building Phone Creation interface", 18.0)
+	startup_progress.emit("Connecting Phone Creation controls", 18.0)
 	await get_tree().process_frame
 
 	# Software specifications replace the 3D preview during the final software
@@ -910,7 +910,7 @@ func _build_interface_batched() -> void:
 	specification_scroll_bar.modulate = Color(1.0, 1.0, 1.0, 0.0)
 	specification_scroll_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	specification_readout_scroll.resized.connect(_update_specification_readout_alignment)
-	startup_progress.emit("Building Phone Creation interface", 42.0)
+	startup_progress.emit("Connecting Phone Creation controls", 42.0)
 	await get_tree().process_frame
 
 	right_panel_column = worksite_body.get_node("PhoneCreationRightPanel") as VBoxContainer
@@ -937,7 +937,7 @@ func _build_interface_batched() -> void:
 	phone_type_increase_button.pressed.connect(_on_phone_type_increase_pressed)
 	_refresh_phone_type_controls()
 
-	startup_progress.emit("Building Phone Creation interface", 65.0)
+	startup_progress.emit("Connecting Phone Creation controls", 65.0)
 	await get_tree().process_frame
 
 	# Navigation arrows are fixed scene nodes; only their signals are bound here.
@@ -952,7 +952,7 @@ func _build_interface_batched() -> void:
 	# Start with Standard selected so the Worksite preview and Next state are
 	# immediately ready.
 	_apply_phone_type_level()
-	startup_progress.emit("Building Phone Creation interface", 100.0)
+	startup_progress.emit("Connecting Phone Creation controls", 100.0)
 	await get_tree().process_frame
 
 
@@ -4024,7 +4024,7 @@ func _configure_preview_viewport_batched(viewport: SubViewport) -> void:
 	environment.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	environment_node.environment = environment
 
-	startup_progress.emit("Building Phone Creation preview", 15.0)
+	startup_progress.emit("Preparing Phone Creation preview", 15.0)
 	await get_tree().process_frame
 
 	phone_body = preview_world.get_node("Plain_Phone_Body") as MeshInstance3D
@@ -4048,12 +4048,12 @@ func _configure_preview_viewport_batched(viewport: SubViewport) -> void:
 	_rebuild_power_bank_preview()
 	_rebuild_earbuds_preview()
 	_rebuild_box_package_preview()
-	startup_progress.emit("Building Phone Creation preview", 65.0)
+	startup_progress.emit("Preparing Phone Creation preview", 65.0)
 	await get_tree().process_frame
 
 	preview_camera = preview_world.get_node("PreviewCamera") as Camera3D
 	preview_camera.look_at_from_position(Vector3(0.0, 0.0, 4.6), Vector3.ZERO, Vector3.UP)
-	startup_progress.emit("Building Phone Creation preview", 100.0)
+	startup_progress.emit("Preparing Phone Creation preview", 100.0)
 	await get_tree().process_frame
 
 func _add_tool_button(parent: GridContainer, feature_name: String) -> void:
