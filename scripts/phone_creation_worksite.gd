@@ -129,7 +129,6 @@ const CHARGE_PORT_RESEARCH_ORDER := [
 @export_storage var technology_level_refresh_accumulator := 0.0
 @export_storage var last_technology_level_text := ""
 @export_storage var selection_stack: VBoxContainer
-@export_storage var step_panels: Dictionary = {}
 
 
 
@@ -1118,18 +1117,13 @@ func _on_next_pressed() -> void:
 		_show_power_bank_step()
 
 
-func _cache_current_step_panel() -> void:
-	if wizard_step <= 0:
-		return
-
-	# Nested raised-box color editing is a temporary view of the Back Design
-	# step. Close its floating overlays and restore the parent controls before
-	# caching the step, so returning later restores the correct main view.
-	if wizard_step == 13:
-		if bool(self.get("back_design_color_mode")):
-			if self.has_method("_close_worksite_back_design_color_view"):
-				self.call("_close_worksite_back_design_color_view")
-			self.call("_show_back_design_controls")
+func _dispose_current_step_panel() -> void:
+	# Nested editors are temporary views. Restore the owning panel before
+	# disposing it so all selections remain in the Worksite data model.
+	if wizard_step == 13 and bool(self.get("back_design_color_mode")):
+		if self.has_method("_close_worksite_back_design_color_view"):
+			self.call("_close_worksite_back_design_color_view")
+		self.call("_show_back_design_controls")
 	elif wizard_step == 28 and bool(self.get("box_package_color_mode")):
 		_show_worksite_box_package_controls()
 	elif wizard_step == 29 and bool(self.get("phone_case_color_mode")):
@@ -1143,18 +1137,19 @@ func _cache_current_step_panel() -> void:
 	elif wizard_step == 34 and bool(self.get("power_bank_color_mode")):
 		_show_worksite_power_bank_controls()
 
-	var current_panel := self.get("active_feature_panel") as Control
+	var current_panel := active_feature_panel
 	if is_instance_valid(current_panel):
-		step_panels[wizard_step] = current_panel
-		current_panel.hide()
+		var parent := current_panel.get_parent()
+		if is_instance_valid(parent):
+			parent.remove_child(current_panel)
+		current_panel.queue_free()
+	active_feature_panel = null
 
 
-func _prepare_step_panels_for_navigation() -> void:
-	_cache_current_step_panel()
-	for step_key in step_panels.keys():
-		var panel := step_panels[step_key] as Control
-		if is_instance_valid(panel):
-			panel.hide()
+func _dispose_step_panel_for_navigation() -> void:
+	# Authored PackedScenes are instantiated on entry and released on exit.
+	# Navigation never retains a second cache of panel instances.
+	_dispose_current_step_panel()
 
 
 func _show_worksite_step(step: int, builder_method: String = "") -> void:
@@ -1164,7 +1159,7 @@ func _show_worksite_step(step: int, builder_method: String = "") -> void:
 	var previous_step := wizard_step
 	if step < 15 or step > 27:
 		_set_ram_selection_preview(false)
-	_prepare_step_panels_for_navigation()
+	_dispose_step_panel_for_navigation()
 	if previous_step == 28 and step != 28:
 		self.call("_set_box_package_preview_mode", false)
 	if previous_step == 30 and step != 30:
@@ -1201,33 +1196,23 @@ func _show_worksite_step(step: int, builder_method: String = "") -> void:
 	type_step_content.hide()
 	self.set("active_feature_panel", null)
 
-	var panel := step_panels.get(step) as Control
+	var panel: Control = null
+	if builder_method.is_empty():
+		return
+	# Each step loads its authored PackedScene and binds current runtime values.
+	# A previously visited panel instance is never retained or reused.
+	if not has_method(builder_method):
+		push_error("Worksite step builder not found: " + builder_method)
+		return
+	call(builder_method)
+	panel = active_feature_panel
 	if is_instance_valid(panel):
-		# Reattach only if a temporary Worksite view moved this cached panel.
 		var parent := panel.get_parent()
-		if parent != selection_stack:
-			if is_instance_valid(parent):
-				parent.remove_child(panel)
-			selection_stack.add_child(panel)
+		if is_instance_valid(parent):
+			parent.remove_child(panel)
+		panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		selection_stack.add_child(panel)
 		panel.show()
-		self.set("active_feature_panel", panel)
-	else:
-		if builder_method.is_empty():
-			return
-		# Every feature builder is now a method on the Worksite itself.
-		if not has_method(builder_method):
-			push_error("Worksite step builder not found: " + builder_method)
-			return
-		call(builder_method)
-		panel = get("active_feature_panel") as Control
-		if is_instance_valid(panel):
-			var parent := panel.get_parent()
-			if is_instance_valid(parent):
-				parent.remove_child(panel)
-			panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			selection_stack.add_child(panel)
-			panel.show()
-			step_panels[step] = panel
 
 	if is_instance_valid(panel):
 		# Thickness and border-radius controls need the full right-hand workspace:
@@ -1275,11 +1260,10 @@ func _show_worksite_step(step: int, builder_method: String = "") -> void:
 
 
 func _refresh_ram_capacity_step() -> void:
-	var ram_panel := step_panels.get(16) as Control
-	if not is_instance_valid(ram_panel):
+	if wizard_step != 16 or not is_instance_valid(active_feature_panel):
 		return
-	_refresh_ram_capacity_selection_ui(ram_panel)
-	_style_ram_selector_buttons(ram_panel)
+	_refresh_ram_capacity_selection_ui(active_feature_panel)
+	_style_ram_selector_buttons(active_feature_panel)
 
 func _style_ram_selector_buttons(panel: Control) -> void:
 	for child in panel.find_children("*", "Button", true, false):
@@ -1623,7 +1607,6 @@ func _show_worksite_box_package_controls() -> void:
 		_apply_research_typography(research_button, 13)
 		_style_button(research_button, true)
 		research_button.pressed.connect(_emit_phone_worksite_research_requested)
-		step_panels[28] = panel
 		return
 
 	var button_font_size := 12 if tight else 13
@@ -1710,7 +1693,6 @@ func _show_worksite_box_package_controls() -> void:
 	_style_staff_circle_button(reset_button, true, 64.0 if tight else 72.0)
 	reset_button.tooltip_text = "Reset position"
 	reset_button.pressed.connect(_reset_box_package_position)
-	step_panels[28] = panel
 
 func _add_worksite_box_package_position_spacer(parent: GridContainer) -> void:
 	var spacer := PhoneWorksiteRuntimeControlScene.instantiate() as Control
@@ -1762,13 +1744,6 @@ func _show_worksite_phone_case_controls() -> void:
 	if not is_instance_valid(selection_stack):
 		return
 	if wizard_step != 29:
-		var stale_case_panel := step_panels.get(29) as Control
-		if is_instance_valid(stale_case_panel):
-			var stale_parent := stale_case_panel.get_parent()
-			if is_instance_valid(stale_parent):
-				stale_parent.remove_child(stale_case_panel)
-			stale_case_panel.queue_free()
-			step_panels.erase(29)
 		return
 	var previous_panel := self.get("active_feature_panel") as Control
 	if is_instance_valid(previous_panel):
@@ -1994,7 +1969,6 @@ func _show_worksite_charger_controls(page: String = "HOME") -> void:
 		locked_heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		panel.add_child(locked_heading)
 		_add_charger_research_button(panel, "ChargerResearchButton", "RESEARCH", 360.0)
-		step_panels[30] = panel
 		if is_instance_valid(charger_preview):
 			charger_preview.visible = false
 		return
@@ -2111,7 +2085,6 @@ func _show_worksite_charger_controls(page: String = "HOME") -> void:
 		panel.add_child(power_option)
 		var color_option := _create_phone_worksite_charger_option_button("OpenChargerFinishSettings", "ADAPTER COLOUR     ›     #" + Color(self.get("charger_body_color")).to_html(false).to_upper(), true, _open_worksite_charger_color_controls)
 		panel.add_child(color_option)
-	step_panels[30] = panel
 
 
 func _show_worksite_power_bank_controls() -> void:
@@ -2159,7 +2132,6 @@ func _show_worksite_power_bank_controls() -> void:
 		capacity_section.visible = false
 		disabled_note.visible = false
 		_create_phone_worksite_centered_action_button(panel, "PowerBankResearchControlsCenter", "PowerBankResearchButton", "RESEARCH", 360.0, Vector2(0, 48), true, true, Callable(self, "_emit_phone_worksite_research_requested"))
-		step_panels[34] = panel
 		return
 
 	var is_power_bank_enabled := bool(self.get("power_bank_enabled"))
@@ -2201,7 +2173,6 @@ func _show_worksite_power_bank_controls() -> void:
 		color_button.text = "CUSTOMIZE POWER BANK COLOUR     ›     #" + Color(self.get("power_bank_body_color")).to_html(false).to_upper()
 		_style_button(color_button, true)
 		color_button.pressed.connect(_open_worksite_power_bank_color_controls)
-	step_panels[34] = panel
 
 func _on_worksite_power_bank_capacity_changed(value: float) -> void:
 	if wizard_step != 34:
@@ -2289,7 +2260,6 @@ func _show_worksite_smartwatch_controls() -> void:
 	else:
 		color_button.visible = bool(self.get("smartwatch_enabled"))
 		disabled_note.visible = not bool(self.get("smartwatch_enabled"))
-	step_panels[33] = panel
 
 func _open_worksite_smartwatch_color_controls() -> void:
 	if wizard_step != 33:
@@ -2362,7 +2332,6 @@ func _show_worksite_earbuds_controls() -> void:
 	else:
 		color_button.visible = bool(self.get("wireless_earbuds_enabled"))
 		disabled_note.visible = not bool(self.get("wireless_earbuds_enabled"))
-	step_panels[32] = panel
 
 func _open_worksite_earbuds_color_controls() -> void:
 	if wizard_step != 32:
@@ -2510,7 +2479,6 @@ void fragment() {
 	if research_required:
 		research_button.name = "ProtectionGlassResearchButton"
 		research_button.pressed.connect(_emit_phone_worksite_research_requested)
-	step_panels[31] = panel
 
 func _add_worksite_charger_toggle(
 	parent: Control,
@@ -2762,7 +2730,7 @@ func _on_wizard_back_pressed() -> void:
 	if wizard_step <= 0:
 		return
 	if wizard_step == 1:
-		_prepare_step_panels_for_navigation()
+		_dispose_step_panel_for_navigation()
 		wizard_step = 0
 		type_step_content.show()
 		self.set("active_feature_panel", null)
