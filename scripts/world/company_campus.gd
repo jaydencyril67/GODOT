@@ -21,6 +21,7 @@ const FenceConstructionManagerScript = preload("res://scripts/world/fence_constr
 const OwnedPlotGateConstructionManagerScript = preload("res://scripts/world/owned_plot_gate_construction_manager.gd")
 const GroundConstructionManagerScene: PackedScene = preload("res://scenes/ground_construction_worksite.tscn")
 const GroundSurfaceLibraryScript = preload("res://scripts/world/ground_surface_library.gd")
+const GroundPlotSurfaceScene: PackedScene = preload("res://scenes/ground_plot_surface.tscn")
 const FenceGeometryScript = preload("res://scripts/world/fence_geometry.gd")
 const TrackedExcavatorScene: PackedScene = preload("res://assets/machinery/tracked_excavator.glb")
 const TelehandlerScene: PackedScene = preload("res://assets/machinery/telehandler.glb")
@@ -193,7 +194,6 @@ const FENCE_COLLISION_PICKETS_PER_SPAN := 10
 @export_storage var _property_gate_mesh: Mesh
 @export_storage var _property_gate_material: StandardMaterial3D
 @export_storage var _plot_grass_material: StandardMaterial3D
-@export_storage var _plot_ground_mesh: PlaneMesh
 @export_storage var _asphalt_texture: Texture2D
 @export_storage var fence_construction_manager: Node
 @export_storage var owned_plot_gate_construction_manager: Node
@@ -1600,11 +1600,6 @@ func _build_terrain_batched() -> void:
 	)
 	_plot_grass_material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 
-	_plot_ground_mesh = PlaneMesh.new()
-	_plot_ground_mesh.size = Vector2(SECTION_HALF_WIDTH * 2.0, SECTION_HALF_DEPTH * 2.0)
-	_plot_ground_mesh.subdivide_width = 1
-	_plot_ground_mesh.subdivide_depth = 1
-
 	var ground_body := StaticBody3D.new()
 	ground_body.name = "GroundCollider"
 	ground_body.position.y = -0.5
@@ -1670,7 +1665,7 @@ func _is_saved_plot_natural_grass(plot_index: int) -> bool:
 
 
 func _add_plot_ground_surface(section: Node3D) -> void:
-	if _plot_ground_mesh == null or _plot_grass_material == null:
+	if _plot_grass_material == null:
 		return
 	var plot_id := str(section.get_meta("property_id", "LAND-01"))
 	var ground_type := "natural_grass"
@@ -1680,10 +1675,11 @@ func _add_plot_ground_surface(section: Node3D) -> void:
 			if GroundSurfaceLibraryScript.is_valid_ground(saved_type):
 				ground_type = saved_type
 			break
-	var plot_ground := MeshInstance3D.new()
+	var plot_ground := GroundPlotSurfaceScene.instantiate() as MeshInstance3D
+	if not is_instance_valid(plot_ground):
+		push_error("[Company Campus] The authored ground plot surface scene could not be instantiated.")
+		return
 	plot_ground.name = "Plot_Ground"
-	plot_ground.mesh = _plot_ground_mesh
-	plot_ground.position = Vector3(0.0, 0.02, 0.0)
 	plot_ground.material_override = _plot_grass_material if ground_type == "natural_grass" else GroundSurfaceLibraryScript.create_material(ground_type)
 	plot_ground.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	plot_ground.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
