@@ -5215,60 +5215,26 @@ func _update_staff_office_balance() -> void:
 
 
 func _prepare_staff_scenes_batched() -> void:
-	if not is_instance_valid(staff_ui_layer):
-		staff_ui_layer = CanvasLayer.new()
-		staff_ui_layer.name = "DigitalWorld_Prepared_Staff_Layer"
-		staff_ui_layer.layer = 60
-		add_child(staff_ui_layer)
+	if not is_instance_valid(staff_market_screen) or not is_instance_valid(staff_management_screen):
+		_prepare_staff_scenes()
+	if not is_instance_valid(staff_market_screen) or not is_instance_valid(staff_management_screen):
+		push_error("[DigitalWorld] Authored Staff workspaces could not be prepared.")
+		return
+
 	staff_ui_layer.process_mode = Node.PROCESS_MODE_INHERIT
-	staff_ui_layer.hide()
-
-	if not is_instance_valid(staff_market_screen):
-		var market_scene := _load_feature_scene(STAFF_MARKET_SCENE_PATH, "Staff Market")
-		if market_scene == null:
-			return
-		staff_market_screen = market_scene.instantiate() as Control
-		if not is_instance_valid(staff_market_screen):
-			push_error("[DigitalWorld] Staff Market scene could not be instantiated.")
-			return
-		staff_market_screen.name = "Prepared_Staff_Market"
-		staff_ui_layer.add_child(staff_market_screen)
-		_connect_staff_screen_signals(staff_market_screen)
-		staff_market_screen.connect("startup_progress", Callable(self, "_update_campus_loading_range").bind(30.0, 34.0))
-		await staff_market_screen.call(
-			"open_batched", "market",
-			career.get("staff_candidates", []), career.get("staff_employees", []), -1,
-			str(career.get("company_name", "YOUR COMPANY")), float(career.get("balance", 0.0))
-		)
-
-	if not is_instance_valid(staff_management_screen):
-		var management_scene := _load_feature_scene(STAFF_MANAGEMENT_SCENE_PATH, "Staff Management")
-		if management_scene == null:
-			return
-		staff_management_screen = management_scene.instantiate() as Control
-		if not is_instance_valid(staff_management_screen):
-			push_error("[DigitalWorld] Staff Management scene could not be instantiated.")
-			return
-		staff_management_screen.name = "Prepared_Staff_Management"
-		staff_ui_layer.add_child(staff_management_screen)
-		_connect_staff_screen_signals(staff_management_screen)
-		staff_management_screen.connect("startup_progress", Callable(self, "_update_campus_loading_range").bind(34.0, 38.0))
-		await staff_management_screen.call(
-			"open_batched", "management",
-			career.get("staff_candidates", []), career.get("staff_employees", []), -1,
-			str(career.get("company_name", "YOUR COMPANY")), float(career.get("balance", 0.0))
-		)
-
-	staff_market_screen.call(
-		"refresh_data_batched", "market",
-		career.get("staff_candidates", []), career.get("staff_employees", []), -1,
-		str(career.get("company_name", "YOUR COMPANY")), float(career.get("balance", 0.0))
-	)
-	staff_management_screen.call(
-		"refresh_data_batched", "management",
-		career.get("staff_candidates", []), career.get("staff_employees", []), -1,
-		str(career.get("company_name", "YOUR COMPANY")), float(career.get("balance", 0.0))
-	)
+	await get_tree().process_frame
+	var candidates: Array = career.get("staff_candidates", [])
+	var employees: Array = career.get("staff_employees", [])
+	var business_name := str(career.get("company_name", "YOUR COMPANY"))
+	var balance := float(career.get("balance", 0.0))
+	var market_progress_callback := Callable(self, "_update_campus_loading_range").bind(30.0, 34.0)
+	var management_progress_callback := Callable(self, "_update_campus_loading_range").bind(34.0, 38.0)
+	if not staff_market_screen.is_connected("startup_progress", market_progress_callback):
+		staff_market_screen.connect("startup_progress", market_progress_callback)
+	if not staff_management_screen.is_connected("startup_progress", management_progress_callback):
+		staff_management_screen.connect("startup_progress", management_progress_callback)
+	await staff_market_screen.call("refresh_data_batched", "market", candidates, employees, -1, business_name, balance)
+	await staff_management_screen.call("refresh_data_batched", "management", candidates, employees, -1, business_name, balance)
 	staff_market_screen.hide()
 	staff_management_screen.hide()
 	staff_ui_layer.process_mode = Node.PROCESS_MODE_DISABLED
@@ -5278,35 +5244,43 @@ func _prepare_staff_scenes_batched() -> void:
 func _prepare_staff_scenes() -> void:
 	if is_instance_valid(staff_market_screen) and is_instance_valid(staff_management_screen):
 		return
+
+	var staff_layer_scene := _load_feature_scene(STAFF_WORKSITES_LAYER_SCENE_PATH, "Staff Worksites Layer")
+	if staff_layer_scene == null:
+		return
+	if is_instance_valid(staff_ui_layer):
+		staff_ui_layer.queue_free()
+		staff_ui_layer = null
+		staff_market_screen = null
+		staff_management_screen = null
+
+	staff_ui_layer = staff_layer_scene.instantiate() as CanvasLayer
 	if not is_instance_valid(staff_ui_layer):
-		staff_ui_layer = CanvasLayer.new()
-		staff_ui_layer.name = "DigitalWorld_Prepared_Staff_Layer"
-		staff_ui_layer.layer = 60
-		add_child(staff_ui_layer)
-	staff_ui_layer.process_mode = Node.PROCESS_MODE_INHERIT
+		push_error("[DigitalWorld] Authored Staff Worksites Layer could not be instantiated.")
+		return
+	staff_ui_layer.name = "DigitalWorld_Prepared_Staff_Layer"
+	add_child(staff_ui_layer)
+	staff_market_screen = staff_ui_layer.get_node_or_null("StaffMarket") as Control
+	staff_management_screen = staff_ui_layer.get_node_or_null("StaffManagement") as Control
+	if not is_instance_valid(staff_market_screen) or not is_instance_valid(staff_management_screen):
+		push_error("[DigitalWorld] Staff Worksites Layer is missing its authored market or management scene.")
+		staff_ui_layer.queue_free()
+		staff_ui_layer = null
+		staff_market_screen = null
+		staff_management_screen = null
+		return
+
+	_connect_staff_screen_signals(staff_market_screen)
+	_connect_staff_screen_signals(staff_management_screen)
+	var candidates: Array = career.get("staff_candidates", [])
+	var employees: Array = career.get("staff_employees", [])
+	var business_name := str(career.get("company_name", "YOUR COMPANY"))
+	var balance := float(career.get("balance", 0.0))
+	staff_market_screen.call("open", "market", candidates, employees, -1, business_name, balance)
+	staff_management_screen.call("open", "management", candidates, employees, -1, business_name, balance)
+	staff_market_screen.hide()
+	staff_management_screen.hide()
 	staff_ui_layer.hide()
-
-	if not is_instance_valid(staff_market_screen):
-		var market_scene := _load_feature_scene(STAFF_MARKET_SCENE_PATH, "Staff Market")
-		if market_scene == null:
-			return
-		staff_market_screen = market_scene.instantiate() as Control
-		staff_market_screen.name = "Prepared_Staff_Market"
-		staff_ui_layer.add_child(staff_market_screen)
-		_connect_staff_screen_signals(staff_market_screen)
-		staff_market_screen.open("market", career.get("staff_candidates", []), career.get("staff_employees", []), -1, str(career.get("company_name", "YOUR COMPANY")), float(career.get("balance", 0.0)))
-		staff_market_screen.hide()
-
-	if not is_instance_valid(staff_management_screen):
-		var management_scene := _load_feature_scene(STAFF_MANAGEMENT_SCENE_PATH, "Staff Management")
-		if management_scene == null:
-			return
-		staff_management_screen = management_scene.instantiate() as Control
-		staff_management_screen.name = "Prepared_Staff_Management"
-		staff_ui_layer.add_child(staff_management_screen)
-		_connect_staff_screen_signals(staff_management_screen)
-		staff_management_screen.open("management", career.get("staff_candidates", []), career.get("staff_employees", []), -1, str(career.get("company_name", "YOUR COMPANY")), float(career.get("balance", 0.0)))
-		staff_management_screen.hide()
 
 
 func _connect_staff_screen_signals(screen: Control) -> void:

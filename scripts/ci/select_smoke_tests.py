@@ -37,6 +37,7 @@ ALL_TEST_JOBS = (
     "construction-skeleton-engine-smoke",
     "building-construction-integration-smoke",
     "smart-cache-manager-smoke",
+    "staff-worksites-smoke",
 )
 
 # A single subsystem change can affect more than one regression test.
@@ -297,6 +298,17 @@ RULES: dict[str, tuple[str, ...]] = {
         "assets/characters/realistic/OfficeWoman.glb",
         "scripts/tests/worker_character_assets_animation_smoke.gd",
     ),
+    "staff-worksites-smoke": (
+        "scripts/world/digitalworld_staff_market.gd",
+        "scripts/world/staff_candidate_card.gd",
+        "scripts/world/staff_employee_card.gd",
+        "scenes/staff_market.tscn",
+        "scenes/staff_management.tscn",
+        "scenes/staff_candidate_card.tscn",
+        "scenes/staff_employee_card.tscn",
+        "scenes/staff_worksites_layer.tscn",
+        "scripts/tests/staff_worksites_smoke.gd",
+    ),
     "smart-cache-manager-smoke": (
         "scripts/core/digital_world_cache.gd",
         "scripts/tests/digital_world_cache_smoke.gd",
@@ -470,6 +482,18 @@ def run_self_tests() -> None:
         (
             ["scripts/core/digital_world_cache.gd"],
             {"camera-creation-smoke", "camera-worksite-smoke", "smart-cache-manager-smoke", "company-campus-smoke"},
+        ),
+        (
+            [
+                "scripts/world/digitalworld_staff_market.gd",
+                "scenes/staff_market.tscn",
+                "scenes/staff_management.tscn",
+                "scenes/staff_candidate_card.tscn",
+                "scenes/staff_employee_card.tscn",
+                "scenes/staff_worksites_layer.tscn",
+                "scripts/tests/staff_worksites_smoke.gd",
+            ],
+            {"staff-worksites-smoke"},
         ),
         (
             ["scripts/tests/digital_world_cache_smoke.gd"],
