@@ -40,10 +40,6 @@ func _notification(what: int) -> void:
 func load_resource(path: String) -> Resource:
 	if path.is_empty():
 		return null
-	# Authored TSCN files are load-only resources, never members of SmartCache's
-	# runtime LRU. Keep this guard even though scene callers use _load_feature_scene.
-	if path.get_extension().to_lower() == "tscn":
-		return ResourceLoader.load(path, "PackedScene", ResourceLoader.CACHE_MODE_IGNORE)
 	var cached: Resource = _resources.get(path) as Resource
 	if is_instance_valid(cached):
 		_touch_runtime_resource(path)
