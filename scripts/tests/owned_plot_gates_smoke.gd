@@ -1,6 +1,7 @@
 extends SceneTree
 
 const GateAssetsScript = preload("res://scripts/world/owned_plot_gate_assets.gd")
+const AuthoredSceneLoader = preload("res://scripts/core/authored_scene_loader.gd")
 const GateConstructionManagerScript = preload("res://scripts/world/owned_plot_gate_construction_manager.gd")
 const FenceWorkerProfilesScript = preload("res://scripts/world/fence_worker_profiles.gd")
 
@@ -33,6 +34,22 @@ func _run_test() -> void:
 		if int(design.get("duration_days", -1)) != int(expected["days"]):
 			_fail("The " + str(expected["id"]) + " gate installation duration is incorrect.")
 			return
+		var gate_scene_path := str(design.get("scene_path", ""))
+		if gate_scene_path.is_empty() or not ResourceLoader.exists(gate_scene_path):
+			_fail("The " + str(expected["id"]) + " gate must resolve to a checked-in authored TSCN scene.")
+			return
+		var authored_gate_probe := AuthoredSceneLoader.instantiate_scene(gate_scene_path, "Gate scene smoke probe") as StaticBody3D
+		if authored_gate_probe == null:
+			_fail("The " + str(expected["id"]) + " authored gate scene could not instantiate.")
+			return
+		var authored_gate_model := authored_gate_probe.get_node_or_null("GateModel_" + str(expected["id"])) as Node3D
+		if authored_gate_model == null or authored_gate_probe.get_node_or_null("GateLeafCollision_Left") == null or authored_gate_probe.get_node_or_null("GateLeafCollision_Right") == null:
+			_fail("The " + str(expected["id"]) + " TSCN must own its gate geometry, hinge colliders and moving leaf hierarchy.")
+			return
+		if authored_gate_probe.get_node_or_null("GateInteractionFront") == null or authored_gate_probe.get_node_or_null("GateInteractionRear") == null:
+			_fail("The " + str(expected["id"]) + " TSCN must own both authored interaction targets.")
+			return
+		authored_gate_probe.free()
 		var closed_model := GateAssetsScript.create_gate_model(str(expected["id"]), false)
 		if closed_model == null or closed_model.get_child_count() < 4:
 			_fail("The " + str(expected["id"]) + " gate did not build its original 3D geometry.")
@@ -62,15 +79,13 @@ func _run_test() -> void:
 
 	# The worksite must remain a checked-in scene resource, not a generated
 	# runtime TSCN or a globally preloaded/cached PackedScene.
-	var authored_worksite_scene := ResourceLoader.load(
+	var authored_worksite_probe := AuthoredSceneLoader.instantiate_scene(
 		"res://scenes/gate_installation_worksite.tscn",
-		"PackedScene",
-		ResourceLoader.CACHE_MODE_IGNORE
-	) as PackedScene
-	if authored_worksite_scene == null:
-		_fail("The authored gate installation worksite TSCN could not be loaded with cache disabled.")
+		"Gate installation worksite smoke probe"
+	) as Node3D
+	if authored_worksite_probe == null:
+		_fail("The authored gate installation worksite TSCN could not be instantiated with deep caching disabled.")
 		return
-	var authored_worksite_probe := authored_worksite_scene.instantiate() as Node3D
 	if authored_worksite_probe == null:
 		_fail("The authored gate installation worksite TSCN did not instantiate.")
 		return
@@ -80,7 +95,6 @@ func _run_test() -> void:
 			_fail("The checked-in gate worksite TSCN must own all three complete supply stations.")
 			return
 	authored_worksite_probe.free()
-	authored_worksite_scene = null
 
 	var world := Node3D.new()
 	world.name = "OwnedPlotGateSmokeWorld"
