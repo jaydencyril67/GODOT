@@ -5,6 +5,7 @@ const AuthoredSceneLoader = preload("res://scripts/core/authored_scene_loader.gd
 ## It never edits the campus's locked/unowned property gates and has no machinery.
 
 const GateAssetsScript = preload("res://scripts/world/owned_plot_gate_assets.gd")
+const GATE_WORKSITE_SCENE: PackedScene = preload("res://scenes/gate_installation_worksite.tscn")
 const REALISTIC_HUMAN_SCENE_PATH := "res://scenes/realistic_human_character.tscn"
 const FenceWorkerActorScript = preload("res://scripts/world/fence_worker_actor.gd")
 const FenceWorkerProfilesScript = preload("res://scripts/world/fence_worker_profiles.gd")
@@ -586,11 +587,7 @@ func _ensure_gate_worksite() -> void:
 		return
 	var frames := get_plot_entrance_transforms(_active_plot_id)
 	var desired_gate_ids: Dictionary = {}
-	var steel := _gate_worksite_material(Color("#66757B"), 0.46, 0.72)
-	var timber := _gate_worksite_material(Color("#91633D"), 0.88, 0.0)
-	var safety := _gate_worksite_material(Color("#D58A26"), 0.78, 0.02)
 	var lane_offsets := [-2.7, 0.0, 2.7]
-	var worker_roles := ["RAIL & FRAME HANDLING", "HINGE & FASTENER INSTALLATION", "HARDWARE & FINISHING"]
 	var total_station_count := 0
 	for entrance_index in range(frames.size()):
 		var frame: Dictionary = frames[entrance_index]
@@ -598,7 +595,10 @@ func _ensure_gate_worksite() -> void:
 		desired_gate_ids[gate_id] = true
 		var worksite := _gate_worksite_roots.get(gate_id) as Node3D
 		if not is_instance_valid(worksite):
-			worksite = Node3D.new()
+			worksite = GATE_WORKSITE_SCENE.instantiate() as Node3D
+			if not is_instance_valid(worksite):
+				push_error("[OwnedPlotGate] Authored gate worksite scene could not be instantiated.")
+				continue
 			worksite.name = "Gate_Installation_Worksite" if entrance_index == 0 else "Gate_Installation_Worksite_" + str(frame.get("side", "")).capitalize()
 			worksite.set_meta("worksite_for_plot", _active_plot_id)
 			worksite.set_meta("worksite_for_entrance", gate_id)
@@ -606,24 +606,16 @@ func _ensure_gate_worksite() -> void:
 			worksite.set_meta("worker_supply_stations", EXPECTED_WORKER_COUNT)
 			_asset_root.add_child(worksite)
 			_gate_worksite_roots[gate_id] = worksite
-			var gate_position: Vector3 = frame["position"]
-			var outward: Vector3 = frame["outward"]
-			var tangent: Vector3 = frame["tangent"]
-			for worker_index in range(EXPECTED_WORKER_COUNT):
-				var lane := float(lane_offsets[worker_index])
-				var station := Node3D.new()
-				station.name = "GateSupplyStation_%02d" % (worker_index + 1)
-				worksite.add_child(station)
-				station.global_position = gate_position + outward * 4.65 + tangent * lane
-				station.set_meta("worker_supply_station", true)
-				station.set_meta("assigned_worker_index", worker_index)
-				station.set_meta("supply_role", worker_roles[worker_index])
-				_gate_worksite_box(station, "GateMaterialPallet", Vector3(1.25, 0.13, 0.92), Vector3(0.0, 0.10, 0.0), timber)
-				for runner_x in [-0.44, 0.0, 0.44]:
-					_gate_worksite_box(station, "PalletRunner", Vector3(0.12, 0.18, 0.84), Vector3(runner_x, 0.02, 0.0), timber)
-				_gate_worksite_box(station, "ToolCase", Vector3(0.52, 0.28, 0.34), Vector3(0.0, 0.31, -0.10), steel)
-				_gate_worksite_box(station, "SafetyMarker", Vector3(0.16, 0.44, 0.16), Vector3(0.56, 0.22, 0.48), safety)
-		total_station_count += worksite.get_child_count()
+		var gate_position: Vector3 = frame["position"]
+		var outward: Vector3 = frame["outward"]
+		var tangent: Vector3 = frame["tangent"]
+		for worker_index in range(EXPECTED_WORKER_COUNT):
+			var station := worksite.get_node_or_null("GateSupplyStation_%02d" % (worker_index + 1)) as Node3D
+			if not is_instance_valid(station):
+				push_error("[OwnedPlotGate] Authored worksite is missing supply station %d." % (worker_index + 1))
+				continue
+			station.global_position = gate_position + outward * 4.65 + tangent * float(lane_offsets[worker_index])
+			total_station_count += 1
 	for existing_gate_id_value in _gate_worksite_roots.keys():
 		var existing_gate_id := str(existing_gate_id_value)
 		if desired_gate_ids.has(existing_gate_id):
@@ -655,24 +647,6 @@ func _clear_gate_worksite() -> void:
 	set_meta("gate_worksite_entrance_count", 0)
 	set_meta("gate_worksite_station_count", 0)
 
-func _gate_worksite_box(parent: Node3D, node_name: String, size: Vector3, local_position: Vector3, material: Material) -> void:
-	var visual := MeshInstance3D.new()
-	visual.name = node_name
-	var mesh := BoxMesh.new()
-	mesh.size = size
-	visual.mesh = mesh
-	visual.position = local_position
-	visual.material_override = material
-	visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	parent.add_child(visual)
-
-
-func _gate_worksite_material(color: Color, roughness: float, metallic: float) -> StandardMaterial3D:
-	var material := StandardMaterial3D.new()
-	material.albedo_color = color
-	material.roughness = roughness
-	material.metallic = metallic
-	return material
 
 func _begin_worker_loading() -> void:
 	_worker_profiles = FenceWorkerProfilesScript.get_profiles()
