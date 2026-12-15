@@ -480,12 +480,6 @@ theme_override_font_sizes/font_size = 19
 theme_override_colors/font_color = Color(0.827451, 0.666667, 0.419608, 1)
 horizontal_alignment = 1
 
-[node name="RearCameraMegapixelOptions" type="HBoxContainer" parent="CameraCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/CameraCreationRightPanel/CameraSelectionScroll/CameraSelectionRegion/CameraSelectionControls/RearCameraMegapixelStepControls"]
-layout_mode = 2
-size_flags_horizontal = 3
-alignment = 1
-theme_override_constants/separation = 5
-visible = false
 
 [node name="RearCameraMPHint" type="Label" parent="CameraCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/CameraCreationRightPanel/CameraSelectionScroll/CameraSelectionRegion/CameraSelectionControls/RearCameraMegapixelStepControls"]
 layout_mode = 2
@@ -495,6 +489,12 @@ theme_override_colors/font_color = Color(0.662745, 0.627451, 0.572549, 1)
 horizontal_alignment = 1
 autowrap_mode = 2
 
+[node name="RearCameraMegapixelOptions" type="HBoxContainer" parent="CameraCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/CameraCreationRightPanel/CameraSelectionScroll/CameraSelectionRegion/CameraSelectionControls/RearCameraMegapixelStepControls"]
+layout_mode = 2
+size_flags_horizontal = 3
+alignment = 1
+theme_override_constants/separation = 5
+visible = false
 
 [node name="FrontCameraStepControls" type="VBoxContainer" parent="CameraCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/CameraCreationRightPanel/CameraSelectionScroll/CameraSelectionRegion/CameraSelectionControls"]
 layout_mode = 2
@@ -580,7 +580,6 @@ theme_override_font_sizes/font_size = 11
 theme_override_colors/font_color = Color(0.662745, 0.627451, 0.572549, 1)
 horizontal_alignment = 1
 autowrap_mode = 2
-
 
 [node name="FrontCameraMegapixelOptions" type="HBoxContainer" parent="CameraCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/CameraCreationRightPanel/CameraSelectionScroll/CameraSelectionRegion/CameraSelectionControls/FrontCameraMegapixelStepControls"]
 layout_mode = 2
