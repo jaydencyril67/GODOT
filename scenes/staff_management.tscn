@@ -206,6 +206,3 @@ layout_mode = 2
 size_flags_vertical = 3
 theme_override_constants/separation = 10
 
-[connection signal="pressed" from="OuterMargin/Page/DepartmentTabs/DevelopmentButton" to="." method="_select_development"]
-[connection signal="pressed" from="OuterMargin/Page/DepartmentTabs/MarketingButton" to="." method="_select_marketing"]
-[connection signal="pressed" from="OuterMargin/Page/DepartmentTabs/ResearchButton" to="." method="_select_research"]

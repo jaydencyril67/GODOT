@@ -121,9 +121,9 @@ func _render_department() -> void:
 				continue
 			var card := CANDIDATE_CARD_SCENE.instantiate()
 			card.custom_minimum_size.x = card_width
-			card.hire_requested.connect(func(candidate_id: String): hire_requested.emit(candidate_id))
 			card_container.add_child(card)
 			card.configure(candidate, capacity != 0 and (capacity < 0 or employees.size() < capacity))
+			card.hire_requested.connect(func(candidate_id: String): hire_requested.emit(candidate_id))
 			visible_count += 1
 	else:
 		for employee_value in employees:
@@ -134,9 +134,9 @@ func _render_department() -> void:
 				continue
 			var card := EMPLOYEE_CARD_SCENE.instantiate()
 			card.custom_minimum_size.x = card_width
-			card.dismiss_requested.connect(func(employee_id: String): dismiss_requested.emit(employee_id))
 			card_container.add_child(card)
 			card.configure(employee)
+			card.dismiss_requested.connect(func(employee_id: String): dismiss_requested.emit(employee_id))
 			visible_count += 1
 	empty_state.visible = visible_count == 0
 	empty_state.text = "NO " + department_view.to_upper() + (" CANDIDATES" if mode == "market" else " STAFF")
