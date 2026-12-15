@@ -75,7 +75,6 @@ signal startup_progress(message: String, progress: float)
 
 @export_storage var defer_initial_setup := false
 @export_storage var startup_setup_complete := false
-@export_storage var persistent_cache_snapshot := false
 
 const PHONE_TYPES := ["Standard", "Flip", "Fold"]
 const CHARGE_PORT_RESEARCH_ORDER := [
