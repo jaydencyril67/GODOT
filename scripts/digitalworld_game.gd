@@ -65,7 +65,6 @@ const OwnedPlotGateConstructionManagerScript = preload("res://scripts/world/owne
 const LEGACY_LOCAL_CAREER_PATH := "user://digitalworld_save.cfg"
 # Bump a scope version whenever its generated scene structure changes.
 const CAMPUS_SNAPSHOT_VERSION := 5
-const PROCESSOR_WORKSITE_SNAPSHOT_VERSION := 3
 const CAMERA_WORKSITE_SNAPSHOT_VERSION := 3
 const OS_WORKSITE_SNAPSHOT_VERSION := 3
 const STAFF_SCREEN_SNAPSHOT_VERSION := 3
@@ -210,7 +209,6 @@ var _campus_snapshot_hit := false
 var _os_worksite_snapshot_hit := false
 var _os_worksite_snapshot_save_pending := false
 var _os_worksite_brand_refresh_values: Dictionary = {}
-var _processor_worksite_snapshot_hit := false
 var _camera_worksite_snapshot_hit := false
 var _staff_market_snapshot_hit := false
 var _staff_management_snapshot_hit := false
@@ -328,12 +326,6 @@ func _save_generated_scene_snapshot(scope: String, generated_root: Node, values:
 		generated_root.set("persistent_cache_snapshot", false)
 	return saved
 
-
-func _processor_worksite_snapshot_values() -> Dictionary:
-	return {
-		"schema": PROCESSOR_WORKSITE_SNAPSHOT_VERSION,
-		"layout": "processor-creation-worksite-v1"
-	}
 
 func _camera_worksite_snapshot_values() -> Dictionary:
 	return {
@@ -1071,10 +1063,8 @@ func _show_home_scene() -> void:
 		processor_creation_worksite.connect("startup_progress", processor_progress_callback)
 	if not bool(processor_creation_worksite.get("startup_setup_complete")):
 		await processor_creation_worksite.call("prepare_for_initial_load")
-	if bool(processor_creation_worksite.get("startup_setup_complete")) and (not _processor_worksite_snapshot_hit or bool(processor_refresh.get("changed", false))):
-		if _save_generated_scene_snapshot("processor-worksite", processor_creation_worksite, _processor_worksite_snapshot_values(), PROCESSOR_WORKSITE_SNAPSHOT_VERSION):
-			_processor_worksite_snapshot_hit = true
-			_mark_worksite_settings_refreshed(processor_refresh)
+	if bool(processor_creation_worksite.get("startup_setup_complete")):
+		_mark_worksite_settings_refreshed(processor_refresh)
 
 	_prepare_camera_creation_worksite()
 	var camera_refresh: Dictionary = await _apply_camera_startup_settings_batched()
@@ -4998,10 +4988,7 @@ func _return_from_camera_creation_worksite() -> void:
 func _prepare_processor_creation_worksite() -> void:
 	if is_instance_valid(processor_creation_worksite):
 		return
-	var snapshot_values := _processor_worksite_snapshot_values()
-	var cached_scene := _load_generated_scene_snapshot("processor-worksite", snapshot_values, PROCESSOR_WORKSITE_SNAPSHOT_VERSION)
-	_processor_worksite_snapshot_hit = cached_scene != null
-	var worksite_scene := cached_scene if cached_scene != null else _load_feature_scene(PROCESSOR_CREATION_WORKSITE_SCENE_PATH, "Processor Creation Worksite")
+	var worksite_scene := _load_feature_scene(PROCESSOR_CREATION_WORKSITE_SCENE_PATH, "Processor Creation Worksite")
 	if worksite_scene == null:
 		return
 	processor_creation_worksite = worksite_scene.instantiate() as Node3D
@@ -5009,8 +4996,6 @@ func _prepare_processor_creation_worksite() -> void:
 		push_error("Processor Creation Worksite scene could not be initialized.")
 		return
 	processor_creation_worksite.name = "Processor_Creation_Worksite"
-	if _processor_worksite_snapshot_hit:
-		_restore_cached_scene_node_references(processor_creation_worksite)
 	processor_creation_worksite.process_mode = Node.PROCESS_MODE_DISABLED
 	processor_creation_worksite.call("set_defer_initial_setup", true)
 	processor_creation_worksite.connect("back_requested", Callable(self, "_return_from_processor_creation_worksite"))
@@ -5021,7 +5006,6 @@ func _prepare_processor_creation_worksite() -> void:
 	for child in processor_creation_worksite.get_children():
 		if child is CanvasLayer:
 			child.hide()
-
 
 func _show_processor_creation_worksite() -> void:
 	if current_screen == "processor_creation_worksite" and is_instance_valid(processor_creation_worksite):
