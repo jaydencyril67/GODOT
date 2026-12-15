@@ -22,7 +22,7 @@ const OwnedPlotGateConstructionManagerScript = preload("res://scripts/world/owne
 const AuthoredSceneLoader = preload("res://scripts/core/authored_scene_loader.gd")
 const GROUND_CONSTRUCTION_WORKSITE_SCENE_PATH := "res://scenes/ground_construction_worksite.tscn"
 const CAMPUS_GROUND_BASE_SCENE_PATH := "res://scenes/campus_ground_base.tscn"
-const CAMPUS_LAND_PLOT_SCENE_PATH := "res://scenes/campus_land_plot.tscn"
+const CAMPUS_LAND_PLOTS_SCENE_PATH := "res://scenes/campus_land_plots.tscn"
 const GroundSurfaceLibraryScript = preload("res://scripts/world/ground_surface_library.gd")
 const FenceGeometryScript = preload("res://scripts/world/fence_geometry.gd")
 const TrackedExcavatorScene: PackedScene = preload("res://assets/machinery/tracked_excavator.glb")
@@ -1686,8 +1686,13 @@ func _configure_plot_ground_surface(section: Node3D) -> void:
 
 
 func _build_campus_sections_batched(progress_start: float, progress_end: float) -> void:
-	var section_root := Node3D.new()
-	section_root.name = "Campus_Sections"
+	var section_root := AuthoredSceneLoader.instantiate_scene(
+		CAMPUS_LAND_PLOTS_SCENE_PATH,
+		"Campus Land Plots"
+	) as Node3D
+	if not is_instance_valid(section_root):
+		push_error("[Company Campus] The authored campus land-plots scene could not be loaded.")
+		return
 	section_root.set_meta("section_count", LAND_PARCEL_COUNT)
 	section_root.set_meta("layout", "eight_columns_four_rows")
 	section_root.set_meta("grid_columns", CAMPUS_GRID_COLUMNS)
@@ -1750,15 +1755,10 @@ func _build_campus_sections_batched(progress_start: float, progress_end: float) 
 		var row_index := floori(float(section_index) / float(CAMPUS_GRID_COLUMNS))
 		var column_index := section_index % CAMPUS_GRID_COLUMNS
 		var center := Vector3(SECTION_COLUMN_CENTERS[column_index], 0.0, SECTION_ROW_CENTERS[row_index])
-		var section := AuthoredSceneLoader.instantiate_scene(
-			CAMPUS_LAND_PLOT_SCENE_PATH,
-			"Campus Land Plot"
-		) as Node3D
+		var section := section_root.get_node_or_null("Section_%02d" % (section_index + 1)) as Node3D
 		if not is_instance_valid(section):
-			push_error("[Company Campus] An authored campus land plot could not be loaded.")
+			push_error("[Company Campus] The authored campus land-plots scene is missing Section_%02d." % (section_index + 1))
 			return
-		section.name = "Section_%02d" % (section_index + 1)
-		section.position = center
 		var parcel_id := "LAND-%02d" % (section_index + 1)
 		var parcel_accessible := _is_section_accessible(section_index)
 		var parcel_tenure := "starter_access" if section_index == 0 else "not_acquired"
@@ -1780,7 +1780,6 @@ func _build_campus_sections_batched(progress_start: float, progress_end: float) 
 		section.set_meta("access_status", "accessible" if parcel_accessible else "locked")
 		section.set_meta("tenure_status", parcel_tenure)
 		section.set_meta("section_bounds_local", Vector4(-SECTION_HALF_WIDTH, -SECTION_HALF_DEPTH, SECTION_HALF_WIDTH, SECTION_HALF_DEPTH))
-		section_root.add_child(section)
 		_configure_plot_ground_surface(section)
 
 		var side_specs: Array[Dictionary] = [
