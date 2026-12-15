@@ -71,6 +71,9 @@ func _run_test() -> void:
 	if worksite_source.contains("step_panels") or worksite_source.contains("navigation_panel_cache"):
 		_fail("Phone Worksite still retains a runtime cache of authored navigation panels.")
 		return
+	if worksite_source.contains("PackedScene.new(") or worksite_source.contains("ResourceSaver.save(") or worksite_source.contains("save_generated_scene_snapshot"):
+		_fail("Phone Worksite must not pack or save runtime nodes as generated TSCN snapshots.")
+		return
 
 	var game_source := FileAccess.get_file_as_string("res://scripts/digitalworld_game.gd")
 	var feature_loader_start := game_source.find("func _load_feature_scene(")
