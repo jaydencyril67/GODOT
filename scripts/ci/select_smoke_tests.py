@@ -314,7 +314,6 @@ RULES: dict[str, tuple[str, ...]] = {
         "scripts/tests/digital_world_cache_smoke.gd",
         "scripts/network/api_client.gd",
         "scripts/digitalworld_game.gd",
-        "scripts/world/digitalworld_staff_market.gd",
         "project.godot",
     ),
 }
