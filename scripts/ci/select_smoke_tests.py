@@ -332,6 +332,11 @@ def normalize_path(path: str) -> str:
 
 
 def is_global_full_change(path: str) -> bool:
+    # Known, explicitly mapped assets select only the smoke tests that own
+    # them. Unknown assets still force the full suite through the conservative
+    # assets/ fallback, but must not override an exact ownership rule.
+    if path.startswith("assets/") and matching_jobs_for_path(path):
+        return False
     return (
         path in GLOBAL_FULL_PATHS
         or path.startswith((".github/", "scripts/ci/", "addons/", "assets/", "themes/", "shaders/"))
