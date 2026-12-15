@@ -45,7 +45,7 @@ const OS_CREATION_WORKSITE_SCENE_PATH := "res://scenes/os_creation_worksite.tscn
 const PROCESSOR_CREATION_WORKSITE_SCENE_PATH := "res://scenes/processor_creation_worksite.tscn"
 const CAMERA_CREATION_WORKSITE_SCENE_PATH := "res://scenes/camera_creation_worksite.tscn"
 const PHONE_RESEARCH_DASHBOARD_SCENE_PATH := "res://scenes/phone_research_dashboard.tscn"
-const PhoneResearchLandingScene: PackedScene = preload("res://scenes/phone_research.tscn")
+const PHONE_RESEARCH_LANDING_SCENE_PATH := "res://scenes/phone_research.tscn"
 const CAMERA_RESEARCH_DASHBOARD_SCENE_PATH := "res://scenes/camera_research_dashboard.tscn"
 const PROCESSOR_RESEARCH_DASHBOARD_SCENE_PATH := "res://scenes/processor_research_dashboard.tscn"
 const PROJECT_DASHBOARD_SCENE_PATH := "res://scenes/project_dashboard.tscn"
@@ -262,7 +262,7 @@ func _load_feature_scene(scene_path: String, feature_name: String) -> PackedScen
 	# Authored TSCN resources are loaded directly. SmartCache is reserved for
 	# durable generated-world snapshots, career data and remote asset recovery;
 	# it must not serialize or maintain a second cache for authored Worksite UI.
-	var scene_resource := ResourceLoader.load(scene_path, "PackedScene", ResourceLoader.CACHE_MODE_REUSE) as PackedScene
+	var scene_resource := ResourceLoader.load(scene_path, "PackedScene", ResourceLoader.CACHE_MODE_IGNORE) as PackedScene
 	if scene_resource == null:
 		push_error("[DigitalWorld] Failed to load %s from %s." % [feature_name, scene_path])
 		return null
@@ -4106,7 +4106,11 @@ func _show_research_scene() -> void:
 	root.name = "ResearchDevelopmentScreen"
 	root.modulate.a = 0.0
 
-	var landing_screen := PhoneResearchLandingScene.instantiate() as Control
+	var landing_scene := _load_feature_scene(PHONE_RESEARCH_LANDING_SCENE_PATH, "Phone Research")
+	if landing_scene == null:
+		_resume_company_campus_after_phone_app()
+		return
+	var landing_screen := landing_scene.instantiate() as Control
 	if not is_instance_valid(landing_screen):
 		push_error("[DigitalWorld] Phone Research landing scene could not be instantiated.")
 		return
