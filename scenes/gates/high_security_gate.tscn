@@ -32,6 +32,289 @@ size = Vector3(0.6, 2.65, 0.68)
 [sub_resource type="BoxShape3D" id="InteractionShape"]
 size = Vector3(7.05, 2.64, 0.38)
 
+[sub_resource type="BoxMesh" id="Mesh_1"]
+size = Vector3(0.78, 0.24, 0.82)
+
+[sub_resource type="BoxMesh" id="Mesh_2"]
+size = Vector3(0.78, 0.24, 0.82)
+
+[sub_resource type="BoxMesh" id="Mesh_3"]
+size = Vector3(0.54, 2.55, 0.62)
+
+[sub_resource type="BoxMesh" id="Mesh_4"]
+size = Vector3(0.54, 2.55, 0.62)
+
+[sub_resource type="BoxMesh" id="Mesh_5"]
+size = Vector3(0.6, 0.18, 0.84)
+
+[sub_resource type="BoxMesh" id="Mesh_6"]
+size = Vector3(0.6, 0.18, 0.84)
+
+[sub_resource type="BoxMesh" id="Mesh_7"]
+size = Vector3(3.35, 0.18, 0.22)
+
+[sub_resource type="BoxMesh" id="Mesh_8"]
+size = Vector3(3.35, 0.12, 0.16)
+
+[sub_resource type="BoxMesh" id="Mesh_9"]
+size = Vector3(0.13, 2.1, 0.22)
+
+[sub_resource type="BoxMesh" id="Mesh_10"]
+size = Vector3(0.13, 2.1, 0.22)
+
+[sub_resource type="BoxMesh" id="Mesh_11"]
+size = Vector3(0.085, 1.95, 0.13)
+
+[sub_resource type="BoxMesh" id="Mesh_12"]
+size = Vector3(0.085, 1.95, 0.13)
+
+[sub_resource type="BoxMesh" id="Mesh_13"]
+size = Vector3(0.085, 1.95, 0.13)
+
+[sub_resource type="BoxMesh" id="Mesh_14"]
+size = Vector3(0.085, 1.95, 0.13)
+
+[sub_resource type="BoxMesh" id="Mesh_15"]
+size = Vector3(0.085, 1.95, 0.13)
+
+[sub_resource type="BoxMesh" id="Mesh_16"]
+size = Vector3(0.085, 1.95, 0.13)
+
+[sub_resource type="BoxMesh" id="Mesh_17"]
+size = Vector3(0.085, 1.95, 0.13)
+
+[sub_resource type="BoxMesh" id="Mesh_18"]
+size = Vector3(0.085, 1.95, 0.13)
+
+[sub_resource type="BoxMesh" id="Mesh_19"]
+size = Vector3(0.085, 1.95, 0.13)
+
+[sub_resource type="BoxMesh" id="Mesh_20"]
+size = Vector3(0.085, 1.95, 0.13)
+
+[sub_resource type="BoxMesh" id="Mesh_21"]
+size = Vector3(0.085, 1.95, 0.13)
+
+[sub_resource type="BoxMesh" id="Mesh_22"]
+size = Vector3(0.085, 1.95, 0.13)
+
+[sub_resource type="BoxMesh" id="Mesh_23"]
+size = Vector3(0.085, 1.95, 0.13)
+
+[sub_resource type="BoxMesh" id="Mesh_24"]
+size = Vector3(0.085, 1.95, 0.13)
+
+[sub_resource type="BoxMesh" id="Mesh_25"]
+size = Vector3(0.085, 1.95, 0.13)
+
+[sub_resource type="BoxMesh" id="Mesh_26"]
+size = Vector3(0.085, 1.95, 0.13)
+
+[sub_resource type="BoxMesh" id="Mesh_27"]
+size = Vector3(0.085, 1.95, 0.13)
+
+[sub_resource type="BoxMesh" id="Mesh_28"]
+size = Vector3(0.085, 1.95, 0.13)
+
+[sub_resource type="BoxMesh" id="Mesh_29"]
+size = Vector3(0.085, 1.95, 0.13)
+
+[sub_resource type="BoxMesh" id="Mesh_30"]
+size = Vector3(0.12, 0.16, 0.15)
+
+[sub_resource type="BoxMesh" id="Mesh_31"]
+size = Vector3(0.12, 0.16, 0.15)
+
+[sub_resource type="BoxMesh" id="Mesh_32"]
+size = Vector3(0.12, 0.16, 0.15)
+
+[sub_resource type="BoxMesh" id="Mesh_33"]
+size = Vector3(0.12, 0.16, 0.15)
+
+[sub_resource type="BoxMesh" id="Mesh_34"]
+size = Vector3(0.12, 0.16, 0.15)
+
+[sub_resource type="BoxMesh" id="Mesh_35"]
+size = Vector3(0.12, 0.16, 0.15)
+
+[sub_resource type="BoxMesh" id="Mesh_36"]
+size = Vector3(0.12, 0.16, 0.15)
+
+[sub_resource type="BoxMesh" id="Mesh_37"]
+size = Vector3(0.12, 0.16, 0.15)
+
+[sub_resource type="BoxMesh" id="Mesh_38"]
+size = Vector3(0.12, 0.16, 0.15)
+
+[sub_resource type="BoxMesh" id="Mesh_39"]
+size = Vector3(0.12, 0.16, 0.15)
+
+[sub_resource type="BoxMesh" id="Mesh_40"]
+size = Vector3(0.12, 0.16, 0.15)
+
+[sub_resource type="BoxMesh" id="Mesh_41"]
+size = Vector3(0.12, 0.16, 0.15)
+
+[sub_resource type="BoxMesh" id="Mesh_42"]
+size = Vector3(0.12, 0.16, 0.15)
+
+[sub_resource type="BoxMesh" id="Mesh_43"]
+size = Vector3(0.12, 0.16, 0.15)
+
+[sub_resource type="BoxMesh" id="Mesh_44"]
+size = Vector3(0.12, 0.16, 0.15)
+
+[sub_resource type="BoxMesh" id="Mesh_45"]
+size = Vector3(0.12, 0.16, 0.15)
+
+[sub_resource type="BoxMesh" id="Mesh_46"]
+size = Vector3(0.12, 0.16, 0.15)
+
+[sub_resource type="BoxMesh" id="Mesh_47"]
+size = Vector3(0.12, 0.16, 0.15)
+
+[sub_resource type="BoxMesh" id="Mesh_48"]
+size = Vector3(0.12, 0.16, 0.15)
+
+[sub_resource type="BoxMesh" id="Mesh_49"]
+size = Vector3(3.09, 0.28, 0.18)
+
+[sub_resource type="BoxMesh" id="Mesh_50"]
+size = Vector3(3.35, 0.18, 0.22)
+
+[sub_resource type="BoxMesh" id="Mesh_51"]
+size = Vector3(3.35, 0.12, 0.16)
+
+[sub_resource type="BoxMesh" id="Mesh_52"]
+size = Vector3(0.13, 2.1, 0.22)
+
+[sub_resource type="BoxMesh" id="Mesh_53"]
+size = Vector3(0.13, 2.1, 0.22)
+
+[sub_resource type="BoxMesh" id="Mesh_54"]
+size = Vector3(0.085, 1.95, 0.13)
+
+[sub_resource type="BoxMesh" id="Mesh_55"]
+size = Vector3(0.085, 1.95, 0.13)
+
+[sub_resource type="BoxMesh" id="Mesh_56"]
+size = Vector3(0.085, 1.95, 0.13)
+
+[sub_resource type="BoxMesh" id="Mesh_57"]
+size = Vector3(0.085, 1.95, 0.13)
+
+[sub_resource type="BoxMesh" id="Mesh_58"]
+size = Vector3(0.085, 1.95, 0.13)
+
+[sub_resource type="BoxMesh" id="Mesh_59"]
+size = Vector3(0.085, 1.95, 0.13)
+
+[sub_resource type="BoxMesh" id="Mesh_60"]
+size = Vector3(0.085, 1.95, 0.13)
+
+[sub_resource type="BoxMesh" id="Mesh_61"]
+size = Vector3(0.085, 1.95, 0.13)
+
+[sub_resource type="BoxMesh" id="Mesh_62"]
+size = Vector3(0.085, 1.95, 0.13)
+
+[sub_resource type="BoxMesh" id="Mesh_63"]
+size = Vector3(0.085, 1.95, 0.13)
+
+[sub_resource type="BoxMesh" id="Mesh_64"]
+size = Vector3(0.085, 1.95, 0.13)
+
+[sub_resource type="BoxMesh" id="Mesh_65"]
+size = Vector3(0.085, 1.95, 0.13)
+
+[sub_resource type="BoxMesh" id="Mesh_66"]
+size = Vector3(0.085, 1.95, 0.13)
+
+[sub_resource type="BoxMesh" id="Mesh_67"]
+size = Vector3(0.085, 1.95, 0.13)
+
+[sub_resource type="BoxMesh" id="Mesh_68"]
+size = Vector3(0.085, 1.95, 0.13)
+
+[sub_resource type="BoxMesh" id="Mesh_69"]
+size = Vector3(0.085, 1.95, 0.13)
+
+[sub_resource type="BoxMesh" id="Mesh_70"]
+size = Vector3(0.085, 1.95, 0.13)
+
+[sub_resource type="BoxMesh" id="Mesh_71"]
+size = Vector3(0.085, 1.95, 0.13)
+
+[sub_resource type="BoxMesh" id="Mesh_72"]
+size = Vector3(0.085, 1.95, 0.13)
+
+[sub_resource type="BoxMesh" id="Mesh_73"]
+size = Vector3(0.12, 0.16, 0.15)
+
+[sub_resource type="BoxMesh" id="Mesh_74"]
+size = Vector3(0.12, 0.16, 0.15)
+
+[sub_resource type="BoxMesh" id="Mesh_75"]
+size = Vector3(0.12, 0.16, 0.15)
+
+[sub_resource type="BoxMesh" id="Mesh_76"]
+size = Vector3(0.12, 0.16, 0.15)
+
+[sub_resource type="BoxMesh" id="Mesh_77"]
+size = Vector3(0.12, 0.16, 0.15)
+
+[sub_resource type="BoxMesh" id="Mesh_78"]
+size = Vector3(0.12, 0.16, 0.15)
+
+[sub_resource type="BoxMesh" id="Mesh_79"]
+size = Vector3(0.12, 0.16, 0.15)
+
+[sub_resource type="BoxMesh" id="Mesh_80"]
+size = Vector3(0.12, 0.16, 0.15)
+
+[sub_resource type="BoxMesh" id="Mesh_81"]
+size = Vector3(0.12, 0.16, 0.15)
+
+[sub_resource type="BoxMesh" id="Mesh_82"]
+size = Vector3(0.12, 0.16, 0.15)
+
+[sub_resource type="BoxMesh" id="Mesh_83"]
+size = Vector3(0.12, 0.16, 0.15)
+
+[sub_resource type="BoxMesh" id="Mesh_84"]
+size = Vector3(0.12, 0.16, 0.15)
+
+[sub_resource type="BoxMesh" id="Mesh_85"]
+size = Vector3(0.12, 0.16, 0.15)
+
+[sub_resource type="BoxMesh" id="Mesh_86"]
+size = Vector3(0.12, 0.16, 0.15)
+
+[sub_resource type="BoxMesh" id="Mesh_87"]
+size = Vector3(0.12, 0.16, 0.15)
+
+[sub_resource type="BoxMesh" id="Mesh_88"]
+size = Vector3(0.12, 0.16, 0.15)
+
+[sub_resource type="BoxMesh" id="Mesh_89"]
+size = Vector3(0.12, 0.16, 0.15)
+
+[sub_resource type="BoxMesh" id="Mesh_90"]
+size = Vector3(0.12, 0.16, 0.15)
+
+[sub_resource type="BoxMesh" id="Mesh_91"]
+size = Vector3(0.12, 0.16, 0.15)
+
+[sub_resource type="BoxMesh" id="Mesh_92"]
+size = Vector3(3.09, 0.28, 0.18)
+
+[sub_resource type="BoxMesh" id="Mesh_93"]
+size = Vector3(0.18, 0.42, 0.22)
+
+[sub_resource type="BoxMesh" id="Mesh_94"]
+size = Vector3(0.18, 0.42, 0.22)
+
+
 [node name="AuthoredGate" type="StaticBody3D"]
 collision_layer = 1
 collision_mask = 1
@@ -41,9 +324,6 @@ metadata/gate_scene_design = "high_security"
 metadata/gate_asset_geometry = "authored_tscn"
 metadata/gate_design_id = "high_security"
 
-[sub_resource type="BoxMesh" id="Mesh_1"]
-size = Vector3(0.78, 0.24, 0.82)
-
 [node name="LeftFoundation" type="MeshInstance3D" parent="GateModel_high_security"]
 position = Vector3(-3.61, 0.12, 0)
 mesh = SubResource("Mesh_1")
@@ -51,9 +331,6 @@ material_override = SubResource("Concrete")
 cast_shadow = 0
 gi_mode = 0
 metadata/gate_assembly_stage = 1
-
-[sub_resource type="BoxMesh" id="Mesh_2"]
-size = Vector3(0.78, 0.24, 0.82)
 
 [node name="RightFoundation" type="MeshInstance3D" parent="GateModel_high_security"]
 position = Vector3(3.61, 0.12, 0)
@@ -63,9 +340,6 @@ cast_shadow = 0
 gi_mode = 0
 metadata/gate_assembly_stage = 1
 
-[sub_resource type="BoxMesh" id="Mesh_3"]
-size = Vector3(0.54, 2.55, 0.62)
-
 [node name="LeftEntrancePillar" type="MeshInstance3D" parent="GateModel_high_security"]
 position = Vector3(-3.7, 1.455, 0)
 mesh = SubResource("Mesh_3")
@@ -73,9 +347,6 @@ material_override = SubResource("Steel")
 cast_shadow = 0
 gi_mode = 0
 metadata/gate_assembly_stage = 2
-
-[sub_resource type="BoxMesh" id="Mesh_4"]
-size = Vector3(0.54, 2.55, 0.62)
 
 [node name="RightEntrancePillar" type="MeshInstance3D" parent="GateModel_high_security"]
 position = Vector3(3.7, 1.455, 0)
@@ -85,9 +356,6 @@ cast_shadow = 0
 gi_mode = 0
 metadata/gate_assembly_stage = 2
 
-[sub_resource type="BoxMesh" id="Mesh_5"]
-size = Vector3(0.6, 0.18, 0.84)
-
 [node name="SecurityLeftCap" type="MeshInstance3D" parent="GateModel_high_security"]
 position = Vector3(-3.7, 2.92, 0)
 mesh = SubResource("Mesh_5")
@@ -95,9 +363,6 @@ material_override = SubResource("LightSteel")
 cast_shadow = 0
 gi_mode = 0
 metadata/gate_assembly_stage = 3
-
-[sub_resource type="BoxMesh" id="Mesh_6"]
-size = Vector3(0.6, 0.18, 0.84)
 
 [node name="SecurityRightCap" type="MeshInstance3D" parent="GateModel_high_security"]
 position = Vector3(3.7, 2.92, 0)
@@ -113,9 +378,6 @@ position = Vector3(-3.35, 0.18, 0)
 [node name="GateLeaf_Left" type="Node3D" parent="GateModel_high_security/GateLeafPivot_Left"]
 position = Vector3(1.675, 0, 0)
 
-[sub_resource type="BoxMesh" id="Mesh_7"]
-size = Vector3(3.35, 0.18, 0.22)
-
 [node name="LeafTopRail" type="MeshInstance3D" parent="GateModel_high_security/GateLeafPivot_Left/GateLeaf_Left"]
 position = Vector3(0, 2.12, 0)
 mesh = SubResource("Mesh_7")
@@ -123,9 +385,6 @@ material_override = SubResource("Steel")
 cast_shadow = 0
 gi_mode = 0
 metadata/gate_assembly_stage = 4
-
-[sub_resource type="BoxMesh" id="Mesh_8"]
-size = Vector3(3.35, 0.12, 0.16)
 
 [node name="LeafBottomRail" type="MeshInstance3D" parent="GateModel_high_security/GateLeafPivot_Left/GateLeaf_Left"]
 position = Vector3(0, 0.12, 0)
@@ -135,9 +394,6 @@ cast_shadow = 0
 gi_mode = 0
 metadata/gate_assembly_stage = 4
 
-[sub_resource type="BoxMesh" id="Mesh_9"]
-size = Vector3(0.13, 2.1, 0.22)
-
 [node name="LeafHingeStile" type="MeshInstance3D" parent="GateModel_high_security/GateLeafPivot_Left/GateLeaf_Left"]
 position = Vector3(-1.595, 1.12, 0)
 mesh = SubResource("Mesh_9")
@@ -145,9 +401,6 @@ material_override = SubResource("LightSteel")
 cast_shadow = 0
 gi_mode = 0
 metadata/gate_assembly_stage = 4
-
-[sub_resource type="BoxMesh" id="Mesh_10"]
-size = Vector3(0.13, 2.1, 0.22)
 
 [node name="LeafMeetingStile" type="MeshInstance3D" parent="GateModel_high_security/GateLeafPivot_Left/GateLeaf_Left"]
 position = Vector3(1.595, 1.12, 0)
@@ -157,9 +410,6 @@ cast_shadow = 0
 gi_mode = 0
 metadata/gate_assembly_stage = 4
 
-[sub_resource type="BoxMesh" id="Mesh_11"]
-size = Vector3(0.085, 1.95, 0.13)
-
 [node name="SecurityBar_00" type="MeshInstance3D" parent="GateModel_high_security/GateLeafPivot_Left/GateLeaf_Left"]
 position = Vector3(-1.475, 1.14, 0)
 mesh = SubResource("Mesh_11")
@@ -167,9 +417,6 @@ material_override = SubResource("LightSteel")
 cast_shadow = 0
 gi_mode = 0
 metadata/gate_assembly_stage = 5
-
-[sub_resource type="BoxMesh" id="Mesh_12"]
-size = Vector3(0.085, 1.95, 0.13)
 
 [node name="SecurityBar_01" type="MeshInstance3D" parent="GateModel_high_security/GateLeafPivot_Left/GateLeaf_Left"]
 position = Vector3(-1.3111111111111111, 1.14, 0)
@@ -179,9 +426,6 @@ cast_shadow = 0
 gi_mode = 0
 metadata/gate_assembly_stage = 5
 
-[sub_resource type="BoxMesh" id="Mesh_13"]
-size = Vector3(0.085, 1.95, 0.13)
-
 [node name="SecurityBar_02" type="MeshInstance3D" parent="GateModel_high_security/GateLeafPivot_Left/GateLeaf_Left"]
 position = Vector3(-1.1472222222222224, 1.14, 0)
 mesh = SubResource("Mesh_13")
@@ -189,9 +433,6 @@ material_override = SubResource("LightSteel")
 cast_shadow = 0
 gi_mode = 0
 metadata/gate_assembly_stage = 5
-
-[sub_resource type="BoxMesh" id="Mesh_14"]
-size = Vector3(0.085, 1.95, 0.13)
 
 [node name="SecurityBar_03" type="MeshInstance3D" parent="GateModel_high_security/GateLeafPivot_Left/GateLeaf_Left"]
 position = Vector3(-0.9833333333333334, 1.14, 0)
@@ -201,9 +442,6 @@ cast_shadow = 0
 gi_mode = 0
 metadata/gate_assembly_stage = 5
 
-[sub_resource type="BoxMesh" id="Mesh_15"]
-size = Vector3(0.085, 1.95, 0.13)
-
 [node name="SecurityBar_04" type="MeshInstance3D" parent="GateModel_high_security/GateLeafPivot_Left/GateLeaf_Left"]
 position = Vector3(-0.8194444444444445, 1.14, 0)
 mesh = SubResource("Mesh_15")
@@ -211,9 +449,6 @@ material_override = SubResource("LightSteel")
 cast_shadow = 0
 gi_mode = 0
 metadata/gate_assembly_stage = 5
-
-[sub_resource type="BoxMesh" id="Mesh_16"]
-size = Vector3(0.085, 1.95, 0.13)
 
 [node name="SecurityBar_05" type="MeshInstance3D" parent="GateModel_high_security/GateLeafPivot_Left/GateLeaf_Left"]
 position = Vector3(-0.6555555555555557, 1.14, 0)
@@ -223,9 +458,6 @@ cast_shadow = 0
 gi_mode = 0
 metadata/gate_assembly_stage = 5
 
-[sub_resource type="BoxMesh" id="Mesh_17"]
-size = Vector3(0.085, 1.95, 0.13)
-
 [node name="SecurityBar_06" type="MeshInstance3D" parent="GateModel_high_security/GateLeafPivot_Left/GateLeaf_Left"]
 position = Vector3(-0.4916666666666667, 1.14, 0)
 mesh = SubResource("Mesh_17")
@@ -233,9 +465,6 @@ material_override = SubResource("LightSteel")
 cast_shadow = 0
 gi_mode = 0
 metadata/gate_assembly_stage = 5
-
-[sub_resource type="BoxMesh" id="Mesh_18"]
-size = Vector3(0.085, 1.95, 0.13)
 
 [node name="SecurityBar_07" type="MeshInstance3D" parent="GateModel_high_security/GateLeafPivot_Left/GateLeaf_Left"]
 position = Vector3(-0.32777777777777795, 1.14, 0)
@@ -245,9 +474,6 @@ cast_shadow = 0
 gi_mode = 0
 metadata/gate_assembly_stage = 5
 
-[sub_resource type="BoxMesh" id="Mesh_19"]
-size = Vector3(0.085, 1.95, 0.13)
-
 [node name="SecurityBar_08" type="MeshInstance3D" parent="GateModel_high_security/GateLeafPivot_Left/GateLeaf_Left"]
 position = Vector3(-0.16388888888888897, 1.14, 0)
 mesh = SubResource("Mesh_19")
@@ -255,9 +481,6 @@ material_override = SubResource("LightSteel")
 cast_shadow = 0
 gi_mode = 0
 metadata/gate_assembly_stage = 5
-
-[sub_resource type="BoxMesh" id="Mesh_20"]
-size = Vector3(0.085, 1.95, 0.13)
 
 [node name="SecurityBar_09" type="MeshInstance3D" parent="GateModel_high_security/GateLeafPivot_Left/GateLeaf_Left"]
 position = Vector3(0, 1.14, 0)
@@ -267,9 +490,6 @@ cast_shadow = 0
 gi_mode = 0
 metadata/gate_assembly_stage = 5
 
-[sub_resource type="BoxMesh" id="Mesh_21"]
-size = Vector3(0.085, 1.95, 0.13)
-
 [node name="SecurityBar_10" type="MeshInstance3D" parent="GateModel_high_security/GateLeafPivot_Left/GateLeaf_Left"]
 position = Vector3(0.16388888888888875, 1.14, 0)
 mesh = SubResource("Mesh_21")
@@ -277,9 +497,6 @@ material_override = SubResource("LightSteel")
 cast_shadow = 0
 gi_mode = 0
 metadata/gate_assembly_stage = 5
-
-[sub_resource type="BoxMesh" id="Mesh_22"]
-size = Vector3(0.085, 1.95, 0.13)
 
 [node name="SecurityBar_11" type="MeshInstance3D" parent="GateModel_high_security/GateLeafPivot_Left/GateLeaf_Left"]
 position = Vector3(0.3277777777777777, 1.14, 0)
@@ -289,9 +506,6 @@ cast_shadow = 0
 gi_mode = 0
 metadata/gate_assembly_stage = 5
 
-[sub_resource type="BoxMesh" id="Mesh_23"]
-size = Vector3(0.085, 1.95, 0.13)
-
 [node name="SecurityBar_12" type="MeshInstance3D" parent="GateModel_high_security/GateLeafPivot_Left/GateLeaf_Left"]
 position = Vector3(0.4916666666666667, 1.14, 0)
 mesh = SubResource("Mesh_23")
@@ -299,9 +513,6 @@ material_override = SubResource("LightSteel")
 cast_shadow = 0
 gi_mode = 0
 metadata/gate_assembly_stage = 5
-
-[sub_resource type="BoxMesh" id="Mesh_24"]
-size = Vector3(0.085, 1.95, 0.13)
 
 [node name="SecurityBar_13" type="MeshInstance3D" parent="GateModel_high_security/GateLeafPivot_Left/GateLeaf_Left"]
 position = Vector3(0.6555555555555554, 1.14, 0)
@@ -311,9 +522,6 @@ cast_shadow = 0
 gi_mode = 0
 metadata/gate_assembly_stage = 5
 
-[sub_resource type="BoxMesh" id="Mesh_25"]
-size = Vector3(0.085, 1.95, 0.13)
-
 [node name="SecurityBar_14" type="MeshInstance3D" parent="GateModel_high_security/GateLeafPivot_Left/GateLeaf_Left"]
 position = Vector3(0.8194444444444442, 1.14, 0)
 mesh = SubResource("Mesh_25")
@@ -321,9 +529,6 @@ material_override = SubResource("LightSteel")
 cast_shadow = 0
 gi_mode = 0
 metadata/gate_assembly_stage = 5
-
-[sub_resource type="BoxMesh" id="Mesh_26"]
-size = Vector3(0.085, 1.95, 0.13)
 
 [node name="SecurityBar_15" type="MeshInstance3D" parent="GateModel_high_security/GateLeafPivot_Left/GateLeaf_Left"]
 position = Vector3(0.9833333333333334, 1.14, 0)
@@ -333,9 +538,6 @@ cast_shadow = 0
 gi_mode = 0
 metadata/gate_assembly_stage = 5
 
-[sub_resource type="BoxMesh" id="Mesh_27"]
-size = Vector3(0.085, 1.95, 0.13)
-
 [node name="SecurityBar_16" type="MeshInstance3D" parent="GateModel_high_security/GateLeafPivot_Left/GateLeaf_Left"]
 position = Vector3(1.1472222222222221, 1.14, 0)
 mesh = SubResource("Mesh_27")
@@ -343,9 +545,6 @@ material_override = SubResource("LightSteel")
 cast_shadow = 0
 gi_mode = 0
 metadata/gate_assembly_stage = 5
-
-[sub_resource type="BoxMesh" id="Mesh_28"]
-size = Vector3(0.085, 1.95, 0.13)
 
 [node name="SecurityBar_17" type="MeshInstance3D" parent="GateModel_high_security/GateLeafPivot_Left/GateLeaf_Left"]
 position = Vector3(1.311111111111111, 1.14, 0)
@@ -355,9 +554,6 @@ cast_shadow = 0
 gi_mode = 0
 metadata/gate_assembly_stage = 5
 
-[sub_resource type="BoxMesh" id="Mesh_29"]
-size = Vector3(0.085, 1.95, 0.13)
-
 [node name="SecurityBar_18" type="MeshInstance3D" parent="GateModel_high_security/GateLeafPivot_Left/GateLeaf_Left"]
 position = Vector3(1.475, 1.14, 0)
 mesh = SubResource("Mesh_29")
@@ -365,9 +561,6 @@ material_override = SubResource("LightSteel")
 cast_shadow = 0
 gi_mode = 0
 metadata/gate_assembly_stage = 5
-
-[sub_resource type="BoxMesh" id="Mesh_30"]
-size = Vector3(0.12, 0.16, 0.15)
 
 [node name="SecurityFinial_00" type="MeshInstance3D" parent="GateModel_high_security/GateLeafPivot_Left/GateLeaf_Left"]
 position = Vector3(-1.475, 2.2, 0)
@@ -377,9 +570,6 @@ cast_shadow = 0
 gi_mode = 0
 metadata/gate_assembly_stage = 5
 
-[sub_resource type="BoxMesh" id="Mesh_31"]
-size = Vector3(0.12, 0.16, 0.15)
-
 [node name="SecurityFinial_01" type="MeshInstance3D" parent="GateModel_high_security/GateLeafPivot_Left/GateLeaf_Left"]
 position = Vector3(-1.3111111111111111, 2.2, 0)
 mesh = SubResource("Mesh_31")
@@ -387,9 +577,6 @@ material_override = SubResource("Steel")
 cast_shadow = 0
 gi_mode = 0
 metadata/gate_assembly_stage = 5
-
-[sub_resource type="BoxMesh" id="Mesh_32"]
-size = Vector3(0.12, 0.16, 0.15)
 
 [node name="SecurityFinial_02" type="MeshInstance3D" parent="GateModel_high_security/GateLeafPivot_Left/GateLeaf_Left"]
 position = Vector3(-1.1472222222222224, 2.2, 0)
@@ -399,9 +586,6 @@ cast_shadow = 0
 gi_mode = 0
 metadata/gate_assembly_stage = 5
 
-[sub_resource type="BoxMesh" id="Mesh_33"]
-size = Vector3(0.12, 0.16, 0.15)
-
 [node name="SecurityFinial_03" type="MeshInstance3D" parent="GateModel_high_security/GateLeafPivot_Left/GateLeaf_Left"]
 position = Vector3(-0.9833333333333334, 2.2, 0)
 mesh = SubResource("Mesh_33")
@@ -409,9 +593,6 @@ material_override = SubResource("Steel")
 cast_shadow = 0
 gi_mode = 0
 metadata/gate_assembly_stage = 5
-
-[sub_resource type="BoxMesh" id="Mesh_34"]
-size = Vector3(0.12, 0.16, 0.15)
 
 [node name="SecurityFinial_04" type="MeshInstance3D" parent="GateModel_high_security/GateLeafPivot_Left/GateLeaf_Left"]
 position = Vector3(-0.8194444444444445, 2.2, 0)
@@ -421,9 +602,6 @@ cast_shadow = 0
 gi_mode = 0
 metadata/gate_assembly_stage = 5
 
-[sub_resource type="BoxMesh" id="Mesh_35"]
-size = Vector3(0.12, 0.16, 0.15)
-
 [node name="SecurityFinial_05" type="MeshInstance3D" parent="GateModel_high_security/GateLeafPivot_Left/GateLeaf_Left"]
 position = Vector3(-0.6555555555555557, 2.2, 0)
 mesh = SubResource("Mesh_35")
@@ -431,9 +609,6 @@ material_override = SubResource("Steel")
 cast_shadow = 0
 gi_mode = 0
 metadata/gate_assembly_stage = 5
-
-[sub_resource type="BoxMesh" id="Mesh_36"]
-size = Vector3(0.12, 0.16, 0.15)
 
 [node name="SecurityFinial_06" type="MeshInstance3D" parent="GateModel_high_security/GateLeafPivot_Left/GateLeaf_Left"]
 position = Vector3(-0.4916666666666667, 2.2, 0)
@@ -443,9 +618,6 @@ cast_shadow = 0
 gi_mode = 0
 metadata/gate_assembly_stage = 5
 
-[sub_resource type="BoxMesh" id="Mesh_37"]
-size = Vector3(0.12, 0.16, 0.15)
-
 [node name="SecurityFinial_07" type="MeshInstance3D" parent="GateModel_high_security/GateLeafPivot_Left/GateLeaf_Left"]
 position = Vector3(-0.32777777777777795, 2.2, 0)
 mesh = SubResource("Mesh_37")
@@ -453,9 +625,6 @@ material_override = SubResource("Steel")
 cast_shadow = 0
 gi_mode = 0
 metadata/gate_assembly_stage = 5
-
-[sub_resource type="BoxMesh" id="Mesh_38"]
-size = Vector3(0.12, 0.16, 0.15)
 
 [node name="SecurityFinial_08" type="MeshInstance3D" parent="GateModel_high_security/GateLeafPivot_Left/GateLeaf_Left"]
 position = Vector3(-0.16388888888888897, 2.2, 0)
@@ -465,9 +634,6 @@ cast_shadow = 0
 gi_mode = 0
 metadata/gate_assembly_stage = 5
 
-[sub_resource type="BoxMesh" id="Mesh_39"]
-size = Vector3(0.12, 0.16, 0.15)
-
 [node name="SecurityFinial_09" type="MeshInstance3D" parent="GateModel_high_security/GateLeafPivot_Left/GateLeaf_Left"]
 position = Vector3(0, 2.2, 0)
 mesh = SubResource("Mesh_39")
@@ -475,9 +641,6 @@ material_override = SubResource("Steel")
 cast_shadow = 0
 gi_mode = 0
 metadata/gate_assembly_stage = 5
-
-[sub_resource type="BoxMesh" id="Mesh_40"]
-size = Vector3(0.12, 0.16, 0.15)
 
 [node name="SecurityFinial_10" type="MeshInstance3D" parent="GateModel_high_security/GateLeafPivot_Left/GateLeaf_Left"]
 position = Vector3(0.16388888888888875, 2.2, 0)
@@ -487,9 +650,6 @@ cast_shadow = 0
 gi_mode = 0
 metadata/gate_assembly_stage = 5
 
-[sub_resource type="BoxMesh" id="Mesh_41"]
-size = Vector3(0.12, 0.16, 0.15)
-
 [node name="SecurityFinial_11" type="MeshInstance3D" parent="GateModel_high_security/GateLeafPivot_Left/GateLeaf_Left"]
 position = Vector3(0.3277777777777777, 2.2, 0)
 mesh = SubResource("Mesh_41")
@@ -497,9 +657,6 @@ material_override = SubResource("Steel")
 cast_shadow = 0
 gi_mode = 0
 metadata/gate_assembly_stage = 5
-
-[sub_resource type="BoxMesh" id="Mesh_42"]
-size = Vector3(0.12, 0.16, 0.15)
 
 [node name="SecurityFinial_12" type="MeshInstance3D" parent="GateModel_high_security/GateLeafPivot_Left/GateLeaf_Left"]
 position = Vector3(0.4916666666666667, 2.2, 0)
@@ -509,9 +666,6 @@ cast_shadow = 0
 gi_mode = 0
 metadata/gate_assembly_stage = 5
 
-[sub_resource type="BoxMesh" id="Mesh_43"]
-size = Vector3(0.12, 0.16, 0.15)
-
 [node name="SecurityFinial_13" type="MeshInstance3D" parent="GateModel_high_security/GateLeafPivot_Left/GateLeaf_Left"]
 position = Vector3(0.6555555555555554, 2.2, 0)
 mesh = SubResource("Mesh_43")
@@ -519,9 +673,6 @@ material_override = SubResource("Steel")
 cast_shadow = 0
 gi_mode = 0
 metadata/gate_assembly_stage = 5
-
-[sub_resource type="BoxMesh" id="Mesh_44"]
-size = Vector3(0.12, 0.16, 0.15)
 
 [node name="SecurityFinial_14" type="MeshInstance3D" parent="GateModel_high_security/GateLeafPivot_Left/GateLeaf_Left"]
 position = Vector3(0.8194444444444442, 2.2, 0)
@@ -531,9 +682,6 @@ cast_shadow = 0
 gi_mode = 0
 metadata/gate_assembly_stage = 5
 
-[sub_resource type="BoxMesh" id="Mesh_45"]
-size = Vector3(0.12, 0.16, 0.15)
-
 [node name="SecurityFinial_15" type="MeshInstance3D" parent="GateModel_high_security/GateLeafPivot_Left/GateLeaf_Left"]
 position = Vector3(0.9833333333333334, 2.2, 0)
 mesh = SubResource("Mesh_45")
@@ -541,9 +689,6 @@ material_override = SubResource("Steel")
 cast_shadow = 0
 gi_mode = 0
 metadata/gate_assembly_stage = 5
-
-[sub_resource type="BoxMesh" id="Mesh_46"]
-size = Vector3(0.12, 0.16, 0.15)
 
 [node name="SecurityFinial_16" type="MeshInstance3D" parent="GateModel_high_security/GateLeafPivot_Left/GateLeaf_Left"]
 position = Vector3(1.1472222222222221, 2.2, 0)
@@ -553,9 +698,6 @@ cast_shadow = 0
 gi_mode = 0
 metadata/gate_assembly_stage = 5
 
-[sub_resource type="BoxMesh" id="Mesh_47"]
-size = Vector3(0.12, 0.16, 0.15)
-
 [node name="SecurityFinial_17" type="MeshInstance3D" parent="GateModel_high_security/GateLeafPivot_Left/GateLeaf_Left"]
 position = Vector3(1.311111111111111, 2.2, 0)
 mesh = SubResource("Mesh_47")
@@ -564,9 +706,6 @@ cast_shadow = 0
 gi_mode = 0
 metadata/gate_assembly_stage = 5
 
-[sub_resource type="BoxMesh" id="Mesh_48"]
-size = Vector3(0.12, 0.16, 0.15)
-
 [node name="SecurityFinial_18" type="MeshInstance3D" parent="GateModel_high_security/GateLeafPivot_Left/GateLeaf_Left"]
 position = Vector3(1.475, 2.2, 0)
 mesh = SubResource("Mesh_48")
@@ -574,9 +713,6 @@ material_override = SubResource("Steel")
 cast_shadow = 0
 gi_mode = 0
 metadata/gate_assembly_stage = 5
-
-[sub_resource type="BoxMesh" id="Mesh_49"]
-size = Vector3(3.09, 0.28, 0.18)
 
 [node name="SecurityLowerInfill" type="MeshInstance3D" parent="GateModel_high_security/GateLeafPivot_Left/GateLeaf_Left"]
 position = Vector3(0, 0.32, 0.04)
@@ -592,9 +728,6 @@ position = Vector3(3.35, 0.18, 0)
 [node name="GateLeaf_Right" type="Node3D" parent="GateModel_high_security/GateLeafPivot_Right"]
 position = Vector3(-1.675, 0, 0)
 
-[sub_resource type="BoxMesh" id="Mesh_50"]
-size = Vector3(3.35, 0.18, 0.22)
-
 [node name="LeafTopRail" type="MeshInstance3D" parent="GateModel_high_security/GateLeafPivot_Right/GateLeaf_Right"]
 position = Vector3(0, 2.12, 0)
 mesh = SubResource("Mesh_50")
@@ -602,9 +735,6 @@ material_override = SubResource("Steel")
 cast_shadow = 0
 gi_mode = 0
 metadata/gate_assembly_stage = 4
-
-[sub_resource type="BoxMesh" id="Mesh_51"]
-size = Vector3(3.35, 0.12, 0.16)
 
 [node name="LeafBottomRail" type="MeshInstance3D" parent="GateModel_high_security/GateLeafPivot_Right/GateLeaf_Right"]
 position = Vector3(0, 0.12, 0)
@@ -614,9 +744,6 @@ cast_shadow = 0
 gi_mode = 0
 metadata/gate_assembly_stage = 4
 
-[sub_resource type="BoxMesh" id="Mesh_52"]
-size = Vector3(0.13, 2.1, 0.22)
-
 [node name="LeafHingeStile" type="MeshInstance3D" parent="GateModel_high_security/GateLeafPivot_Right/GateLeaf_Right"]
 position = Vector3(-1.595, 1.12, 0)
 mesh = SubResource("Mesh_52")
@@ -624,9 +751,6 @@ material_override = SubResource("LightSteel")
 cast_shadow = 0
 gi_mode = 0
 metadata/gate_assembly_stage = 4
-
-[sub_resource type="BoxMesh" id="Mesh_53"]
-size = Vector3(0.13, 2.1, 0.22)
 
 [node name="LeafMeetingStile" type="MeshInstance3D" parent="GateModel_high_security/GateLeafPivot_Right/GateLeaf_Right"]
 position = Vector3(1.595, 1.12, 0)
@@ -636,9 +760,6 @@ cast_shadow = 0
 gi_mode = 0
 metadata/gate_assembly_stage = 4
 
-[sub_resource type="BoxMesh" id="Mesh_54"]
-size = Vector3(0.085, 1.95, 0.13)
-
 [node name="SecurityBar_00" type="MeshInstance3D" parent="GateModel_high_security/GateLeafPivot_Right/GateLeaf_Right"]
 position = Vector3(-1.475, 1.14, 0)
 mesh = SubResource("Mesh_54")
@@ -646,9 +767,6 @@ material_override = SubResource("LightSteel")
 cast_shadow = 0
 gi_mode = 0
 metadata/gate_assembly_stage = 5
-
-[sub_resource type="BoxMesh" id="Mesh_55"]
-size = Vector3(0.085, 1.95, 0.13)
 
 [node name="SecurityBar_01" type="MeshInstance3D" parent="GateModel_high_security/GateLeafPivot_Right/GateLeaf_Right"]
 position = Vector3(-1.3111111111111111, 1.14, 0)
@@ -658,9 +776,6 @@ cast_shadow = 0
 gi_mode = 0
 metadata/gate_assembly_stage = 5
 
-[sub_resource type="BoxMesh" id="Mesh_56"]
-size = Vector3(0.085, 1.95, 0.13)
-
 [node name="SecurityBar_02" type="MeshInstance3D" parent="GateModel_high_security/GateLeafPivot_Right/GateLeaf_Right"]
 position = Vector3(-1.1472222222222224, 1.14, 0)
 mesh = SubResource("Mesh_56")
@@ -668,9 +783,6 @@ material_override = SubResource("LightSteel")
 cast_shadow = 0
 gi_mode = 0
 metadata/gate_assembly_stage = 5
-
-[sub_resource type="BoxMesh" id="Mesh_57"]
-size = Vector3(0.085, 1.95, 0.13)
 
 [node name="SecurityBar_03" type="MeshInstance3D" parent="GateModel_high_security/GateLeafPivot_Right/GateLeaf_Right"]
 position = Vector3(-0.9833333333333334, 1.14, 0)
@@ -680,9 +792,6 @@ cast_shadow = 0
 gi_mode = 0
 metadata/gate_assembly_stage = 5
 
-[sub_resource type="BoxMesh" id="Mesh_58"]
-size = Vector3(0.085, 1.95, 0.13)
-
 [node name="SecurityBar_04" type="MeshInstance3D" parent="GateModel_high_security/GateLeafPivot_Right/GateLeaf_Right"]
 position = Vector3(-0.8194444444444445, 1.14, 0)
 mesh = SubResource("Mesh_58")
@@ -690,9 +799,6 @@ material_override = SubResource("LightSteel")
 cast_shadow = 0
 gi_mode = 0
 metadata/gate_assembly_stage = 5
-
-[sub_resource type="BoxMesh" id="Mesh_59"]
-size = Vector3(0.085, 1.95, 0.13)
 
 [node name="SecurityBar_05" type="MeshInstance3D" parent="GateModel_high_security/GateLeafPivot_Right/GateLeaf_Right"]
 position = Vector3(-0.6555555555555557, 1.14, 0)
@@ -702,9 +808,6 @@ cast_shadow = 0
 gi_mode = 0
 metadata/gate_assembly_stage = 5
 
-[sub_resource type="BoxMesh" id="Mesh_60"]
-size = Vector3(0.085, 1.95, 0.13)
-
 [node name="SecurityBar_06" type="MeshInstance3D" parent="GateModel_high_security/GateLeafPivot_Right/GateLeaf_Right"]
 position = Vector3(-0.4916666666666667, 1.14, 0)
 mesh = SubResource("Mesh_60")
@@ -712,9 +815,6 @@ material_override = SubResource("LightSteel")
 cast_shadow = 0
 gi_mode = 0
 metadata/gate_assembly_stage = 5
-
-[sub_resource type="BoxMesh" id="Mesh_61"]
-size = Vector3(0.085, 1.95, 0.13)
 
 [node name="SecurityBar_07" type="MeshInstance3D" parent="GateModel_high_security/GateLeafPivot_Right/GateLeaf_Right"]
 position = Vector3(-0.32777777777777795, 1.14, 0)
@@ -724,9 +824,6 @@ cast_shadow = 0
 gi_mode = 0
 metadata/gate_assembly_stage = 5
 
-[sub_resource type="BoxMesh" id="Mesh_62"]
-size = Vector3(0.085, 1.95, 0.13)
-
 [node name="SecurityBar_08" type="MeshInstance3D" parent="GateModel_high_security/GateLeafPivot_Right/GateLeaf_Right"]
 position = Vector3(-0.16388888888888897, 1.14, 0)
 mesh = SubResource("Mesh_62")
@@ -734,9 +831,6 @@ material_override = SubResource("LightSteel")
 cast_shadow = 0
 gi_mode = 0
 metadata/gate_assembly_stage = 5
-
-[sub_resource type="BoxMesh" id="Mesh_63"]
-size = Vector3(0.085, 1.95, 0.13)
 
 [node name="SecurityBar_09" type="MeshInstance3D" parent="GateModel_high_security/GateLeafPivot_Right/GateLeaf_Right"]
 position = Vector3(0, 1.14, 0)
@@ -746,9 +840,6 @@ cast_shadow = 0
 gi_mode = 0
 metadata/gate_assembly_stage = 5
 
-[sub_resource type="BoxMesh" id="Mesh_64"]
-size = Vector3(0.085, 1.95, 0.13)
-
 [node name="SecurityBar_10" type="MeshInstance3D" parent="GateModel_high_security/GateLeafPivot_Right/GateLeaf_Right"]
 position = Vector3(0.16388888888888875, 1.14, 0)
 mesh = SubResource("Mesh_64")
@@ -756,9 +847,6 @@ material_override = SubResource("LightSteel")
 cast_shadow = 0
 gi_mode = 0
 metadata/gate_assembly_stage = 5
-
-[sub_resource type="BoxMesh" id="Mesh_65"]
-size = Vector3(0.085, 1.95, 0.13)
 
 [node name="SecurityBar_11" type="MeshInstance3D" parent="GateModel_high_security/GateLeafPivot_Right/GateLeaf_Right"]
 position = Vector3(0.3277777777777777, 1.14, 0)
@@ -768,9 +856,6 @@ cast_shadow = 0
 gi_mode = 0
 metadata/gate_assembly_stage = 5
 
-[sub_resource type="BoxMesh" id="Mesh_66"]
-size = Vector3(0.085, 1.95, 0.13)
-
 [node name="SecurityBar_12" type="MeshInstance3D" parent="GateModel_high_security/GateLeafPivot_Right/GateLeaf_Right"]
 position = Vector3(0.4916666666666667, 1.14, 0)
 mesh = SubResource("Mesh_66")
@@ -778,9 +863,6 @@ material_override = SubResource("LightSteel")
 cast_shadow = 0
 gi_mode = 0
 metadata/gate_assembly_stage = 5
-
-[sub_resource type="BoxMesh" id="Mesh_67"]
-size = Vector3(0.085, 1.95, 0.13)
 
 [node name="SecurityBar_13" type="MeshInstance3D" parent="GateModel_high_security/GateLeafPivot_Right/GateLeaf_Right"]
 position = Vector3(0.6555555555555554, 1.14, 0)
@@ -790,9 +872,6 @@ cast_shadow = 0
 gi_mode = 0
 metadata/gate_assembly_stage = 5
 
-[sub_resource type="BoxMesh" id="Mesh_68"]
-size = Vector3(0.085, 1.95, 0.13)
-
 [node name="SecurityBar_14" type="MeshInstance3D" parent="GateModel_high_security/GateLeafPivot_Right/GateLeaf_Right"]
 position = Vector3(0.8194444444444442, 1.14, 0)
 mesh = SubResource("Mesh_68")
@@ -800,9 +879,6 @@ material_override = SubResource("LightSteel")
 cast_shadow = 0
 gi_mode = 0
 metadata/gate_assembly_stage = 5
-
-[sub_resource type="BoxMesh" id="Mesh_69"]
-size = Vector3(0.085, 1.95, 0.13)
 
 [node name="SecurityBar_15" type="MeshInstance3D" parent="GateModel_high_security/GateLeafPivot_Right/GateLeaf_Right"]
 position = Vector3(0.9833333333333334, 1.14, 0)
@@ -812,9 +888,6 @@ cast_shadow = 0
 gi_mode = 0
 metadata/gate_assembly_stage = 5
 
-[sub_resource type="BoxMesh" id="Mesh_70"]
-size = Vector3(0.085, 1.95, 0.13)
-
 [node name="SecurityBar_16" type="MeshInstance3D" parent="GateModel_high_security/GateLeafPivot_Right/GateLeaf_Right"]
 position = Vector3(1.1472222222222221, 1.14, 0)
 mesh = SubResource("Mesh_70")
@@ -822,9 +895,6 @@ material_override = SubResource("LightSteel")
 cast_shadow = 0
 gi_mode = 0
 metadata/gate_assembly_stage = 5
-
-[sub_resource type="BoxMesh" id="Mesh_71"]
-size = Vector3(0.085, 1.95, 0.13)
 
 [node name="SecurityBar_17" type="MeshInstance3D" parent="GateModel_high_security/GateLeafPivot_Right/GateLeaf_Right"]
 position = Vector3(1.311111111111111, 1.14, 0)
@@ -834,9 +904,6 @@ cast_shadow = 0
 gi_mode = 0
 metadata/gate_assembly_stage = 5
 
-[sub_resource type="BoxMesh" id="Mesh_72"]
-size = Vector3(0.085, 1.95, 0.13)
-
 [node name="SecurityBar_18" type="MeshInstance3D" parent="GateModel_high_security/GateLeafPivot_Right/GateLeaf_Right"]
 position = Vector3(1.475, 1.14, 0)
 mesh = SubResource("Mesh_72")
@@ -844,9 +911,6 @@ material_override = SubResource("LightSteel")
 cast_shadow = 0
 gi_mode = 0
 metadata/gate_assembly_stage = 5
-
-[sub_resource type="BoxMesh" id="Mesh_73"]
-size = Vector3(0.12, 0.16, 0.15)
 
 [node name="SecurityFinial_00" type="MeshInstance3D" parent="GateModel_high_security/GateLeafPivot_Right/GateLeaf_Right"]
 position = Vector3(-1.475, 2.2, 0)
@@ -856,9 +920,6 @@ cast_shadow = 0
 gi_mode = 0
 metadata/gate_assembly_stage = 5
 
-[sub_resource type="BoxMesh" id="Mesh_74"]
-size = Vector3(0.12, 0.16, 0.15)
-
 [node name="SecurityFinial_01" type="MeshInstance3D" parent="GateModel_high_security/GateLeafPivot_Right/GateLeaf_Right"]
 position = Vector3(-1.3111111111111111, 2.2, 0)
 mesh = SubResource("Mesh_74")
@@ -866,9 +927,6 @@ material_override = SubResource("Steel")
 cast_shadow = 0
 gi_mode = 0
 metadata/gate_assembly_stage = 5
-
-[sub_resource type="BoxMesh" id="Mesh_75"]
-size = Vector3(0.12, 0.16, 0.15)
 
 [node name="SecurityFinial_02" type="MeshInstance3D" parent="GateModel_high_security/GateLeafPivot_Right/GateLeaf_Right"]
 position = Vector3(-1.1472222222222224, 2.2, 0)
@@ -878,9 +936,6 @@ cast_shadow = 0
 gi_mode = 0
 metadata/gate_assembly_stage = 5
 
-[sub_resource type="BoxMesh" id="Mesh_76"]
-size = Vector3(0.12, 0.16, 0.15)
-
 [node name="SecurityFinial_03" type="MeshInstance3D" parent="GateModel_high_security/GateLeafPivot_Right/GateLeaf_Right"]
 position = Vector3(-0.9833333333333334, 2.2, 0)
 mesh = SubResource("Mesh_76")
@@ -888,9 +943,6 @@ material_override = SubResource("Steel")
 cast_shadow = 0
 gi_mode = 0
 metadata/gate_assembly_stage = 5
-
-[sub_resource type="BoxMesh" id="Mesh_77"]
-size = Vector3(0.12, 0.16, 0.15)
 
 [node name="SecurityFinial_04" type="MeshInstance3D" parent="GateModel_high_security/GateLeafPivot_Right/GateLeaf_Right"]
 position = Vector3(-0.8194444444444445, 2.2, 0)
@@ -900,9 +952,6 @@ cast_shadow = 0
 gi_mode = 0
 metadata/gate_assembly_stage = 5
 
-[sub_resource type="BoxMesh" id="Mesh_78"]
-size = Vector3(0.12, 0.16, 0.15)
-
 [node name="SecurityFinial_05" type="MeshInstance3D" parent="GateModel_high_security/GateLeafPivot_Right/GateLeaf_Right"]
 position = Vector3(-0.6555555555555557, 2.2, 0)
 mesh = SubResource("Mesh_78")
@@ -910,9 +959,6 @@ material_override = SubResource("Steel")
 cast_shadow = 0
 gi_mode = 0
 metadata/gate_assembly_stage = 5
-
-[sub_resource type="BoxMesh" id="Mesh_79"]
-size = Vector3(0.12, 0.16, 0.15)
 
 [node name="SecurityFinial_06" type="MeshInstance3D" parent="GateModel_high_security/GateLeafPivot_Right/GateLeaf_Right"]
 position = Vector3(-0.4916666666666667, 2.2, 0)
@@ -922,9 +968,6 @@ cast_shadow = 0
 gi_mode = 0
 metadata/gate_assembly_stage = 5
 
-[sub_resource type="BoxMesh" id="Mesh_80"]
-size = Vector3(0.12, 0.16, 0.15)
-
 [node name="SecurityFinial_07" type="MeshInstance3D" parent="GateModel_high_security/GateLeafPivot_Right/GateLeaf_Right"]
 position = Vector3(-0.32777777777777795, 2.2, 0)
 mesh = SubResource("Mesh_80")
@@ -932,9 +975,6 @@ material_override = SubResource("Steel")
 cast_shadow = 0
 gi_mode = 0
 metadata/gate_assembly_stage = 5
-
-[sub_resource type="BoxMesh" id="Mesh_81"]
-size = Vector3(0.12, 0.16, 0.15)
 
 [node name="SecurityFinial_08" type="MeshInstance3D" parent="GateModel_high_security/GateLeafPivot_Right/GateLeaf_Right"]
 position = Vector3(-0.16388888888888897, 2.2, 0)
@@ -944,9 +984,6 @@ cast_shadow = 0
 gi_mode = 0
 metadata/gate_assembly_stage = 5
 
-[sub_resource type="BoxMesh" id="Mesh_82"]
-size = Vector3(0.12, 0.16, 0.15)
-
 [node name="SecurityFinial_09" type="MeshInstance3D" parent="GateModel_high_security/GateLeafPivot_Right/GateLeaf_Right"]
 position = Vector3(0, 2.2, 0)
 mesh = SubResource("Mesh_82")
@@ -954,9 +991,6 @@ material_override = SubResource("Steel")
 cast_shadow = 0
 gi_mode = 0
 metadata/gate_assembly_stage = 5
-
-[sub_resource type="BoxMesh" id="Mesh_83"]
-size = Vector3(0.12, 0.16, 0.15)
 
 [node name="SecurityFinial_10" type="MeshInstance3D" parent="GateModel_high_security/GateLeafPivot_Right/GateLeaf_Right"]
 position = Vector3(0.16388888888888875, 2.2, 0)
@@ -966,9 +1000,6 @@ cast_shadow = 0
 gi_mode = 0
 metadata/gate_assembly_stage = 5
 
-[sub_resource type="BoxMesh" id="Mesh_84"]
-size = Vector3(0.12, 0.16, 0.15)
-
 [node name="SecurityFinial_11" type="MeshInstance3D" parent="GateModel_high_security/GateLeafPivot_Right/GateLeaf_Right"]
 position = Vector3(0.3277777777777777, 2.2, 0)
 mesh = SubResource("Mesh_84")
@@ -976,9 +1007,6 @@ material_override = SubResource("Steel")
 cast_shadow = 0
 gi_mode = 0
 metadata/gate_assembly_stage = 5
-
-[sub_resource type="BoxMesh" id="Mesh_85"]
-size = Vector3(0.12, 0.16, 0.15)
 
 [node name="SecurityFinial_12" type="MeshInstance3D" parent="GateModel_high_security/GateLeafPivot_Right/GateLeaf_Right"]
 position = Vector3(0.4916666666666667, 2.2, 0)
@@ -988,9 +1016,6 @@ cast_shadow = 0
 gi_mode = 0
 metadata/gate_assembly_stage = 5
 
-[sub_resource type="BoxMesh" id="Mesh_86"]
-size = Vector3(0.12, 0.16, 0.15)
-
 [node name="SecurityFinial_13" type="MeshInstance3D" parent="GateModel_high_security/GateLeafPivot_Right/GateLeaf_Right"]
 position = Vector3(0.6555555555555554, 2.2, 0)
 mesh = SubResource("Mesh_86")
@@ -998,9 +1023,6 @@ material_override = SubResource("Steel")
 cast_shadow = 0
 gi_mode = 0
 metadata/gate_assembly_stage = 5
-
-[sub_resource type="BoxMesh" id="Mesh_87"]
-size = Vector3(0.12, 0.16, 0.15)
 
 [node name="SecurityFinial_14" type="MeshInstance3D" parent="GateModel_high_security/GateLeafPivot_Right/GateLeaf_Right"]
 position = Vector3(0.8194444444444442, 2.2, 0)
@@ -1010,9 +1032,6 @@ cast_shadow = 0
 gi_mode = 0
 metadata/gate_assembly_stage = 5
 
-[sub_resource type="BoxMesh" id="Mesh_88"]
-size = Vector3(0.12, 0.16, 0.15)
-
 [node name="SecurityFinial_15" type="MeshInstance3D" parent="GateModel_high_security/GateLeafPivot_Right/GateLeaf_Right"]
 position = Vector3(0.9833333333333334, 2.2, 0)
 mesh = SubResource("Mesh_88")
@@ -1020,9 +1039,6 @@ material_override = SubResource("Steel")
 cast_shadow = 0
 gi_mode = 0
 metadata/gate_assembly_stage = 5
-
-[sub_resource type="BoxMesh" id="Mesh_89"]
-size = Vector3(0.12, 0.16, 0.15)
 
 [node name="SecurityFinial_16" type="MeshInstance3D" parent="GateModel_high_security/GateLeafPivot_Right/GateLeaf_Right"]
 position = Vector3(1.1472222222222221, 2.2, 0)
@@ -1032,9 +1048,6 @@ cast_shadow = 0
 gi_mode = 0
 metadata/gate_assembly_stage = 5
 
-[sub_resource type="BoxMesh" id="Mesh_90"]
-size = Vector3(0.12, 0.16, 0.15)
-
 [node name="SecurityFinial_17" type="MeshInstance3D" parent="GateModel_high_security/GateLeafPivot_Right/GateLeaf_Right"]
 position = Vector3(1.311111111111111, 2.2, 0)
 mesh = SubResource("Mesh_90")
@@ -1042,9 +1055,6 @@ material_override = SubResource("Steel")
 cast_shadow = 0
 gi_mode = 0
 metadata/gate_assembly_stage = 5
-
-[sub_resource type="BoxMesh" id="Mesh_91"]
-size = Vector3(0.12, 0.16, 0.15)
 
 [node name="SecurityFinial_18" type="MeshInstance3D" parent="GateModel_high_security/GateLeafPivot_Right/GateLeaf_Right"]
 position = Vector3(1.475, 2.2, 0)
@@ -1054,9 +1064,6 @@ cast_shadow = 0
 gi_mode = 0
 metadata/gate_assembly_stage = 5
 
-[sub_resource type="BoxMesh" id="Mesh_92"]
-size = Vector3(3.09, 0.28, 0.18)
-
 [node name="SecurityLowerInfill" type="MeshInstance3D" parent="GateModel_high_security/GateLeafPivot_Right/GateLeaf_Right"]
 position = Vector3(0, 0.32, 0.04)
 mesh = SubResource("Mesh_92")
@@ -1065,9 +1072,6 @@ cast_shadow = 0
 gi_mode = 0
 metadata/gate_assembly_stage = 5
 
-[sub_resource type="BoxMesh" id="Mesh_93"]
-size = Vector3(0.18, 0.42, 0.22)
-
 [node name="LeftHingeBlock" type="MeshInstance3D" parent="GateModel_high_security"]
 position = Vector3(-3.55, 1, 0.38)
 mesh = SubResource("Mesh_93")
@@ -1075,9 +1079,6 @@ material_override = SubResource("LightSteel")
 cast_shadow = 0
 gi_mode = 0
 metadata/gate_assembly_stage = 6
-
-[sub_resource type="BoxMesh" id="Mesh_94"]
-size = Vector3(0.18, 0.42, 0.22)
 
 [node name="RightHingeBlock" type="MeshInstance3D" parent="GateModel_high_security"]
 position = Vector3(3.55, 1, 0.38)
