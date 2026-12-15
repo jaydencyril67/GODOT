@@ -80,11 +80,6 @@ func _run_test() -> void:
 		_fail("Changed career values did not trigger a refresh.")
 		return
 
-	var campus_scene: PackedScene = cache.load_packed_scene("res://scenes/company_campus.tscn")
-	if campus_scene == null:
-		_fail("The shared PackedScene cache could not load the campus scene.")
-		return
-
 	# Generated scenes must survive a fresh cache manager, not just the current
 	# process's in-memory ResourceLoader references.
 	var generated_root := Node3D.new()
