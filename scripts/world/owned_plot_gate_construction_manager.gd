@@ -6,7 +6,6 @@ const AuthoredSceneLoader = preload("res://scripts/core/authored_scene_loader.gd
 ## It never edits the campus's locked/unowned property gates and has no machinery.
 
 const GateAssetsScript = preload("res://scripts/world/owned_plot_gate_assets.gd")
-const AuthoredSceneLoader = preload("res://scripts/core/authored_scene_loader.gd")
 const GATE_WORKSITE_SCENE_PATH := "res://scenes/gate_installation_worksite.tscn"
 const REALISTIC_HUMAN_SCENE_PATH := "res://scenes/realistic_human_character.tscn"
 const FenceWorkerActorScript = preload("res://scripts/world/fence_worker_actor.gd")
@@ -562,20 +561,16 @@ func _ensure_gate_worksite() -> void:
 			worksite.name = "Gate_Installation_Worksite" if entrance_index == 0 else "Gate_Installation_Worksite_" + str(frame.get("side", "")).capitalize()
 			_asset_root.add_child(worksite)
 			_gate_worksite_roots[gate_id] = worksite
-		var configured := bool(worksite.call(
-			"configure_worksite",
-			_active_plot_id,
-			gate_id,
-			str(frame.get("side", "")),
-			frame["position"],
-			frame["outward"],
-			frame["tangent"],
-			lane_offsets
-		))
-		if configured:
-			total_station_count += EXPECTED_WORKER_COUNT
-		else:
-			push_error("[OwnedPlotGate] Authored worksite rejected dynamic entrance placement for %s." % gate_id)
+		var gate_position: Vector3 = frame["position"]
+		var outward: Vector3 = frame["outward"]
+		var tangent: Vector3 = frame["tangent"]
+		for worker_index in range(EXPECTED_WORKER_COUNT):
+			var station := worksite.get_node_or_null("GateSupplyStation_%02d" % (worker_index + 1)) as Node3D
+			if not is_instance_valid(station):
+				push_error("[OwnedPlotGate] Authored worksite is missing supply station %d." % (worker_index + 1))
+				continue
+			station.global_position = gate_position + outward * 4.65 + tangent * float(lane_offsets[worker_index])
+			total_station_count += 1
 	for existing_gate_id_value in _gate_worksite_roots.keys():
 		var existing_gate_id := str(existing_gate_id_value)
 		if desired_gate_ids.has(existing_gate_id):
