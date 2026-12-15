@@ -2,6 +2,8 @@ extends SceneTree
 
 const PhoneWorksiteScene: PackedScene = preload("res://scenes/phone_creation_worksite.tscn")
 const PhoneWorksiteFeaturePanelScene: PackedScene = preload("res://scenes/phone_worksite_feature_panel.tscn")
+const PhoneWorksiteFrontCameraImportControlsScene: PackedScene = preload("res://scenes/phone_worksite_front_camera_import_controls.tscn")
+const PhoneWorksiteRearCameraImportControlsScene: PackedScene = preload("res://scenes/phone_worksite_rear_camera_import_controls.tscn")
 const PhoneWorksiteOptionSelectionPanelScene: PackedScene = preload("res://scenes/phone_worksite_option_selection_panel.tscn")
 const PhoneWorksiteLevelSelectorScene: PackedScene = preload("res://scenes/phone_worksite_level_selector.tscn")
 const PhoneWorksiteEnablementRowScene: PackedScene = preload("res://scenes/phone_worksite_enablement_row.tscn")
@@ -185,6 +187,30 @@ func _run_test() -> void:
 		worksite.free()
 		return
 	feature_panel.free()
+
+	var camera_import_scene_cases := [
+		{"scene": PhoneWorksiteFrontCameraImportControlsScene, "heading": "FRONT CAMERA"},
+		{"scene": PhoneWorksiteRearCameraImportControlsScene, "heading": "REAR CAMERA"},
+	]
+	for camera_case in camera_import_scene_cases:
+		var camera_panel := (camera_case["scene"] as PackedScene).instantiate() as VBoxContainer
+		if camera_panel == null:
+			_fail("Phone Worksite camera import panel did not instantiate as a VBoxContainer.")
+			worksite.free()
+			return
+		var camera_heading := camera_panel.get_node_or_null("Heading") as Label
+		var import_button := camera_panel.get_node_or_null("ImportButtonCenter/ImportButton") as Button
+		if camera_heading == null or camera_heading.text != camera_case["heading"]:
+			_fail("Phone Worksite camera import scene has a missing or incorrect authored heading.")
+			camera_panel.free()
+			worksite.free()
+			return
+		if import_button == null or import_button.text != "IMPORT" or import_button.custom_minimum_size != Vector2(176, 52):
+			_fail("Phone Worksite camera import scene has an incomplete authored import button.")
+			camera_panel.free()
+			worksite.free()
+			return
+		camera_panel.free()
 
 	var option_selection_panel := PhoneWorksiteOptionSelectionPanelScene.instantiate() as VBoxContainer
 	if option_selection_panel == null:
