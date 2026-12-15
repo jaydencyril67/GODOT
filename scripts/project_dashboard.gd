@@ -11,7 +11,8 @@ signal building_creation_requested(configuration: Dictionary)
 const GateAssetsScript = preload("res://scripts/world/owned_plot_gate_assets.gd")
 const OwnedPlotGateConstructionManagerScript = preload("res://scripts/world/owned_plot_gate_construction_manager.gd")
 const GroundSurfaceLibraryScript = preload("res://scripts/world/ground_surface_library.gd")
-const BuildingWorksiteScene = preload("res://scenes/building_worksite.tscn")
+const BUILDING_WORKSITE_SCENE_PATH := "res://scenes/building_worksite.tscn"
+const AuthoredSceneLoader = preload("res://scripts/core/authored_scene_loader.gd")
 const ConfirmModalScript = preload("res://scripts/ui/digitalworld_confirm_modal.gd")
 
 const TEXT_MAIN := Color("#EEE9DF")
@@ -442,7 +443,7 @@ func _open_building_worksite() -> void:
 	set_meta("active_category", "building")
 	set_meta("building_worksite_open", true)
 
-	var overlay := BuildingWorksiteScene.instantiate() as CanvasLayer
+	var overlay := AuthoredSceneLoader.instantiate_scene(BUILDING_WORKSITE_SCENE_PATH, "Building Worksite") as CanvasLayer
 	if overlay == null:
 		set_meta("building_worksite_open", false)
 		push_error("[ProjectDashboard] The shared Building Worksite scene could not be instantiated.")
