@@ -13,6 +13,7 @@ const PhoneWorksiteLevelSelectorScene: PackedScene = preload("res://scenes/phone
 const PhoneWorksiteEnablementRowScene: PackedScene = preload("res://scenes/phone_worksite_enablement_row.tscn")
 const PhoneWorksiteSliderRowScene: PackedScene = preload("res://scenes/phone_worksite_slider_row.tscn")
 const PhoneWorksiteScreenSizeSlidersScene: PackedScene = preload("res://scenes/phone_worksite_screen_size_sliders.tscn")
+const PhoneWorksiteScreenSizeControlsScene: PackedScene = preload("res://scenes/phone_worksite_screen_size_controls.tscn")
 const PhoneWorksiteCenteredSliderScene: PackedScene = preload("res://scenes/phone_worksite_centered_slider.tscn")
 const PhoneWorksiteVerticalSliderScene: PackedScene = preload("res://scenes/phone_worksite_vertical_slider.tscn")
 const PhoneWorksiteBackHeaderScene: PackedScene = preload("res://scenes/phone_worksite_back_header.tscn")
@@ -5592,25 +5593,20 @@ func _show_screen_size_controls() -> void:
 		return
 	for child in right_tools_content.get_children():
 		child.queue_free()
-	active_feature_panel = PhoneWorksiteFeaturePanelScene.instantiate() as VBoxContainer
-	active_feature_panel.name = "ScreenSizeControls"
+	# The complete screen-size panel and its fixed slider hierarchy are authored in TSCN.
+	active_feature_panel = PhoneWorksiteScreenSizeControlsScene.instantiate() as VBoxContainer
 	active_feature_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	active_feature_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	active_feature_panel.add_theme_constant_override("separation", 12)
 	right_tools_content.add_child(active_feature_panel)
 
-	var title := _make_label("SCREEN SIZE", 18, Color("#D3AA6B"))
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	active_feature_panel.add_child(title)
+	var title := active_feature_panel.get_node("Title") as Label
+	_apply_research_typography(title, 18)
+	title.add_theme_color_override("font_color", Color("#D3AA6B"))
+	var explanation := active_feature_panel.get_node("Explanation") as Label
+	_apply_research_typography(explanation, 12)
+	explanation.add_theme_color_override("font_color", Color("#D3AA6B"))
 
-	var explanation := _make_label("Adjust the display width and height independently.", 12, Color("#D3AA6B"))
-	explanation.autowrap_mode = TextServer.AUTOWRAP_WORD
-	explanation.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	active_feature_panel.add_child(explanation)
-
-	var sliders_row := PhoneWorksiteScreenSizeSlidersScene.instantiate() as HBoxContainer
-	sliders_row.name = "ScreenSizeSliders"
-	active_feature_panel.add_child(sliders_row)
+	var sliders_row := active_feature_panel.get_node("ScreenSizeSliders") as HBoxContainer
 	var width_column := sliders_row.get_node("WidthColumn") as VBoxContainer
 	var width_heading := width_column.get_node("Heading") as Label
 	_apply_research_typography(width_heading, 13)
