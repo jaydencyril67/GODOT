@@ -5462,7 +5462,7 @@ func _open_staff_screen(screen_mode: String) -> void:
 	staff_market_screen.hide()
 	staff_management_screen.hide()
 	staff_screen = staff_market_screen if screen_mode == "market" else staff_management_screen
-	# Both pages are prepared during campus generation. Opening is visibility-only.
+	# Each opening uses a fresh authored TSCN layer with current career data.
 	staff_screen.show()
 
 
