@@ -204,6 +204,8 @@ RULES: dict[str, tuple[str, ...]] = {
         "scripts/lock_screen_designer.gd",
         "scripts/os_creation_worksite.gd",
         "scripts/ui/lock_screen_fingerprint_prompt.gd",
+        "scenes/os_creation_worksite.tscn",
+        "scripts/os_boot_order_drag_handle.gd",
         "scripts/tests/pin_entry_swipe_smoke.gd",
     ),
     "home-screen-smoke": (
@@ -217,6 +219,8 @@ RULES: dict[str, tuple[str, ...]] = {
         "scripts/os_worksite_phone_model.gd",
         "scripts/os/procedural_os_engine.gd",
         "scripts/ui/digital_lock_screen_clock.gd",
+        "scenes/os_creation_worksite.tscn",
+        "scripts/os_boot_order_drag_handle.gd",
         "scripts/tests/os_creation_boot_lock_screen_smoke.gd",
     ),
     "world-globe-smoke": (
