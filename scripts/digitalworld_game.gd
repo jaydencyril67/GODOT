@@ -278,47 +278,18 @@ func _restore_cached_scene_node_references(generated_root: Node) -> void:
 		cache.call("restore_generated_scene_node_references", generated_root)
 
 
-func _load_generated_scene_snapshot(scope: String, values: Dictionary, cache_version: int) -> PackedScene:
-	# Only the procedural Company Campus is a genuine generated-scene snapshot.
-	# Worksites and authored interface scenes must always load from their TSCN.
-	if scope != "company-campus":
-		var stale_cache := _get_smart_cache_node()
-		if stale_cache != null:
-			stale_cache.call("remove_generated_scene_snapshot", _generated_scene_cache_key(scope))
-		return null
-	var cache := _get_smart_cache_node()
-	if cache == null:
-		return null
-	return cache.call(
-		"load_generated_scene_snapshot",
-		_generated_scene_cache_key(scope),
-		values,
-		cache_version,
-		true
-	) as PackedScene
+func _load_generated_scene_snapshot(scope: String, _values: Dictionary, _cache_version: int) -> PackedScene:
+	# Generated-scene snapshots are disabled. Ground, campus and Worksite
+	# geometry must always come from their authored scene resources.
+	var stale_cache := _get_smart_cache_node()
+	if stale_cache != null:
+		stale_cache.call("remove_generated_scene_snapshot", _generated_scene_cache_key(scope))
+	return null
 
-func _save_generated_scene_snapshot(scope: String, generated_root: Node, values: Dictionary, cache_version: int) -> bool:
-	# Authored TSCN scenes and their runtime UI must never be serialized as
-	# generated snapshots. The procedural Company Campus remains cacheable.
-	if scope != "company-campus":
-		return false
-	var cache := _get_smart_cache_node()
-	if cache == null or not is_instance_valid(generated_root):
-		return false
-	if generated_root.get("persistent_cache_snapshot") == null:
-		push_warning("[DigitalWorld] %s does not expose a persistent snapshot marker." % scope)
-		return false
-	generated_root.set("persistent_cache_snapshot", true)
-	var saved := bool(cache.call(
-		"save_generated_scene_snapshot",
-		_generated_scene_cache_key(scope),
-		generated_root,
-		values,
-		cache_version
-	))
-	if not saved:
-		generated_root.set("persistent_cache_snapshot", false)
-	return saved
+func _save_generated_scene_snapshot(_scope: String, _generated_root: Node, _values: Dictionary, _cache_version: int) -> bool:
+	# Scene serialization is intentionally disabled; dynamic career data is
+	# persisted separately and authored TSCN resources are loaded directly.
+	return false
 
 
 
@@ -524,7 +495,6 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_CLOSE_REQUEST:
 		if not career.is_empty():
 			_save_career()
-		_save_company_campus_snapshot()
 	# Android can restore system bars after app switching; re-enter immersive mode
 	# when the game resumes instead of allowing a reduced-height window to persist.
 	if what == NOTIFICATION_APPLICATION_RESUMED and OS.has_feature("android"):
@@ -1056,11 +1026,7 @@ func _show_home_scene() -> void:
 
 	await _prepare_staff_scenes_batched()
 
-	var campus_values := _campus_snapshot_values()
-	var campus_scene := _load_generated_scene_snapshot("company-campus", campus_values, CAMPUS_SNAPSHOT_VERSION)
-	_campus_snapshot_hit = campus_scene != null
-	if campus_scene == null:
-		campus_scene = _load_feature_scene(COMPANY_CAMPUS_SCENE_PATH, "Company Campus")
+	var campus_scene := _load_feature_scene(COMPANY_CAMPUS_SCENE_PATH, "Company Campus")
 	if campus_scene == null:
 		_show_notice("CAMPUS GENERATION FAILED", "The company campus could not be loaded. Please restart the game.")
 		return
@@ -4568,10 +4534,8 @@ func _on_building_placement_alert_requested(title_text: String, message_text: St
 
 
 func _on_company_campus_setup_completed() -> void:
-	# Commit a generated campus once. A restored campus is already persistent;
-	# live construction and ownership data are reconciled by its restore path.
-	if not _campus_snapshot_hit:
-		_save_company_campus_snapshot()
+	# The campus is always loaded from authored TSCN resources; career state is
+	# reconciled onto those nodes and saved independently of scene geometry.
 	# Home is not revealed until the OS Worksite is also completely prepared.
 	if is_instance_valid(os_creation_worksite):
 		if bool(os_creation_worksite.get("setup_complete")):
