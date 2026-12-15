@@ -85,6 +85,23 @@ func _run_test() -> void:
 	if not feature_loader_source.contains("ResourceLoader.load(scene_path") or feature_loader_source.contains("load_packed_scene"):
 		_fail("Authored TSCN files must load directly instead of passing through the generated-scene cache.")
 		return
+	if not feature_loader_source.contains("ResourceLoader.CACHE_MODE_IGNORE") or feature_loader_source.contains("CACHE_MODE_REUSE"):
+		_fail("Authored TSCN resources must bypass the ResourceLoader reuse cache.")
+		return
+	var research_landing_source := FileAccess.get_file_as_string("res://scripts/research_landing_screen.gd")
+	var research_dashboard_source := FileAccess.get_file_as_string("res://scripts/research_allocation_dashboard.gd")
+	var research_landing_scene_source := FileAccess.get_file_as_string("res://scenes/phone_research.tscn")
+	var research_dashboard_scene_source := FileAccess.get_file_as_string("res://scenes/phone_research_dashboard.tscn")
+	if not game_source.contains("PHONE_RESEARCH_LANDING_SCENE_PATH") or game_source.contains("PhoneResearchLandingScene: PackedScene"):
+		_fail("Phone Research must use the shared direct authored-scene loader, not a retained PackedScene cache reference.")
+		return
+	for research_source in [research_landing_source, research_dashboard_source]:
+		if research_source.contains("PackedScene.new(") or research_source.contains("ResourceSaver.save(") or research_source.contains("save_generated_scene_snapshot"):
+			_fail("Phone Research scripts must not generate or serialize TSCN/PackedScene resources at runtime.")
+			return
+	if not research_landing_scene_source.contains('[node name="ResearchCategoryGrid"') or not research_dashboard_scene_source.contains('[node name="ResearchManagementBody"'):
+		_fail("Phone Research authored scenes must own their fixed interface hierarchy.")
+		return
 	var cache_source := FileAccess.get_file_as_string("res://scripts/core/digital_world_cache.gd")
 	if cache_source.contains("func load_packed_scene("):
 		_fail("The custom PackedScene resource cache must not be retained for authored TSCN files.")
