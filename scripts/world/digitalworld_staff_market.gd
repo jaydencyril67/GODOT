@@ -123,11 +123,13 @@ func _render_department() -> void:
 			var candidate: Dictionary = candidate_value
 			if str(candidate.get("department", "")) != department_view:
 				continue
-			var card := candidate_card_scene.instantiate()
+			var card := candidate_card_scene.instantiate() as Control
+			if card == null:
+				continue
 			card.custom_minimum_size.x = card_width
 			card_container.add_child(card)
-			card.configure(candidate, capacity != 0 and (capacity < 0 or employees.size() < capacity))
-			card.hire_requested.connect(func(candidate_id: String): hire_requested.emit(candidate_id))
+			card.call("configure", candidate, capacity != 0 and (capacity < 0 or employees.size() < capacity))
+			card.connect("hire_requested", Callable(self, "_on_candidate_hire_requested"))
 			visible_count += 1
 	else:
 		var employee_card_scene := ResourceLoader.load(EMPLOYEE_CARD_SCENE_PATH, "PackedScene", ResourceLoader.CACHE_MODE_IGNORE_DEEP) as PackedScene
@@ -140,14 +142,22 @@ func _render_department() -> void:
 			var employee: Dictionary = employee_value
 			if str(employee.get("department", "")) != department_view:
 				continue
-			var card := employee_card_scene.instantiate()
+			var card := employee_card_scene.instantiate() as Control
+			if card == null:
+				continue
 			card.custom_minimum_size.x = card_width
 			card_container.add_child(card)
-			card.configure(employee)
-			card.dismiss_requested.connect(func(employee_id: String): dismiss_requested.emit(employee_id))
+			card.call("configure", employee)
+			card.connect("dismiss_requested", Callable(self, "_on_employee_dismiss_requested"))
 			visible_count += 1
 	empty_state.visible = visible_count == 0
 	empty_state.text = "NO " + department_view.to_upper() + (" CANDIDATES" if mode == "market" else " STAFF")
+
+func _on_candidate_hire_requested(candidate_id: String) -> void:
+	hire_requested.emit(candidate_id)
+
+func _on_employee_dismiss_requested(employee_id: String) -> void:
+	dismiss_requested.emit(employee_id)
 
 func _card_width(compact: bool) -> float:
 	var viewport_width := get_viewport_rect().size.x
