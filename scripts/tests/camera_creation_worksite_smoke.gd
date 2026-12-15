@@ -77,7 +77,6 @@ func _run_camera_worksite_test() -> void:
 		return
 
 
-	var game_script := FileAccess.get_file_as_string("res://scripts/digitalworld_game.gd")
 	var feature_loader_start := game_script.find("func _load_feature_scene(")
 	var feature_loader_end := game_script.find("\n\nfunc ", feature_loader_start + 1)
 	var feature_loader_source := game_script.substr(feature_loader_start, feature_loader_end - feature_loader_start) if feature_loader_start >= 0 and feature_loader_end > feature_loader_start else ""
