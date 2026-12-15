@@ -1,11 +1,10 @@
 extends Node3D
 
-const AuthoredSceneLoader = preload("res://scripts/core/authored_scene_loader.gd")
 ## Separate installation controller for player-owned plot entrance gates.
 ## It never edits the campus's locked/unowned property gates and has no machinery.
 
 const GateAssetsScript = preload("res://scripts/world/owned_plot_gate_assets.gd")
-const GATE_WORKSITE_SCENE: PackedScene = preload("res://scenes/gate_installation_worksite.tscn")
+const GATE_WORKSITE_SCENE_PATH := "res://scenes/gate_installation_worksite.tscn"
 const REALISTIC_HUMAN_SCENE_PATH := "res://scenes/realistic_human_character.tscn"
 const FenceWorkerActorScript = preload("res://scripts/world/fence_worker_actor.gd")
 const FenceWorkerProfilesScript = preload("res://scripts/world/fence_worker_profiles.gd")
@@ -595,7 +594,19 @@ func _ensure_gate_worksite() -> void:
 		desired_gate_ids[gate_id] = true
 		var worksite := _gate_worksite_roots.get(gate_id) as Node3D
 		if not is_instance_valid(worksite):
-			worksite = GATE_WORKSITE_SCENE.instantiate() as Node3D
+			# Load the authored scene without retaining a PackedScene resource cache.
+			# All geometry and station nodes live in the checked-in TSCN; runtime
+			# code only supplies plot/entrance placement data.
+			var worksite_scene := ResourceLoader.load(
+				GATE_WORKSITE_SCENE_PATH,
+				"PackedScene",
+				ResourceLoader.CACHE_MODE_IGNORE
+			) as PackedScene
+			if not is_instance_valid(worksite_scene):
+				push_error("[OwnedPlotGate] Authored gate worksite TSCN could not be loaded without cache.")
+				continue
+			worksite = worksite_scene.instantiate() as Node3D
+			worksite_scene = null
 			if not is_instance_valid(worksite):
 				push_error("[OwnedPlotGate] Authored gate worksite scene could not be instantiated.")
 				continue
