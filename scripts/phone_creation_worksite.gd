@@ -2223,14 +2223,14 @@ func _show_worksite_power_bank_controls() -> void:
 		step_panels[34] = panel
 		return
 
-	var power_bank_enabled := bool(self.get("power_bank_enabled"))
-	capacity_section.visible = power_bank_enabled
-	disabled_note.visible = not power_bank_enabled
+	var is_power_bank_enabled := bool(self.get("power_bank_enabled"))
+	capacity_section.visible = is_power_bank_enabled
+	disabled_note.visible = not is_power_bank_enabled
 	disabled_note.text = "Enable the power bank to show its rotatable 3D preview and unlock capacity and colour settings."
 	_apply_research_typography(disabled_note, 12)
 	disabled_note.add_theme_color_override("font_color", Color("#B8AFA2"))
 	disabled_note.autowrap_mode = TextServer.AUTOWRAP_WORD
-	if power_bank_enabled:
+	if is_power_bank_enabled:
 		var capacity_heading := capacity_section.get_node("Heading") as Label
 		_apply_research_typography(capacity_heading, 14)
 		capacity_heading.add_theme_color_override("font_color", Color("#C58A3A"))
