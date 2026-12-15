@@ -19,7 +19,7 @@ const CampusBuildingPlacementManagerScript = preload("res://scripts/world/campus
 const OSPhoneModelScript = preload("res://scripts/os_worksite_phone_model.gd")
 const FenceConstructionManagerScript = preload("res://scripts/world/fence_construction_manager.gd")
 const OwnedPlotGateConstructionManagerScript = preload("res://scripts/world/owned_plot_gate_construction_manager.gd")
-const GroundConstructionManagerScript = preload("res://scripts/world/ground_construction_manager.gd")
+const GroundConstructionManagerScene: PackedScene = preload("res://scenes/ground_construction_worksite.tscn")
 const GroundSurfaceLibraryScript = preload("res://scripts/world/ground_surface_library.gd")
 const FenceGeometryScript = preload("res://scripts/world/fence_geometry.gd")
 const TrackedExcavatorScene: PackedScene = preload("res://assets/machinery/tracked_excavator.glb")
@@ -1922,7 +1922,7 @@ func _build_campus_sections_batched(progress_start: float, progress_end: float) 
 	fence_construction_manager.call("set_clock_paused", configured_game_clock_paused)
 	_build_idle_construction_machinery()
 
-	ground_construction_manager = GroundConstructionManagerScript.new()
+	ground_construction_manager = GroundConstructionManagerScene.instantiate() as Node3D
 	ground_construction_manager.name = "Ground_Construction_Manager"
 	add_child(ground_construction_manager)
 	ground_construction_manager.call(
