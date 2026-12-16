@@ -573,7 +573,7 @@ jobs:
         with:
           test_name: Worker, Office Man and Office Woman assets retain their 20 shared animation clips
           script_path: scripts/tests/worker_character_assets_animation_smoke.gd
-          pass_marker: "WORKER_CHARACTER_ASSETS_ANIMATION_SMOKE_TEST: PASS"
+          pass_marker: "WORKER_CHARACTER_ASSETS_PROCEDURAL_MOTION_SMOKE_TEST: PASS"
           log_name: worker-character-assets-animation-smoke.log
   staff-worksites-smoke:
     needs: test-selection

@@ -115,14 +115,16 @@ RULES: dict[str, tuple[str, ...]] = {
         "scripts/world/ground_surface_library.gd",
         "scenes/campus_land_plots.tscn",
         "scripts/realistic_human_character.gd",
-        "scripts/world/worker_animation_system.gd",
+        "scripts/world/fence_worker_actor.gd",
+        "scripts/world/worker_human_motion_layer.gd",
         "scripts/tests/ground_construction_smoke.gd",
     ),
     "owned-plot-gates-smoke": (
         "scripts/world/owned_plot_gate_assets.gd",
         "scripts/world/owned_plot_gate_construction_manager.gd",
         "scripts/realistic_human_character.gd",
-        "scripts/world/worker_animation_system.gd",
+        "scripts/world/fence_worker_actor.gd",
+        "scripts/world/worker_human_motion_layer.gd",
         "scripts/tests/owned_plot_gates_smoke.gd",
     ),
     "processor-worksite-smoke": (
@@ -254,7 +256,6 @@ RULES: dict[str, tuple[str, ...]] = {
         "scripts/world/fence_geometry.gd",
         "scripts/world/fence_worker_actor.gd",
         "scripts/world/worker_human_motion_layer.gd",
-        "scripts/world/worker_animation_system.gd",
         "scripts/world/fence_worker_profiles.gd",
         "scripts/realistic_human_character.gd",
         "scripts/world/ground_construction_manager.gd",
@@ -267,7 +268,6 @@ RULES: dict[str, tuple[str, ...]] = {
         "scripts/world/fence_geometry.gd",
         "scripts/world/fence_worker_actor.gd",
         "scripts/world/worker_human_motion_layer.gd",
-        "scripts/world/worker_animation_system.gd",
         "scripts/world/fence_worker_profiles.gd",
         "scripts/realistic_human_character.gd",
         "scripts/tests/fence_construction_workers_smoke.gd",
@@ -283,7 +283,6 @@ RULES: dict[str, tuple[str, ...]] = {
         "scripts/world/fence_worker_actor.gd",
         "scripts/realistic_human_character.gd",
         "scenes/realistic_human_character.tscn",
-        "scripts/world/worker_animation_system.gd",
         "scripts/world/worker_human_motion_layer.gd",
         "assets/characters/realistic/Worker.glb",
     ),
@@ -299,8 +298,7 @@ RULES: dict[str, tuple[str, ...]] = {
         "scripts/tests/campus_building_construction_smoke.gd",
     ),
     "worker-character-assets-animation-smoke": (
-        "scripts/world/worker_animation_retargeter.gd",
-        "assets/characters/realistic/Worker.glb",
+                "assets/characters/realistic/Worker.glb",
         "assets/characters/realistic/OfficeMan.glb",
         "assets/characters/realistic/OfficeWoman.glb",
         "scripts/tests/worker_character_assets_animation_smoke.gd",
@@ -478,6 +476,8 @@ def run_self_tests() -> None:
             {
                 "fence-construction-workers-smoke",
                 "company-campus-smoke",
+                "ground-construction-smoke",
+                "owned-plot-gates-smoke",
                 "construction-skeleton-engine-smoke",
             },
         ),
@@ -521,7 +521,6 @@ def run_self_tests() -> None:
         ),
         (
             [
-                "scripts/world/worker_animation_retargeter.gd",
                 "scripts/tests/worker_character_assets_animation_smoke.gd",
             ],
             {"worker-character-assets-animation-smoke"},
@@ -544,7 +543,7 @@ def run_self_tests() -> None:
             },
         ),
         (
-            ["scripts/world/worker_animation_system.gd"],
+            ["scripts/world/worker_human_motion_layer.gd"],
             {
                 "company-campus-smoke",
                 "ground-construction-smoke",

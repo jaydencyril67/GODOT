@@ -1,7 +1,6 @@
 extends CharacterBody3D
 
 const ArchitecturalGlassLibrary = preload("res://scripts/world/architectural_glass_library.gd")
-const WorkerAnimationSystemScript = preload("res://scripts/world/worker_animation_system.gd")
 const WorkerHumanMotionLayerScript = preload("res://scripts/world/worker_human_motion_layer.gd")
 ## Shared character actor for passive campus fence patrols and construction-site roamers.
 ## Gate crews stand and walk independently around construction sites;
@@ -38,7 +37,6 @@ var _visual_root: Node3D
 var _worker_model: Node3D
 var _skeleton: Skeleton3D
 var _animation_player: AnimationPlayer
-var _animation_system
 var _walk_animation_name := ""
 var _idle_animation_name := ""
 var _active_animation_name := ""
@@ -177,8 +175,11 @@ func initialize(
 		human_motion_layer.call("bind", _skeleton, _worker_index)
 		set_meta("worker_human_motion_layer_enabled", true)
 		set_meta("worker_human_motion_features", "breathing_weight_shift_head_scans_nods_shoulder_roll_hand_gestures_glove_adjustment_head_scratch_dust_brush_social_gestures")
-		set_meta("worker_animation_catalog_count", _worker_animation_clips.size())
-		set_meta("worker_native_animation_library_ready", _worker_animation_clips.size() >= 20)
+		set_meta("worker_animation_catalog_count", human_motion_layer.call("get_action_catalog").size())
+		set_meta("worker_native_animation_library_ready", false)
+		set_meta("worker_procedural_motion_library_ready", human_motion_layer.call("get_action_catalog").size() >= 50)
+		set_meta("worker_procedural_motion_catalog_count", human_motion_layer.call("get_action_catalog").size())
+		set_meta("worker_builtin_animation_playback_enabled", false)
 		set_meta("worker_visual_height_metres", float(_worker_model.get_meta("worker_normalized_height_metres", 1.84)) * height_scale)
 		set_meta("worker_visual_width_scale", width_scale)
 		set_meta("worker_body_profile", "broader_player_proportioned_humanoid")
@@ -202,8 +203,10 @@ func initialize(
 	set_meta("physics_collision_layer", collision_layer)
 	set_meta("physics_collision_mask", collision_mask)
 	set_meta("worker_walk_animation", _walk_animation_name)
-	set_meta("worker_animation_update_mode", "distance_lod_manual_blended_in_place_native_clips")
-	set_meta("worker_animation_transition_blend_seconds", WorkerAnimationSystemScript.DEFAULT_TRANSITION_BLEND_SECONDS)
+	set_meta("worker_animation_update_mode", "distance_lod_procedural_full_body_motion")
+	set_meta("worker_animation_transition_blend_seconds", 0.0)
+	set_meta("worker_builtin_animation_playback_enabled", false)
+	set_meta("worker_procedural_motion_library", "res://scripts/world/worker_human_motion_layer.gd")
 	set_meta("worker_auto_walk_idle_cycle", true)
 	set_meta("worker_animation_rates_hz", "30_near_20_mid_12_far_6_distant")
 	set_meta("worker_visibility_culling_enabled", false)
@@ -222,7 +225,7 @@ func initialize(
 	set_meta("worker_can_carry_materials", false)
 	set_meta("worker_can_install_components", false)
 	set_meta("worker_can_use_tools", false)
-	set_meta("worker_locomotion_mode", "native_walk_loop_synced_to_real_ground_displacement")
+	set_meta("worker_locomotion_mode", "procedural_full_body_gait_synced_to_actual_ground_displacement")
 	set_meta("worker_patrol_standoff_metres", 1.55)
 	set_meta("worker_patrol_states", "walking_inspecting_meeting_discussing_resuming_walk")
 	set_meta("worker_behavior_profile", "continuous_roaming_with_inspection_and_peer_discussion")
@@ -1006,76 +1009,25 @@ func _gate_work_physics_process(delta: float) -> void:
 
 
 func _apply_work_ready_pose() -> void:
-	if not is_instance_valid(_skeleton):
-		return
-	_skeleton.reset_bone_poses()
-	_apply_bone_rotation("upperarm_left", Vector3.RIGHT, -0.13)
-	_apply_bone_rotation("upperarm_right", Vector3.RIGHT, -0.15)
-	_apply_bone_rotation("lowerarm_left", Vector3.RIGHT, 0.12)
-	_apply_bone_rotation("lowerarm_right", Vector3.RIGHT, 0.10)
-	_apply_bone_rotation("neck", Vector3.RIGHT, sin(_patrol_timer * 1.1 + float(_worker_index)) * 0.025)
-	set_meta("gate_worker_pose", "upright_ready_or_inspecting")
+	# HumanMotionLayer is the sole owner of all skeleton poses.
+	set_meta("procedural_pose_request", "work_ready")
 
 
 func _apply_material_reach_pose() -> void:
-	if not is_instance_valid(_skeleton):
-		return
-	_skeleton.reset_bone_poses()
-	_apply_bone_rotation("upperarm_left", Vector3.RIGHT, -0.78)
-	_apply_bone_rotation("upperarm_right", Vector3.RIGHT, -0.52)
-	_apply_bone_rotation("lowerarm_left", Vector3.RIGHT, -0.58)
-	_apply_bone_rotation("lowerarm_right", Vector3.RIGHT, -0.40)
-	set_meta("gate_worker_pose", "standing_reaching_for_material")
+	set_meta("procedural_pose_request", "material_reach")
 
 
 func _apply_material_carry_pose() -> void:
-	if not is_instance_valid(_skeleton):
-		return
-	if _task_is_cart:
-		_apply_bone_rotation("upperarm_left", Vector3.RIGHT, 0.46)
-		_apply_bone_rotation("lowerarm_left", Vector3.RIGHT, -0.28)
-		_apply_bone_rotation("upperarm_right", Vector3.RIGHT, -0.42)
-		_apply_bone_rotation("lowerarm_right", Vector3.RIGHT, -0.40)
-		set_meta("gate_worker_pose", "upright_pulling_wheeled_material_trolley")
-		return
-	_apply_bone_rotation("upperarm_left", Vector3.RIGHT, -0.66)
-	_apply_bone_rotation("upperarm_right", Vector3.RIGHT, -0.46)
-	_apply_bone_rotation("lowerarm_left", Vector3.RIGHT, -0.78)
-	_apply_bone_rotation("lowerarm_right", Vector3.RIGHT, -0.42)
-	set_meta("gate_worker_pose", "upright_carrying_material_with_both_hands" if _task_is_two_hand_load else "upright_carrying_material")
+	set_meta("procedural_pose_request", "material_carry")
 
 
 func _apply_material_place_pose() -> void:
-	if not is_instance_valid(_skeleton):
-		return
-	_skeleton.reset_bone_poses()
-	_apply_bone_rotation("upperarm_left", Vector3.RIGHT, -0.70)
-	_apply_bone_rotation("upperarm_right", Vector3.RIGHT, -0.64)
-	_apply_bone_rotation("lowerarm_left", Vector3.RIGHT, -0.72)
-	_apply_bone_rotation("lowerarm_right", Vector3.RIGHT, -0.62)
-	set_meta("gate_worker_pose", "standing_positioning_material")
+	set_meta("procedural_pose_request", "material_place")
 
 
 func _apply_tool_work_pose(phase: float) -> void:
-	if not is_instance_valid(_skeleton):
-		return
-	_skeleton.reset_bone_poses()
-	var swing := sin(phase) * 0.48
-	var reach := 0.0
-	if _task_tool_kind in ["club_hammer", "brick_hammer"]:
-		reach = 0.18 + maxf(0.0, cos(phase)) * 0.26
-	elif _task_tool_kind in ["impact_driver", "cable_tool"]:
-		reach = 0.32 + sin(phase * 0.5) * 0.04
-	elif _task_tool_kind == "masonry_trowel":
-		reach = 0.22 + absf(swing) * 0.12
-	else:
-		reach = 0.12
-	_apply_bone_rotation("upperarm_right", Vector3.RIGHT, -0.66 - reach + swing * 0.32)
-	_apply_bone_rotation("lowerarm_right", Vector3.RIGHT, -0.72 + swing * 0.62)
-	_apply_bone_rotation("upperarm_left", Vector3.RIGHT, -0.36)
-	_apply_bone_rotation("lowerarm_left", Vector3.RIGHT, -0.48)
-	set_meta("gate_worker_pose", "upright_using_physical_tool")
-
+	set_meta("procedural_pose_request", "tool_work")
+	set_meta("procedural_tool_phase", phase)
 
 func _animate_task_tool(delta: float) -> void:
 	if not is_instance_valid(_task_tool_node):
@@ -1172,11 +1124,9 @@ func set_work_enabled(enabled: bool) -> void:
 				partner.call("_finish_worker_discussion", false)
 		set_physics_process(false)
 		_measured_walk_speed = 0.0
-		if is_instance_valid(_animation_system):
-			_animation_system.stop()
-		else:
-			if is_instance_valid(_animation_player):
-				_animation_player.stop()
+		if is_instance_valid(_animation_player):
+			_animation_player.stop()
+			_animation_player.active = false
 		_active_animation_name = ""
 		return
 
@@ -1774,67 +1724,18 @@ func _finish_worker_discussion(notify_partner: bool = true) -> void:
 
 
 func _stop_walk_animation() -> void:
-	# Stop locomotion by blending into standing, never by snapping to the rest pose.
-	var idle_clip := _get_idle_animation_for_worker()
-	if not idle_clip.is_empty():
-		_play_worker_animation(idle_clip, 1.0)
-	elif is_instance_valid(_skeleton):
-		_skeleton.reset_bone_poses()
+	# Standing transitions are blended by HumanMotionLayer, not a GLB clip.
+	_active_animation_name = ""
 
 
 func _apply_patrol_idle_pose() -> void:
-	if not is_instance_valid(_skeleton):
-		return
-	_skeleton.reset_bone_poses()
-	_apply_bone_rotation("upperarm_left", Vector3.RIGHT, -0.035)
-	_apply_bone_rotation("upperarm_right", Vector3.RIGHT, -0.035)
-	_apply_bone_rotation("lowerarm_left", Vector3.RIGHT, 0.045)
-	_apply_bone_rotation("lowerarm_right", Vector3.RIGHT, 0.045)
-	var head_observe := sin(_patrol_timer * 1.25 + float(_worker_index) * 0.61) * 0.035
-	_apply_bone_rotation("neck", Vector3.RIGHT, head_observe)
+	set_meta("procedural_pose_fallback_request", "idle")
 
 
 func _apply_procedural_walk_pose() -> void:
-	if not is_instance_valid(_skeleton):
-		return
+	# Compatibility hook only; HumanMotionLayer generates the complete gait.
 	set_meta("walk_fallback_pose_update_count", int(get_meta("walk_fallback_pose_update_count", 0)) + 1)
-	set_meta("walk_fallback_drive", "actual_physics_displacement")
-	_skeleton.reset_bone_poses()
-	var left_stride := sin(_walk_phase)
-	var right_stride := sin(_walk_phase + PI)
-	var left_lift := maxf(0.0, -left_stride)
-	var right_lift := maxf(0.0, -right_stride)
-
-	# Fallback for assets without a usable walk clip: animate thighs, knees,
-	# ankles, shoulders and elbows in counter-phase with the actual foot travel.
-	_apply_bone_rotation("thigh_left", Vector3.RIGHT, left_stride * 0.43)
-	_apply_bone_rotation("thigh_right", Vector3.RIGHT, right_stride * 0.43)
-	_apply_bone_rotation("calf_left", Vector3.RIGHT, left_lift * 0.62)
-	_apply_bone_rotation("calf_right", Vector3.RIGHT, right_lift * 0.62)
-	_apply_bone_rotation("foot_left", Vector3.RIGHT, -left_lift * 0.28 - left_stride * 0.10)
-	_apply_bone_rotation("foot_right", Vector3.RIGHT, -right_lift * 0.28 - right_stride * 0.10)
-	_apply_bone_rotation("toe_left", Vector3.RIGHT, left_lift * 0.12)
-	_apply_bone_rotation("toe_right", Vector3.RIGHT, right_lift * 0.12)
-	_apply_bone_rotation("upperarm_left", Vector3.RIGHT, -right_stride * 0.29)
-	_apply_bone_rotation("upperarm_right", Vector3.RIGHT, -left_stride * 0.29)
-	_apply_bone_rotation("lowerarm_left", Vector3.RIGHT, 0.12 + absf(right_stride) * 0.035)
-	_apply_bone_rotation("lowerarm_right", Vector3.RIGHT, 0.12 + absf(left_stride) * 0.035)
-	_apply_bone_rotation("spine", Vector3.UP, sin(_walk_phase) * 0.018)
-
-	if _bone_indices.has("hips"):
-		var hips_index := int(_bone_indices["hips"])
-		var rest_position: Vector3 = _bone_rest_positions.get("hips", Vector3.ZERO)
-		var body_bob := absf(sin(_walk_phase * 2.0)) * 0.018
-		_skeleton.set_bone_pose_position(hips_index, rest_position + Vector3.UP * body_bob)
-
-
-func _apply_bone_rotation(bone_key: String, axis: Vector3, angle: float) -> void:
-	if not _bone_indices.has(bone_key):
-		return
-	var bone_index := int(_bone_indices[bone_key])
-	var rest_rotation: Quaternion = _bone_rest_rotations.get(bone_key, Quaternion.IDENTITY)
-	_skeleton.set_bone_pose_rotation(bone_index, rest_rotation * Quaternion(axis, angle))
-
+	set_meta("walk_fallback_drive", "procedural_motion_layer_actual_physics_displacement")
 
 func _cache_worker_skeleton() -> void:
 	_skeleton = _find_skeleton(_worker_model)
@@ -1907,64 +1808,26 @@ func _get_bone_side(bone_name: String) -> String:
 
 func _cache_worker_animations() -> void:
 	_animation_player = _find_animation_player(_worker_model)
-	_animation_system = WorkerAnimationSystemScript.new()
-	_animation_system.bind(_animation_player)
 	_walk_animation_name = ""
 	_idle_animation_name = ""
 	_active_animation_name = ""
 	_worker_animation_clips.clear()
-	if not is_instance_valid(_animation_player):
-		return
-
-	_animation_player.active = true
-	_animation_player.process_mode = Node.PROCESS_MODE_INHERIT
-	_animation_player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
-	for animation_name in _animation_player.get_animation_list():
-		var short_name := str(animation_name)
-		var separator_index := short_name.rfind("/")
-		if separator_index >= 0:
-			short_name = short_name.substr(separator_index + 1)
-		short_name = short_name.to_lower()
-		# Godot's GLB importer strips "_loop" from several animation names.
-		# Restore the canonical keys used by worker state selection so the
-		# runtime can address all native looping clips consistently.
-		if short_name in [
-			"crouch_idle", "driving", "idle", "idle_talking", "push",
-			"sitting_idle", "sitting_talking", "walk", "walk_carry", "walk_formal"
-		]:
-			short_name += "_loop"
-		if short_name in ["rest", "reset"]:
-			continue
-		var animation := _animation_player.get_animation(animation_name)
-		if animation == null or animation.length <= 0.0:
-			continue
-		_worker_animation_clips[short_name] = str(animation_name)
-		if short_name.ends_with("_loop"):
-			# Locomotion must remain a seamless in-place gait. A non-looping
-			# imported "walk" clip restarts at its first frame and looks like
-			# the worker is snapping back on every stride.
-			animation.loop_mode = Animation.LOOP_LINEAR
-
-	_walk_animation_name = str(_worker_animation_clips.get("walk_loop", _worker_animation_clips.get("walk_formal_loop", _worker_animation_clips.get("walk", ""))))
-	_idle_animation_name = str(_worker_animation_clips.get("idle_loop", _worker_animation_clips.get("idle", "")))
-	var catalog_names := PackedStringArray()
-	for clip_name in _worker_animation_clips.keys():
-		catalog_names.append(str(clip_name))
-	catalog_names.sort()
-	set_meta("worker_animation_catalog", ",".join(catalog_names))
-	set_meta("worker_animation_catalog_count", _worker_animation_clips.size())
-	set_meta("worker_native_animation_library_ready", _worker_animation_clips.size() >= 20)
-	set_meta("worker_walk_animation", _walk_animation_name)
-	set_meta("worker_idle_animation", _idle_animation_name)
-	set_meta("worker_animation_process_mode", "manual_advance_with_crossfade")
-	set_meta("worker_root_motion_policy", "in_place_physics_driven_locomotion")
-	set_meta("worker_root_motion_normalized_clip_count", int(_worker_model.get_meta("worker_root_motion_normalized_clip_count", 0)))
-	set_meta("worker_root_motion_track_count", int(_worker_model.get_meta("worker_root_motion_track_count", 0)))
-	set_meta("worker_walk_clip_required_for_full_body_gait", not _walk_animation_name.is_empty())
-	set_meta("worker_locomotion_clip_looping", true)
-	set_meta("worker_inspection_clip", _get_inspection_animation_for_worker())
-	set_meta("worker_discussion_clip", _get_talking_animation_for_worker())
-
+	if is_instance_valid(_animation_player):
+		_animation_player.stop()
+		_animation_player.active = false
+		_animation_player.process_mode = Node.PROCESS_MODE_DISABLED
+		_animation_player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+	set_meta("worker_animation_catalog", "")
+	set_meta("worker_animation_catalog_count", 0)
+	set_meta("worker_native_animation_library_ready", false)
+	set_meta("worker_builtin_animation_playback_enabled", false)
+	set_meta("worker_procedural_motion_library", "res://scripts/world/worker_human_motion_layer.gd")
+	set_meta("worker_animation_process_mode", "disabled_imported_glb_player_procedural_full_body")
+	set_meta("worker_root_motion_policy", "characterbody3d_physics_displacement_only")
+	set_meta("worker_walk_clip_required_for_full_body_gait", false)
+	set_meta("worker_locomotion_clip_looping", false)
+	set_meta("worker_inspection_clip", "")
+	set_meta("worker_discussion_clip", "")
 
 func _refresh_pose_update_budget(delta: float) -> void:
 	_pose_budget_refresh -= delta
@@ -2003,67 +1866,34 @@ func _apply_distance_lod(distance: float) -> void:
 	set_meta("worker_visibility_culling_enabled", false)
 
 
-func _get_locomotion_playback_speed(animation_name: String, actual_speed: float) -> float:
-	if not is_instance_valid(_animation_player) or animation_name.is_empty() or not _animation_player.has_animation(animation_name):
-		return 1.0
-	var animation := _animation_player.get_animation(animation_name)
-	if animation == null:
-		return 1.0
-	var native_speed := float(animation.get_meta("worker_native_root_motion_speed", PATROL_REFERENCE_SPEED))
-	native_speed *= float(_profile.get("width_scale", 1.0))
-	return clampf(actual_speed / maxf(native_speed, 0.05), 0.65, 2.40)
+func _get_locomotion_playback_speed(_animation_name: String, _actual_speed: float) -> float:
+	return 1.0
 
 
 func _get_idle_animation_for_worker() -> String:
-	return _idle_animation_name
+	return ""
 
 
 func _get_inspection_animation_for_worker() -> String:
-	return str(_worker_animation_clips.get("interact", _idle_animation_name))
+	return ""
 
 
 func _get_talking_animation_for_worker() -> String:
-	return str(_worker_animation_clips.get("idle_talking_loop", _worker_animation_clips.get("sitting_talking_loop", _idle_animation_name)))
+	return ""
 
 
 func _get_walk_animation_for_worker() -> String:
-	if _walk_animation_name.is_empty():
-		return ""
-	if _worker_index % 4 == 0 and _worker_animation_clips.has("walk_formal_loop"):
-		return str(_worker_animation_clips["walk_formal_loop"])
-	return _walk_animation_name
+	return ""
 
 
-func _advance_worker_animation(animation_name: String, pose_delta: float, playback_speed: float = 1.0) -> bool:
-	if not is_instance_valid(_animation_player) or animation_name.is_empty() or not _animation_player.has_animation(animation_name):
-		return false
-	if is_instance_valid(_visual_root) and not _visual_root.visible:
-		return true
-	if not _play_worker_animation(animation_name, playback_speed):
-		return false
-	if pose_delta > 0.0:
-		_animation_system.advance(pose_delta)
-	set_meta("worker_active_animation", animation_name)
-	set_meta("worker_animation_play_count", int(get_meta("worker_animation_play_count", 0)) + 1)
-	set_meta("worker_animation_transition_count", _animation_system.get_transition_count())
-	set_meta("worker_last_animation_blend_seconds", _animation_system.get_last_blend_seconds())
-	return true
+func _advance_worker_animation(_animation_name: String, _pose_delta: float, _playback_speed: float = 1.0) -> bool:
+	# No imported animation clip is advanced. This keeps existing state routing
+	# intact while HumanMotionLayer writes the live full-body pose.
+	return false
 
 
-func _play_worker_animation(animation_name: String, playback_speed: float) -> bool:
-	if not is_instance_valid(_animation_player) or animation_name.is_empty() or not _animation_player.has_animation(animation_name):
-		return false
-	if not is_instance_valid(_animation_system):
-		_animation_system = WorkerAnimationSystemScript.new()
-		_animation_system.bind(_animation_player)
-	var played := bool(_animation_system.play_clip(animation_name, playback_speed))
-	if played:
-		_active_animation_name = animation_name
-		set_meta("worker_active_animation", animation_name)
-		set_meta("worker_animation_transition_count", _animation_system.get_transition_count())
-		set_meta("worker_last_animation_blend_seconds", _animation_system.get_last_blend_seconds())
-	return played
-
+func _play_worker_animation(_animation_name: String, _playback_speed: float) -> bool:
+	return false
 
 func _find_skeleton(node: Node) -> Skeleton3D:
 	if node is Skeleton3D:

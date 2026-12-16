@@ -345,21 +345,27 @@ func _run_test() -> void:
 	if worker.find_child("Worker_Hardhat", true, false) != null or worker.find_child("Worker_Hardhat_Attachment", true, false) != null:
 		_fail("A duplicate procedural helmet was added on top of the complete source model.")
 		return
-	if str(worker.get_meta("worker_walk_animation", "")).is_empty():
-		_fail("The worker did not detect the source model's walk animation.")
+	if not str(worker.get_meta("worker_walk_animation", "")).is_empty():
+		_fail("Workers must not select or require any imported walk clip.")
 		return
-	if str(worker.get_meta("worker_animation_update_mode", "")) != "distance_lod_manual_blended_in_place_native_clips":
-		_fail("Workers must use the mobile camera-distance-aware animation and processing budget.")
+	if str(worker.get_meta("worker_animation_update_mode", "")) != "distance_lod_procedural_full_body_motion":
+		_fail("Workers must use the project-owned full-body procedural motion system.")
 		return
 	if str(worker.get_meta("worker_animation_rates_hz", "")) != "30_near_20_mid_12_far_6_distant":
-		_fail("Workers must use the reduced near, mid, far and distant animation rates.")
+		_fail("Workers must retain the distance-scaled near, mid, far and distant update budget.")
+		return
+	if bool(worker.get_meta("worker_builtin_animation_playback_enabled", true)):
+		_fail("The 20 imported GLB clips must not be enabled in the worker runtime.")
+		return
+	if not bool(worker.get_meta("worker_procedural_motion_library_ready", false)):
+		_fail("The project-owned procedural action library did not bind to the worker rig.")
 		return
 	if not is_equal_approx(float(worker.get_meta("worker_avoidance_refresh_interval_seconds", 0.0)), 0.12):
 		_fail("Worker peer and machine avoidance must remain responsive with a bounded refresh interval.")
 		return
 	worker.call("_apply_distance_lod", 12.0)
 	if str(worker.get_meta("worker_lod_tier", "")) != "near" or not is_equal_approx(float(worker.get("_pose_update_interval")), 1.0 / 30.0):
-		_fail("Nearby workers must retain the highest animation and processing detail.")
+		_fail("Nearby workers must retain the highest procedural pose detail.")
 		return
 	worker.call("_apply_distance_lod", 36.0)
 	if str(worker.get_meta("worker_lod_tier", "")) != "mid" or not is_equal_approx(float(worker.get("_pose_update_interval")), 1.0 / 20.0):
@@ -367,7 +373,7 @@ func _run_test() -> void:
 		return
 	worker.call("_apply_distance_lod", 78.0)
 	if str(worker.get_meta("worker_lod_tier", "")) != "far" or not is_equal_approx(float(worker.get("_pose_update_interval")), 1.0 / 12.0):
-		_fail("Far workers must retain a twelve-hertz animation budget without hard visibility culling.")
+		_fail("Far workers must retain a twelve-hertz pose budget.")
 		return
 	worker.call("_apply_distance_lod", 150.0)
 	if str(worker.get_meta("worker_lod_tier", "")) != "distant" or not worker_visual_root.visible or bool(worker.get_meta("worker_visibility_culling_enabled", true)):
@@ -379,39 +385,28 @@ func _run_test() -> void:
 		return
 	worker.call("_apply_distance_lod", 8.0)
 	var worker_animation_player := worker.find_child("AnimationPlayer", true, false) as AnimationPlayer
-	if worker_animation_player == null or worker_animation_player.callback_mode_process != AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL:
-		_fail("Worker walk clips must be manually advanced instead of evaluated at full render-frame rate.")
+	if worker_animation_player == null or worker_animation_player.active or worker_animation_player.is_playing():
+		_fail("The imported Worker.glb AnimationPlayer must be stopped and disabled.")
 		return
 	var worker_motion_layer := worker.get_node_or_null("HumanMotionLayer")
 	if not is_instance_valid(worker_motion_layer):
-		_fail("The worker must own the shared natural HumanMotionLayer.")
+		_fail("The worker must own the shared project-authored HumanMotionLayer.")
 		return
 	var natural_motion_catalog: PackedStringArray = worker_motion_layer.call("get_action_catalog")
-	if natural_motion_catalog.size() < 40 or not natural_motion_catalog.has("crouch_inspect") or not natural_motion_catalog.has("talk_point"):
-		_fail("The worker must expose a broad idle, inspection, movement and social-action library.")
+	if natural_motion_catalog.size() < 50 or not natural_motion_catalog.has("crouch_inspect") or not natural_motion_catalog.has("talk_point") or not natural_motion_catalog.has("work_hammer") or not natural_motion_catalog.has("walking"):
+		_fail("The worker's procedural library must cover idle, locomotion, construction tasks and social actions.")
 		return
 	var worker_motion_seed := int(worker_motion_layer.get_meta("motion_layer_individual_seed", 0))
 	if worker_motion_seed == 0:
 		_fail("Each worker must receive its own non-zero natural-motion seed.")
 		return
-	var worker_animation_system: Variant = worker.get("_animation_system")
-	if worker_animation_system == null:
-		_fail("The native worker animation controller did not bind.")
+	if not bool(worker_motion_layer.call("request_action", "inspect_ground", 1.2)):
+		_fail("The project-owned procedural library rejected an inspection action.")
 		return
-	var native_motion_catalog: PackedStringArray = worker_animation_system.call("get_motion_action_catalog")
-	if native_motion_catalog.size() < 10:
-		_fail("The native animation controller must retain its secondary motion library.")
-		return
-	var natural_idle_clip := str(worker.get("_idle_animation_name"))
-	if natural_idle_clip.is_empty() or not bool(worker_animation_system.call("play_clip", natural_idle_clip, 1.0)):
-		_fail("The native worker controller could not enter its idle base clip.")
-		return
-	if not bool(worker_animation_system.call("request_motion", "inspect_bend", 1.2)):
-		_fail("The native worker controller rejected the inspection-bend action.")
-		return
-	worker_animation_system.call("advance", 0.20)
-	if str(worker_animation_system.call("get_current_motion")) != "inspect_bend" or int(worker_animation_system.call("get_motion_update_count")) <= 0:
-		_fail("The native inspection-bend overlay did not advance.")
+	for frame_index in range(4):
+		await process_frame
+	if str(worker_motion_layer.call("get_current_action")) != "inspect_ground" or int(worker_motion_layer.call("get_motion_update_count")) <= 0:
+		_fail("The procedural inspection action did not advance on the worker skeleton.")
 		return
 	# Workers are now scenery/patrol actors only. They must never signal a
 	# fence-picket removal, grip, carry, install, sweep, or use tools.
@@ -583,15 +578,15 @@ func _run_test() -> void:
 	if left_leg_bone < 0:
 		_fail("The worker rig is missing its left upper-leg bone.")
 		return
-	if int(worker.get_meta("walk_fallback_pose_update_count", 0)) <= 0:
-		_fail("The fallback human walk cycle must update its full-body gait from real ground displacement.")
-		return
-	# Sample a deterministic mid-stride pose. The physics loop may legitimately
-	# land on the neutral foot-crossing frame at the end of the 360-frame run.
+	worker.set("_action_state", "walking")
+	worker.set("_measured_walk_speed", 1.08)
 	worker.set("_walk_phase", PI * 0.5)
-	worker.call("_apply_procedural_walk_pose")
-	if worker_skeleton.get_bone_pose_rotation(left_leg_bone).is_equal_approx(Quaternion.IDENTITY):
-		_fail("The fallback walk cycle must animate the leg joints in sync with actual ground movement.")
+	worker_motion_layer.call("_update_action", 1.0 / 30.0)
+	worker_motion_layer.call("_apply_motion", 1.0 / 30.0)
+	var left_leg_rest := worker_skeleton.get_bone_rest(left_leg_bone).basis.get_rotation_quaternion()
+	var left_leg_pose := worker_skeleton.get_bone_pose_rotation(left_leg_bone)
+	if left_leg_pose.is_equal_approx(left_leg_rest):
+		_fail("The project-owned gait must animate the upper-leg joint from measured ground displacement.")
 		return
 	if bool(worker.call("is_carrying_load")) or bool(second_worker.call("is_carrying_load")):
 		_fail("Patrol workers unexpectedly acquired construction materials.")
@@ -703,7 +698,7 @@ func _run_test() -> void:
 		_fail("Workers and machinery must be hidden and disabled when final inspection reaches 100 percent.")
 		return
 
-	print("FENCE_CONSTRUCTION_WORKERS_SMOKE_TEST: PASS | profiles=10 | body_scale_profiles=%d | normalized_human_height_1_84m=verified | broader_body_profiles=verified | automatic_walk_idle_cycle=verified | all_20_native_clips=verified | root_motion_extracted=verified | animation_crossfades=verified | no_distance_pop=verified | task_animation_mapping=verified | distance_lod_without_hard_cull=verified | hands_off_patrol_only=verified | individual_patrol_timing=verified | grounded_walk_cycle=verified | replacement_fence_lay_raise=verified | inspection_walk_only=verified | inspection_perimeter_route=verified | crew_machine_disappear_at_100=verified | schedule_40_50_10=verified | no_box_meshes=true" % [
+	print("FENCE_CONSTRUCTION_WORKERS_SMOKE_TEST: PASS | profiles=10 | body_scale_profiles=%d | normalized_human_height_1_84m=verified | broader_body_profiles=verified | imported_animation_players_disabled=true | procedural_motion_library=verified | full_body_displacement_gait=verified | natural_idle_and_social_actions=verified | work_action_mapping=verified | no_distance_pop=verified | distance_lod_without_hard_cull=verified | hands_off_patrol_only=verified | individual_patrol_timing=verified | grounded_walk_cycle=verified | replacement_fence_lay_raise=verified | inspection_walk_only=verified | inspection_perimeter_route=verified | crew_machine_disappear_at_100=verified | schedule_40_50_10=verified | no_box_meshes=true" % [
 		unique_body_builds.size()
 	])
 	world.queue_free()
