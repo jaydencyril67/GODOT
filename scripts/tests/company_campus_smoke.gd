@@ -1712,34 +1712,29 @@ func _run_test_body() -> void:
 		_fail("The Company Campus must not load or save generated-scene snapshots; it must always load its authored TSCN.")
 		return
 	var campus_script_source := FileAccess.get_file_as_string("res://scripts/world/company_campus.gd")
-	if campus_script_source.contains("persistent_cache_snapshot") or campus_script_source.contains("_restore_persistent_generation"):
-		_fail("The Company Campus must not retain a persistent generated-scene restore path.")
-		return
 	var authored_loader_source := FileAccess.get_file_as_string("res://scripts/core/authored_scene_loader.gd")
 	var campus_scene_source := FileAccess.get_file_as_string("res://scenes/company_campus.tscn")
-	for required_scene_path in [
-		"CAMPUS_GROUND_BASE_SCENE_PATH",
-		"CAMPUS_LAND_PLOTS_SCENE_PATH",
-		"CAMPUS_ROADS_SCENE_PATH",
-		"CAMPUS_GRASS_CHUNKS_SCENE_PATH",
-		"CAMPUS_TREE_LAYOUT_SCENE_PATH"
-	]:
-		if not campus_script_source.contains(required_scene_path):
-			_fail("The campus is missing an authored scene path: " + required_scene_path)
-			return
-	if not authored_loader_source.contains("ResourceLoader.CACHE_MODE_IGNORE_DEEP") or campus_scene_source.contains("type=\"PackedScene\""):
-		_fail("Fixed campus TSCN assets must be loaded through the uncached authored-scene loader, not retained as root-scene references.")
+	if campus_script_source.contains("persistent_cache_snapshot") or campus_script_source.contains("_restore_persistent_generation") or campus_script_source.contains("ResourceSaver.save("):
+		_fail("The Company Campus must not retain generated-scene snapshots or write runtime TSCN files.")
+		return
+	if not game_script_source.contains("ResourceLoader.CACHE_MODE_IGNORE_DEEP") or not authored_loader_source.contains("ResourceLoader.CACHE_MODE_IGNORE_DEEP"):
+		_fail("Authored campus and worksite scenes must bypass the resource cache.")
 		return
 	for authored_scene_path in [
+		"res://scenes/campus_environment.tscn",
 		"res://scenes/campus_ground_base.tscn",
 		"res://scenes/campus_land_plots.tscn",
 		"res://scenes/campus_roads.tscn",
 		"res://scenes/campus_grass_chunks.tscn",
-		"res://scenes/campus_tree_layout.tscn"
+		"res://scenes/campus_tree_layout.tscn",
+		"res://scenes/campus_fence.tscn"
 	]:
+		if not campus_scene_source.contains(authored_scene_path):
+			_fail("The Company Campus root scene is missing an authored environment component: " + authored_scene_path)
+			return
 		var authored_scene := ResourceLoader.load(authored_scene_path, "PackedScene", ResourceLoader.CACHE_MODE_IGNORE_DEEP) as PackedScene
 		if authored_scene == null:
-			_fail("An authored campus ground scene could not be loaded without caching: " + authored_scene_path)
+			_fail("An authored campus scene could not be loaded without caching: " + authored_scene_path)
 			return
 		authored_scene = null
 	var road_builder_start := campus_script_source.find("func _build_asphalt_road_network")
