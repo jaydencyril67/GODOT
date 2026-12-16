@@ -545,10 +545,10 @@ func _ready() -> void:
 	set_meta("central_dividing_aisle_width_metres", CENTRAL_DIVIDING_AISLE_WIDTH)
 
 	setup_progress.emit("Validating authored campus environment", 0.0)
-	_build_environment_batched()
+	_validate_authored_environment()
 
 	setup_progress.emit("Applying saved campus ground and landscaping", 0.0)
-	await _build_terrain_batched()
+	await _apply_authored_ground_and_landscaping()
 	# Grass detail chunks are created during terrain generation, after the
 	# ground manager has applied saved surface types. Apply final visibility
 	# only now, when both the ground metadata and chunk nodes exist.
@@ -556,12 +556,12 @@ func _ready() -> void:
 
 	await get_tree().process_frame
 	setup_progress.emit("Configuring authored player and campus interface", 0.0)
-	_build_player()
-	_build_camera()
+	_configure_authored_player()
+	_configure_authored_camera()
 	_update_camera()
 	setup_progress.emit("Configuring authored player and campus interface", 35.0)
 	await get_tree().process_frame
-	await _build_overlay_batched()
+	await _bind_authored_campus_interface()
 	# Final reconciliation runs after every ground, construction, and landscaping
 	# system has finished initializing, so no startup manager can leave a stale
 	# grass-detail visibility state behind before the campus is announced ready.
@@ -1456,7 +1456,7 @@ func _ensure_building_construction_manager() -> bool:
 		building_construction_manager.call("sync_projects", _configured_building_projects, _configured_building_game_date_unix)
 	return true
 
-func _build_environment_batched() -> void:
+func _validate_authored_environment() -> void:
 	# Sky, fog, ambient environment and daylight are permanent authored nodes.
 	# The root campus scene is loaded with CACHE_MODE_IGNORE_DEEP by the game
 	# scene loader; runtime only validates the authored hierarchy.
@@ -1469,7 +1469,7 @@ func _build_environment_batched() -> void:
 	setup_progress.emit("Validating authored campus environment", 100.0)
 
 
-func _build_terrain_batched() -> void:
+func _apply_authored_ground_and_landscaping() -> void:
 	# The root company_campus.tscn has already instantiated this fixed child.
 	# Its entire authored scene dependency tree was loaded with CACHE_MODE_IGNORE_DEEP;
 	# this stage only binds the shared asphalt material and current career data.
@@ -1519,9 +1519,9 @@ func _build_terrain_batched() -> void:
 	_plot_grass_material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	setup_progress.emit("Applying saved campus ground and landscaping", 18.0)
 	await get_tree().process_frame
-	await _add_grass_instances_batched(18.0, 65.0)
-	await _build_campus_trees_batched(65.0, 72.0)
-	await _build_campus_sections_batched(72.0, 100.0)
+	await _apply_authored_grass_state(18.0, 65.0)
+	await _validate_authored_tree_layout(65.0, 72.0)
+	await _apply_campus_plot_and_fence_state(72.0, 100.0)
 
 
 func _create_asphalt_texture() -> Texture2D:
@@ -1595,7 +1595,7 @@ func _configure_plot_ground_surface(section: Node3D) -> void:
 	plot_ground.set_meta("property_id", plot_id)
 
 
-func _build_campus_sections_batched(progress_start: float, progress_end: float) -> void:
+func _apply_campus_plot_and_fence_state(progress_start: float, progress_end: float) -> void:
 	# Fixed plot fence visuals, collision spans and locked gates are authored in
 	# campus_fence.tscn and its plot-group child scenes. Only saved career state
 	# and the live construction segment index are assembled here.
@@ -1609,7 +1609,7 @@ func _build_campus_sections_batched(progress_start: float, progress_end: float) 
 	section_root.set_meta("grid_rows", CAMPUS_GRID_ROWS)
 	section_root.set_meta("property_model", "thirty_two_independent_land_parcels")
 	section_root.set_meta("plot_size_metres", Vector2(SECTION_HALF_WIDTH * 2.0, SECTION_HALF_DEPTH * 2.0))
-	_build_asphalt_road_network()
+	_apply_authored_road_materials()
 	var fence_root := get_node_or_null("Campus_Wooden_Fences") as Node3D
 	if not is_instance_valid(fence_root):
 		push_error("[Company Campus] The authored Campus Fence scene could not be loaded.")
@@ -1739,7 +1739,7 @@ func _build_campus_sections_batched(progress_start: float, progress_end: float) 
 			plot_post_counts[section_index] += side_post_count
 			plot_picket_counts[section_index] += side_picket_count
 		for side in internal_sides:
-			_build_locked_property_gate(gates_root, center, section_index, side, parcel_accessible)
+			_configure_authored_property_gate(gates_root, center, section_index, side, parcel_accessible)
 		if not parcel_accessible:
 			locked_gate_count += internal_sides.size()
 		var group_start := floori(float(section_index) / 4.0) * 4 + 1
@@ -1860,7 +1860,7 @@ func _get_machine_parking_positions_by_section() -> Dictionary:
 		}
 	return positions_by_section
 
-func _build_asphalt_road_network() -> void:
+func _apply_authored_road_materials() -> void:
 	# Permanent corridor and marking geometry lives in campus_roads.tscn.
 	# Runtime only binds the shared asphalt finish and records verification data.
 	var roads_root := get_node_or_null("Campus_Asphalt_Roads") as Node3D
@@ -2012,7 +2012,7 @@ func _create_property_gates_for_parcel(gates_root: Node3D, section_center: Vecto
 	var column_index := section_index % CAMPUS_GRID_COLUMNS
 	var sides := _get_internal_plot_sides(row_index, column_index)
 	for side in sides:
-		_build_locked_property_gate(gates_root, section_center, section_index, side, parcel_accessible)
+		_configure_authored_property_gate(gates_root, section_center, section_index, side, parcel_accessible)
 	return sides.size()
 
 
@@ -2033,33 +2033,13 @@ func _refresh_property_gate_counts(gates_root: Node3D) -> void:
 		fence_root.set_meta("locked_gate_count", locked_gate_count)
 
 
-func _build_locked_property_gate(gates_root: Node3D, section_center: Vector3, section_index: int, side: String, parcel_accessible: bool) -> StaticBody3D:
-	var gate_offset := Vector3.ZERO
-	var gate_rotation_y := 0.0
-	match side:
-		"north":
-			gate_offset = Vector3(0.0, 0.0, SECTION_HALF_DEPTH)
-			gate_rotation_y = 0.0
-		"south":
-			gate_offset = Vector3(0.0, 0.0, -SECTION_HALF_DEPTH)
-			gate_rotation_y = PI
-		"east":
-			gate_offset = Vector3(SECTION_HALF_WIDTH, 0.0, 0.0)
-			gate_rotation_y = PI * 0.5
-		"west":
-			gate_offset = Vector3(-SECTION_HALF_WIDTH, 0.0, 0.0)
-			gate_rotation_y = -PI * 0.5
-		_:
-			push_error("Unknown internal plot gate side: " + side)
-			return null
+func _configure_authored_property_gate(gates_root: Node3D, _section_center: Vector3, section_index: int, side: String, parcel_accessible: bool) -> StaticBody3D:
 	var parcel_id := "LAND-%02d" % (section_index + 1)
 	var gate_name := "PropertyGate_%02d_%s" % [section_index + 1, side.capitalize()]
 	var gate := gates_root.get_node_or_null(gate_name) as StaticBody3D
 	if not is_instance_valid(gate):
 		push_error("[Company Campus] The authored locked plot gate is missing: " + gate_name)
 		return null
-	gate.position = section_center + gate_offset
-	gate.rotation.y = gate_rotation_y
 	gate.visible = not parcel_accessible
 	gate.set_meta("property_id", parcel_id)
 	gate.set_meta("entrance_side", side)
@@ -2077,7 +2057,7 @@ func _build_locked_property_gate(gates_root: Node3D, section_center: Vector3, se
 	locked_label.text = "PLOT %02d  -  LOCKED" % (section_index + 1)
 	return gate
 
-func _add_grass_instances_batched(progress_start: float, progress_end: float) -> void:
+func _apply_authored_grass_state(progress_start: float, progress_end: float) -> void:
 	# Fixed six-blade grass clumps and plot-local transforms are serialized in
 	# campus_grass_chunks.tscn. Runtime only applies saved plot-finish visibility.
 	var grass_chunks_root := get_node_or_null("Campus_Plot_Grass_Chunks") as Node3D
@@ -2120,7 +2100,7 @@ func _add_grass_instances_batched(progress_start: float, progress_end: float) ->
 	set_meta("grass_render_total_instances", authored_instance_total)
 
 
-func _build_campus_trees_batched(_progress_start: float, progress_end: float) -> void:
+func _validate_authored_tree_layout(_progress_start: float, progress_end: float) -> void:
 	# Tree trunk/canopy meshes, transforms and collisions are authored in
 	# campus_tree_layout.tscn. No fixed tree geometry is generated at runtime.
 	var tree_environment := get_node_or_null("Campus_Tree_Environment") as Node3D
@@ -2169,7 +2149,7 @@ func _build_campus_trees_batched(_progress_start: float, progress_end: float) ->
 	await get_tree().process_frame
 
 
-func _build_player() -> void:
+func _configure_authored_player() -> void:
 	# The player body and collision are authored in campus_player_character.tscn.
 	player = get_node_or_null("PlayerCharacter") as CharacterBody3D
 	if not is_instance_valid(player):
@@ -2202,7 +2182,7 @@ func _build_player() -> void:
 	player.get_global_transform_interpolated()
 	player.reset_physics_interpolation()
 
-func _build_camera() -> void:
+func _configure_authored_camera() -> void:
 	# Camera and interaction sensor are fixed children of the authored player rig.
 	if not is_instance_valid(player):
 		return
@@ -2277,7 +2257,7 @@ func _build_career_hud(root: Control) -> void:
 	_update_career_identity_card_width()
 
 
-func _build_overlay_batched() -> void:
+func _bind_authored_campus_interface() -> void:
 	# CanvasLayer, overlay root and career HUD are fixed authored nodes.
 	# Runtime adds only stateful touch controls and the active phone session.
 	var layer := get_node_or_null("Campus_Controls_Layer") as CanvasLayer
