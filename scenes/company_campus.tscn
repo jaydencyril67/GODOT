@@ -1,4 +1,4 @@
-[gd_scene load_steps=13 format=3]
+[gd_scene load_steps=14 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/company_campus.gd" id="1_campus"]
 [ext_resource type="PackedScene" path="res://scenes/campus_environment.tscn" id="2_environment"]
@@ -12,7 +12,7 @@
 [ext_resource type="PackedScene" path="res://scenes/ground_construction_worksite.tscn" id="10_ground_worksite"]
 [ext_resource type="PackedScene" path="res://scenes/campus_player_character.tscn" id="11_player"]
 [ext_resource type="PackedScene" path="res://scenes/campus_parked_machinery.tscn" id="12_machinery"]
-[ext_resource type="PackedScene" path="res://scenes/campus_interface.tscn" id="12_interface"]
+[ext_resource type="PackedScene" path="res://scenes/campus_interface.tscn" id="13_interface"]
 
 [node name="CompanyCampus" type="Node3D"]
 script = ExtResource("1_campus")
@@ -40,4 +40,4 @@ script = ExtResource("1_campus")
 [node name="Campus_Construction_Machinery" parent="." instance=ExtResource("12_machinery")]
 
 
-[node name="Campus_Controls_Layer" parent="." instance=ExtResource("12_interface")]
+[node name="Campus_Controls_Layer" parent="." instance=ExtResource("13_interface")]
