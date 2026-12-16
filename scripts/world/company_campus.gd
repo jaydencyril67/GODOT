@@ -2002,26 +2002,20 @@ func _build_asphalt_road_network() -> void:
 		road_mesh.set_meta("asphalt_base_color", "#363A3C")
 		road_mesh.set_meta("asphalt_texture_repeat_metres", ASPHALT_TEXTURE_REPEAT_METRES)
 		corridor_count += 1
-	var markings := roads_root.get_node_or_null("Campus_Road_Markings") as Node3D
-	if not is_instance_valid(markings):
-		push_error("[Company Campus] The authored road scene is missing its centre-line markings.")
+	var markings := roads_root.get_node_or_null("Campus_Road_Markings") as MultiMeshInstance3D
+	if not is_instance_valid(markings) or markings.multimesh == null:
+		push_error("[Company Campus] The authored road scene is missing its centre-line MultiMesh.")
 		roads_root.free()
 		return
 	var marking_material := StandardMaterial3D.new()
 	marking_material.albedo_color = Color("#d5d8d9")
 	marking_material.roughness = 0.96
 	marking_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	for marking_value in markings.get_children():
-		var marking := marking_value as MeshInstance3D
-		if marking == null:
-			push_error("[Company Campus] An authored road marking is not a MeshInstance3D.")
-			roads_root.free()
-			return
-		marking.material_override = marking_material
-		marking.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		marking.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	markings.material_override = marking_material
+	markings.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	markings.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	markings.set_meta("marking_style", "sparse_dashed_center_lines")
-	markings.set_meta("dash_count", markings.get_child_count())
+	markings.set_meta("dash_count", markings.multimesh.instance_count)
 	roads_root.set_meta("road_corridor_count", corridor_count)
 	roads_root.set_meta("asphalt_surface_quad_count", corridor_count)
 	roads_root.set_meta("road_width_metres", INTERNAL_ROAD_WIDTH)
