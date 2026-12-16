@@ -125,7 +125,7 @@ func _run_test() -> void:
 		post_multi.set_instance_transform(post_index, post_transforms[post_index])
 	var test_posts := MultiMeshInstance3D.new()
 	test_posts.multimesh = post_multi
-	world.add_child(test_posts)
+	fence_anchor.add_child(test_posts)
 	var picket_multi := MultiMesh.new()
 	picket_multi.transform_format = MultiMesh.TRANSFORM_3D
 	picket_multi.mesh = BoxMesh.new()
@@ -139,11 +139,17 @@ func _run_test() -> void:
 		picket_multi.set_instance_transform(picket_index, picket_transforms[picket_index])
 	var test_pickets := MultiMeshInstance3D.new()
 	test_pickets.multimesh = picket_multi
-	world.add_child(test_pickets)
-	construction_manager.set("_old_posts", test_posts)
-	construction_manager.set("_old_pickets", test_pickets)
+	fence_anchor.add_child(test_pickets)
+	# Register the same authored plot-local render chunks used by the live campus.
+	construction_manager.set("_old_post_visual_chunks", {0: test_posts})
+	construction_manager.set("_old_picket_visual_chunks", {0: test_pickets})
 	construction_manager.set("_old_post_transforms", post_transforms)
 	construction_manager.set("_old_picket_transforms", picket_transforms)
+	# Resolve the translated fence root and child chunk transforms before queueing.
+	await process_frame
+	fence_anchor.force_update_transform()
+	test_posts.force_update_transform()
+	test_pickets.force_update_transform()
 	construction_manager.call("_set_old_group_progress", 0, 0.5)
 	var piece_updates: Dictionary = construction_manager.get("_pending_multimesh_transforms")
 	var first_picket_update: Dictionary = {}
