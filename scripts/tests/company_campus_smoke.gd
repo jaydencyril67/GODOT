@@ -101,8 +101,8 @@ func _run_test_body() -> void:
 		_fail("The campus HUD and touch controls could not be revealed after startup preparation.")
 		return
 	var career_status := campus.find_child("CampusCareerStatusBar", true, false) as HBoxContainer
-	if career_status == null or career_status.scene_file_path != "res://scenes/campus_career_hud.tscn":
-		_fail("The fixed career HUD hierarchy must be loaded directly from its authored TSCN scene.")
+	if career_status == null or campus_controls_layer.scene_file_path != "res://scenes/campus_interface.tscn":
+		_fail("The fixed campus interface and career HUD hierarchy must be loaded directly from their authored TSCN scene.")
 		return
 	if career_status == null or career_status.has_theme_stylebox_override("panel"):
 		_fail("The campus career HUD must be a transparent layout with no shared background card.")
@@ -1234,7 +1234,7 @@ func _run_test_body() -> void:
 
 	var joystick := campus.find_child("MovementJoystick", true, false) as Control
 	var sprint_button := campus.find_child("SprintButton", true, false) as Button
-	if joystick == null or joystick.custom_minimum_size != Vector2(235.2, 235.2):
+	if joystick == null or joystick.scene_file_path != "res://scenes/campus_movement_joystick.tscn" or joystick.custom_minimum_size != Vector2(235.2, 235.2):
 		_fail("The movement joystick must be enlarged uniformly to 1.2 times its previous 196-by-196 size.")
 		return
 	if not is_equal_approx(float(joystick.get_meta("joystick_scale_factor", 0.0)), 1.2):
