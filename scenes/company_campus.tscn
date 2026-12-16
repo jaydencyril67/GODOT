@@ -12,7 +12,6 @@
 [ext_resource type="PackedScene" path="res://scenes/ground_construction_worksite.tscn" id="10_ground_worksite"]
 [ext_resource type="PackedScene" path="res://scenes/campus_player_character.tscn" id="11_player"]
 [ext_resource type="PackedScene" path="res://scenes/campus_parked_machinery.tscn" id="12_machinery"]
-[ext_resource type="PackedScene" path="res://scenes/campus_player_rig.tscn" id="11_player_rig"]
 [ext_resource type="PackedScene" path="res://scenes/campus_interface.tscn" id="12_interface"]
 
 [node name="CompanyCampus" type="Node3D"]
@@ -40,6 +39,5 @@ script = ExtResource("1_campus")
 
 [node name="Campus_Construction_Machinery" parent="." instance=ExtResource("12_machinery")]
 
-[node name="PlayerCharacter" parent="." instance=ExtResource("11_player_rig")]
 
 [node name="Campus_Controls_Layer" parent="." instance=ExtResource("12_interface")]
