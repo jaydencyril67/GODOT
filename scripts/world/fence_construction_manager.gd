@@ -11,6 +11,7 @@ const INSTALLATION_SHARE := 0.50
 const FINISHING_SHARE := 0.10
 const PANEL_LENGTH := 3.0
 const PANEL_JOINT_OVERLAP := 0.04
+const CAMPUS_FENCE_HEIGHT_METRES := 3.0
 const INSTALL_POSTS_STAGE := Vector2(0.01, 0.54)
 const INSTALL_PANELS_STAGE := Vector2(0.26, 0.86)
 const INSTALL_DETAILS_STAGE := Vector2(0.70, 1.0)
@@ -947,18 +948,18 @@ func _ensure_level_set(level: int) -> void:
 				var panel_center := start + direction * (cursor + panel_span * 0.5)
 				var panel_basis := edge_basis
 				var panel_width := maxf(panel_span + PANEL_JOINT_OVERLAP, 0.12)
-				var post_height := 1.82
+				var post_height := CAMPUS_FENCE_HEIGHT_METRES
 				var post_width := 0.30
 				match level:
 					2:
 						post_width = 0.38
-						post_height = 1.82
+						post_height = CAMPUS_FENCE_HEIGHT_METRES
 					3:
 						post_width = 0.22
-						post_height = 1.92
+						post_height = CAMPUS_FENCE_HEIGHT_METRES
 					4:
 						post_width = 0.52
-						post_height = 2.02
+						post_height = CAMPUS_FENCE_HEIGHT_METRES
 				var post_scale := Vector3(post_width, post_height, post_width)
 				var first_post := Transform3D(panel_basis.scaled_local(post_scale), start + direction * cursor + Vector3.UP * (post_height * 0.5))
 				var second_post := Transform3D(panel_basis.scaled_local(post_scale), start + direction * (cursor + panel_span) + Vector3.UP * (post_height * 0.5))
@@ -972,8 +973,8 @@ func _ensure_level_set(level: int) -> void:
 				plot_posts[section_index].append(local_second_post)
 				match level:
 					2:
-						var panel_transform := Transform3D(panel_basis.scaled_local(Vector3(panel_width, 1.46, 0.25)), panel_center + Vector3.UP * 0.78)
-						var detail_transform := Transform3D(panel_basis.scaled_local(Vector3(panel_width + 0.06, 0.12, 0.34)), panel_center + Vector3.UP * 1.58)
+						var panel_transform := Transform3D(panel_basis.scaled_local(Vector3(panel_width, CAMPUS_FENCE_HEIGHT_METRES - 0.28, 0.25)), panel_center + Vector3.UP * (CAMPUS_FENCE_HEIGHT_METRES * 0.5))
+						var detail_transform := Transform3D(panel_basis.scaled_local(Vector3(panel_width + 0.06, 0.12, 0.34)), panel_center + Vector3.UP * (CAMPUS_FENCE_HEIGHT_METRES - 0.08))
 						panels.append(panel_transform)
 						details.append(detail_transform)
 						panel_transform.origin -= plot_center
@@ -985,19 +986,19 @@ func _ensure_level_set(level: int) -> void:
 						for bar_index in range(bar_count):
 							var bar_offset := (float(bar_index) + 0.5) * panel_span / float(bar_count)
 							var bar_scale := Vector3(0.105, 1.70, 0.105)
-							var bar_transform := Transform3D(panel_basis.scaled_local(bar_scale), start + direction * (cursor + bar_offset) + Vector3.UP * 0.98)
+							var bar_transform := Transform3D(panel_basis.scaled_local(bar_scale), start + direction * (cursor + bar_offset) + Vector3.UP * (CAMPUS_FENCE_HEIGHT_METRES * 0.5))
 							panels.append(bar_transform)
 							bar_transform.origin -= plot_center
 							plot_panels[section_index].append(bar_transform)
-						for rail_height in [0.26, 1.66]:
+						for rail_height in [0.16, CAMPUS_FENCE_HEIGHT_METRES - 0.16]:
 							var rail_transform := Transform3D(panel_basis.scaled_local(Vector3(panel_width, 0.11, 0.13)), panel_center + Vector3.UP * rail_height)
 							details.append(rail_transform)
 							rail_transform.origin -= plot_center
 							plot_details[section_index].append(rail_transform)
 					4:
-						var premium_panel := Transform3D(panel_basis.scaled_local(Vector3(panel_width, 1.62, 0.09)), panel_center + Vector3.UP * 0.98)
-						var premium_post_detail := Transform3D(panel_basis.scaled_local(Vector3(0.07, 1.74, 0.16)), panel_center + Vector3.UP * 0.98)
-						var premium_top_detail := Transform3D(panel_basis.scaled_local(Vector3(panel_width, 0.08, 0.18)), panel_center + Vector3.UP * 1.82)
+						var premium_panel := Transform3D(panel_basis.scaled_local(Vector3(panel_width, CAMPUS_FENCE_HEIGHT_METRES - 0.18, 0.09)), panel_center + Vector3.UP * (CAMPUS_FENCE_HEIGHT_METRES * 0.5))
+						var premium_post_detail := Transform3D(panel_basis.scaled_local(Vector3(0.07, CAMPUS_FENCE_HEIGHT_METRES - 0.10, 0.16)), panel_center + Vector3.UP * (CAMPUS_FENCE_HEIGHT_METRES * 0.5))
+						var premium_top_detail := Transform3D(panel_basis.scaled_local(Vector3(panel_width, 0.08, 0.18)), panel_center + Vector3.UP * (CAMPUS_FENCE_HEIGHT_METRES - 0.04))
 						panels.append(premium_panel)
 						details.append(premium_post_detail)
 						details.append(premium_top_detail)
