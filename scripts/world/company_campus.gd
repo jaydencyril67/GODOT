@@ -1635,7 +1635,6 @@ func _build_campus_sections_batched(progress_start: float, progress_end: float) 
 		push_error("[Company Campus] The authored Campus Fence scene is missing Property_Gates.")
 		return
 	gates_root.set_meta("gate_system", "individual_plot_internal_perimeter_entrances")
-	_ensure_property_gate_resources()
 
 	var post_material := StandardMaterial3D.new()
 	post_material.albedo_color = Color("#67452e")
