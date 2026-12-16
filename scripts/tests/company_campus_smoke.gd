@@ -881,6 +881,9 @@ func _run_test_body() -> void:
 			if property_gate == null or gate_collision == null or gate_mesh == null or gate_mesh.mesh == null:
 				_fail("Plot %02d is missing its own physical 3D %s gate or blocking collision." % [parcel_number, side])
 				return
+			if property_gate.scene_file_path != "res://scenes/locked_plot_gate.tscn" or gate_mesh.get_child_count() != 16:
+				_fail("Every locked plot gate must instantiate the reusable authored gate scene and keep all fixed geometry under its scene-owned mesh root.")
+				return
 			var should_be_locked := parcel_number != 1
 			if property_gate.visible != should_be_locked or gate_collision.disabled == should_be_locked:
 				_fail("Plot %02d has an incorrect initial gate visibility or collision state." % parcel_number)
