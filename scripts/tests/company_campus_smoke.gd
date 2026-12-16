@@ -477,7 +477,7 @@ func _run_test_body() -> void:
 			if longitudinal_detail_count == 0:
 				_fail("Fence upgrade Level %d has no correctly scaled horizontal rail/detail along the selected edge on %s." % [upgrade_level, plot_label])
 				return
-	if not _test_fence_endpoint_cleanup():
+	if not await _test_fence_endpoint_cleanup():
 		return
 
 	if float(construction_manager.get_meta("panel_joint_overlap_metres", 0.0)) < 0.02:
