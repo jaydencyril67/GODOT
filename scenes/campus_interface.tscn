@@ -1,0 +1,163 @@
+[gd_scene load_steps=4 format=3]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_identity"]
+bg_color = Color(0.025, 0.035, 0.045, 0.78)
+border_color = Color(0.62, 0.49, 0.31, 0.72)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+content_margin_left = 5.0
+content_margin_top = 3.0
+content_margin_right = 5.0
+content_margin_bottom = 3.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_metric"]
+bg_color = Color(0.055, 0.075, 0.088, 0.92)
+border_color = Color(0.35, 0.43, 0.48, 0.72)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+corner_radius_top_left = 9
+corner_radius_top_right = 9
+corner_radius_bottom_right = 9
+corner_radius_bottom_left = 9
+content_margin_left = 7.0
+content_margin_top = 3.0
+content_margin_right = 7.0
+content_margin_bottom = 3.0
+
+[node name="CampusInterface" type="CanvasLayer"]
+layer = 30
+visible = false
+
+[node name="CampusOverlay" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="CampusCareerStatusBar" type="HBoxContainer" parent="CampusOverlay"]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 14.0
+offset_top = 10.0
+offset_right = -14.0
+offset_bottom = 78.0
+theme_override_constants/separation = 8
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="CampusCompanyInsigniaFrame" type="PanelContainer" parent="CampusOverlay/CampusCareerStatusBar"]
+custom_minimum_size = Vector2(48, 48)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_identity")
+
+[node name="CampusCompanyInsignia" type="TextureRect" parent="CampusOverlay/CampusCareerStatusBar/CampusCompanyInsigniaFrame"]
+custom_minimum_size = Vector2(40, 40)
+layout_mode = 2
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+
+[node name="CampusCompanyIdentityCard" type="PanelContainer" parent="CampusOverlay/CampusCareerStatusBar"]
+custom_minimum_size = Vector2(140, 48)
+layout_mode = 2
+size_flags_horizontal =  shrink_begin
+theme_override_styles/panel = SubResource("StyleBoxFlat_identity")
+
+[node name="CampusCompanyIdentity" type="VBoxContainer" parent="CampusOverlay/CampusCareerStatusBar/CampusCompanyIdentityCard"]
+layout_mode = 2
+theme_override_constants/separation = 1
+
+[node name="Brand" type="Label" parent="CampusOverlay/CampusCareerStatusBar/CampusCompanyIdentityCard/CampusCompanyIdentity"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.823529, 0.631373, 0.360784, 1)
+theme_override_font_sizes/font_size = 8
+text = "DIGITAL WORLD MOBILES"
+
+[node name="CampusCompanyName" type="Label" parent="CampusOverlay/CampusCareerStatusBar/CampusCompanyIdentityCard/CampusCompanyIdentity"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.956863, 0.968627, 0.980392, 1)
+theme_override_font_sizes/font_size = 16
+text = "YOUR COMPANY"
+clip_text = true
+text_overrun_behavior = 3
+
+[node name="CampusCareerHudAlignmentSpacer" type="Control" parent="CampusOverlay/CampusCareerStatusBar"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="CampusBalanceCard" type="PanelContainer" parent="CampusOverlay/CampusCareerStatusBar"]
+custom_minimum_size = Vector2(104, 46)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_metric")
+
+[node name="Content" type="VBoxContainer" parent="CampusOverlay/CampusCareerStatusBar/CampusBalanceCard"]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 0
+
+[node name="Caption" type="Label" parent="CampusOverlay/CampusCareerStatusBar/CampusBalanceCard/Content"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.662745, 0.729412, 0.784314, 1)
+theme_override_font_sizes/font_size = 7
+text = "BALANCE"
+horizontal_alignment = 1
+
+[node name="CampusBalanceValue" type="Label" parent="CampusOverlay/CampusCareerStatusBar/CampusBalanceCard/Content"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.956863, 0.968627, 0.980392, 1)
+theme_override_font_sizes/font_size = 11
+text = "$10,000,000"
+horizontal_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+
+[node name="CampusDateCard" type="PanelContainer" parent="CampusOverlay/CampusCareerStatusBar"]
+custom_minimum_size = Vector2(104, 46)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_metric")
+
+[node name="Content" type="VBoxContainer" parent="CampusOverlay/CampusCareerStatusBar/CampusDateCard"]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 0
+
+[node name="Caption" type="Label" parent="CampusOverlay/CampusCareerStatusBar/CampusDateCard/Content"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.662745, 0.729412, 0.784314, 1)
+theme_override_font_sizes/font_size = 7
+text = "DATE"
+horizontal_alignment = 1
+
+[node name="CampusDateValue" type="Label" parent="CampusOverlay/CampusCareerStatusBar/CampusDateCard/Content"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.956863, 0.968627, 0.980392, 1)
+theme_override_font_sizes/font_size = 11
+text = "1st Jan 2020"
+horizontal_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+
+[node name="CampusGameClockCard" type="PanelContainer" parent="CampusOverlay/CampusCareerStatusBar"]
+custom_minimum_size = Vector2(90, 48)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_identity")
+
+[node name="CampusGameClockControl" type="Button" parent="CampusOverlay/CampusCareerStatusBar/CampusGameClockCard"]
+custom_minimum_size = Vector2(84, 42)
+layout_mode = 2
+theme_override_font_sizes/font_size = 10
+text = "Ⅱ  PAUSE"
+focus_mode = 0
