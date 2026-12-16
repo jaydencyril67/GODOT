@@ -851,7 +851,8 @@ func _test_worker_runtime_setup() -> bool:
 		loader.queue_free()
 		return false
 	var worker_skeleton := actor.get("_skeleton") as Skeleton3D
-	var left_leg_bone := worker_skeleton.find_bone("mixamorig_LeftUpLeg") if is_instance_valid(worker_skeleton) else -1
+	var motion_bones: Dictionary = live_worker_motion_layer.get("_bones")
+	var left_leg_bone := int(motion_bones.get("thigh_left", -1)) if is_instance_valid(worker_skeleton) else -1
 	if left_leg_bone < 0:
 		_fail("The normalized campus worker has no left upper-leg joint.")
 		actor.queue_free()
