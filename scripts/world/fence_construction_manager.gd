@@ -1590,7 +1590,7 @@ func _build_gate_visual_sets() -> void:
 				var glass_surface := SurfaceTool.new()
 				glass_surface.begin(Mesh.PRIMITIVE_TRIANGLES)
 				glass_surface.set_material(ArchitecturalGlassLibrary.create_material())
-				_append_visual_box(glass_surface, Vector3(7.08, 1.64, 0.10), Vector3(0.0, 1.02, 0.0), Color.WHITE)
+				_append_visual_box(glass_surface, Vector3(7.08, CAMPUS_FENCE_HEIGHT_METRES - 0.30, 0.10), Vector3(0.0, CAMPUS_FENCE_HEIGHT_METRES * 0.5, 0.0), Color.WHITE)
 				glass_surface.generate_normals()
 				var glass_visual := MeshInstance3D.new()
 				glass_visual.name = "GateArchitecturalGlassPanel"
