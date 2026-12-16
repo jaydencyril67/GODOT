@@ -1997,7 +1997,7 @@ func _add_parked_construction_machine(
 func _build_asphalt_road_network() -> void:
 	# Permanent corridor and marking geometry lives in campus_roads.tscn.
 	# Runtime only binds the shared asphalt finish and records verification data.
-	var roads_root := get_node_or_null("Campus_Asphalt_Roads") as Node3D
+	var roads_root := AuthoredSceneLoader.instantiate_scene(CAMPUS_ROADS_SCENE_PATH, "Campus Asphalt Roads") as Node3D
 	if not is_instance_valid(roads_root):
 		push_error("[Company Campus] The authored campus asphalt roads could not be loaded.")
 		return
@@ -2023,6 +2023,8 @@ func _build_asphalt_road_network() -> void:
 		road_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		road_mesh.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 		road_mesh.set_meta("asphalt_style", "tileable_mineral_aggregate_asphalt")
+		road_mesh.set_meta("asphalt_base_color", "#363A3C")
+		road_mesh.set_meta("asphalt_texture_repeat_metres", ASPHALT_TEXTURE_REPEAT_METRES)
 		corridor_count += 1
 	var markings := roads_root.get_node_or_null("Campus_Road_Markings") as Node3D
 	if not is_instance_valid(markings):
@@ -2051,6 +2053,7 @@ func _build_asphalt_road_network() -> void:
 	roads_root.set_meta("asphalt_base_color", "#363A3C")
 	roads_root.set_meta("asphalt_texture_repeat_metres", ASPHALT_TEXTURE_REPEAT_METRES)
 	roads_root.set_meta("asphalt_render_strategy", "authored_tscn_corridors_and_markings")
+	add_child(roads_root)
 	add_child(roads_root)
 
 
