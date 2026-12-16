@@ -961,12 +961,12 @@ func _show_home_scene() -> void:
 
 	var campus_scene := _load_feature_scene(COMPANY_CAMPUS_SCENE_PATH, "Company Campus")
 	if campus_scene == null:
-		_show_notice("CAMPUS GENERATION FAILED", "The company campus could not be loaded. Please restart the game.")
+		_show_notice("CAMPUS STARTUP FAILED", "The company campus could not be loaded. Please restart the game.")
 		return
 	var campus := campus_scene.instantiate() as Node3D
 	if not is_instance_valid(campus):
 		push_error("The company campus scene could not be generated.")
-		_show_notice("CAMPUS GENERATION FAILED", "The company campus could not be created. Please restart the game.")
+		_show_notice("CAMPUS STARTUP FAILED", "The company campus could not be created. Please restart the game.")
 		return
 	campus.name = "Company_Campus_World"
 	campus.call(
@@ -3686,11 +3686,11 @@ func _update_camera_startup_loading(message: String, progress: float) -> void:
 
 func _update_campus_startup_loading(message: String, progress: float) -> void:
 	match message:
-		"Preparing campus environment":
+		"Validating authored campus environment":
 			_update_campus_loading_range(message, progress, 38.0, 43.0)
-		"Generating campus grounds and landscaping":
+		"Applying saved campus ground and landscaping":
 			_update_campus_loading_range(message, progress, 43.0, 69.0)
-		"Setting up first-person campus controls":
+		"Configuring authored player and campus interface":
 			_update_campus_loading_range(message, progress, 69.0, 74.0)
 		_:
 			_update_campus_loading_range(message, progress, 38.0, 74.0)
@@ -3794,7 +3794,7 @@ func _update_campus_loading_absolute(message: String, progress: float) -> void:
 func _are_career_startup_scenes_ready() -> bool:
 	if not is_instance_valid(company_campus):
 		return false
-	if not bool(company_campus.get_meta("campus_generation_complete", false)):
+	if not bool(company_campus.get_meta("campus_startup_complete", false)):
 		return false
 	if not is_instance_valid(phone_creation_worksite):
 		return false
