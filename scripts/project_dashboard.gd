@@ -689,7 +689,6 @@ func _apply_marketplace_worksite_layout() -> void:
 	var viewport_size := get_viewport_rect().size
 	var is_wide := viewport_size.x >= viewport_size.y and viewport_size.x >= 700.0
 	marketplace_worksite_layout.vertical = not is_wide
-	var compact := _is_compact_viewport()
 	marketplace_preview.custom_minimum_size = Vector2(
 		maxf(260.0, viewport_size.x * 0.36),
 		maxf(180.0, viewport_size.y * 0.42)
