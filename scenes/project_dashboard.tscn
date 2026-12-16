@@ -1,6 +1,21 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://scripts/project_dashboard.gd" id="1_dashboard"]
+[ext_resource type="Script" path="res://scripts/ui/glass_arrow_button.gd" id="2_arrow"]
+
+[sub_resource type="Shader" id="Shader_ProjectVignette"]
+code = "shader_type canvas_item;\nvoid fragment() {\n\tvec2 p = SCREEN_UV - vec2(0.5);\n\tfloat edge = smoothstep(0.22, 0.88, length(p));\n\tfloat top_shade = smoothstep(0.0, 0.75, SCREEN_UV.y) * 0.12;\n\tCOLOR = vec4(vec3(0.0), edge * 0.42 + top_shade);\n}"
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_ProjectVignette"]
+shader = SubResource("Shader_ProjectVignette")
+
+[sub_resource type="Environment" id="Environment_ProjectPreview"]
+background_mode = 1
+background_color = Color(0, 0, 0, 0)
+ambient_light_source = 2
+ambient_light_color = Color(0.847, 0.816, 0.745, 1)
+ambient_light_energy = 0.68
+tonemap_mode = 2
 
 [node name="ProjectDevelopmentDashboard" type="Control"]
 layout_mode = 3
@@ -10,3 +25,579 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_dashboard")
+mouse_filter = 0
+
+[node name="ProjectDevelopmentVignette" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+material = SubResource("ShaderMaterial_ProjectVignette")
+
+[node name="ProjectWorksiteBackdrop" type="ColorRect" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+color = Color(0.16, 0.17, 0.18, 1)
+
+[node name="ProjectDevelopmentFrame" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 14
+theme_override_constants/margin_right = 14
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_bottom = 12
+
+[node name="ProjectDevelopmentPage" type="VBoxContainer" parent="ProjectDevelopmentFrame"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 10
+
+[node name="ProjectDevelopmentTopBar" type="HBoxContainer" parent="ProjectDevelopmentFrame/ProjectDevelopmentPage"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 40)
+size_flags_horizontal = 3
+alignment = 2
+theme_override_constants/separation = 8
+
+[node name="ProjectBackButton" type="Button" parent="ProjectDevelopmentFrame/ProjectDevelopmentPage/ProjectDevelopmentTopBar"]
+layout_mode = 2
+custom_minimum_size = Vector2(94, 40)
+size_flags_horizontal = 2
+focus_mode = 0
+text = "BACK  ‹"
+
+[node name="MarketplaceHeaderBalanceSpacer" type="Control" parent="ProjectDevelopmentFrame/ProjectDevelopmentPage/ProjectDevelopmentTopBar"]
+visible = false
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="MarketplaceWorksiteProgress" type="VBoxContainer" parent="ProjectDevelopmentFrame/ProjectDevelopmentPage/ProjectDevelopmentTopBar"]
+visible = false
+layout_mode = 2
+custom_minimum_size = Vector2(142, 0)
+size_flags_horizontal = 2
+size_flags_vertical = 1
+theme_override_constants/separation = 3
+mouse_filter = 2
+
+[node name="MarketplaceWorksiteProgressLabel" type="Label" parent="ProjectDevelopmentFrame/ProjectDevelopmentPage/ProjectDevelopmentTopBar/MarketplaceWorksiteProgress"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 10
+theme_override_colors/font_color = Color(0.933, 0.914, 0.875, 1)
+horizontal_alignment = 2
+text = "FENCE · DESIGN 01 / 04"
+
+[node name="MarketplaceWorksiteProgressBar" type="ProgressBar" parent="ProjectDevelopmentFrame/ProjectDevelopmentPage/ProjectDevelopmentTopBar/MarketplaceWorksiteProgress"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 6)
+size_flags_horizontal = 3
+min_value = 0.0
+max_value = 1.0
+value = 0.0
+show_percentage = false
+
+[node name="ProjectContentBody" type="VBoxContainer" parent="ProjectDevelopmentFrame/ProjectDevelopmentPage"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 10
+
+[node name="ProjectCategoryGrid" type="GridContainer" parent="ProjectDevelopmentFrame/ProjectDevelopmentPage/ProjectContentBody"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+columns = 2
+theme_override_constants/h_separation = 10
+theme_override_constants/v_separation = 10
+
+
+[node name="ProjectCategoryBuilding" type="PanelContainer" parent="ProjectDevelopmentFrame/ProjectDevelopmentPage/ProjectContentBody/ProjectCategoryGrid"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+custom_minimum_size = Vector2(0, 108)
+
+[node name="CategoryBuildingContent" type="VBoxContainer" parent="ProjectDevelopmentFrame/ProjectDevelopmentPage/ProjectContentBody/ProjectCategoryGrid/ProjectCategoryBuilding"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 4
+
+[node name="BuildingTopLine" type="HBoxContainer" parent="ProjectDevelopmentFrame/ProjectDevelopmentPage/ProjectContentBody/ProjectCategoryGrid/ProjectCategoryBuilding/CategoryBuildingContent"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="BuildingIndex" type="Label" parent="ProjectDevelopmentFrame/ProjectDevelopmentPage/ProjectContentBody/ProjectCategoryGrid/ProjectCategoryBuilding/CategoryBuildingContent/BuildingTopLine"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 8
+theme_override_colors/font_color = Color(0.824, 0.631, 0.361, 1)
+text = "01  /  CAMPUS MARKETPLACE"
+
+[node name="BuildingStar" type="Label" parent="ProjectDevelopmentFrame/ProjectDevelopmentPage/ProjectContentBody/ProjectCategoryGrid/ProjectCategoryBuilding/CategoryBuildingContent/BuildingTopLine"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(0.824, 0.631, 0.361, 1)
+horizontal_alignment = 2
+text = "✦"
+
+[node name="BuildingTitle" type="Label" parent="ProjectDevelopmentFrame/ProjectDevelopmentPage/ProjectContentBody/ProjectCategoryGrid/ProjectCategoryBuilding/CategoryBuildingContent"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+theme_override_colors/font_color = Color(0.933, 0.914, 0.875, 1)
+text = "BUILDING"
+
+[node name="BuildingDescriptor" type="Label" parent="ProjectDevelopmentFrame/ProjectDevelopmentPage/ProjectContentBody/ProjectCategoryGrid/ProjectCategoryBuilding/CategoryBuildingContent"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 9
+theme_override_colors/font_color = Color(0.749, 0.647, 0.475, 1)
+text = "BUILDING DESIGN  /  WORKSITE"
+
+[node name="BuildingDivider" type="ColorRect" parent="ProjectDevelopmentFrame/ProjectDevelopmentPage/ProjectContentBody/ProjectCategoryGrid/ProjectCategoryBuilding/CategoryBuildingContent"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 1)
+color = Color(0.58, 0.46, 0.29, 0.3)
+mouse_filter = 2
+
+[node name="BuildingDescription" type="Label" parent="ProjectDevelopmentFrame/ProjectDevelopmentPage/ProjectContentBody/ProjectCategoryGrid/ProjectCategoryBuilding/CategoryBuildingContent"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_font_sizes/font_size = 9
+theme_override_colors/font_color = Color(0.812, 0.78, 0.729, 1)
+autowrap_mode = 3
+text = "Open the shared Building Worksite to configure a new campus building."
+
+[node name="OpenBuildingWorksiteButton" type="Button" parent="ProjectDevelopmentFrame/ProjectDevelopmentPage/ProjectContentBody/ProjectCategoryGrid/ProjectCategoryBuilding/CategoryBuildingContent"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 34)
+size_flags_horizontal = 3
+focus_mode = 0
+text = "OPEN BUILDING WORKSITE  ›"
+
+
+[node name="ProjectCategoryGates" type="PanelContainer" parent="ProjectDevelopmentFrame/ProjectDevelopmentPage/ProjectContentBody/ProjectCategoryGrid"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+custom_minimum_size = Vector2(0, 108)
+
+[node name="CategoryGatesContent" type="VBoxContainer" parent="ProjectDevelopmentFrame/ProjectDevelopmentPage/ProjectContentBody/ProjectCategoryGrid/ProjectCategoryGates"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 4
+
+[node name="GatesTopLine" type="HBoxContainer" parent="ProjectDevelopmentFrame/ProjectDevelopmentPage/ProjectContentBody/ProjectCategoryGrid/ProjectCategoryGates/CategoryGatesContent"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="GatesIndex" type="Label" parent="ProjectDevelopmentFrame/ProjectDevelopmentPage/ProjectContentBody/ProjectCategoryGrid/ProjectCategoryGates/CategoryGatesContent/GatesTopLine"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 8
+theme_override_colors/font_color = Color(0.824, 0.631, 0.361, 1)
+text = "02  /  CAMPUS MARKETPLACE"
+
+[node name="GatesStar" type="Label" parent="ProjectDevelopmentFrame/ProjectDevelopmentPage/ProjectContentBody/ProjectCategoryGrid/ProjectCategoryGates/CategoryGatesContent/GatesTopLine"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(0.824, 0.631, 0.361, 1)
+horizontal_alignment = 2
+text = "✦"
+
+[node name="GatesTitle" type="Label" parent="ProjectDevelopmentFrame/ProjectDevelopmentPage/ProjectContentBody/ProjectCategoryGrid/ProjectCategoryGates/CategoryGatesContent"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+theme_override_colors/font_color = Color(0.933, 0.914, 0.875, 1)
+text = "GATES"
+
+[node name="GatesDescriptor" type="Label" parent="ProjectDevelopmentFrame/ProjectDevelopmentPage/ProjectContentBody/ProjectCategoryGrid/ProjectCategoryGates/CategoryGatesContent"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 9
+theme_override_colors/font_color = Color(0.749, 0.647, 0.475, 1)
+text = "PLOT ENTRANCES  /  ACCESS"
+
+[node name="GatesDivider" type="ColorRect" parent="ProjectDevelopmentFrame/ProjectDevelopmentPage/ProjectContentBody/ProjectCategoryGrid/ProjectCategoryGates/CategoryGatesContent"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 1)
+color = Color(0.58, 0.46, 0.29, 0.3)
+mouse_filter = 2
+
+[node name="GatesDescription" type="Label" parent="ProjectDevelopmentFrame/ProjectDevelopmentPage/ProjectContentBody/ProjectCategoryGrid/ProjectCategoryGates/CategoryGatesContent"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_font_sizes/font_size = 9
+theme_override_colors/font_color = Color(0.812, 0.78, 0.729, 1)
+autowrap_mode = 3
+text = "Browse and commission entrance-gate designs for the selected owned plot."
+
+[node name="OpenGatesWorksiteButton" type="Button" parent="ProjectDevelopmentFrame/ProjectDevelopmentPage/ProjectContentBody/ProjectCategoryGrid/ProjectCategoryGates/CategoryGatesContent"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 34)
+size_flags_horizontal = 3
+focus_mode = 0
+text = "OPEN GATES WORKSITE  ›"
+
+
+[node name="ProjectCategoryFence" type="PanelContainer" parent="ProjectDevelopmentFrame/ProjectDevelopmentPage/ProjectContentBody/ProjectCategoryGrid"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+custom_minimum_size = Vector2(0, 108)
+
+[node name="CategoryFenceContent" type="VBoxContainer" parent="ProjectDevelopmentFrame/ProjectDevelopmentPage/ProjectContentBody/ProjectCategoryGrid/ProjectCategoryFence"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 4
+
+[node name="FenceTopLine" type="HBoxContainer" parent="ProjectDevelopmentFrame/ProjectDevelopmentPage/ProjectContentBody/ProjectCategoryGrid/ProjectCategoryFence/CategoryFenceContent"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="FenceIndex" type="Label" parent="ProjectDevelopmentFrame/ProjectDevelopmentPage/ProjectContentBody/ProjectCategoryGrid/ProjectCategoryFence/CategoryFenceContent/FenceTopLine"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 8
+theme_override_colors/font_color = Color(0.824, 0.631, 0.361, 1)
+text = "03  /  CAMPUS MARKETPLACE"
+
+[node name="FenceStar" type="Label" parent="ProjectDevelopmentFrame/ProjectDevelopmentPage/ProjectContentBody/ProjectCategoryGrid/ProjectCategoryFence/CategoryFenceContent/FenceTopLine"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(0.824, 0.631, 0.361, 1)
+horizontal_alignment = 2
+text = "✦"
+
+[node name="FenceTitle" type="Label" parent="ProjectDevelopmentFrame/ProjectDevelopmentPage/ProjectContentBody/ProjectCategoryGrid/ProjectCategoryFence/CategoryFenceContent"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+theme_override_colors/font_color = Color(0.933, 0.914, 0.875, 1)
+text = "FENCE"
+
+[node name="FenceDescriptor" type="Label" parent="ProjectDevelopmentFrame/ProjectDevelopmentPage/ProjectContentBody/ProjectCategoryGrid/ProjectCategoryFence/CategoryFenceContent"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 9
+theme_override_colors/font_color = Color(0.749, 0.647, 0.475, 1)
+text = "CAMPUS BOUNDARY  /  PERIMETER"
+
+[node name="FenceDivider" type="ColorRect" parent="ProjectDevelopmentFrame/ProjectDevelopmentPage/ProjectContentBody/ProjectCategoryGrid/ProjectCategoryFence/CategoryFenceContent"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 1)
+color = Color(0.58, 0.46, 0.29, 0.3)
+mouse_filter = 2
+
+[node name="FenceDescription" type="Label" parent="ProjectDevelopmentFrame/ProjectDevelopmentPage/ProjectContentBody/ProjectCategoryGrid/ProjectCategoryFence/CategoryFenceContent"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_font_sizes/font_size = 9
+theme_override_colors/font_color = Color(0.812, 0.78, 0.729, 1)
+autowrap_mode = 3
+text = "Browse the campus fence collection and manage the next perimeter upgrade."
+
+[node name="OpenFenceWorksiteButton" type="Button" parent="ProjectDevelopmentFrame/ProjectDevelopmentPage/ProjectContentBody/ProjectCategoryGrid/ProjectCategoryFence/CategoryFenceContent"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 34)
+size_flags_horizontal = 3
+focus_mode = 0
+text = "OPEN FENCE WORKSITE  ›"
+
+
+[node name="ProjectCategoryGround" type="PanelContainer" parent="ProjectDevelopmentFrame/ProjectDevelopmentPage/ProjectContentBody/ProjectCategoryGrid"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+custom_minimum_size = Vector2(0, 108)
+
+[node name="CategoryGroundContent" type="VBoxContainer" parent="ProjectDevelopmentFrame/ProjectDevelopmentPage/ProjectContentBody/ProjectCategoryGrid/ProjectCategoryGround"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 4
+
+[node name="GroundTopLine" type="HBoxContainer" parent="ProjectDevelopmentFrame/ProjectDevelopmentPage/ProjectContentBody/ProjectCategoryGrid/ProjectCategoryGround/CategoryGroundContent"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="GroundIndex" type="Label" parent="ProjectDevelopmentFrame/ProjectDevelopmentPage/ProjectContentBody/ProjectCategoryGrid/ProjectCategoryGround/CategoryGroundContent/GroundTopLine"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 8
+theme_override_colors/font_color = Color(0.824, 0.631, 0.361, 1)
+text = "04  /  CAMPUS MARKETPLACE"
+
+[node name="GroundStar" type="Label" parent="ProjectDevelopmentFrame/ProjectDevelopmentPage/ProjectContentBody/ProjectCategoryGrid/ProjectCategoryGround/CategoryGroundContent/GroundTopLine"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(0.824, 0.631, 0.361, 1)
+horizontal_alignment = 2
+text = "✦"
+
+[node name="GroundTitle" type="Label" parent="ProjectDevelopmentFrame/ProjectDevelopmentPage/ProjectContentBody/ProjectCategoryGrid/ProjectCategoryGround/CategoryGroundContent"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+theme_override_colors/font_color = Color(0.933, 0.914, 0.875, 1)
+text = "GROUND"
+
+[node name="GroundDescriptor" type="Label" parent="ProjectDevelopmentFrame/ProjectDevelopmentPage/ProjectContentBody/ProjectCategoryGrid/ProjectCategoryGround/CategoryGroundContent"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 9
+theme_override_colors/font_color = Color(0.749, 0.647, 0.475, 1)
+text = "PLOT SURFACE  /  FINISH"
+
+[node name="GroundDivider" type="ColorRect" parent="ProjectDevelopmentFrame/ProjectDevelopmentPage/ProjectContentBody/ProjectCategoryGrid/ProjectCategoryGround/CategoryGroundContent"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 1)
+color = Color(0.58, 0.46, 0.29, 0.3)
+mouse_filter = 2
+
+[node name="GroundDescription" type="Label" parent="ProjectDevelopmentFrame/ProjectDevelopmentPage/ProjectContentBody/ProjectCategoryGrid/ProjectCategoryGround/CategoryGroundContent"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_font_sizes/font_size = 9
+theme_override_colors/font_color = Color(0.812, 0.78, 0.729, 1)
+autowrap_mode = 3
+text = "Choose a surface finish for the selected plot, restore natural grass, or commission a ground installation."
+
+[node name="OpenGroundWorksiteButton" type="Button" parent="ProjectDevelopmentFrame/ProjectDevelopmentPage/ProjectContentBody/ProjectCategoryGrid/ProjectCategoryGround/CategoryGroundContent"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 34)
+size_flags_horizontal = 3
+focus_mode = 0
+text = "OPEN GROUND WORKSITE  ›"
+
+
+[node name="MarketplaceWorksiteCanvas" type="Control" parent="ProjectDevelopmentFrame/ProjectDevelopmentPage/ProjectContentBody"]
+visible = false
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+mouse_filter = 1
+
+[node name="MarketplaceWorksiteColumns" type="HBoxContainer" parent="ProjectDevelopmentFrame/ProjectDevelopmentPage/ProjectContentBody/MarketplaceWorksiteCanvas"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_bottom = -76.0
+theme_override_constants/separation = 10
+
+[node name="MarketplacePreviewRegion" type="Control" parent="ProjectDevelopmentFrame/ProjectDevelopmentPage/ProjectContentBody/MarketplaceWorksiteCanvas/MarketplaceWorksiteColumns"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+mouse_filter = 1
+
+[node name="MarketplacePreviewCenter" type="CenterContainer" parent="ProjectDevelopmentFrame/ProjectDevelopmentPage/ProjectContentBody/MarketplaceWorksiteCanvas/MarketplaceWorksiteColumns/MarketplacePreviewRegion"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 8.0
+offset_top = 8.0
+offset_right = -8.0
+offset_bottom = -8.0
+mouse_filter = 2
+
+[node name="MarketplacePreview" type="SubViewportContainer" parent="ProjectDevelopmentFrame/ProjectDevelopmentPage/ProjectContentBody/MarketplaceWorksiteCanvas/MarketplaceWorksiteColumns/MarketplacePreviewRegion/MarketplacePreviewCenter"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+stretch = true
+mouse_filter = 2
+
+[node name="PreviewViewport" type="SubViewport" parent="ProjectDevelopmentFrame/ProjectDevelopmentPage/ProjectContentBody/MarketplaceWorksiteCanvas/MarketplaceWorksiteColumns/MarketplacePreviewRegion/MarketplacePreviewCenter/MarketplacePreview"]
+size = Vector2i(640, 360)
+own_world_3d = true
+transparent_bg = true
+render_target_update_mode = 2
+
+[node name="PreviewWorldEnvironment" type="WorldEnvironment" parent="ProjectDevelopmentFrame/ProjectDevelopmentPage/ProjectContentBody/MarketplaceWorksiteCanvas/MarketplaceWorksiteColumns/MarketplacePreviewRegion/MarketplacePreviewCenter/MarketplacePreview/PreviewViewport"]
+environment = SubResource("Environment_ProjectPreview")
+
+[node name="PreviewKeyLight" type="DirectionalLight3D" parent="ProjectDevelopmentFrame/ProjectDevelopmentPage/ProjectContentBody/MarketplaceWorksiteCanvas/MarketplaceWorksiteColumns/MarketplacePreviewRegion/MarketplacePreviewCenter/MarketplacePreview/PreviewViewport"]
+rotation_degrees = Vector3(-38, -28, 0)
+light_color = Color(1, 0.941, 0.851, 1)
+light_energy = 1.15
+shadow_enabled = false
+
+[node name="PreviewFillLight" type="OmniLight3D" parent="ProjectDevelopmentFrame/ProjectDevelopmentPage/ProjectContentBody/MarketplaceWorksiteCanvas/MarketplaceWorksiteColumns/MarketplacePreviewRegion/MarketplacePreviewCenter/MarketplacePreview/PreviewViewport"]
+position = Vector3(-2.8, 2.1, 3)
+light_color = Color(0.722, 0.831, 0.835, 1)
+light_energy = 0.42
+omni_range = 8.0
+shadow_enabled = false
+
+[node name="PreviewModelRoot" type="Node3D" parent="ProjectDevelopmentFrame/ProjectDevelopmentPage/ProjectContentBody/MarketplaceWorksiteCanvas/MarketplaceWorksiteColumns/MarketplacePreviewRegion/MarketplacePreviewCenter/MarketplacePreview/PreviewViewport"]
+
+[node name="PreviewCamera" type="Camera3D" parent="ProjectDevelopmentFrame/ProjectDevelopmentPage/ProjectContentBody/MarketplaceWorksiteCanvas/MarketplaceWorksiteColumns/MarketplacePreviewRegion/MarketplacePreviewCenter/MarketplacePreview/PreviewViewport"]
+position = Vector3(4.4, 2.7, 6)
+fov = 40.0
+near = 0.05
+far = 80.0
+current = true
+
+[node name="MarketplaceSelectionDetails" type="PanelContainer" parent="ProjectDevelopmentFrame/ProjectDevelopmentPage/ProjectContentBody/MarketplaceWorksiteCanvas/MarketplaceWorksiteColumns"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+mouse_filter = 0
+
+[node name="MarketplaceSelectionScroll" type="ScrollContainer" parent="ProjectDevelopmentFrame/ProjectDevelopmentPage/ProjectContentBody/MarketplaceWorksiteCanvas/MarketplaceWorksiteColumns/MarketplaceSelectionDetails"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+vertical_scroll_mode = 1
+
+[node name="MarketplaceSelectionDetailsContent" type="VBoxContainer" parent="ProjectDevelopmentFrame/ProjectDevelopmentPage/ProjectContentBody/MarketplaceWorksiteCanvas/MarketplaceWorksiteColumns/MarketplaceSelectionDetails/MarketplaceSelectionScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 6
+
+[node name="MarketplaceEmptyState" type="VBoxContainer" parent="ProjectDevelopmentFrame/ProjectDevelopmentPage/ProjectContentBody/MarketplaceWorksiteCanvas/MarketplaceWorksiteColumns/MarketplaceSelectionDetails/MarketplaceSelectionScroll/MarketplaceSelectionDetailsContent"]
+visible = false
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 7
+
+[node name="MarketplaceEmptyStateTitle" type="Label" parent="ProjectDevelopmentFrame/ProjectDevelopmentPage/ProjectContentBody/MarketplaceWorksiteCanvas/MarketplaceWorksiteColumns/MarketplaceSelectionDetails/MarketplaceSelectionScroll/MarketplaceSelectionDetailsContent/MarketplaceEmptyState"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+theme_override_colors/font_color = Color(0.933, 0.914, 0.875, 1)
+horizontal_alignment = 1
+autowrap_mode = 3
+text = "NO DESIGNS ADDED YET"
+
+[node name="MarketplaceEmptyStateDescription" type="Label" parent="ProjectDevelopmentFrame/ProjectDevelopmentPage/ProjectContentBody/MarketplaceWorksiteCanvas/MarketplaceWorksiteColumns/MarketplaceSelectionDetails/MarketplaceSelectionScroll/MarketplaceSelectionDetailsContent/MarketplaceEmptyState"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+theme_override_colors/font_color = Color(0.667, 0.643, 0.604, 1)
+horizontal_alignment = 1
+autowrap_mode = 3
+text = "Original 3D designs will appear here as separate marketplace items once they are created."
+
+[node name="MarketplaceDesignDetails" type="VBoxContainer" parent="ProjectDevelopmentFrame/ProjectDevelopmentPage/ProjectContentBody/MarketplaceWorksiteCanvas/MarketplaceWorksiteColumns/MarketplaceSelectionDetails/MarketplaceSelectionScroll/MarketplaceSelectionDetailsContent"]
+visible = false
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 6
+
+[node name="MarketplaceDesignTitle" type="Label" parent="ProjectDevelopmentFrame/ProjectDevelopmentPage/ProjectContentBody/MarketplaceWorksiteCanvas/MarketplaceWorksiteColumns/MarketplaceSelectionDetails/MarketplaceSelectionScroll/MarketplaceSelectionDetailsContent/MarketplaceDesignDetails"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+theme_override_colors/font_color = Color(0.933, 0.914, 0.875, 1)
+horizontal_alignment = 1
+autowrap_mode = 3
+text = "DESIGN"
+
+[node name="MarketplaceDesignDescriptor" type="Label" parent="ProjectDevelopmentFrame/ProjectDevelopmentPage/ProjectContentBody/MarketplaceWorksiteCanvas/MarketplaceWorksiteColumns/MarketplaceSelectionDetails/MarketplaceSelectionScroll/MarketplaceSelectionDetailsContent/MarketplaceDesignDetails"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 9
+theme_override_colors/font_color = Color(0.824, 0.631, 0.361, 1)
+horizontal_alignment = 1
+autowrap_mode = 3
+text = "DESIGN CATEGORY"
+
+[node name="MarketplaceDesignDescription" type="Label" parent="ProjectDevelopmentFrame/ProjectDevelopmentPage/ProjectContentBody/MarketplaceWorksiteCanvas/MarketplaceWorksiteColumns/MarketplaceSelectionDetails/MarketplaceSelectionScroll/MarketplaceSelectionDetailsContent/MarketplaceDesignDetails"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 10
+theme_override_colors/font_color = Color(0.667, 0.643, 0.604, 1)
+horizontal_alignment = 1
+autowrap_mode = 3
+text = "Selected design description."
+max_lines_visible = 3
+
+[node name="MarketplaceDesignCost" type="Label" parent="ProjectDevelopmentFrame/ProjectDevelopmentPage/ProjectContentBody/MarketplaceWorksiteCanvas/MarketplaceWorksiteColumns/MarketplaceSelectionDetails/MarketplaceSelectionScroll/MarketplaceSelectionDetailsContent/MarketplaceDesignDetails"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 9
+theme_override_colors/font_color = Color(0.824, 0.631, 0.361, 1)
+horizontal_alignment = 1
+autowrap_mode = 3
+text = "PRICE"
+
+[node name="MarketplaceAvailableBalance" type="Label" parent="ProjectDevelopmentFrame/ProjectDevelopmentPage/ProjectContentBody/MarketplaceWorksiteCanvas/MarketplaceWorksiteColumns/MarketplaceSelectionDetails/MarketplaceSelectionScroll/MarketplaceSelectionDetailsContent/MarketplaceDesignDetails"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 9
+theme_override_colors/font_color = Color(0.933, 0.914, 0.875, 1)
+horizontal_alignment = 1
+autowrap_mode = 3
+text = "AVAILABLE BALANCE"
+
+[node name="MarketplaceDesignActionButton" type="Button" parent="ProjectDevelopmentFrame/ProjectDevelopmentPage/ProjectContentBody/MarketplaceWorksiteCanvas/MarketplaceWorksiteColumns/MarketplaceSelectionDetails/MarketplaceSelectionScroll/MarketplaceSelectionDetailsContent/MarketplaceDesignDetails"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 42)
+size_flags_horizontal = 3
+focus_mode = 0
+disabled = true
+text = "SELECT DESIGN"
+
+[node name="MarketplaceWorksiteNavigation" type="Control" parent="ProjectDevelopmentFrame/ProjectDevelopmentPage/ProjectContentBody/MarketplaceWorksiteCanvas"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="MarketplacePreviousButton" type="Button" parent="ProjectDevelopmentFrame/ProjectDevelopmentPage/ProjectContentBody/MarketplaceWorksiteCanvas/MarketplaceWorksiteNavigation"]
+layout_mode = 1
+anchors_preset = 12
+anchor_left = 0.0
+anchor_right = 0.0
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 20.0
+offset_top = -74.0
+offset_right = 74.0
+offset_bottom = -20.0
+script = ExtResource("2_arrow")
+points_right = false
+disabled = true
+
+[node name="MarketplaceSelectionCounter" type="Label" parent="ProjectDevelopmentFrame/ProjectDevelopmentPage/ProjectContentBody/MarketplaceWorksiteCanvas/MarketplaceWorksiteNavigation"]
+layout_mode = 1
+anchors_preset = 10
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = -82.0
+offset_top = -58.0
+offset_right = 82.0
+offset_bottom = -20.0
+theme_override_font_sizes/font_size = 9
+theme_override_colors/font_color = Color(0.824, 0.631, 0.361, 1)
+horizontal_alignment = 1
+vertical_alignment = 1
+mouse_filter = 2
+text = "DESIGN 00 / 00"
+
+[node name="MarketplaceNextButton" type="Button" parent="ProjectDevelopmentFrame/ProjectDevelopmentPage/ProjectContentBody/MarketplaceWorksiteCanvas/MarketplaceWorksiteNavigation"]
+layout_mode = 1
+anchors_preset = 12
+anchor_left = 1.0
+anchor_right = 1.0
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = -74.0
+offset_top = -74.0
+offset_right = -20.0
+offset_bottom = -20.0
+script = ExtResource("2_arrow")
+points_right = true
+disabled = true
