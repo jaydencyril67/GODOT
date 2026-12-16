@@ -3280,46 +3280,14 @@ func _show_cloud_recovery_prompt() -> void:
 	var explanation := _label("Your last verified career is available on this device. Connect to the cloud to retrieve the latest saved company data.", 13, Color("#D6D0C5"))
 	explanation.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	content.add_child(explanation)
-	var debug_button := _add_action_button(content, "VIEW CLOUD DEBUG PANEL", false, Callable(self, "_show_cloud_debug_panel"))
-	debug_button.custom_minimum_size.y = 42
 	var modal := _ensure_confirm_modal()
 	if is_instance_valid(modal):
 		modal.show_custom_prompt(
 			"CACHED CAREER - READ ONLY",
-			"Cloud data has not been confirmed yet. You can inspect the connection diagnostics or manually retry cloud retrieval.",
+			"Cloud data has not been confirmed yet. You can retry retrieval before continuing.",
 			content,
 			"RETRIEVE CLOUD DATA",
 			Callable(self, "_manual_cloud_reconnect")
-		)
-
-
-func _show_cloud_debug_panel() -> void:
-	var report: String = api_client.get_network_debug_report() if is_instance_valid(api_client) else "API client is unavailable."
-	var content := VBoxContainer.new()
-	content.add_theme_constant_override("separation", 9)
-	var report_field := TextEdit.new()
-	report_field.name = "CloudDebugReport"
-	report_field.text = report
-	report_field.editable = false
-	report_field.custom_minimum_size = Vector2(0, minf(310.0, get_viewport().get_visible_rect().size.y * 0.48))
-	report_field.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	report_field.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	report_field.add_theme_color_override("font_color", Color("#E8E2D8"))
-	report_field.add_theme_color_override("background_color", Color("#101519"))
-	content.add_child(report_field)
-	var copy_button := _add_action_button(content, "COPY DEBUG REPORT", true, func() -> void:
-		DisplayServer.clipboard_set(report_field.text)
-		api_client.record_network_diagnostic("Debug report copied to clipboard")
-	)
-	copy_button.custom_minimum_size.y = 44
-	var modal := _ensure_confirm_modal()
-	if is_instance_valid(modal):
-		modal.show_custom_prompt(
-			"CLOUD DEBUG PANEL",
-			"Network results, HTTP status codes and recent cloud requests. Copy this report when requesting support.",
-			content,
-			"BACK TO CLOUD RETRY",
-			Callable(self, "_show_cloud_recovery_prompt")
 		)
 
 
