@@ -1,6 +1,7 @@
 extends SceneTree
 
 const FenceConstructionManagerScript = preload("res://scripts/world/fence_construction_manager.gd")
+const EXPECTED_CAMPUS_FENCE_HEIGHT_METRES := 3.0
 
 var _test_failed := false
 
@@ -831,6 +832,17 @@ func _run_test_body() -> void:
 	if wooden_gate_mesh == null or wooden_gate_mesh.visible or concrete_gate_style == null or not concrete_gate_style.visible or concrete_gate_mesh == null or concrete_gate_mesh.mesh == null:
 		_fail("The plot gates must adopt the selected concrete gate design while preserving their existing access and collision nodes.")
 		return
+
+	for gate_level in [2, 3, 4]:
+		var gate_style := upgraded_gate.get_node_or_null("Upgraded_Gate_Level_%02d" % gate_level) as Node3D
+		var gate_style_mesh := gate_style.get_node_or_null("GateStyleMesh") as MeshInstance3D if is_instance_valid(gate_style) else null
+		if gate_style_mesh == null or gate_style_mesh.mesh == null:
+			_fail("Every upgraded fence gate style must provide its authored 3D gate mesh.")
+			return
+		var gate_visual_height := gate_style_mesh.mesh.get_aabb().size.y
+		if absf(gate_visual_height - EXPECTED_CAMPUS_FENCE_HEIGHT_METRES) > 0.02:
+			_fail("Upgraded gate level %d is %.2f m high; it must match the %.2f m campus fence." % [gate_level, gate_visual_height, EXPECTED_CAMPUS_FENCE_HEIGHT_METRES])
+			return
 
 	if property_gates.get_child_count() != 72 or int(property_gates.get_meta("gate_count", 0)) != 72 or int(property_gates.get_meta("locked_gate_count", 0)) != 70:
 		_fail("The campus must have 72 road-facing plot gates, with only Plot 1's two road entrances open.")
