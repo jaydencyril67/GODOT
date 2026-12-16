@@ -203,7 +203,7 @@ func _run_test() -> void:
 	if not authored_loader_source.contains("ResourceLoader.CACHE_MODE_IGNORE_DEEP") or not game_scene_loader_source.contains("ResourceLoader.CACHE_MODE_IGNORE_DEEP"):
 		_fail("The campus root scene and its authored dependencies must load with deep resource caching disabled.")
 		return
-	for fixed_scene_path in ["campus_environment.tscn", "campus_ground_base.tscn", "campus_land_plots.tscn", "campus_roads.tscn", "campus_grass_chunks.tscn", "campus_tree_layout.tscn", "campus_fence.tscn"]:
+	for fixed_scene_path in ["campus_environment.tscn", "campus_ground_base.tscn", "campus_land_plots.tscn", "campus_roads.tscn", "campus_grass_chunks.tscn", "campus_tree_layout.tscn", "campus_fence.tscn", "fence_construction_worksite.tscn", "ground_construction_worksite.tscn"]:
 		if not campus_scene_source.contains(fixed_scene_path):
 			_fail("The fixed campus hierarchy is missing its authored child scene: " + fixed_scene_path)
 			return
