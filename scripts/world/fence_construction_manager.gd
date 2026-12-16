@@ -694,6 +694,28 @@ func _set_old_group_progress(segment_index: int, visible_ratio: float) -> void:
 		_old_post_visual_chunks.get(section_index) as MultiMeshInstance3D,
 		int(segment.get("post_plot_start", 0))
 	)
+	# At 100% demolition, queue each endpoint instance directly. This avoids
+	# dropping a plot-local removal update when the ordered-range calculation
+	# has no matching aggregate range entry.
+	if removed_progress >= 1.0:
+		var post_start := int(segment.get("post_start", 0))
+		var post_count := int(segment.get("post_count", 0))
+		for post_index in range(post_start, mini(post_start + post_count, _old_post_transforms.size())):
+			_queue_old_visual_chunk_transform(
+				segment_index,
+				"posts",
+				post_index,
+				_collapsed_transform(_old_post_transforms[post_index])
+			)
+		var picket_start := int(segment.get("picket_start", 0))
+		var picket_count := int(segment.get("picket_count", 0))
+		for picket_index in range(picket_start, mini(picket_start + picket_count, _old_picket_transforms.size())):
+			_queue_old_visual_chunk_transform(
+				segment_index,
+				"pickets",
+				picket_index,
+				_collapsed_transform(_old_picket_transforms[picket_index])
+			)
 
 
 func _set_ordered_instance_range(
