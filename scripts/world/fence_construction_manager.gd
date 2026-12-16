@@ -1554,24 +1554,30 @@ func _build_gate_visual_sets() -> void:
 			var surface := SurfaceTool.new()
 			surface.begin(Mesh.PRIMITIVE_TRIANGLES)
 			surface.set_material(materials[level])
+			style_root.set_meta("gate_height_metres", CAMPUS_FENCE_HEIGHT_METRES)
+			style_root.set_meta("gate_height_matches_fence", true)
 			match level:
 				2:
-					_append_visual_box(surface, Vector3(0.30, 1.92, 0.28), Vector3(-3.72, 0.96, 0.0), Color("#AEB4B7"))
-					_append_visual_box(surface, Vector3(0.30, 1.92, 0.28), Vector3(3.72, 0.96, 0.0), Color("#AEB4B7"))
-					_append_visual_box(surface, Vector3(7.16, 1.42, 0.20), Vector3(0.0, 0.91, 0.0), Color("#C3C8C8"))
-					_append_visual_box(surface, Vector3(7.72, 0.15, 0.32), Vector3(0.0, 1.80, 0.0), Color("#858D91"))
+					# Concrete piers and infill now rise to the same full height as
+					# the installed campus fence instead of stopping at ~2 metres.
+					_append_visual_box(surface, Vector3(0.30, CAMPUS_FENCE_HEIGHT_METRES, 0.28), Vector3(-3.72, CAMPUS_FENCE_HEIGHT_METRES * 0.5, 0.0), Color("#AEB4B7"))
+					_append_visual_box(surface, Vector3(0.30, CAMPUS_FENCE_HEIGHT_METRES, 0.28), Vector3(3.72, CAMPUS_FENCE_HEIGHT_METRES * 0.5, 0.0), Color("#AEB4B7"))
+					_append_visual_box(surface, Vector3(7.16, CAMPUS_FENCE_HEIGHT_METRES - 0.40, 0.20), Vector3(0.0, CAMPUS_FENCE_HEIGHT_METRES * 0.5, 0.0), Color("#C3C8C8"))
+					_append_visual_box(surface, Vector3(7.72, 0.15, 0.32), Vector3(0.0, CAMPUS_FENCE_HEIGHT_METRES - 0.075, 0.0), Color("#858D91"))
 				3:
-					_append_visual_box(surface, Vector3(0.22, 1.94, 0.22), Vector3(-3.78, 0.97, 0.0), Color("#303A40"))
-					_append_visual_box(surface, Vector3(0.22, 1.94, 0.22), Vector3(3.78, 0.97, 0.0), Color("#303A40"))
-					_append_visual_box(surface, Vector3(7.72, 0.11, 0.14), Vector3(0.0, 0.22, 0.0), Color("#A6B1B5"))
-					_append_visual_box(surface, Vector3(7.72, 0.11, 0.14), Vector3(0.0, 1.72, 0.0), Color("#A6B1B5"))
+					# Steel uprights, rails and pickets share the fence's 3 m top line.
+					_append_visual_box(surface, Vector3(0.22, CAMPUS_FENCE_HEIGHT_METRES, 0.22), Vector3(-3.78, CAMPUS_FENCE_HEIGHT_METRES * 0.5, 0.0), Color("#303A40"))
+					_append_visual_box(surface, Vector3(0.22, CAMPUS_FENCE_HEIGHT_METRES, 0.22), Vector3(3.78, CAMPUS_FENCE_HEIGHT_METRES * 0.5, 0.0), Color("#303A40"))
+					_append_visual_box(surface, Vector3(7.72, 0.11, 0.14), Vector3(0.0, 0.10, 0.0), Color("#A6B1B5"))
+					_append_visual_box(surface, Vector3(7.72, 0.11, 0.14), Vector3(0.0, CAMPUS_FENCE_HEIGHT_METRES - 0.10, 0.0), Color("#A6B1B5"))
 					for bar_index in range(21):
 						var bar_x := lerpf(-3.52, 3.52, float(bar_index) / 20.0)
-						_append_visual_box(surface, Vector3(0.095, 1.40, 0.095), Vector3(bar_x, 0.97, 0.0), Color("#667780"))
+						_append_visual_box(surface, Vector3(0.095, CAMPUS_FENCE_HEIGHT_METRES - 0.32, 0.095), Vector3(bar_x, CAMPUS_FENCE_HEIGHT_METRES * 0.5, 0.0), Color("#667780"))
 				4:
-					_append_visual_box(surface, Vector3(0.48, 2.05, 0.32), Vector3(-3.74, 1.025, 0.0), Color("#D0C8B7"))
-					_append_visual_box(surface, Vector3(0.48, 2.05, 0.32), Vector3(3.74, 1.025, 0.0), Color("#D0C8B7"))
-					_append_visual_box(surface, Vector3(7.72, 0.09, 0.18), Vector3(0.0, 1.84, 0.0), Color("#292F32"))
+					# Architectural piers and glass infill also meet the full fence line.
+					_append_visual_box(surface, Vector3(0.48, CAMPUS_FENCE_HEIGHT_METRES, 0.32), Vector3(-3.74, CAMPUS_FENCE_HEIGHT_METRES * 0.5, 0.0), Color("#D0C8B7"))
+					_append_visual_box(surface, Vector3(0.48, CAMPUS_FENCE_HEIGHT_METRES, 0.32), Vector3(3.74, CAMPUS_FENCE_HEIGHT_METRES * 0.5, 0.0), Color("#D0C8B7"))
+					_append_visual_box(surface, Vector3(7.72, 0.09, 0.18), Vector3(0.0, CAMPUS_FENCE_HEIGHT_METRES - 0.045, 0.0), Color("#292F32"))
 			surface.generate_normals()
 			var visual := MeshInstance3D.new()
 			visual.name = "GateStyleMesh"
