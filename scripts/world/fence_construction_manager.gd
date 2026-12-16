@@ -985,7 +985,7 @@ func _ensure_level_set(level: int) -> void:
 						var bar_count := maxi(2, ceili(panel_span / 0.42))
 						for bar_index in range(bar_count):
 							var bar_offset := (float(bar_index) + 0.5) * panel_span / float(bar_count)
-							var bar_scale := Vector3(0.105, 1.70, 0.105)
+							var bar_scale := Vector3(0.105, CAMPUS_FENCE_HEIGHT_METRES - 0.20, 0.105)
 							var bar_transform := Transform3D(panel_basis.scaled_local(bar_scale), start + direction * (cursor + bar_offset) + Vector3.UP * (CAMPUS_FENCE_HEIGHT_METRES * 0.5))
 							panels.append(bar_transform)
 							bar_transform.origin -= plot_center
