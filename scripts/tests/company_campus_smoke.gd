@@ -70,7 +70,7 @@ func _run_test_body() -> void:
 		_fail("Campus startup did not emit setup_completed within 1800 frames.")
 		return
 
-	if not bool(campus.get_meta("career_home_scene", false)) or not bool(campus.get_meta("campus_generation_complete", false)):
+	if not bool(campus.get_meta("career_home_scene", false)) or not bool(campus.get_meta("campus_startup_complete", false)):
 		_fail("The campus did not complete its generated career-home setup.")
 		return
 	for authored_root_name in ["Campus_Environment", "Campus_Ground_Base", "Campus_Sections", "Campus_Asphalt_Roads", "Campus_Plot_Grass_Chunks", "Campus_Tree_Environment", "Campus_Wooden_Fences", "Fence_Construction_Manager", "Ground_Construction_Manager", "PlayerCharacter", "Campus_Construction_Machinery", "Campus_Controls_Layer"]:
