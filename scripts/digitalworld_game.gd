@@ -446,10 +446,10 @@ func _apply_android_fullscreen() -> void:
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
 
 func _finish_authenticated_startup(keep_detection_modal: bool = false) -> void:
-	account_connection_online = true
 	if not keep_detection_modal:
 		_set_account_detection_state("authenticated")
 	var response: Dictionary = await api_client.load_career()
+	account_connection_online = bool(response.get("ok", false)) and not bool(response.get("from_cache", false))
 	if not bool(response.get("ok", false)):
 		career = {}
 		pending_authenticated_action = ""
@@ -2111,31 +2111,28 @@ func _run_account_detection(known_connection: Dictionary = {}) -> void:
 	var connection := known_connection
 	if connection.is_empty():
 		connection = await api_client.check_service_connection(ACCOUNT_CONNECTION_REQUEST_TIMEOUT_SECONDS)
-	if not bool(connection.get("ok", false)):
+	# The health endpoint is only a connectivity hint, not a gate for the
+	# authenticated API. A health check can fail while auth/career routes are
+	# still reachable (or while Render is waking), so always try session refresh
+	# before falling back to the device cache.
+	account_connection_online = bool(connection.get("ok", false))
+	var session_restored: bool = await api_client.restore_session()
+	if session_restored:
+		# Keep the same modal active while the authenticated career is fetched
+		# and normalized. Account verification and career initialization are one
+		# visible startup operation; never show a completed state between them.
+		_set_account_detection_state("loading_career")
+		await _finish_authenticated_startup(true)
+		if account_detection_state == "loading_career":
+			_set_account_detection_state("authenticated")
+	elif api_client.last_restore_transient_failure and api_client.has_saved_session():
 		account_connection_online = false
 		if _restore_offline_cached_career():
 			_set_account_detection_state("offline_authenticated")
 		else:
 			_set_account_detection_state("offline")
 	else:
-		account_connection_online = true
-		var session_restored: bool = await api_client.restore_session()
-		if session_restored:
-			# Keep the same modal active while the authenticated career is fetched
-			# and normalized. Account verification and career initialization are one
-			# visible startup operation; never show a completed state between them.
-			_set_account_detection_state("loading_career")
-			await _finish_authenticated_startup(true)
-			if account_detection_state == "loading_career":
-				_set_account_detection_state("authenticated")
-		elif api_client.last_restore_transient_failure and api_client.has_saved_session():
-			account_connection_online = false
-			if _restore_offline_cached_career():
-				_set_account_detection_state("offline_authenticated")
-			else:
-				_set_account_detection_state("offline")
-		else:
-			_set_account_detection_state("no_account")
+		_set_account_detection_state("no_account")
 
 	_update_landing_button_states()
 	account_detection_in_flight = false
