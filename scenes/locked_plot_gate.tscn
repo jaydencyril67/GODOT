@@ -1,4 +1,4 @@
-[gd_scene load_steps=20 format=3]
+[gd_scene load_steps=21 format=3]
 
 [sub_resource type="StandardMaterial3D" id="Material_wood_frame"]
 albedo_color = Color(0.337255, 0.223529, 0.133333, 1)
@@ -7,6 +7,9 @@ roughness = 0.94
 [sub_resource type="StandardMaterial3D" id="Material_wood_slat"]
 albedo_color = Color(0.541176, 0.356863, 0.219608, 1)
 roughness = 0.94
+
+[sub_resource type="BoxMesh" id="GateMeshContainerMesh"]
+size = Vector3(0.001, 0.001, 0.001)
 
 [sub_resource type="BoxShape3D" id="GateCollisionShape"]
 size = Vector3(8, 1.95, 0.4)
@@ -64,112 +67,117 @@ collision_layer = 1
 collision_mask = 1
 metadata/scene_role = "authored_locked_plot_gate"
 
-[node name="GateFrameLeft" type="MeshInstance3D" parent="."]
+[node name="GateMesh" type="MeshInstance3D" parent="."]
+mesh = SubResource("GateMeshContainerMesh")
+cast_shadow = 0
+gi_mode = 0
+
+[node name="GateFrameLeft" type="MeshInstance3D" parent="GateMesh"]
 position = Vector3(-3.86, 0.96, 0)
 cast_shadow = 0
 gi_mode = 0
 mesh = SubResource("GateFrameLeft_mesh")
 surface_material_override/0 = SubResource("Material_wood_frame")
 
-[node name="GateFrameRight" type="MeshInstance3D" parent="."]
+[node name="GateFrameRight" type="MeshInstance3D" parent="GateMesh"]
 position = Vector3(3.86, 0.96, 0)
 cast_shadow = 0
 gi_mode = 0
 mesh = SubResource("GateFrameRight_mesh")
 surface_material_override/0 = SubResource("Material_wood_frame")
 
-[node name="GateFrameTop" type="MeshInstance3D" parent="."]
+[node name="GateFrameTop" type="MeshInstance3D" parent="GateMesh"]
 position = Vector3(0, 1.78, 0)
 cast_shadow = 0
 gi_mode = 0
 mesh = SubResource("GateFrameTop_mesh")
 surface_material_override/0 = SubResource("Material_wood_frame")
 
-[node name="GateFrameBottom" type="MeshInstance3D" parent="."]
+[node name="GateFrameBottom" type="MeshInstance3D" parent="GateMesh"]
 position = Vector3(0, 0.22, 0)
 cast_shadow = 0
 gi_mode = 0
 mesh = SubResource("GateFrameBottom_mesh")
 surface_material_override/0 = SubResource("Material_wood_frame")
 
-[node name="GateSlat01" type="MeshInstance3D" parent="."]
+[node name="GateSlat01" type="MeshInstance3D" parent="GateMesh"]
 position = Vector3(-3.350, 1, 0)
 cast_shadow = 0
 gi_mode = 0
 mesh = SubResource("GateSlat01_mesh")
 surface_material_override/0 = SubResource("Material_wood_slat")
 
-[node name="GateSlat02" type="MeshInstance3D" parent="."]
+[node name="GateSlat02" type="MeshInstance3D" parent="GateMesh"]
 position = Vector3(-2.680, 1, 0)
 cast_shadow = 0
 gi_mode = 0
 mesh = SubResource("GateSlat02_mesh")
 surface_material_override/0 = SubResource("Material_wood_slat")
 
-[node name="GateSlat03" type="MeshInstance3D" parent="."]
+[node name="GateSlat03" type="MeshInstance3D" parent="GateMesh"]
 position = Vector3(-2.010, 1, 0)
 cast_shadow = 0
 gi_mode = 0
 mesh = SubResource("GateSlat03_mesh")
 surface_material_override/0 = SubResource("Material_wood_slat")
 
-[node name="GateSlat04" type="MeshInstance3D" parent="."]
+[node name="GateSlat04" type="MeshInstance3D" parent="GateMesh"]
 position = Vector3(-1.340, 1, 0)
 cast_shadow = 0
 gi_mode = 0
 mesh = SubResource("GateSlat04_mesh")
 surface_material_override/0 = SubResource("Material_wood_slat")
 
-[node name="GateSlat05" type="MeshInstance3D" parent="."]
+[node name="GateSlat05" type="MeshInstance3D" parent="GateMesh"]
 position = Vector3(-0.670, 1, 0)
 cast_shadow = 0
 gi_mode = 0
 mesh = SubResource("GateSlat05_mesh")
 surface_material_override/0 = SubResource("Material_wood_slat")
 
-[node name="GateSlat06" type="MeshInstance3D" parent="."]
+[node name="GateSlat06" type="MeshInstance3D" parent="GateMesh"]
 position = Vector3(0.000, 1, 0)
 cast_shadow = 0
 gi_mode = 0
 mesh = SubResource("GateSlat06_mesh")
 surface_material_override/0 = SubResource("Material_wood_slat")
 
-[node name="GateSlat07" type="MeshInstance3D" parent="."]
+[node name="GateSlat07" type="MeshInstance3D" parent="GateMesh"]
 position = Vector3(0.670, 1, 0)
 cast_shadow = 0
 gi_mode = 0
 mesh = SubResource("GateSlat07_mesh")
 surface_material_override/0 = SubResource("Material_wood_slat")
 
-[node name="GateSlat08" type="MeshInstance3D" parent="."]
+[node name="GateSlat08" type="MeshInstance3D" parent="GateMesh"]
 position = Vector3(1.340, 1, 0)
 cast_shadow = 0
 gi_mode = 0
 mesh = SubResource("GateSlat08_mesh")
 surface_material_override/0 = SubResource("Material_wood_slat")
 
-[node name="GateSlat09" type="MeshInstance3D" parent="."]
+[node name="GateSlat09" type="MeshInstance3D" parent="GateMesh"]
 position = Vector3(2.010, 1, 0)
 cast_shadow = 0
 gi_mode = 0
 mesh = SubResource("GateSlat09_mesh")
 surface_material_override/0 = SubResource("Material_wood_slat")
 
-[node name="GateSlat10" type="MeshInstance3D" parent="."]
+[node name="GateSlat10" type="MeshInstance3D" parent="GateMesh"]
 position = Vector3(2.680, 1, 0)
 cast_shadow = 0
 gi_mode = 0
 mesh = SubResource("GateSlat10_mesh")
 surface_material_override/0 = SubResource("Material_wood_slat")
 
-[node name="GateSlat11" type="MeshInstance3D" parent="."]
+[node name="GateSlat11" type="MeshInstance3D" parent="GateMesh"]
 position = Vector3(3.350, 1, 0)
 cast_shadow = 0
 gi_mode = 0
 mesh = SubResource("GateSlat11_mesh")
 surface_material_override/0 = SubResource("Material_wood_slat")
 
-[node name="GateLockedSign" type="MeshInstance3D" parent="."]
+[node name="GateLockedSign" type="MeshInstance3D" parent="GateMesh"]
 position = Vector3(0, 2.36, 0)
 cast_shadow = 0
 gi_mode = 0
