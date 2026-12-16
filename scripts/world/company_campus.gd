@@ -484,6 +484,11 @@ func _validate_authored_campus_scene_hierarchy() -> bool:
 	if environment_root.get_node_or_null("Campus_World_Environment") == null or environment_root.get_node_or_null("Soft_Daylight") == null:
 		push_error("[Company Campus] The authored campus environment is incomplete.")
 		return false
+	var roads_root := get_node_or_null("Campus_Asphalt_Roads") as Node3D
+	var road_markings := roads_root.get_node_or_null("Campus_Road_Markings") as MultiMeshInstance3D if is_instance_valid(roads_root) else null
+	if not is_instance_valid(roads_root) or roads_root.get_child_count() != 7 or not is_instance_valid(road_markings) or road_markings.multimesh == null or road_markings.multimesh.instance_count != 255:
+		push_error("[Company Campus] The authored six-corridor road scene or its 255-dash MultiMesh is incomplete.")
+		return false
 	return true
 
 
