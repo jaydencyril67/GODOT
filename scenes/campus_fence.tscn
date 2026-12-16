@@ -1,11 +1,325 @@
-[gd_scene format=3]
+[gd_scene load_steps=11 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/campus_fence_plots_01_04.tscn" id="plots_01"]
+[ext_resource type="PackedScene" path="res://scenes/campus_fence_plots_05_08.tscn" id="plots_05"]
+[ext_resource type="PackedScene" path="res://scenes/campus_fence_plots_09_12.tscn" id="plots_09"]
+[ext_resource type="PackedScene" path="res://scenes/campus_fence_plots_13_16.tscn" id="plots_13"]
+[ext_resource type="PackedScene" path="res://scenes/campus_fence_plots_17_20.tscn" id="plots_17"]
+[ext_resource type="PackedScene" path="res://scenes/campus_fence_plots_21_24.tscn" id="plots_21"]
+[ext_resource type="PackedScene" path="res://scenes/campus_fence_plots_25_28.tscn" id="plots_25"]
+[ext_resource type="PackedScene" path="res://scenes/campus_fence_plots_29_32.tscn" id="plots_29"]
+[ext_resource type="PackedScene" path="res://scenes/locked_plot_gate.tscn" id="locked_gate"]
+[ext_resource type="PackedScene" path="res://scenes/campus_fence_collisions.tscn" id="collisions"]
 
 [node name="Campus_Fence" type="Node3D"]
 
 [node name="Property_Gates" type="Node3D" parent="."]
 
-[node name="Fence_Collisions" type="StaticBody3D" parent="."]
-collision_layer = 1
-collision_mask = 1
+[node name="Fence_Collisions" parent="." instance=ExtResource("collisions")]
 
 [node name="Fence_Visual_Chunks" type="Node3D" parent="."]
+
+[node name="Fence_Plots_01_04" parent="Fence_Visual_Chunks" instance=ExtResource("plots_01")]
+
+[node name="Fence_Plots_05_08" parent="Fence_Visual_Chunks" instance=ExtResource("plots_05")]
+
+[node name="Fence_Plots_09_12" parent="Fence_Visual_Chunks" instance=ExtResource("plots_09")]
+
+[node name="Fence_Plots_13_16" parent="Fence_Visual_Chunks" instance=ExtResource("plots_13")]
+
+[node name="Fence_Plots_17_20" parent="Fence_Visual_Chunks" instance=ExtResource("plots_17")]
+
+[node name="Fence_Plots_21_24" parent="Fence_Visual_Chunks" instance=ExtResource("plots_21")]
+
+[node name="Fence_Plots_25_28" parent="Fence_Visual_Chunks" instance=ExtResource("plots_25")]
+
+[node name="Fence_Plots_29_32" parent="Fence_Visual_Chunks" instance=ExtResource("plots_29")]
+
+[node name="PropertyGate_01_South" parent="Property_Gates" instance=ExtResource("locked_gate")]
+position = Vector3(-253, 0, 156)
+rotation = Vector3(0, 3.14159, 0)
+
+[node name="PropertyGate_01_East" parent="Property_Gates" instance=ExtResource("locked_gate")]
+position = Vector3(-206, 0, 225)
+rotation = Vector3(0, 1.5708, 0)
+
+[node name="PropertyGate_02_South" parent="Property_Gates" instance=ExtResource("locked_gate")]
+position = Vector3(-347, 0, 156)
+rotation = Vector3(0, 3.14159, 0)
+
+[node name="PropertyGate_03_South" parent="Property_Gates" instance=ExtResource("locked_gate")]
+position = Vector3(-53, 0, 156)
+rotation = Vector3(0, 3.14159, 0)
+
+[node name="PropertyGate_03_East" parent="Property_Gates" instance=ExtResource("locked_gate")]
+position = Vector3(-6, 0, 225)
+rotation = Vector3(0, 1.5708, 0)
+
+[node name="PropertyGate_04_South" parent="Property_Gates" instance=ExtResource("locked_gate")]
+position = Vector3(-147, 0, 156)
+rotation = Vector3(0, 3.14159, 0)
+
+[node name="PropertyGate_04_West" parent="Property_Gates" instance=ExtResource("locked_gate")]
+position = Vector3(-194, 0, 225)
+rotation = Vector3(0, -1.5708, 0)
+
+[node name="PropertyGate_05_South" parent="Property_Gates" instance=ExtResource("locked_gate")]
+position = Vector3(147, 0, 156)
+rotation = Vector3(0, 3.14159, 0)
+
+[node name="PropertyGate_05_East" parent="Property_Gates" instance=ExtResource("locked_gate")]
+position = Vector3(194, 0, 225)
+rotation = Vector3(0, 1.5708, 0)
+
+[node name="PropertyGate_06_South" parent="Property_Gates" instance=ExtResource("locked_gate")]
+position = Vector3(53, 0, 156)
+rotation = Vector3(0, 3.14159, 0)
+
+[node name="PropertyGate_06_West" parent="Property_Gates" instance=ExtResource("locked_gate")]
+position = Vector3(6, 0, 225)
+rotation = Vector3(0, -1.5708, 0)
+
+[node name="PropertyGate_07_South" parent="Property_Gates" instance=ExtResource("locked_gate")]
+position = Vector3(347, 0, 156)
+rotation = Vector3(0, 3.14159, 0)
+
+[node name="PropertyGate_08_South" parent="Property_Gates" instance=ExtResource("locked_gate")]
+position = Vector3(253, 0, 156)
+rotation = Vector3(0, 3.14159, 0)
+
+[node name="PropertyGate_08_West" parent="Property_Gates" instance=ExtResource("locked_gate")]
+position = Vector3(206, 0, 225)
+rotation = Vector3(0, -1.5708, 0)
+
+[node name="PropertyGate_09_South" parent="Property_Gates" instance=ExtResource("locked_gate")]
+position = Vector3(-253, 0, 6)
+rotation = Vector3(0, 3.14159, 0)
+
+[node name="PropertyGate_09_East" parent="Property_Gates" instance=ExtResource("locked_gate")]
+position = Vector3(-206, 0, 75)
+rotation = Vector3(0, 1.5708, 0)
+
+[node name="PropertyGate_09_North" parent="Property_Gates" instance=ExtResource("locked_gate")]
+position = Vector3(-253, 0, 144)
+rotation = Vector3(0, 0, 0)
+
+[node name="PropertyGate_10_South" parent="Property_Gates" instance=ExtResource("locked_gate")]
+position = Vector3(-347, 0, 6)
+rotation = Vector3(0, 3.14159, 0)
+
+[node name="PropertyGate_10_North" parent="Property_Gates" instance=ExtResource("locked_gate")]
+position = Vector3(-347, 0, 144)
+rotation = Vector3(0, 0, 0)
+
+[node name="PropertyGate_11_South" parent="Property_Gates" instance=ExtResource("locked_gate")]
+position = Vector3(-53, 0, 6)
+rotation = Vector3(0, 3.14159, 0)
+
+[node name="PropertyGate_11_East" parent="Property_Gates" instance=ExtResource("locked_gate")]
+position = Vector3(-6, 0, 75)
+rotation = Vector3(0, 1.5708, 0)
+
+[node name="PropertyGate_11_North" parent="Property_Gates" instance=ExtResource("locked_gate")]
+position = Vector3(-53, 0, 144)
+rotation = Vector3(0, 0, 0)
+
+[node name="PropertyGate_12_South" parent="Property_Gates" instance=ExtResource("locked_gate")]
+position = Vector3(-147, 0, 6)
+rotation = Vector3(0, 3.14159, 0)
+
+[node name="PropertyGate_12_North" parent="Property_Gates" instance=ExtResource("locked_gate")]
+position = Vector3(-147, 0, 144)
+rotation = Vector3(0, 0, 0)
+
+[node name="PropertyGate_12_West" parent="Property_Gates" instance=ExtResource("locked_gate")]
+position = Vector3(-194, 0, 75)
+rotation = Vector3(0, -1.5708, 0)
+
+[node name="PropertyGate_13_South" parent="Property_Gates" instance=ExtResource("locked_gate")]
+position = Vector3(147, 0, 6)
+rotation = Vector3(0, 3.14159, 0)
+
+[node name="PropertyGate_13_East" parent="Property_Gates" instance=ExtResource("locked_gate")]
+position = Vector3(194, 0, 75)
+rotation = Vector3(0, 1.5708, 0)
+
+[node name="PropertyGate_13_North" parent="Property_Gates" instance=ExtResource("locked_gate")]
+position = Vector3(147, 0, 144)
+rotation = Vector3(0, 0, 0)
+
+[node name="PropertyGate_14_South" parent="Property_Gates" instance=ExtResource("locked_gate")]
+position = Vector3(53, 0, 6)
+rotation = Vector3(0, 3.14159, 0)
+
+[node name="PropertyGate_14_North" parent="Property_Gates" instance=ExtResource("locked_gate")]
+position = Vector3(53, 0, 144)
+rotation = Vector3(0, 0, 0)
+
+[node name="PropertyGate_14_West" parent="Property_Gates" instance=ExtResource("locked_gate")]
+position = Vector3(6, 0, 75)
+rotation = Vector3(0, -1.5708, 0)
+
+[node name="PropertyGate_15_South" parent="Property_Gates" instance=ExtResource("locked_gate")]
+position = Vector3(347, 0, 6)
+rotation = Vector3(0, 3.14159, 0)
+
+[node name="PropertyGate_15_North" parent="Property_Gates" instance=ExtResource("locked_gate")]
+position = Vector3(347, 0, 144)
+rotation = Vector3(0, 0, 0)
+
+[node name="PropertyGate_16_South" parent="Property_Gates" instance=ExtResource("locked_gate")]
+position = Vector3(253, 0, 6)
+rotation = Vector3(0, 3.14159, 0)
+
+[node name="PropertyGate_16_North" parent="Property_Gates" instance=ExtResource("locked_gate")]
+position = Vector3(253, 0, 144)
+rotation = Vector3(0, 0, 0)
+
+[node name="PropertyGate_16_West" parent="Property_Gates" instance=ExtResource("locked_gate")]
+position = Vector3(206, 0, 75)
+rotation = Vector3(0, -1.5708, 0)
+
+[node name="PropertyGate_17_South" parent="Property_Gates" instance=ExtResource("locked_gate")]
+position = Vector3(-253, 0, -144)
+rotation = Vector3(0, 3.14159, 0)
+
+[node name="PropertyGate_17_East" parent="Property_Gates" instance=ExtResource("locked_gate")]
+position = Vector3(-206, 0, -75)
+rotation = Vector3(0, 1.5708, 0)
+
+[node name="PropertyGate_17_North" parent="Property_Gates" instance=ExtResource("locked_gate")]
+position = Vector3(-253, 0, -6)
+rotation = Vector3(0, 0, 0)
+
+[node name="PropertyGate_18_South" parent="Property_Gates" instance=ExtResource("locked_gate")]
+position = Vector3(-347, 0, -144)
+rotation = Vector3(0, 3.14159, 0)
+
+[node name="PropertyGate_18_North" parent="Property_Gates" instance=ExtResource("locked_gate")]
+position = Vector3(-347, 0, -6)
+rotation = Vector3(0, 0, 0)
+
+[node name="PropertyGate_19_South" parent="Property_Gates" instance=ExtResource("locked_gate")]
+position = Vector3(-53, 0, -144)
+rotation = Vector3(0, 3.14159, 0)
+
+[node name="PropertyGate_19_East" parent="Property_Gates" instance=ExtResource("locked_gate")]
+position = Vector3(-6, 0, -75)
+rotation = Vector3(0, 1.5708, 0)
+
+[node name="PropertyGate_19_North" parent="Property_Gates" instance=ExtResource("locked_gate")]
+position = Vector3(-53, 0, -6)
+rotation = Vector3(0, 0, 0)
+
+[node name="PropertyGate_20_South" parent="Property_Gates" instance=ExtResource("locked_gate")]
+position = Vector3(-147, 0, -144)
+rotation = Vector3(0, 3.14159, 0)
+
+[node name="PropertyGate_20_North" parent="Property_Gates" instance=ExtResource("locked_gate")]
+position = Vector3(-147, 0, -6)
+rotation = Vector3(0, 0, 0)
+
+[node name="PropertyGate_20_West" parent="Property_Gates" instance=ExtResource("locked_gate")]
+position = Vector3(-194, 0, -75)
+rotation = Vector3(0, -1.5708, 0)
+
+[node name="PropertyGate_21_South" parent="Property_Gates" instance=ExtResource("locked_gate")]
+position = Vector3(147, 0, -144)
+rotation = Vector3(0, 3.14159, 0)
+
+[node name="PropertyGate_21_East" parent="Property_Gates" instance=ExtResource("locked_gate")]
+position = Vector3(194, 0, -75)
+rotation = Vector3(0, 1.5708, 0)
+
+[node name="PropertyGate_21_North" parent="Property_Gates" instance=ExtResource("locked_gate")]
+position = Vector3(147, 0, -6)
+rotation = Vector3(0, 0, 0)
+
+[node name="PropertyGate_22_South" parent="Property_Gates" instance=ExtResource("locked_gate")]
+position = Vector3(53, 0, -144)
+rotation = Vector3(0, 3.14159, 0)
+
+[node name="PropertyGate_22_North" parent="Property_Gates" instance=ExtResource("locked_gate")]
+position = Vector3(53, 0, -6)
+rotation = Vector3(0, 0, 0)
+
+[node name="PropertyGate_22_West" parent="Property_Gates" instance=ExtResource("locked_gate")]
+position = Vector3(6, 0, -75)
+rotation = Vector3(0, -1.5708, 0)
+
+[node name="PropertyGate_23_South" parent="Property_Gates" instance=ExtResource("locked_gate")]
+position = Vector3(347, 0, -144)
+rotation = Vector3(0, 3.14159, 0)
+
+[node name="PropertyGate_23_North" parent="Property_Gates" instance=ExtResource("locked_gate")]
+position = Vector3(347, 0, -6)
+rotation = Vector3(0, 0, 0)
+
+[node name="PropertyGate_24_South" parent="Property_Gates" instance=ExtResource("locked_gate")]
+position = Vector3(253, 0, -144)
+rotation = Vector3(0, 3.14159, 0)
+
+[node name="PropertyGate_24_North" parent="Property_Gates" instance=ExtResource("locked_gate")]
+position = Vector3(253, 0, -6)
+rotation = Vector3(0, 0, 0)
+
+[node name="PropertyGate_24_West" parent="Property_Gates" instance=ExtResource("locked_gate")]
+position = Vector3(206, 0, -75)
+rotation = Vector3(0, -1.5708, 0)
+
+[node name="PropertyGate_25_East" parent="Property_Gates" instance=ExtResource("locked_gate")]
+position = Vector3(-206, 0, -225)
+rotation = Vector3(0, 1.5708, 0)
+
+[node name="PropertyGate_25_North" parent="Property_Gates" instance=ExtResource("locked_gate")]
+position = Vector3(-253, 0, -156)
+rotation = Vector3(0, 0, 0)
+
+[node name="PropertyGate_26_North" parent="Property_Gates" instance=ExtResource("locked_gate")]
+position = Vector3(-347, 0, -156)
+rotation = Vector3(0, 0, 0)
+
+[node name="PropertyGate_27_East" parent="Property_Gates" instance=ExtResource("locked_gate")]
+position = Vector3(-6, 0, -225)
+rotation = Vector3(0, 1.5708, 0)
+
+[node name="PropertyGate_27_North" parent="Property_Gates" instance=ExtResource("locked_gate")]
+position = Vector3(-53, 0, -156)
+rotation = Vector3(0, 0, 0)
+
+[node name="PropertyGate_28_North" parent="Property_Gates" instance=ExtResource("locked_gate")]
+position = Vector3(-147, 0, -156)
+rotation = Vector3(0, 0, 0)
+
+[node name="PropertyGate_28_West" parent="Property_Gates" instance=ExtResource("locked_gate")]
+position = Vector3(-194, 0, -225)
+rotation = Vector3(0, -1.5708, 0)
+
+[node name="PropertyGate_29_East" parent="Property_Gates" instance=ExtResource("locked_gate")]
+position = Vector3(194, 0, -225)
+rotation = Vector3(0, 1.5708, 0)
+
+[node name="PropertyGate_29_North" parent="Property_Gates" instance=ExtResource("locked_gate")]
+position = Vector3(147, 0, -156)
+rotation = Vector3(0, 0, 0)
+
+[node name="PropertyGate_30_North" parent="Property_Gates" instance=ExtResource("locked_gate")]
+position = Vector3(53, 0, -156)
+rotation = Vector3(0, 0, 0)
+
+[node name="PropertyGate_30_West" parent="Property_Gates" instance=ExtResource("locked_gate")]
+position = Vector3(6, 0, -225)
+rotation = Vector3(0, -1.5708, 0)
+
+[node name="PropertyGate_31_North" parent="Property_Gates" instance=ExtResource("locked_gate")]
+position = Vector3(347, 0, -156)
+rotation = Vector3(0, 0, 0)
+
+[node name="PropertyGate_32_North" parent="Property_Gates" instance=ExtResource("locked_gate")]
+position = Vector3(253, 0, -156)
+rotation = Vector3(0, 0, 0)
+
+[node name="PropertyGate_32_West" parent="Property_Gates" instance=ExtResource("locked_gate")]
+position = Vector3(206, 0, -225)
+rotation = Vector3(0, -1.5708, 0)
+

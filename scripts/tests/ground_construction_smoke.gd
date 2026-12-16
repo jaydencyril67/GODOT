@@ -189,6 +189,27 @@ func _run_test() -> void:
 			return
 	campus_land_plots.free()
 
+	var authored_fence_scene := load("res://scenes/campus_fence.tscn") as PackedScene
+	var authored_fence := authored_fence_scene.instantiate() as Node3D if authored_fence_scene != null else null
+	var authored_fence_visuals := authored_fence.get_node_or_null("Fence_Visual_Chunks") as Node3D if is_instance_valid(authored_fence) else null
+	var authored_fence_collisions := authored_fence.get_node_or_null("Fence_Collisions") as StaticBody3D if is_instance_valid(authored_fence) else null
+	var authored_fence_gates := authored_fence.get_node_or_null("Property_Gates") as Node3D if is_instance_valid(authored_fence) else null
+	if not is_instance_valid(authored_fence_visuals) or authored_fence_visuals.get_child_count() != 8 or not is_instance_valid(authored_fence_collisions) or not is_instance_valid(authored_fence_gates) or authored_fence_gates.get_child_count() != 72 or authored_fence_collisions.get_child_count() != 4296:
+		_fail("The campus fence scene must author all 32 plot visual chunks, 4,296 collision spans, and 72 fixed locked gates.")
+		return
+	for plot_index in range(32):
+		var plot_number := plot_index + 1
+		var group_start := floori(float(plot_index) / 4.0) * 4 + 1
+		var group_end := group_start + 3
+		var plot_path := "Fence_Plots_%02d_%02d/Plot_%02d" % [group_start, group_end, plot_number]
+		var plot_root := authored_fence_visuals.get_node_or_null(plot_path) as Node3D
+		var plot_posts := plot_root.get_node_or_null("Plot_%02d_Posts" % plot_number) as MultiMeshInstance3D if is_instance_valid(plot_root) else null
+		var plot_pickets := plot_root.get_node_or_null("Plot_%02d_Pickets" % plot_number) as MultiMeshInstance3D if is_instance_valid(plot_root) else null
+		if not is_instance_valid(plot_posts) or not is_instance_valid(plot_pickets) or plot_posts.multimesh == null or plot_pickets.multimesh == null:
+			_fail("The authored fence scene is missing Plot %02d post or picket MultiMeshes." % plot_number)
+			return
+	authored_fence.free()
+
 	var campus_script_source := FileAccess.get_file_as_string("res://scripts/world/company_campus.gd")
 	var authored_loader_source := FileAccess.get_file_as_string("res://scripts/core/authored_scene_loader.gd")
 	var campus_scene_source := FileAccess.get_file_as_string("res://scenes/company_campus.tscn")

@@ -294,11 +294,28 @@ func _run_test_body() -> void:
 		_fail("Fence upgrade pricing configuration or currency metadata is missing.")
 		return
 
-	var fence_posts := fences.get_node_or_null("Fence_Posts") as MultiMeshInstance3D
-	var fence_pickets := fences.get_node_or_null("Fence_Vertical_Pickets") as MultiMeshInstance3D
+	var fence_visual_chunks := fences.get_node_or_null("Fence_Visual_Chunks") as Node3D
 	var fence_collisions := fences.get_node_or_null("Fence_Collisions") as StaticBody3D
-	if fence_posts == null or fence_pickets == null or fence_collisions == null:
-		_fail("The vertical wooden fence posts, pickets, or collision body are missing.")
+	if fence_visual_chunks == null or fence_visual_chunks.get_child_count() != 8 or fence_collisions == null:
+		_fail("The authored per-plot fence visuals or static collision body are missing.")
+		return
+	var authored_post_count := 0
+	var authored_picket_count := 0
+	for plot_index in range(32):
+		var plot_number := plot_index + 1
+		var group_start := floori(float(plot_index) / 4.0) * 4 + 1
+		var group_end := group_start + 3
+		var plot_path := "Fence_Plots_%02d_%02d/Plot_%02d" % [group_start, group_end, plot_number]
+		var plot_root := fence_visual_chunks.get_node_or_null(plot_path) as Node3D
+		var plot_posts := plot_root.get_node_or_null("Plot_%02d_Posts" % plot_number) as MultiMeshInstance3D if is_instance_valid(plot_root) else null
+		var plot_pickets := plot_root.get_node_or_null("Plot_%02d_Pickets" % plot_number) as MultiMeshInstance3D if is_instance_valid(plot_root) else null
+		if not is_instance_valid(plot_posts) or not is_instance_valid(plot_pickets) or plot_posts.multimesh == null or plot_pickets.multimesh == null:
+			_fail("Plot %02d is missing its authored post/picket MultiMesh pair." % plot_number)
+			return
+		authored_post_count += plot_posts.multimesh.instance_count
+		authored_picket_count += plot_pickets.multimesh.instance_count
+	if authored_post_count != int(fences.get_meta("post_count", -1)) or authored_picket_count != int(fences.get_meta("picket_count", -1)):
+		_fail("Authored fence MultiMesh counts do not match the campus construction metadata.")
 		return
 	if fences.get_meta("fence_style", "") != "vertical_post_picket_only":
 		_fail("The campus fence is not using the cleaned vertical post-and-picket style.")
@@ -306,10 +323,10 @@ func _run_test_body() -> void:
 	if fences.get_node_or_null("Fence_Rails") != null or int(fences.get_meta("horizontal_rail_count", -1)) != 0 or not bool(fences.get_meta("horizontal_rails_removed", false)):
 		_fail("Unwanted upper and lower horizontal wooden rails are still being generated.")
 		return
-	if fence_posts.multimesh == null or fence_posts.multimesh.instance_count < 500:
+	if authored_post_count < 500:
 		_fail("The wooden fence post instances are missing or incomplete.")
 		return
-	if fence_pickets.multimesh == null or fence_pickets.multimesh.instance_count < 25000:
+	if authored_picket_count < 25000:
 		_fail("The vertical wooden picket panels are missing or incomplete.")
 		return
 	if fence_collisions.get_child_count() < 80 or not bool(fence_collisions.get_meta("blocks_player", false)):

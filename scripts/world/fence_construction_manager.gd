@@ -35,8 +35,6 @@ const FenceGeometryScript = preload("res://scripts/world/fence_geometry.gd")
 var _fence_root: Node3D
 var _segments: Array = []
 var _active_section_index := 0
-var _old_posts: MultiMeshInstance3D
-var _old_pickets: MultiMeshInstance3D
 var _old_collisions: StaticBody3D
 var _old_post_transforms: Array[Transform3D] = []
 var _old_picket_transforms: Array[Transform3D] = []
@@ -138,23 +136,23 @@ func initialize(fence_root: Node3D, installed_level: int, pending_upgrade: Dicti
 	_active_section_index = clampi(int(pending_upgrade.get("section_index", active_section_index)), 0, CAMPUS_PLOT_COUNT - 1)
 	_fence_root.set_meta("active_construction_section_index", _active_section_index)
 	_build_inspection_route()
-	_old_posts = _fence_root.get_node_or_null("Fence_Posts") as MultiMeshInstance3D
-	_old_pickets = _fence_root.get_node_or_null("Fence_Vertical_Pickets") as MultiMeshInstance3D
 	_old_collisions = _fence_root.get_node_or_null("Fence_Collisions") as StaticBody3D
 	_old_post_visual_chunks.clear()
 	_old_picket_visual_chunks.clear()
 	for section_index in range(CAMPUS_PLOT_COUNT):
-		var post_chunk_name := "Fence_Visual_Chunks/Plot_%02d_Posts" % (section_index + 1)
-		var picket_chunk_name := "Fence_Visual_Chunks/Plot_%02d_Pickets" % (section_index + 1)
-		var post_chunk := _fence_root.get_node_or_null(post_chunk_name) as MultiMeshInstance3D
-		var picket_chunk := _fence_root.get_node_or_null(picket_chunk_name) as MultiMeshInstance3D
+		var group_start := floori(float(section_index) / 4.0) * 4 + 1
+		var group_end := group_start + 3
+		var plot_root_path := "Fence_Visual_Chunks/Fence_Plots_%02d_%02d/Plot_%02d" % [group_start, group_end, section_index + 1]
+		var post_chunk := _fence_root.get_node_or_null(plot_root_path + "/Plot_%02d_Posts" % (section_index + 1)) as MultiMeshInstance3D
+		var picket_chunk := _fence_root.get_node_or_null(plot_root_path + "/Plot_%02d_Pickets" % (section_index + 1)) as MultiMeshInstance3D
 		if is_instance_valid(post_chunk):
 			_old_post_visual_chunks[section_index] = post_chunk
 		if is_instance_valid(picket_chunk):
 			_old_picket_visual_chunks[section_index] = picket_chunk
 	_build_gate_visual_sets()
-	_old_post_transforms = _capture_transforms(_old_posts)
-	_old_picket_transforms = _capture_transforms(_old_pickets)
+	_old_post_transforms = _capture_base_chunk_transforms(false)
+	_old_picket_transforms = _capture_base_chunk_transforms(true)
+	set_meta("base_fence_geometry_source", "authored_per_plot_tscn_multimeshes")
 	set_meta("manager_version", "physical_fence_construction_v1")
 	set_meta("construction_segment_count", _segments.size())
 	set_meta("demolition_share", DEMOLITION_SHARE)
@@ -169,7 +167,6 @@ func initialize(fence_root: Node3D, installed_level: int, pending_upgrade: Dicti
 	_create_construction_crew()
 	configure_state(installed_level, pending_upgrade, game_date_unix)
 
-
 func restore_persistent_state() -> void:
 	# PackedScene snapshots preserve the visible fence nodes, but manager arrays
 	# such as segment ranges, plot-local transforms and worker references are
@@ -183,20 +180,21 @@ func restore_persistent_state() -> void:
 
 	_segments = _fence_root.get_meta("construction_segments", [])
 	_active_section_index = clampi(int(_fence_root.get_meta("active_construction_section_index", 0)), 0, CAMPUS_PLOT_COUNT - 1)
-	_old_posts = _fence_root.get_node_or_null("Fence_Posts") as MultiMeshInstance3D
-	_old_pickets = _fence_root.get_node_or_null("Fence_Vertical_Pickets") as MultiMeshInstance3D
 	_old_collisions = _fence_root.get_node_or_null("Fence_Collisions") as StaticBody3D
-	_old_post_transforms = _capture_transforms(_old_posts)
-	_old_picket_transforms = _capture_transforms(_old_pickets)
 	_old_post_visual_chunks.clear()
 	_old_picket_visual_chunks.clear()
 	for section_index in range(CAMPUS_PLOT_COUNT):
-		var post_chunk := _fence_root.get_node_or_null("Fence_Visual_Chunks/Plot_%02d_Posts" % (section_index + 1)) as MultiMeshInstance3D
-		var picket_chunk := _fence_root.get_node_or_null("Fence_Visual_Chunks/Plot_%02d_Pickets" % (section_index + 1)) as MultiMeshInstance3D
+		var group_start := floori(float(section_index) / 4.0) * 4 + 1
+		var group_end := group_start + 3
+		var plot_root_path := "Fence_Visual_Chunks/Fence_Plots_%02d_%02d/Plot_%02d" % [group_start, group_end, section_index + 1]
+		var post_chunk := _fence_root.get_node_or_null(plot_root_path + "/Plot_%02d_Posts" % (section_index + 1)) as MultiMeshInstance3D
+		var picket_chunk := _fence_root.get_node_or_null(plot_root_path + "/Plot_%02d_Pickets" % (section_index + 1)) as MultiMeshInstance3D
 		if is_instance_valid(post_chunk):
 			_old_post_visual_chunks[section_index] = post_chunk
 		if is_instance_valid(picket_chunk):
 			_old_picket_visual_chunks[section_index] = picket_chunk
+	_old_post_transforms = _capture_base_chunk_transforms(false)
+	_old_picket_transforms = _capture_base_chunk_transforms(true)
 
 	_gate_visual_roots.clear()
 	var gates_root := _fence_root.get_node_or_null("Property_Gates") as Node3D
@@ -641,6 +639,21 @@ func _capture_transforms(instance: MultiMeshInstance3D) -> Array[Transform3D]:
 	return result
 
 
+func _capture_base_chunk_transforms(is_pickets: bool) -> Array[Transform3D]:
+	var result: Array[Transform3D] = []
+	if not is_instance_valid(_fence_root):
+		return result
+	var chunks := _old_picket_visual_chunks if is_pickets else _old_post_visual_chunks
+	for section_index in range(CAMPUS_PLOT_COUNT):
+		var chunk := chunks.get(section_index) as MultiMeshInstance3D
+		if not is_instance_valid(chunk) or chunk.multimesh == null:
+			continue
+		var root_to_chunk := _fence_root.global_transform.affine_inverse() * chunk.global_transform
+		for instance_index in range(chunk.multimesh.instance_count):
+			result.append(root_to_chunk * chunk.multimesh.get_instance_transform(instance_index))
+	return result
+
+
 func _collapsed_transform(original: Transform3D) -> Transform3D:
 	# MultiMesh rejects near-singular bases and may silently retain the previous
 	# visible transform. Keep a valid original basis and move removed instances
@@ -667,14 +680,14 @@ func _set_old_group_progress(segment_index: int, visible_ratio: float) -> void:
 	# or behind the machine that is physically travelling the fence line.
 	var removed_progress := clampf(1.0 - visible_ratio, 0.0, 1.0)
 	_set_ordered_instance_range(
-		_old_pickets, _old_picket_transforms,
+		null, _old_picket_transforms,
 		int(segment.get("picket_start", 0)), int(segment.get("picket_count", 0)),
 		removed_progress, start, direction, length, direction, 0.59, 0.0, 1.6,
 		_old_picket_visual_chunks.get(section_index) as MultiMeshInstance3D,
-		int(segment.get("picket_plot_start", 0))
+		int(segment.get("picket_plot_start", 0)), true
 	)
 	_set_ordered_instance_range(
-		_old_posts, _old_post_transforms,
+		null, _old_post_transforms,
 		int(segment.get("post_start", 0)), int(segment.get("post_count", 0)),
 		removed_progress,
 		start, direction, length, direction, 0.72, 0.45, 2.2,
@@ -684,22 +697,12 @@ func _set_old_group_progress(segment_index: int, visible_ratio: float) -> void:
 
 
 func _set_ordered_instance_range(
-	instance: MultiMeshInstance3D,
-	originals: Array[Transform3D],
-	range_start: int,
-	range_count: int,
-	removed_progress: float,
-	segment_start: Vector3,
-	segment_direction: Vector3,
-	segment_length: float,
-	pull_axis: Vector3,
-	pivot_height: float,
-	start_delay_metres: float = 0.0,
-	removal_window_metres: float = 1.6,
-	render_instance: MultiMeshInstance3D = null,
-	render_range_start: int = -1
+	instance: MultiMeshInstance3D, originals: Array[Transform3D], range_start: int, range_count: int,
+	removed_progress: float, segment_start: Vector3, segment_direction: Vector3, segment_length: float,
+	pull_axis: Vector3, pivot_height: float, start_delay_metres: float = 0.0, removal_window_metres: float = 1.6,
+	render_instance: MultiMeshInstance3D = null, render_range_start: int = -1, component_is_pickets: bool = false
 ) -> void:
-	if not is_instance_valid(instance) or instance.multimesh == null:
+	if not is_instance_valid(render_instance) or render_instance.multimesh == null:
 		return
 	var safe_start := maxi(range_start, 0)
 	var end_index := mini(range_start + range_count, originals.size())
@@ -710,29 +713,16 @@ func _set_ordered_instance_range(
 	for index in range(safe_start, end_index):
 		var local_index := index - range_start
 		var next_transform := originals[index]
-		# The coordinate-based demolition window intentionally leaves each
-		# component in place until the machine reaches it. At full completion,
-		# however, the terminal post/picket can sit beyond the last travel window
-		# because its centre is exactly at the segment endpoint. Explicitly
-		# collapse the complete edge so no wooden sliver survives at a corner.
 		if safe_progress >= 1.0:
 			next_transform = _collapsed_transform(originals[index])
-		elif instance == _old_pickets and _worker_removed_pickets.has(index):
+		elif component_is_pickets and _worker_removed_pickets.has(index):
 			if str(_worker_removed_pickets[index]) == "completed":
 				next_transform = _collapsed_transform(originals[index])
 			else:
 				continue
 		else:
-			var along_ratio := clampf(
-				(originals[index].origin - segment_start).dot(segment_direction) / safe_length,
-				0.0,
-				1.0
-			)
-			var component_progress := clampf(
-				(safe_progress - along_ratio - delay_ratio + window_ratio * 0.25) / window_ratio,
-				0.0,
-				1.0
-			)
+			var along_ratio := clampf((originals[index].origin - segment_start).dot(segment_direction) / safe_length, 0.0, 1.0)
+			var component_progress := clampf((safe_progress - along_ratio - delay_ratio + window_ratio * 0.25) / window_ratio, 0.0, 1.0)
 			if component_progress >= 1.0:
 				next_transform = _collapsed_transform(originals[index])
 			elif component_progress > 0.0:
@@ -741,11 +731,11 @@ func _set_ordered_instance_range(
 				var pivot := originals[index].origin - Vector3.UP * pivot_height
 				next_transform.origin = pivot + rotation_basis * (originals[index].origin - pivot)
 				next_transform.basis = rotation_basis * originals[index].basis
-		_queue_multimesh_transform(instance, index, next_transform)
-		if is_instance_valid(render_instance) and render_range_start >= 0:
-			var chunk_transform := next_transform
-			chunk_transform.origin -= render_instance.position
-			_queue_multimesh_transform(render_instance, render_range_start + local_index, chunk_transform)
+		if is_instance_valid(instance) and instance.multimesh != null:
+			_queue_multimesh_transform(instance, index, next_transform)
+		var root_to_chunk := _fence_root.global_transform.affine_inverse() * render_instance.global_transform
+		_queue_multimesh_transform(render_instance, render_range_start + local_index, root_to_chunk.affine_inverse() * next_transform)
+
 
 func _queue_multimesh_transform(instance: MultiMeshInstance3D, instance_index: int, instance_transform: Transform3D) -> void:
 	if not is_instance_valid(instance) or instance.multimesh == null:
@@ -777,7 +767,8 @@ func _queue_old_visual_chunk_transform(segment_index: int, component_name: Strin
 	var plot_start := int(segment.get("picket_plot_start" if component_name == "pickets" else "post_plot_start", 0))
 	var local_index := plot_start + global_index - global_start
 	var local_transform := world_transform
-	local_transform.origin -= chunk.position
+	var root_to_chunk := _fence_root.global_transform.affine_inverse() * chunk.global_transform
+	local_transform = root_to_chunk.affine_inverse() * local_transform
 	_queue_multimesh_transform(chunk, local_index, local_transform)
 
 
@@ -803,7 +794,8 @@ func _set_instance_range(
 		_queue_multimesh_transform(instance, index, instance_transform)
 		if is_instance_valid(render_instance) and render_range_start >= 0:
 			var chunk_transform := instance_transform
-			chunk_transform.origin -= render_instance.position
+			var root_to_chunk := _fence_root.global_transform.affine_inverse() * render_instance.global_transform
+			chunk_transform = root_to_chunk.affine_inverse() * chunk_transform
 			_queue_multimesh_transform(render_instance, render_range_start + local_index, chunk_transform)
 
 
@@ -1286,7 +1278,8 @@ func _set_installation_instance_range(
 		_queue_multimesh_transform(instance, index, next_transform)
 		if is_instance_valid(render_instance) and render_range_start >= 0:
 			var chunk_transform := next_transform
-			chunk_transform.origin -= render_instance.position
+			var root_to_chunk := _fence_root.global_transform.affine_inverse() * render_instance.global_transform
+			chunk_transform = root_to_chunk.affine_inverse() * chunk_transform
 			_queue_multimesh_transform(render_instance, render_range_start + index - range_start, chunk_transform)
 
 func _get_segment_outward_normal(segment: Dictionary) -> Vector3:
@@ -1385,10 +1378,12 @@ func _set_all_collisions(should_be_visible: bool) -> void:
 func _set_base_wooden_fence_visible(_should_be_visible: bool) -> void:
 	# These MultiMesh nodes contain all 32 plots. Never hide them globally;
 	# the active plot is demolished by collapsing only its instance ranges.
-	if is_instance_valid(_old_posts):
-		_old_posts.visible = true
-	if is_instance_valid(_old_pickets):
-		_old_pickets.visible = true
+	for chunk in _old_post_visual_chunks.values():
+		if is_instance_valid(chunk):
+			(chunk as MultiMeshInstance3D).visible = true
+	for chunk in _old_picket_visual_chunks.values():
+		if is_instance_valid(chunk):
+			(chunk as MultiMeshInstance3D).visible = true
 
 
 func _set_old_level_group_progress(segment_index: int, visible_ratio: float) -> void:
@@ -2188,7 +2183,7 @@ func _queue_contacted_fence_picket(segment_index: int, world_contact: Vector3, s
 		return
 	if not is_instance_valid(_fence_root):
 		return
-	if not is_instance_valid(_old_pickets) or _old_pickets.multimesh == null:
+	if _old_picket_visual_chunks.is_empty():
 		return
 	if segment_index < 0 or segment_index >= _segments.size():
 		return
@@ -2231,7 +2226,7 @@ func _on_worker_fence_picket_pull_completed(_worker_index: int, _segment_index: 
 func _update_worker_picket_removals(delta: float) -> void:
 	if _pending_worker_picket_removals.is_empty():
 		return
-	if not is_instance_valid(_old_pickets) or _old_pickets.multimesh == null or not is_instance_valid(_fence_root):
+	if _old_picket_visual_chunks.is_empty() or not is_instance_valid(_fence_root):
 		_pending_worker_picket_removals.clear()
 		return
 	var remaining_events: Array[Dictionary] = []
@@ -2259,7 +2254,6 @@ func _update_worker_picket_removals(delta: float) -> void:
 			next_transform.basis = rotation_basis * original.basis
 			event["progress"] = progress
 			remaining_events.append(event)
-		_queue_multimesh_transform(_old_pickets, picket_index, next_transform)
 		_queue_old_visual_chunk_transform(segment_index, "pickets", picket_index, next_transform)
 	_pending_worker_picket_removals = remaining_events
 
