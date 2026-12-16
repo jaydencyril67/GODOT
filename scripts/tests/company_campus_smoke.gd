@@ -1812,19 +1812,17 @@ func _run_test_body() -> void:
 
 
 func _test_fence_endpoint_cleanup() -> bool:
-	# A component whose centre lies exactly at the end of its edge must still
-	# disappear when the installed fence reaches 100% completion.
+	# The authored plot-local chunks must still hide their endpoint instances
+	# when demolition reaches 100%, without relying on a generated master mesh.
 	var probe_manager := FenceConstructionManagerScript.new() as Node3D
 	probe_manager.name = "FenceEndpointCleanupProbe"
 	root.add_child(probe_manager)
 	var post_transform := Transform3D(Basis.IDENTITY, Vector3(10.0, 1.0, 0.0))
 	var picket_transform := Transform3D(Basis.IDENTITY, Vector3(10.0, 0.59, 0.0))
-	var post_master := _make_fence_probe_multimesh("Probe_Post_Master", post_transform)
 	var post_chunk := _make_fence_probe_multimesh("Probe_Post_Chunk", post_transform)
-	var picket_master := _make_fence_probe_multimesh("Probe_Picket_Master", picket_transform)
 	var picket_chunk := _make_fence_probe_multimesh("Probe_Picket_Chunk", picket_transform)
-	for probe in [post_master, post_chunk, picket_master, picket_chunk]:
-		probe_manager.add_child(probe)
+	probe_manager.add_child(post_chunk)
+	probe_manager.add_child(picket_chunk)
 	var segment: Dictionary = {
 		"section_index": 0,
 		"start": Vector3.ZERO,
@@ -1837,33 +1835,26 @@ func _test_fence_endpoint_cleanup() -> bool:
 		"picket_count": 1,
 		"picket_plot_start": 0
 	}
-	var post_transforms: Array[Transform3D] = [post_transform]
-	var picket_transforms: Array[Transform3D] = [picket_transform]
+	probe_manager.set("_fence_root", probe_manager)
 	probe_manager.set("_segments", [segment])
-	probe_manager.set("_old_posts", post_master)
-	probe_manager.set("_old_pickets", picket_master)
-	probe_manager.set("_old_post_transforms", post_transforms)
-	probe_manager.set("_old_picket_transforms", picket_transforms)
+	probe_manager.set("_old_post_transforms", [post_transform])
+	probe_manager.set("_old_picket_transforms", [picket_transform])
 	probe_manager.set("_old_post_visual_chunks", {0: post_chunk})
 	probe_manager.set("_old_picket_visual_chunks", {0: picket_chunk})
 	probe_manager.call("_set_old_group_progress", 0, 0.0)
-	# The manager batches GPU-facing instance changes for the next physics
-	# tick. Inspect the exact queued target transforms instead of reading the
-	# MultiMesh before that tick has consumed the queue.
 	var queued_updates: Dictionary = probe_manager.get("_pending_multimesh_transforms")
-	for probe in [post_master, post_chunk]:
+	for probe in [post_chunk]:
 		if not _has_collapsed_fence_probe_update(queued_updates, probe, post_transform):
 			_fail("A wooden structural post was not queued for removal at the completed fence edge.")
 			probe_manager.queue_free()
 			return false
-	for probe in [picket_master, picket_chunk]:
+	for probe in [picket_chunk]:
 		if not _has_collapsed_fence_probe_update(queued_updates, probe, picket_transform):
 			_fail("A wooden picket was not queued for removal at the completed fence edge.")
 			probe_manager.queue_free()
 			return false
 	probe_manager.queue_free()
 	return true
-
 
 func _has_collapsed_fence_probe_update(
 	queued_updates: Dictionary,
