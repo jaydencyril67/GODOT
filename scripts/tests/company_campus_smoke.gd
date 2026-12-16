@@ -905,7 +905,7 @@ func _run_test_body() -> void:
 	if campus.get_node_or_null("Campus_Clouds") != null:
 		_fail("The campus is still generating a 3D cloud layer.")
 		return
-	var world_environment := campus.get_node_or_null("Campus_World_Environment") as WorldEnvironment
+	var world_environment := campus.get_node_or_null("Campus_Environment/Campus_World_Environment") as WorldEnvironment
 	if world_environment == null or world_environment.environment == null:
 		_fail("The campus sky environment did not load.")
 		return
@@ -998,7 +998,7 @@ func _run_test_body() -> void:
 	if chunked_post_count != int(fences.get_meta("post_count", -1)) or chunked_picket_count != int(fences.get_meta("picket_count", -1)):
 		_fail("Plot-local fence chunks must preserve every wooden post and picket in the aggregate construction buffers.")
 		return
-	var daylight := campus.get_node_or_null("Soft_Daylight") as DirectionalLight3D
+	var daylight := campus.get_node_or_null("Campus_Environment/Soft_Daylight") as DirectionalLight3D
 	var shadow_tree_chunks := campus.get_node_or_null("Campus_Tree_Environment/Campus_Tree_Visual_Chunks") as Node3D
 	if daylight == null or daylight.shadow_enabled:
 		_fail("The mobile campus must not render an expensive real-time directional shadow map.")
@@ -1198,7 +1198,7 @@ func _run_test_body() -> void:
 	if not is_equal_approx(camera.far, 300.0) or camera.cull_mask != 1:
 		_fail("The first-person camera must use the 300 m campus far plane and exclude aggregate compatibility render buffers.")
 		return
-	var campus_world_environment := campus.get_node_or_null("Campus_World_Environment") as WorldEnvironment
+	var campus_world_environment := campus.get_node_or_null("Campus_Environment/Campus_World_Environment") as WorldEnvironment
 	if campus_world_environment == null or campus_world_environment.environment == null or not campus_world_environment.environment.fog_enabled:
 		_fail("The campus must use distance fog to blend out far terrain before the camera far plane.")
 		return
