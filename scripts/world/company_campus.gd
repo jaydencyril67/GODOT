@@ -1584,7 +1584,7 @@ func _configure_plot_ground_surface(section: Node3D) -> void:
 func _build_campus_sections_batched(progress_start: float, progress_end: float) -> void:
 	# All thirty-two fixed plot nodes are authored in company_campus.tscn.
 	# Only ownership, saved finishes, access and construction state are dynamic.
-	var section_root := get_node_or_null("Campus_Sections") as Node3D
+	var section_root := AuthoredSceneLoader.instantiate_scene(CAMPUS_LAND_PLOTS_SCENE_PATH, "Campus land plots") as Node3D
 	if not is_instance_valid(section_root):
 		push_error("[Company Campus] The authored campus land-plots scene is missing from company_campus.tscn.")
 		return
