@@ -1409,47 +1409,10 @@ func _ensure_building_construction_manager() -> bool:
 	return true
 
 func _build_environment_batched() -> void:
-	var world_environment := WorldEnvironment.new()
-	world_environment.name = "Campus_World_Environment"
-	var environment := Environment.new()
-	var sky_material := ProceduralSkyMaterial.new()
-	sky_material.sky_top_color = Color("#3e82bd")
-	sky_material.sky_horizon_color = Color("#b9d7ed")
-	sky_material.ground_bottom_color = Color("#34483b")
-	sky_material.ground_horizon_color = Color("#a9b9aa")
-	sky_material.sky_curve = 0.16
-	sky_material.sky_energy_multiplier = 1.08
-	var sky := Sky.new()
-	sky.sky_material = sky_material
-	environment.background_mode = Environment.BG_SKY
-	environment.sky = sky
-	environment.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	environment.ambient_light_energy = 0.72
-	environment.reflected_light_source = Environment.REFLECTION_SOURCE_BG
-	# A light distance fog blends the campus into the sky before the camera's
-	# far plane, avoiding hard horizon cut-offs on the large 800 x 600 m map.
-	environment.fog_enabled = true
-	environment.fog_light_color = Color("#B9D7ED")
-	environment.fog_light_energy = 0.70
-	environment.fog_sun_scatter = 0.0
-	environment.fog_depth_begin = CAMPUS_FOG_START
-	environment.fog_depth_end = CAMPUS_FOG_END
-	environment.fog_depth_curve = 1.25
-	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	environment.tonemap_exposure = 1.0
-	world_environment.environment = environment
-	add_child(world_environment)
-
-	var sun := DirectionalLight3D.new()
-	sun.name = "Soft_Daylight"
-	sun.rotation_degrees = Vector3(-43.0, -32.0, 0.0)
-	sun.light_color = Color("#fff1dc")
-	sun.light_energy = 1.24
-	# Real-time directional shadows are expensive on lower-end Android GPUs.
-	# Keep direct lighting, but avoid the extra shadow-map rendering pass.
-	sun.shadow_enabled = false
-	sun.directional_shadow_max_distance = 72.0
-	add_child(sun)
+	# Fixed environment nodes are authored in company_campus.tscn.
+	if get_node_or_null("Campus_World_Environment") == null or get_node_or_null("Soft_Daylight") == null:
+		push_error("[Company Campus] The authored campus environment is incomplete.")
+		return
 	setup_progress.emit("Preparing campus environment", 100.0)
 	await get_tree().process_frame
 
@@ -1459,12 +1422,10 @@ func _build_terrain_batched() -> void:
 	# Load it through AuthoredSceneLoader so the PackedScene and dependencies are
 	# not retained in the resource cache. Only materials and live career state
 	# are configured after instantiation.
-	var ground_base := AuthoredSceneLoader.instantiate_scene(CAMPUS_GROUND_BASE_SCENE_PATH, "Campus ground base") as Node3D
+	var ground_base := get_node_or_null("Campus_Ground_Base") as Node3D
 	if not is_instance_valid(ground_base):
 		push_error("[Company Campus] The authored campus ground base is missing from company_campus.tscn.")
 		return
-	ground_base.name = "Campus_Ground_Base"
-	add_child(ground_base)
 	var terrain := ground_base.get_node_or_null("Terrain") as MeshInstance3D
 	if not is_instance_valid(terrain):
 		push_error("[Company Campus] The authored campus ground base is missing Terrain.")
@@ -1592,7 +1553,6 @@ func _build_campus_sections_batched(progress_start: float, progress_end: float) 
 		push_error("[Company Campus] The authored campus land-plots scene is missing from company_campus.tscn.")
 		return
 	section_root.name = "Campus_Sections"
-	add_child(section_root)
 	section_root.set_meta("section_count", LAND_PARCEL_COUNT)
 	section_root.set_meta("layout", "eight_columns_four_rows")
 	section_root.set_meta("grid_columns", CAMPUS_GRID_COLUMNS)
@@ -1602,14 +1562,10 @@ func _build_campus_sections_batched(progress_start: float, progress_end: float) 
 
 	_build_asphalt_road_network()
 
-	var fence_root := AuthoredSceneLoader.instantiate_scene(
-		"res://scenes/campus_fence.tscn",
-		"Campus Fence"
-	) as Node3D
+	var fence_root := get_node_or_null("Campus_Wooden_Fences") as Node3D
 	if not is_instance_valid(fence_root):
 		push_error("[Company Campus] The authored Campus Fence scene could not be loaded.")
 		return
-	fence_root.name = "Campus_Wooden_Fences"
 	fence_root.set_meta("wooden_fence", true)
 	fence_root.set_meta("fence_upgrade_system_configured", true)
 	fence_root.set_meta("current_fence_level", configured_fence_level)
@@ -1619,7 +1575,6 @@ func _build_campus_sections_batched(progress_start: float, progress_end: float) 
 	fence_root.set_meta("gate_opening_width_metres", SECTION_GATE_WIDTH)
 	fence_root.set_meta("plot_count", LAND_PARCEL_COUNT)
 	fence_root.set_meta("active_construction_section_index", configured_fence_section_index)
-	add_child(fence_root)
 
 	var gates_root := fence_root.get_node_or_null("Property_Gates") as Node3D
 	if not is_instance_valid(gates_root):
@@ -2004,7 +1959,7 @@ func _add_parked_construction_machine(
 func _build_asphalt_road_network() -> void:
 	# Permanent corridor and marking geometry lives in campus_roads.tscn.
 	# Runtime only binds the shared asphalt finish and records verification data.
-	var roads_root := AuthoredSceneLoader.instantiate_scene(CAMPUS_ROADS_SCENE_PATH, "Campus Asphalt Roads") as Node3D
+	var roads_root := get_node_or_null("Campus_Asphalt_Roads") as Node3D
 	if not is_instance_valid(roads_root):
 		push_error("[Company Campus] The authored campus asphalt roads could not be loaded.")
 		return
@@ -2060,7 +2015,6 @@ func _build_asphalt_road_network() -> void:
 	roads_root.set_meta("asphalt_base_color", "#363A3C")
 	roads_root.set_meta("asphalt_texture_repeat_metres", ASPHALT_TEXTURE_REPEAT_METRES)
 	roads_root.set_meta("asphalt_render_strategy", "authored_tscn_corridors_and_markings")
-	add_child(roads_root)
 
 
 func _is_on_asphalt_road(x: float, z: float) -> bool:
@@ -2579,7 +2533,7 @@ func _add_grass_instances_batched(progress_start: float, progress_end: float) ->
 			setup_progress.emit("Generating campus grounds and landscaping", lerpf(progress_start, progress_start + (progress_end - progress_start) * 0.86, float(index + 1) / float(GRASS_INSTANCE_COUNT)))
 			await get_tree().process_frame
 
-	var grass_chunks_root := AuthoredSceneLoader.instantiate_scene(CAMPUS_GRASS_CHUNKS_SCENE_PATH, "Campus plot grass chunks") as Node3D
+	var grass_chunks_root := get_node_or_null("Campus_Plot_Grass_Chunks") as Node3D
 	if not is_instance_valid(grass_chunks_root):
 		push_error("[Company Campus] The authored campus grass chunks could not be loaded.")
 		return
@@ -2595,7 +2549,6 @@ func _add_grass_instances_batched(progress_start: float, progress_end: float) ->
 	grass_chunks_root.set_meta("plot_exclusion_enabled", plot_safe_instance_count == GRASS_INSTANCE_COUNT and plot_bounds_violation_count == 0)
 	grass_chunks_root.set_meta("road_safe_instance_count", road_safe_instance_count)
 	grass_chunks_root.set_meta("road_exclusion_enabled", road_safe_instance_count == GRASS_INSTANCE_COUNT)
-	add_child(grass_chunks_root)
 
 	for plot_index in range(LAND_PARCEL_COUNT):
 		var center := Vector3(
@@ -2722,7 +2675,7 @@ func _build_campus_trees_batched(progress_start: float, progress_end: float) -> 
 
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 72519
-	var tree_environment := AuthoredSceneLoader.instantiate_scene(CAMPUS_TREE_LAYOUT_SCENE_PATH, "Campus tree layout") as Node3D
+	var tree_environment := get_node_or_null("Campus_Tree_Environment") as Node3D
 	if not is_instance_valid(tree_environment):
 		push_error("[Company Campus] The authored campus tree layout could not be loaded.")
 		return
@@ -2791,7 +2744,6 @@ func _build_campus_trees_batched(progress_start: float, progress_end: float) -> 
 		trunk_chunk.multimesh = edge_multi
 		canopy_chunk.multimesh = canopy_edge_multi
 
-	add_child(tree_environment)
 	set_meta("tree_render_chunk_count", 4)
 	set_meta("tree_render_instance_count", positions.size())
 
