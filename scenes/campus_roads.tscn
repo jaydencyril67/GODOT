@@ -1,0 +1,45 @@
+[gd_scene load_steps=7 format=3]
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_Horizontal_North"]
+size = Vector2(788, 12)
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_Horizontal_Centre"]
+size = Vector2(788, 12)
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_Horizontal_South"]
+size = Vector2(788, 12)
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_Vertical_West"]
+size = Vector2(12, 588)
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_Vertical_Centre"]
+size = Vector2(12, 588)
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_Vertical_East"]
+size = Vector2(12, 588)
+
+[node name="Campus_Asphalt_Roads" type="Node3D"]
+
+[node name="Road_Horizontal_North" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.035, -150)
+mesh = SubResource("PlaneMesh_Horizontal_North")
+
+[node name="Road_Horizontal_Centre" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.035, 0)
+mesh = SubResource("PlaneMesh_Horizontal_Centre")
+
+[node name="Road_Horizontal_South" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.035, 150)
+mesh = SubResource("PlaneMesh_Horizontal_South")
+
+[node name="Road_Vertical_West" type="MeshInstance3D" parent="."]
+position = Vector3(-200, 0.035, 0)
+mesh = SubResource("PlaneMesh_Vertical_West")
+
+[node name="Road_Vertical_Centre" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.035, 0)
+mesh = SubResource("PlaneMesh_Vertical_Centre")
+
+[node name="Road_Vertical_East" type="MeshInstance3D" parent="."]
+position = Vector3(200, 0.035, 0)
+mesh = SubResource("PlaneMesh_Vertical_East")
