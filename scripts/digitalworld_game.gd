@@ -3269,12 +3269,99 @@ func _load_game_pressed() -> void:
 		return
 	if api_client.career_cache_read_only and not offline_cache_continue_confirmed:
 		offline_cache_continue_confirmed = true
-		_show_notice(
-			"CACHED CAREER - READ ONLY",
-			"Digital World restored your last verified career from this device. This temporary copy is read-only until cloud services reconnect. Tap CONTINUE again after closing this notice to enter."
-		)
+		_show_cloud_recovery_prompt()
 		return
 	await _show_city()
+
+
+func _show_cloud_recovery_prompt() -> void:
+	var content := VBoxContainer.new()
+	content.add_theme_constant_override("separation", 10)
+	var explanation := _label("Your last verified career is available on this device. Connect to the cloud to retrieve the latest saved company data.", 13, Color("#D6D0C5"))
+	explanation.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	content.add_child(explanation)
+	var debug_button := _add_action_button(content, "VIEW CLOUD DEBUG PANEL", false, Callable(self, "_show_cloud_debug_panel"))
+	debug_button.custom_minimum_size.y = 42
+	var modal := _ensure_confirm_modal()
+	if is_instance_valid(modal):
+		modal.show_custom_prompt(
+			"CACHED CAREER - READ ONLY",
+			"Cloud data has not been confirmed yet. You can inspect the connection diagnostics or manually retry cloud retrieval.",
+			content,
+			"RETRIEVE CLOUD DATA",
+			Callable(self, "_manual_cloud_reconnect")
+		)
+
+
+func _show_cloud_debug_panel() -> void:
+	var report := api_client.get_network_debug_report() if is_instance_valid(api_client) else "API client is unavailable."
+	var content := VBoxContainer.new()
+	content.add_theme_constant_override("separation", 9)
+	var report_field := TextEdit.new()
+	report_field.name = "CloudDebugReport"
+	report_field.text = report
+	report_field.editable = false
+	report_field.custom_minimum_size = Vector2(0, minf(310.0, get_viewport().get_visible_rect().size.y * 0.48))
+	report_field.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	report_field.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	report_field.add_theme_color_override("font_color", Color("#E8E2D8"))
+	report_field.add_theme_color_override("background_color", Color("#101519"))
+	content.add_child(report_field)
+	var copy_button := _add_action_button(content, "COPY DEBUG REPORT", true, func() -> void:
+		DisplayServer.clipboard_set(report_field.text)
+		api_client.record_network_diagnostic("Debug report copied to clipboard")
+	)
+	copy_button.custom_minimum_size.y = 44
+	var modal := _ensure_confirm_modal()
+	if is_instance_valid(modal):
+		modal.show_custom_prompt(
+			"CLOUD DEBUG PANEL",
+			"Network results, HTTP status codes and recent cloud requests. Copy this report when requesting support.",
+			content,
+			"BACK TO CLOUD RETRY",
+			Callable(self, "_show_cloud_recovery_prompt")
+		)
+
+
+func _manual_cloud_reconnect() -> void:
+	if account_detection_in_flight:
+		return
+	account_detection_in_flight = true
+	_set_account_detection_state("checking")
+	api_client.record_network_diagnostic("Manual cloud retrieval started")
+	var health_result: Dictionary = await api_client.check_service_connection(ACCOUNT_CONNECTION_REQUEST_TIMEOUT_SECONDS)
+	account_connection_online = bool(health_result.get("ok", false))
+	var session_restored: bool = await api_client.restore_session()
+	if session_restored:
+		_set_account_detection_state("loading_career")
+		var cloud_response: Dictionary = await api_client.load_career()
+		if bool(cloud_response.get("ok", false)):
+			_hydrate_career_from_response(cloud_response)
+			account_connection_online = true
+			offline_cache_continue_confirmed = false
+			api_client.record_network_diagnostic("Manual cloud retrieval succeeded")
+			_set_account_detection_state("authenticated")
+		else:
+			account_connection_online = false
+			api_client.record_network_diagnostic("Manual cloud career retrieval failed: " + str(cloud_response.get("error", "Unknown error")))
+			_set_account_detection_state("career_unavailable")
+	else:
+		account_connection_online = false
+		if not career.is_empty():
+			api_client.restore_offline_identity()
+			_set_account_detection_state("offline_authenticated")
+		else:
+			_set_account_detection_state("offline")
+		api_client.record_network_diagnostic("Manual cloud session restoration failed")
+	account_detection_in_flight = false
+	account_detection_completed.emit()
+	_update_landing_button_states()
+	if account_connection_online and not career.is_empty() and not api_client.career_cache_read_only:
+		_show_notice("CLOUD DATA RETRIEVED", "Your saved cloud career has been retrieved successfully. Tap CONTINUE to enter.")
+	else:
+		_show_cloud_recovery_prompt()
+
+
 
 
 func _apply_home_bold_typography(control: Control, font_size: int) -> void:
