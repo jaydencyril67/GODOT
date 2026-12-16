@@ -96,6 +96,8 @@ func check_service_connection(timeout_seconds: float = 60.0) -> Dictionary:
 			"request_start_error": request_error,
 			"error": "The Digital World server health check could not be started."
 		}
+		last_health_check = start_failure.duplicate(true)
+		record_network_diagnostic("GET /health could not start: Godot error %d" % request_error)
 		push_warning("[DigitalWorld] Health check could not start (Godot error %d)." % request_error)
 		return start_failure
 	var completed: Array = await request.request_completed
