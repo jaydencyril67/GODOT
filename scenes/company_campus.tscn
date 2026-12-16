@@ -1,6 +1,27 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/company_campus.gd" id="1_campus"]
+[ext_resource type="PackedScene" path="res://scenes/campus_environment.tscn" id="2_environment"]
+[ext_resource type="PackedScene" path="res://scenes/campus_ground_base.tscn" id="3_ground"]
+[ext_resource type="PackedScene" path="res://scenes/campus_land_plots.tscn" id="4_plots"]
+[ext_resource type="PackedScene" path="res://scenes/campus_roads.tscn" id="5_roads"]
+[ext_resource type="PackedScene" path="res://scenes/campus_grass_chunks.tscn" id="6_grass"]
+[ext_resource type="PackedScene" path="res://scenes/campus_tree_layout.tscn" id="7_trees"]
+[ext_resource type="PackedScene" path="res://scenes/campus_fence.tscn" id="8_fence"]
 
 [node name="CompanyCampus" type="Node3D"]
 script = ExtResource("1_campus")
+
+[node name="Campus_Environment" parent="." instance=ExtResource("2_environment")]
+
+[node name="Campus_Ground_Base" parent="." instance=ExtResource("3_ground")]
+
+[node name="Campus_Sections" parent="." instance=ExtResource("4_plots")]
+
+[node name="Campus_Asphalt_Roads" parent="." instance=ExtResource("5_roads")]
+
+[node name="Campus_Plot_Grass_Chunks" parent="." instance=ExtResource("6_grass")]
+
+[node name="Campus_Tree_Environment" parent="." instance=ExtResource("7_trees")]
+
+[node name="Campus_Wooden_Fences" parent="." instance=ExtResource("8_fence")]
