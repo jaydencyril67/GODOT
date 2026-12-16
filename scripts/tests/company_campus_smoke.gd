@@ -1858,6 +1858,11 @@ func _test_fence_endpoint_cleanup() -> bool:
 	probe_manager.set("_old_picket_transforms", [picket_transform])
 	probe_manager.set("_old_post_visual_chunks", {0: post_chunk})
 	probe_manager.set("_old_picket_visual_chunks", {0: picket_chunk})
+	# Wait for the newly parented MultiMesh chunks to inherit their final world transforms.
+	await process_frame
+	probe_manager.force_update_transform()
+	post_chunk.force_update_transform()
+	picket_chunk.force_update_transform()
 	probe_manager.call("_set_old_group_progress", 0, 0.0)
 	var queued_updates: Dictionary = probe_manager.get("_pending_multimesh_transforms")
 	for probe in [post_chunk]:
