@@ -1,0 +1,7 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/campus_joystick.gd" id="1_joystick"]
+
+[node name="MovementJoystick" type="Control"]
+script = ExtResource("1_joystick")
+metadata/scene_role = "authored_campus_movement_joystick"
