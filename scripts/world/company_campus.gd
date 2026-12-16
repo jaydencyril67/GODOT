@@ -547,9 +547,8 @@ func _ready() -> void:
 
 	setup_progress.emit("Applying saved campus ground and landscaping", 0.0)
 	await _apply_authored_ground_and_landscaping()
-	# Grass detail chunks are created during terrain generation, after the
-	# ground manager has applied saved surface types. Apply final visibility
-	# only now, when both the ground metadata and chunk nodes exist.
+	# Grass detail chunks are already authored in campus_grass_chunks.tscn.
+	# Apply their saved-finish visibility after plot surfaces receive career data.
 	_synchronize_plot_grass_chunks_with_ground_surfaces()
 
 	await get_tree().process_frame
