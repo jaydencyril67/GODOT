@@ -386,7 +386,7 @@ size_flags_horizontal = 3
 size_flags_vertical = 3
 mouse_filter = 1
 
-[node name="MarketplaceWorksiteColumns" type="HBoxContainer" parent="ProjectDevelopmentFrame/ProjectDevelopmentPage/ProjectContentBody/MarketplaceWorksiteCanvas"]
+[node name="MarketplaceWorksiteColumns" type="BoxContainer" parent="ProjectDevelopmentFrame/ProjectDevelopmentPage/ProjectContentBody/MarketplaceWorksiteCanvas"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
