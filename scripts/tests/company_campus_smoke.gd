@@ -243,8 +243,8 @@ func _run_test_body() -> void:
 		return
 
 	var asphalt_roads := campus.get_node_or_null("Campus_Asphalt_Roads") as Node3D
-	var road_markings := campus.get_node_or_null("Campus_Road_Markings") as MultiMeshInstance3D
-	if asphalt_roads == null or asphalt_roads.get_child_count() != 6 or int(asphalt_roads.get_meta("road_corridor_count", 0)) != 6:
+	var road_markings := campus.get_node_or_null("Campus_Asphalt_Roads/Campus_Road_Markings") as Node3D
+	if asphalt_roads == null or asphalt_roads.get_child_count() != 7 or int(asphalt_roads.get_meta("road_corridor_count", 0)) != 6:
 		_fail("The authored six-corridor asphalt road scene is missing or incomplete.")
 		return
 	for road_index in range(6):
@@ -252,8 +252,8 @@ func _run_test_body() -> void:
 		if road == null or not (road.mesh is PlaneMesh) or road.material_override == null:
 			_fail("Every authored asphalt corridor must retain its PlaneMesh and receive the shared asphalt finish.")
 			return
-	if road_markings == null or road_markings.multimesh == null or int(road_markings.get_meta("dash_count", 0)) < 100 or int(road_markings.get_meta("dash_count", 0)) > 500:
-		_fail("The lightweight instanced asphalt road markings are missing or exceed their intended budget.")
+	if road_markings == null or road_markings.get_child_count() < 100 or int(road_markings.get_meta("dash_count", 0)) != road_markings.get_child_count():
+		_fail("The authored asphalt road markings are missing or exceed their intended budget.")
 		return
 
 	var fences := campus.get_node_or_null("Campus_Wooden_Fences") as Node3D
@@ -915,24 +915,37 @@ func _run_test_body() -> void:
 	if terrain.get_meta("grass_layout", "") != "grass_inside_plot_footprints_only" or terrain.get_meta("ground_layout", "") != "asphalt_grey_non_plot_with_grass_inside_32_plots":
 		_fail("The campus ground must be black everywhere outside the thirty-two plot footprints.")
 		return
-	var grass := campus.get_node_or_null("Campus_Plot_Grass_Clumps") as MultiMeshInstance3D
-	if grass == null or grass.multimesh == null:
-		_fail("The plot-only grass instances are missing.")
+	var grass_chunks_root := campus.get_node_or_null("Campus_Plot_Grass_Chunks") as Node3D
+	if grass_chunks_root == null:
+		_fail("The authored per-plot grass scene is missing.")
 		return
-	if int(grass.get_meta("instance_count", 0)) != 7600:
+	if int(grass_chunks_root.get_meta("instance_count", 0)) != 7600:
 		_fail("The plot grass instance budget changed unexpectedly.")
 		return
-	if int(grass.get_meta("maintained_plot_instance_count", 0)) != 5472 or int(grass.get_meta("natural_plot_instance_count", 0)) != 2128:
+	if int(grass_chunks_root.get_meta("maintained_plot_instance_count", 0)) != 5472 or int(grass_chunks_root.get_meta("natural_plot_instance_count", 0)) != 2128:
 		_fail("The maintained and natural plot grass instance counts are incorrect.")
 		return
-	if int(grass.get_meta("plot_safe_instance_count", 0)) != 7600 or int(grass.get_meta("plot_bounds_violation_count", -1)) != 0 or not bool(grass.get_meta("plot_exclusion_enabled", false)):
+	if int(grass_chunks_root.get_meta("plot_safe_instance_count", 0)) != 7600 or int(grass_chunks_root.get_meta("plot_bounds_violation_count", -1)) != 0 or not bool(grass_chunks_root.get_meta("plot_exclusion_enabled", false)):
 		_fail("The campus grass generator placed one or more clumps outside plot interiors.")
 		return
-	if int(grass.get_meta("road_safe_instance_count", 0)) != 7600 or not bool(grass.get_meta("road_exclusion_enabled", false)):
+	if int(grass_chunks_root.get_meta("road_safe_instance_count", 0)) != 7600 or not bool(grass_chunks_root.get_meta("road_exclusion_enabled", false)):
 		_fail("The campus grass generator did not keep every plot clump clear of asphalt corridors.")
 		return
-	if int(grass.get_meta("blade_count_per_instance", 0)) != 6:
+	if int(grass_chunks_root.get_meta("blade_count_per_instance", 0)) != 6:
 		_fail("The mobile grass mesh must use the optimized six-blade clump geometry.")
+		return
+	if grass_chunks_root.get_child_count() != 32 or int(grass_chunks_root.get_meta("chunk_count", 0)) != 32:
+		_fail("Grass must use thirty-two authored, independently culled plot chunks.")
+		return
+	var grass_chunk_total := 0
+	for chunk_value in grass_chunks_root.get_children():
+		var grass_chunk := chunk_value as MultiMeshInstance3D
+		if grass_chunk == null or grass_chunk.multimesh == null or grass_chunk.multimesh.instance_count <= 0 or not is_equal_approx(grass_chunk.visibility_range_end, 105.0):
+			_fail("An authored plot grass chunk is missing its local MultiMesh or 105 m visibility limit.")
+			return
+		grass_chunk_total += grass_chunk.multimesh.instance_count
+	if grass_chunk_total != 7600:
+		_fail("Spatial grass culling must preserve all 7,600 grass clumps across the thirty-two plot chunks.")
 		return
 	var grass_chunks_root := campus.get_node_or_null("Campus_Plot_Grass_Chunks") as Node3D
 	if grass_chunks_root == null or grass_chunks_root.get_child_count() != 32 or int(grass_chunks_root.get_meta("chunk_count", 0)) != 32:
@@ -948,7 +961,7 @@ func _run_test_body() -> void:
 	if grass_chunk_total != 7600:
 		_fail("Spatial grass culling must preserve all 7,600 grass clumps across the thirty-two plot chunks.")
 		return
-	var tree_chunks_root := campus.get_node_or_null("Campus_Tree_Visual_Chunks") as Node3D
+	var tree_chunks_root := campus.get_node_or_null("Campus_Tree_Environment/Campus_Tree_Visual_Chunks") as Node3D
 	if tree_chunks_root == null or tree_chunks_root.get_child_count() != 8 or int(tree_chunks_root.get_meta("chunk_count", 0)) != 4:
 		_fail("The perimeter trees must render as four independently culled campus-edge batches.")
 		return
@@ -992,20 +1005,26 @@ func _run_test_body() -> void:
 		_fail("Plot-local fence chunks must preserve every wooden post and picket in the aggregate construction buffers.")
 		return
 	var daylight := campus.get_node_or_null("Soft_Daylight") as DirectionalLight3D
-	var shadow_check_trunks := campus.get_node_or_null("Campus_Tree_Trunks") as MultiMeshInstance3D
-	var shadow_check_canopies := campus.get_node_or_null("Campus_Tree_Canopies") as MultiMeshInstance3D
+	var shadow_tree_chunks := campus.get_node_or_null("Campus_Tree_Environment/Campus_Tree_Visual_Chunks") as Node3D
 	if daylight == null or daylight.shadow_enabled:
 		_fail("The mobile campus must not render an expensive real-time directional shadow map.")
 		return
-	if shadow_check_trunks == null or shadow_check_canopies == null or shadow_check_trunks.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or shadow_check_canopies.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
+	if shadow_tree_chunks == null:
+		_fail("The authored campus tree render chunks are missing.")
+		return
+	for tree_chunk_value in shadow_tree_chunks.get_children():
+		var tree_chunk := tree_chunk_value as MultiMeshInstance3D
+		if tree_chunk == null or tree_chunk.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
+			_fail("Authored campus tree chunks must preserve their geometry without real-time shadows.")
+			return
 		_fail("Instanced campus trees must preserve their geometry without rendering real-time shadows.")
 		return
-	var road_surface := campus.get_node_or_null("Campus_Asphalt_Roads") as MeshInstance3D
+	var road_surface := campus.get_node_or_null("Campus_Asphalt_Roads/Road_Horizontal_Centre") as MeshInstance3D
 	var road_material := road_surface.material_override as StandardMaterial3D if road_surface != null else null
 	if road_material == null or road_material.albedo_color != Color(1.04, 1.04, 1.04, 1.0) or road_material.albedo_texture == null or road_material.roughness < 0.98 or road_material.shading_mode != BaseMaterial3D.SHADING_MODE_UNSHADED:
 		_fail("Campus roads must use a textured, matte road-grey asphalt finish rather than pure black.")
 		return
-	if str(road_surface.get_meta("asphalt_style", "")) != "tileable_mineral_aggregate_asphalt" or str(road_surface.get_meta("asphalt_base_color", "")) != "#363A3C" or float(road_surface.get_meta("asphalt_texture_repeat_metres", 0.0)) != 3.0 or str(road_surface.get_meta("asphalt_render_strategy", "")) != "single_merged_mesh_shared_mipmapped_texture":
+	if str(road_surface.get_meta("asphalt_style", "")) != "tileable_mineral_aggregate_asphalt" or str(road_surface.get_meta("asphalt_base_color", "")) != "#363A3C" or float(road_surface.get_meta("asphalt_texture_repeat_metres", 0.0)) != 3.0 or str(campus.get_node("Campus_Asphalt_Roads").get_meta("asphalt_render_strategy", "")) != "authored_tscn_corridors_and_markings":
 		_fail("The campus road mesh is missing its explicit road-grey asphalt style metadata.")
 		return
 	var terrain_surface := campus.get_node_or_null("Campus_Ground_Base/Terrain") as MeshInstance3D
@@ -1051,18 +1070,25 @@ func _run_test_body() -> void:
 	if campus.get_node_or_null("NearPlayer_Grass") != null or bool(campus.get_meta("movement_grass_follow_enabled", true)):
 		_fail("Player movement must not trigger or carry a regenerating near-player grass layer.")
 		return
-	var tree_trunks := campus.get_node_or_null("Campus_Tree_Trunks") as MultiMeshInstance3D
-	var tree_canopies := campus.get_node_or_null("Campus_Tree_Canopies") as MultiMeshInstance3D
-	if tree_trunks == null or tree_canopies == null:
-		_fail("The campus tree trunks or canopies are missing.")
+	var tree_chunks_for_count := campus.get_node_or_null("Campus_Tree_Environment/Campus_Tree_Visual_Chunks") as Node3D
+	if tree_chunks_for_count == null:
+		_fail("The campus tree render chunks are missing.")
 		return
-	if tree_trunks.multimesh == null or tree_canopies.multimesh == null:
-		_fail("The campus tree MultiMeshes were not created.")
+	var trunk_instance_total := 0
+	var canopy_instance_total := 0
+	for tree_chunk_value in tree_chunks_for_count.get_children():
+		var tree_chunk := tree_chunk_value as MultiMeshInstance3D
+		if tree_chunk == null or tree_chunk.multimesh == null:
+			_fail("An authored campus tree chunk has no populated MultiMesh.")
+			return
+		if str(tree_chunk.name).ends_with("_Trunks_Chunk"):
+			trunk_instance_total += tree_chunk.multimesh.instance_count
+		else:
+			canopy_instance_total += tree_chunk.multimesh.instance_count
+	if trunk_instance_total != 44 or canopy_instance_total != 44:
+		_fail("The campus should contain 44 instanced trees and 44 canopies.")
 		return
-	if tree_trunks.multimesh.instance_count != 44 or tree_canopies.multimesh.instance_count != 44:
-		_fail("The campus should contain 44 instanced trees.")
-		return
-	var tree_collisions := campus.get_node_or_null("Campus_Tree_Collisions") as StaticBody3D
+	var tree_collisions := campus.get_node_or_null("Campus_Tree_Environment/Campus_Tree_Collisions") as StaticBody3D
 	if tree_collisions == null or tree_collisions.get_child_count() != 44 or int(tree_collisions.get_meta("tree_collision_count", 0)) != 44:
 		_fail("Every campus tree trunk must have a blocking physics collider.")
 		return
