@@ -2531,169 +2531,40 @@ func _update_career_identity_card_width() -> void:
 
 
 func _build_career_hud(root: Control) -> void:
-	# This is only a transparent horizontal layout row. Each item below owns
-	# its own card so the campus remains visible between the HUD elements.
-	var row := HBoxContainer.new()
-	row.name = "CampusCareerStatusBar"
-	row.anchor_left = 0.0
-	row.anchor_top = 0.0
-	row.anchor_right = 1.0
-	row.anchor_bottom = 0.0
-	row.offset_left = 14.0
-	row.offset_top = 10.0
-	row.offset_right = -14.0
-	row.offset_bottom = 78.0
-	row.add_theme_constant_override("separation", 8)
-	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.add_child(row)
-
-	var insignia_frame := PanelContainer.new()
-	insignia_frame.name = "CampusCompanyInsigniaFrame"
-	insignia_frame.custom_minimum_size = Vector2(48.0, 48.0)
-	_apply_career_hud_card_style(insignia_frame)
-	row.add_child(insignia_frame)
-
-	var insignia := TextureRect.new()
-	insignia.name = "CampusCompanyInsignia"
+	# Fixed career HUD hierarchy and styling are authored in campus_interface.tscn.
+	# Runtime binds saved career values and live signal behaviour only.
+	career_company_label = root.get_node_or_null("CampusCareerStatusBar/CampusCompanyIdentityCard/CampusCompanyIdentity/CampusCompanyName") as Label
+	career_identity_card = root.get_node_or_null("CampusCareerStatusBar/CampusCompanyIdentityCard") as PanelContainer
+	career_balance_label = root.get_node_or_null("CampusCareerStatusBar/CampusBalanceCard/Content/CampusBalanceValue") as Label
+	career_date_label = root.get_node_or_null("CampusCareerStatusBar/CampusDateCard/Content/CampusDateValue") as Label
+	career_clock_button = root.get_node_or_null("CampusCareerStatusBar/CampusGameClockCard/CampusGameClockControl") as Button
+	var insignia := root.get_node_or_null("CampusCareerStatusBar/CampusCompanyInsigniaFrame/CampusCompanyInsignia") as TextureRect
+	if not is_instance_valid(career_company_label) or not is_instance_valid(career_balance_label) or not is_instance_valid(career_date_label) or not is_instance_valid(career_clock_button) or not is_instance_valid(insignia) or not is_instance_valid(career_identity_card):
+		push_error("[Company Campus] The authored campus career HUD is incomplete.")
+		return
 	insignia.texture = career_insignia_texture
-	insignia.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	insignia.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	insignia.custom_minimum_size = Vector2(40.0, 40.0)
-	insignia.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	insignia_frame.add_child(insignia)
-
-	career_identity_card = PanelContainer.new()
-	career_identity_card.name = "CampusCompanyIdentityCard"
-	career_identity_card.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	career_identity_card.custom_minimum_size = Vector2(_career_company_identity_width(career_company_name), 48.0)
-	_apply_career_hud_card_style(career_identity_card)
-	row.add_child(career_identity_card)
-
-	# Keep company identity at the left and push all financial/time controls
-	# together to the far right edge of the landscape HUD.
-	var alignment_spacer := Control.new()
-	alignment_spacer.name = "CampusCareerHudAlignmentSpacer"
-	alignment_spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	alignment_spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_child(alignment_spacer)
-
-	var identity := VBoxContainer.new()
-	identity.name = "CampusCompanyIdentity"
-	identity.alignment = BoxContainer.ALIGNMENT_CENTER
-	identity.add_theme_constant_override("separation", 1)
-	career_identity_card.add_child(identity)
-
-	var brand := Label.new()
-	brand.text = "DIGITAL WORLD MOBILES"
-	brand.add_theme_font_size_override("font_size", 8)
-	brand.add_theme_color_override("font_color", Color("#D2A15C"))
-	identity.add_child(brand)
-
-	career_company_label = Label.new()
-	career_company_label.name = "CampusCompanyName"
 	career_company_label.text = career_company_name
 	career_company_label.tooltip_text = career_company_name
-	career_company_label.clip_text = true
-	career_company_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	career_company_label.add_theme_font_size_override("font_size", 16)
-	career_company_label.add_theme_color_override("font_color", Color("#F4F7FA"))
-	career_company_label.custom_minimum_size = Vector2(career_identity_card.custom_minimum_size.x - 12.0, 0.0)
-	identity.add_child(career_company_label)
-
-	var balance_card := _make_career_metric_card("CampusBalanceCard", "BALANCE")
-	row.add_child(balance_card)
-	career_balance_label = balance_card.find_child("Value", true, false) as Label
-	career_balance_label.name = "CampusBalanceValue"
 	career_balance_label.text = career_balance_text
-
-	var date_card := _make_career_metric_card("CampusDateCard", "DATE")
-	row.add_child(date_card)
-	career_date_label = date_card.find_child("Value", true, false) as Label
-	career_date_label.name = "CampusDateValue"
 	career_date_label.text = career_date_text
-
-	var clock_card := PanelContainer.new()
-	clock_card.name = "CampusGameClockCard"
-	clock_card.custom_minimum_size = Vector2(90.0, 48.0)
-	_apply_career_hud_card_style(clock_card)
-	row.add_child(clock_card)
-
-	career_clock_button = Button.new()
-	career_clock_button.name = "CampusGameClockControl"
-	career_clock_button.custom_minimum_size = Vector2(84.0, 42.0)
-	career_clock_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	career_clock_button.focus_mode = Control.FOCUS_NONE
 	career_clock_button.text = "▶  PLAY" if career_clock_paused else "Ⅱ  PAUSE"
-	_style_overlay_button(career_clock_button)
-	career_clock_button.add_theme_font_size_override("font_size", 10)
 	career_clock_button.pressed.connect(func(): game_clock_toggle_requested.emit())
-	clock_card.add_child(career_clock_button)
-
-
-func _apply_career_hud_card_style(card: PanelContainer) -> void:
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.025, 0.035, 0.045, 0.78)
-	style.border_color = Color(0.62, 0.49, 0.31, 0.72)
-	style.set_border_width_all(1)
-	style.set_corner_radius_all(10)
-	style.content_margin_left = 5.0
-	style.content_margin_right = 5.0
-	style.content_margin_top = 3.0
-	style.content_margin_bottom = 3.0
-	card.add_theme_stylebox_override("panel", style)
-
-
-func _make_career_metric_card(card_name: String, caption: String) -> PanelContainer:
-	var card := PanelContainer.new()
-	card.name = card_name
-	card.custom_minimum_size = Vector2(104.0, 46.0)
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.055, 0.075, 0.088, 0.92)
-	style.border_color = Color(0.35, 0.43, 0.48, 0.72)
-	style.set_border_width_all(1)
-	style.set_corner_radius_all(9)
-	style.content_margin_left = 7.0
-	style.content_margin_right = 7.0
-	style.content_margin_top = 3.0
-	style.content_margin_bottom = 3.0
-	card.add_theme_stylebox_override("panel", style)
-
-	var content := VBoxContainer.new()
-	content.alignment = BoxContainer.ALIGNMENT_CENTER
-	content.add_theme_constant_override("separation", 0)
-	card.add_child(content)
-	var caption_label := Label.new()
-	caption_label.text = caption
-	caption_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	caption_label.add_theme_font_size_override("font_size", 7)
-	caption_label.add_theme_color_override("font_color", Color("#A9BAC8"))
-	content.add_child(caption_label)
-	var value_label := Label.new()
-	value_label.name = "Value"
-	value_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	value_label.clip_text = true
-	value_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	value_label.add_theme_font_size_override("font_size", 11)
-	value_label.add_theme_color_override("font_color", Color("#F4F7FA"))
-	content.add_child(value_label)
-	return card
+	_update_career_identity_card_width()
 
 
 func _build_overlay_batched() -> void:
-	var layer := CanvasLayer.new()
-	layer.name = "Campus_Controls_Layer"
+	# CanvasLayer, overlay root and career HUD are fixed authored nodes.
+	# Runtime adds only stateful touch controls and the active phone session.
+	var layer := get_node_or_null("Campus_Controls_Layer") as CanvasLayer
+	if not is_instance_valid(layer):
+		push_error("[Company Campus] The authored campus interface scene is missing.")
+		return
 	layer.layer = 30
-	# CanvasLayer visibility is independent of the parent Node3D's visibility.
-	# Keep all campus HUD and touch controls hidden throughout startup loading.
 	layer.visible = false
-	add_child(layer)
-
-	var root := Control.new()
-	root.name = "CampusOverlay"
-	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	layer.add_child(root)
+	var root := layer.get_node_or_null("CampusOverlay") as Control
+	if not is_instance_valid(root):
+		push_error("[Company Campus] The authored campus overlay root is missing.")
+		return
 	overlay_root = root
 	root.resized.connect(_layout_phone_controls)
 	_build_career_hud(root)
