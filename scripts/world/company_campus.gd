@@ -1995,100 +1995,64 @@ func _add_parked_construction_machine(
 
 
 func _build_asphalt_road_network() -> void:
-	# Fixed road geometry is authored in TSCN. Only the career-independent
-	# asphalt texture/material binding and road markings are configured here.
-	var roads_root := AuthoredSceneLoader.instantiate_scene(
-		CAMPUS_ROADS_SCENE_PATH,
-		"Campus Asphalt Roads"
-	) as Node3D
+	# Permanent corridor and marking geometry lives in campus_roads.tscn.
+	# Runtime only binds the shared asphalt finish and records verification data.
+	var roads_root := AuthoredSceneLoader.instantiate_scene(CAMPUS_ROADS_SCENE_PATH, "Campus Asphalt Roads") as Node3D
 	if not is_instance_valid(roads_root):
 		push_error("[Company Campus] The authored campus asphalt roads could not be loaded.")
 		return
 	roads_root.name = "Campus_Asphalt_Roads"
-	roads_root.set_meta("road_corridor_count", 6)
-	roads_root.set_meta("asphalt_surface_quad_count", 6)
-	roads_root.set_meta("road_width_metres", INTERNAL_ROAD_WIDTH)
-	roads_root.set_meta("asphalt_style", "tileable_mineral_aggregate_asphalt")
-	roads_root.set_meta("asphalt_base_color", "#363A3C")
-	roads_root.set_meta("asphalt_texture_repeat_metres", ASPHALT_TEXTURE_REPEAT_METRES)
-	roads_root.set_meta("asphalt_render_strategy", "authored_tscn_corridors_shared_mipmapped_texture")
-	for road in roads_root.get_children():
-		var road_mesh := road as MeshInstance3D
-		if not is_instance_valid(road_mesh) or not (road_mesh.mesh is PlaneMesh):
+	var asphalt_material := StandardMaterial3D.new()
+	asphalt_material.albedo_color = Color(1.04, 1.04, 1.04, 1.0)
+	asphalt_material.albedo_texture = _asphalt_texture
+	asphalt_material.roughness = 0.99
+	asphalt_material.metallic = 0.0
+	asphalt_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	var corridor_count := 0
+	for road_value in roads_root.get_children():
+		var road_mesh := road_value as MeshInstance3D
+		if road_mesh == null:
+			continue
+		if not (road_mesh.mesh is PlaneMesh):
 			push_error("[Company Campus] An authored road corridor is missing its PlaneMesh.")
 			roads_root.free()
 			return
-		var road_material := StandardMaterial3D.new()
-		road_material.albedo_color = Color(1.04, 1.04, 1.04, 1.0)
-		road_material.albedo_texture = _asphalt_texture
-		road_material.roughness = 0.99
-		road_material.metallic = 0.0
-		road_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		var road_size := (road_mesh.mesh as PlaneMesh).size
-		road_material.uv1_scale = Vector3(
-			road_size.x / ASPHALT_TEXTURE_REPEAT_METRES,
-			road_size.y / ASPHALT_TEXTURE_REPEAT_METRES,
-			1.0
-		)
+		var road_material := asphalt_material.duplicate() as StandardMaterial3D
+		road_material.uv1_scale = Vector3(road_size.x / ASPHALT_TEXTURE_REPEAT_METRES, road_size.y / ASPHALT_TEXTURE_REPEAT_METRES, 1.0)
 		road_mesh.material_override = road_material
 		road_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		road_mesh.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-	add_child(roads_root)
-
-	var campus_min_x := -HALF_WIDTH + 6.0
-	var campus_max_x := HALF_WIDTH - 6.0
-	var campus_min_z := -HALF_DEPTH + 6.0
-	var campus_max_z := HALF_DEPTH - 6.0
-
+		road_mesh.set_meta("asphalt_style", "tileable_mineral_aggregate_asphalt")
+		corridor_count += 1
+	var markings := roads_root.get_node_or_null("Campus_Road_Markings") as Node3D
+	if not is_instance_valid(markings):
+		push_error("[Company Campus] The authored road scene is missing its centre-line markings.")
+		roads_root.free()
+		return
 	var marking_material := StandardMaterial3D.new()
 	marking_material.albedo_color = Color("#d5d8d9")
 	marking_material.roughness = 0.96
 	marking_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	var dash_mesh := BoxMesh.new()
-	dash_mesh.size = Vector3.ONE
-	var dash_transforms: Array[Transform3D] = []
-
-	for horizontal_z in ROAD_HORIZONTAL_CENTERS:
-		var x_position := campus_min_x + 10.0
-		while x_position <= campus_max_x - 10.0:
-			var near_intersection := false
-			for vertical_x in ROAD_VERTICAL_CENTERS:
-				if absf(x_position - vertical_x) < INTERNAL_ROAD_WIDTH:
-					near_intersection = true
-					break
-			if not near_intersection:
-				var dash_basis := Basis.IDENTITY.scaled(Vector3(2.6, 0.012, 0.16))
-				dash_transforms.append(Transform3D(dash_basis, Vector3(x_position, 0.041, horizontal_z)))
-			x_position += 14.0
-
-	for vertical_x in ROAD_VERTICAL_CENTERS:
-		var z_position := campus_min_z + 10.0
-		while z_position <= campus_max_z - 10.0:
-			var near_intersection := false
-			for horizontal_z in ROAD_HORIZONTAL_CENTERS:
-				if absf(z_position - horizontal_z) < INTERNAL_ROAD_WIDTH:
-					near_intersection = true
-					break
-			if not near_intersection:
-				var dash_basis := Basis.IDENTITY.scaled(Vector3(0.16, 0.012, 2.6))
-				dash_transforms.append(Transform3D(dash_basis, Vector3(vertical_x, 0.041, z_position)))
-			z_position += 14.0
-
-	var dash_multi := MultiMesh.new()
-	dash_multi.transform_format = MultiMesh.TRANSFORM_3D
-	dash_multi.mesh = dash_mesh
-	dash_multi.instance_count = dash_transforms.size()
-	for dash_index in range(dash_transforms.size()):
-		dash_multi.set_instance_transform(dash_index, dash_transforms[dash_index])
-	var markings := MultiMeshInstance3D.new()
-	markings.name = "Campus_Road_Markings"
-	markings.multimesh = dash_multi
-	markings.material_override = marking_material
-	markings.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	markings.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	for marking_value in markings.get_children():
+		var marking := marking_value as MeshInstance3D
+		if marking == null:
+			push_error("[Company Campus] An authored road marking is not a MeshInstance3D.")
+			roads_root.free()
+			return
+		marking.material_override = marking_material
+		marking.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		marking.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	markings.set_meta("marking_style", "sparse_dashed_center_lines")
-	markings.set_meta("dash_count", dash_transforms.size())
-	add_child(markings)
+	markings.set_meta("dash_count", markings.get_child_count())
+	roads_root.set_meta("road_corridor_count", corridor_count)
+	roads_root.set_meta("asphalt_surface_quad_count", corridor_count)
+	roads_root.set_meta("road_width_metres", INTERNAL_ROAD_WIDTH)
+	roads_root.set_meta("asphalt_style", "tileable_mineral_aggregate_asphalt")
+	roads_root.set_meta("asphalt_base_color", "#363A3C")
+	roads_root.set_meta("asphalt_texture_repeat_metres", ASPHALT_TEXTURE_REPEAT_METRES)
+	roads_root.set_meta("asphalt_render_strategy", "authored_tscn_corridors_and_markings")
+	add_child(roads_root)
 
 
 func _is_on_asphalt_road(x: float, z: float) -> bool:
@@ -2614,6 +2578,15 @@ func _add_grass_instances_batched(progress_start: float, progress_end: float) ->
 	grass_chunks_root.set_meta("chunk_count", LAND_PARCEL_COUNT)
 	grass_chunks_root.set_meta("chunking_strategy", "one_multimesh_per_plot")
 	grass_chunks_root.set_meta("visibility_range_end_metres", GRASS_CHUNK_VISIBILITY_END)
+	grass_chunks_root.set_meta("instance_count", GRASS_INSTANCE_COUNT)
+	grass_chunks_root.set_meta("blade_count_per_instance", GRASS_BLADE_COUNT)
+	grass_chunks_root.set_meta("maintained_plot_instance_count", maintained_count)
+	grass_chunks_root.set_meta("natural_plot_instance_count", GRASS_INSTANCE_COUNT - maintained_count)
+	grass_chunks_root.set_meta("plot_safe_instance_count", plot_safe_instance_count)
+	grass_chunks_root.set_meta("plot_bounds_violation_count", plot_bounds_violation_count)
+	grass_chunks_root.set_meta("plot_exclusion_enabled", plot_safe_instance_count == GRASS_INSTANCE_COUNT and plot_bounds_violation_count == 0)
+	grass_chunks_root.set_meta("road_safe_instance_count", road_safe_instance_count)
+	grass_chunks_root.set_meta("road_exclusion_enabled", road_safe_instance_count == GRASS_INSTANCE_COUNT)
 	add_child(grass_chunks_root)
 
 	for plot_index in range(LAND_PARCEL_COUNT):
@@ -2650,7 +2623,6 @@ func _add_grass_instances_batched(progress_start: float, progress_end: float) ->
 		chunk.set_meta("ground_finish_grass_enabled", grass_finish_enabled)
 		chunk.set_meta("plot_index", plot_index)
 		chunk.set_meta("instance_count", transforms.size())
-		grass_chunks_root.add_child(chunk)
 
 	set_meta("grass_render_chunk_count", LAND_PARCEL_COUNT)
 	set_meta("grass_render_total_instances", GRASS_INSTANCE_COUNT)
