@@ -13,6 +13,7 @@ signal building_placement_cancelled(payment_id: String)
 signal building_placement_alert_requested(title_text: String, message_text: String)
 
 const CampusJoystickScene: PackedScene = preload("res://scenes/campus_movement_joystick.tscn")
+const CampusGrassMaterial: StandardMaterial3D = preload("res://scenes/resources/campus_grass_material.tres")
 const HumanoidStepUpController = preload("res://scripts/world/humanoid_step_up_controller.gd")
 const WorldInteractionManagerScript = preload("res://scripts/world/world_interaction_manager.gd")
 const CampusBuildingPlacementManagerScript = preload("res://scripts/world/campus_building_placement_manager.gd")
@@ -548,7 +549,7 @@ func _ready() -> void:
 	await _build_environment_batched()
 
 	await get_tree().process_frame
-	setup_progress.emit("Generating campus grounds and landscaping", 0.0)
+	setup_progress.emit("Applying saved campus ground and landscaping", 0.0)
 	await _build_terrain_batched()
 	# Grass detail chunks are created during terrain generation, after the
 	# ground manager has applied saved surface types. Apply final visibility
@@ -1509,8 +1510,8 @@ func _build_terrain_batched() -> void:
 	terrain.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	terrain.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 
-	_plot_grass_material = StandardMaterial3D.new()
-	_plot_grass_material.albedo_texture = await _create_grass_texture_batched(0.0, 18.0)
+	# Reuse the authored ground finish material. No per-career grass image is generated.
+	_plot_grass_material = CampusGrassMaterial.duplicate() as StandardMaterial3D
 	_plot_grass_material.roughness = 1.0
 	# Match the former whole-campus texture density on each individual plot.
 	_plot_grass_material.uv1_scale = Vector3(
@@ -1519,7 +1520,7 @@ func _build_terrain_batched() -> void:
 		1.0
 	)
 	_plot_grass_material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	setup_progress.emit("Generating campus grounds and landscaping", 18.0)
+	setup_progress.emit("Applying saved campus ground and landscaping", 18.0)
 	await get_tree().process_frame
 	await _add_grass_instances_batched(18.0, 65.0)
 	await _build_campus_trees_batched(65.0, 72.0)
@@ -2080,60 +2081,6 @@ func _build_locked_property_gate(gates_root: Node3D, section_center: Vector3, se
 	locked_label.text = "PLOT %02d  -  LOCKED" % (section_index + 1)
 	return gate
 
-func _create_grass_texture_batched(progress_start: float, progress_end: float) -> Texture2D:
-	var image := Image.create(512, 512, false, Image.FORMAT_RGB8)
-	var broad_noise := FastNoiseLite.new()
-	broad_noise.seed = 4817
-	broad_noise.frequency = 0.012
-	broad_noise.fractal_octaves = 4
-	var mid_noise := FastNoiseLite.new()
-	mid_noise.seed = 9127
-	mid_noise.frequency = 0.075
-	mid_noise.fractal_octaves = 3
-	var fine_noise := FastNoiseLite.new()
-	fine_noise.seed = 7319
-	fine_noise.frequency = 0.34
-	for y in range(512):
-		for x in range(512):
-			var broad := broad_noise.get_noise_2d(float(x), float(y))
-			var mid := mid_noise.get_noise_2d(float(x), float(y))
-			var fine := fine_noise.get_noise_2d(float(x), float(y))
-			var patch := clampf(0.54 + broad * 0.23 + mid * 0.14, 0.0, 1.0)
-			var dry_tone := maxf(0.0, mid - 0.18) * 0.08
-			var micro := fine * 0.025
-			var color := Color(
-				0.075 + patch * 0.050 + dry_tone * 0.55 + micro * 0.42,
-				0.175 + patch * 0.115 - dry_tone * 0.16 + micro,
-				0.038 + patch * 0.040 + dry_tone * 0.16 + micro * 0.25
-			)
-			image.set_pixel(x, y, color)
-		if (y + 1) % 16 == 0:
-			var row_progress := float(y + 1) / 512.0
-			setup_progress.emit("Generating campus grounds and landscaping", lerpf(progress_start, progress_start + (progress_end - progress_start) * 0.65, row_progress))
-			await get_tree().process_frame
-
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 490217
-	for blade_index in range(9000):
-		var start_x := rng.randi_range(0, 511)
-		var start_y := rng.randi_range(0, 511)
-		var blade_length := rng.randi_range(3, 11)
-		var drift := rng.randf_range(-1.5, 1.5)
-		var blade_tone := rng.randf_range(0.78, 1.22)
-		var light_blade := rng.randf() > 0.44
-		for step in range(blade_length):
-			var px := wrapi(start_x + roundi(drift * float(step) / float(blade_length)), 0, 512)
-			var py := wrapi(start_y + step, 0, 512)
-			var old_color := image.get_pixel(px, py)
-			var blade_color := Color(0.25, 0.38, 0.13) if light_blade else Color(0.08, 0.19, 0.035)
-			image.set_pixel(px, py, old_color.lerp(blade_color * blade_tone, 0.42))
-		if (blade_index + 1) % 300 == 0 or blade_index + 1 == 9000:
-			var blade_progress := float(blade_index + 1) / 9000.0
-			setup_progress.emit("Generating campus grounds and landscaping", lerpf(progress_start + (progress_end - progress_start) * 0.65, progress_end, blade_progress))
-			await get_tree().process_frame
-	image.generate_mipmaps()
-	return ImageTexture.create_from_image(image)
-
 func _add_grass_instances_batched(progress_start: float, progress_end: float) -> void:
 	# Fixed six-blade grass clumps and plot-local transforms are serialized in
 	# campus_grass_chunks.tscn. Runtime only applies saved plot-finish visibility.
@@ -2170,7 +2117,7 @@ func _add_grass_instances_batched(progress_start: float, progress_end: float) ->
 		chunk.set_meta("instance_count", chunk.multimesh.instance_count)
 		if (plot_index + 1) % 4 == 0 or plot_index + 1 == LAND_PARCEL_COUNT:
 			var ratio := float(plot_index + 1) / float(LAND_PARCEL_COUNT)
-			setup_progress.emit("Generating campus grounds and landscaping", lerpf(progress_start, progress_end, ratio))
+			setup_progress.emit("Applying authored campus landscaping", lerpf(progress_start, progress_end, ratio))
 			await get_tree().process_frame
 	if authored_instance_total != GRASS_INSTANCE_COUNT:
 		push_error("[Company Campus] The authored campus grass scene must contain exactly 7,600 clumps.")
@@ -2224,7 +2171,7 @@ func _build_campus_trees_batched(_progress_start: float, progress_end: float) ->
 		return
 	set_meta("tree_render_chunk_count", 4)
 	set_meta("tree_render_instance_count", trunk_instance_total)
-	setup_progress.emit("Generating campus grounds and landscaping", progress_end)
+	setup_progress.emit("Applying authored campus landscaping", progress_end)
 	await get_tree().process_frame
 
 
