@@ -174,9 +174,9 @@ func configure_ground_upgrade_state(plot_id: String, parcel_values: Array, pendi
 		_show_catalogue_worksite("ground")
 
 
-func configure_ground_preview_grass_material(material: StandardMaterial3D) -> void:
-	ground_preview_grass_material = material
-	set_meta("ground_preview_campus_grass_material_configured", is_instance_valid(material))
+func configure_ground_preview_grass_material(campus_grass_surface_material: StandardMaterial3D) -> void:
+	ground_preview_grass_material = campus_grass_surface_material
+	set_meta("ground_preview_campus_grass_material_configured", is_instance_valid(campus_grass_surface_material))
 	if current_page == "ground" and is_instance_valid(content_body):
 		_show_catalogue_worksite("ground")
 
