@@ -251,7 +251,7 @@ func _run_test_body() -> void:
 		return
 
 	var asphalt_roads := campus.get_node_or_null("Campus_Asphalt_Roads") as Node3D
-	var road_markings := campus.get_node_or_null("Campus_Asphalt_Roads/Campus_Road_Markings") as Node3D
+	var road_markings := campus.get_node_or_null("Campus_Asphalt_Roads/Campus_Road_Markings") as MultiMeshInstance3D
 	if asphalt_roads == null or asphalt_roads.get_child_count() != 7 or int(asphalt_roads.get_meta("road_corridor_count", 0)) != 6:
 		_fail("The authored six-corridor asphalt road scene is missing or incomplete.")
 		return
@@ -260,8 +260,8 @@ func _run_test_body() -> void:
 		if road == null or not (road.mesh is PlaneMesh) or road.material_override == null:
 			_fail("Every authored asphalt corridor must retain its PlaneMesh and receive the shared asphalt finish.")
 			return
-	if road_markings == null or road_markings.get_child_count() < 100 or int(road_markings.get_meta("dash_count", 0)) != road_markings.get_child_count():
-		_fail("The authored asphalt road markings are missing or exceed their intended budget.")
+	if road_markings == null or road_markings.multimesh == null or road_markings.multimesh.instance_count < 100 or int(road_markings.get_meta("dash_count", 0)) != road_markings.multimesh.instance_count:
+		_fail("The authored asphalt road MultiMesh is missing or exceeds its intended instance budget.")
 		return
 
 	var fences := campus.get_node_or_null("Campus_Wooden_Fences") as Node3D
