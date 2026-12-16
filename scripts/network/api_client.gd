@@ -36,31 +36,6 @@ func record_network_diagnostic(message: String) -> void:
 	while network_diagnostics.size() > 40:
 		network_diagnostics.pop_front()
 
-func get_network_debug_report() -> String:
-	var lines := PackedStringArray()
-	lines.append("DIGITAL WORLD CLOUD DIAGNOSTICS")
-	lines.append("Time: " + Time.get_datetime_string_from_system(false, true))
-	lines.append("API: " + API_BASE_URL)
-	lines.append("Authenticated: " + str(is_authenticated()))
-	lines.append("Saved session: " + str(has_saved_session()))
-	lines.append("User: " + (user_email if not user_email.is_empty() else "(not available)"))
-	lines.append("Career ID: " + (career_id if not career_id.is_empty() else "(not available)"))
-	lines.append("Career cache read-only: " + str(career_cache_read_only))
-	lines.append("Offline session: " + str(offline_session_available))
-	var cache_for_report := get_node_or_null("/root/SmartCache")
-	if cache_for_report != null and not user_id.is_empty() and not career_id.is_empty():
-		var pending_report: Dictionary = cache_for_report.load_pending_career_save(user_id, career_id)
-		lines.append("Pending career outbox: " + str(not pending_report.is_empty()))
-		lines.append("Pending outbox base revision: " + str(pending_report.get("base_remote_updated_at", "(none)")))
-	lines.append("Health check: " + JSON.stringify(last_health_check))
-	lines.append("Auth refresh: " + JSON.stringify(last_auth_refresh))
-	lines.append("Career load: " + JSON.stringify(last_career_load))
-	lines.append("")
-	lines.append("RECENT NETWORK EVENTS")
-	for entry in network_diagnostics:
-		lines.append(entry)
-	return "\n".join(lines)
-
 
 var _save_worker_running := false
 var _save_pending := false
