@@ -13,6 +13,7 @@ signal building_placement_cancelled(payment_id: String)
 signal building_placement_alert_requested(title_text: String, message_text: String)
 
 const JoystickScript = preload("res://scripts/world/campus_joystick.gd")
+const CampusCareerHudScene: PackedScene = preload("res://scenes/campus_career_hud.tscn")
 const LockedPlotGateScene: PackedScene = preload("res://scenes/locked_plot_gate.tscn")
 const HumanoidStepUpController = preload("res://scripts/world/humanoid_step_up_controller.gd")
 const WorldInteractionManagerScript = preload("res://scripts/world/world_interaction_manager.gd")
@@ -2542,23 +2543,32 @@ func _update_career_identity_card_width() -> void:
 
 
 func _build_career_hud(root: Control) -> void:
-	# Fixed career HUD hierarchy and styling are authored in campus_interface.tscn.
-	# Runtime binds saved career values and live signal behaviour only.
-	career_company_label = root.get_node_or_null("CampusCareerStatusBar/CampusCompanyIdentityCard/CampusCompanyIdentity/CampusCompanyName") as Label
-	career_identity_card = root.get_node_or_null("CampusCareerStatusBar/CampusCompanyIdentityCard") as PanelContainer
-	career_balance_label = root.get_node_or_null("CampusCareerStatusBar/CampusBalanceCard/Content/CampusBalanceValue") as Label
-	career_date_label = root.get_node_or_null("CampusCareerStatusBar/CampusDateCard/Content/CampusDateValue") as Label
-	career_clock_button = root.get_node_or_null("CampusCareerStatusBar/CampusGameClockCard/CampusGameClockControl") as Button
-	var insignia := root.get_node_or_null("CampusCareerStatusBar/CampusCompanyInsigniaFrame/CampusCompanyInsignia") as TextureRect
-	if not is_instance_valid(career_company_label) or not is_instance_valid(career_balance_label) or not is_instance_valid(career_date_label) or not is_instance_valid(career_clock_button) or not is_instance_valid(insignia) or not is_instance_valid(career_identity_card):
-		push_error("[Company Campus] The authored campus career HUD is incomplete.")
+	var hud := CampusCareerHudScene.instantiate() as HBoxContainer
+	if not is_instance_valid(hud):
+		push_error("[Company Campus] The authored career HUD scene could not be instantiated.")
+		return
+	root.add_child(hud)
+	career_identity_card = hud.get_node_or_null("CampusCompanyIdentityCard") as PanelContainer
+	var insignia := hud.get_node_or_null("CampusCompanyInsigniaFrame/CampusCompanyInsignia") as TextureRect
+	career_company_label = hud.get_node_or_null("CampusCompanyIdentityCard/CampusCompanyIdentity/CampusCompanyName") as Label
+	career_balance_label = hud.get_node_or_null("CampusBalanceCard/Content/CampusBalanceValue") as Label
+	career_date_label = hud.get_node_or_null("CampusDateCard/Content/CampusDateValue") as Label
+	career_clock_button = hud.get_node_or_null("CampusGameClockCard/CampusGameClockControl") as Button
+	if not is_instance_valid(career_identity_card) or not is_instance_valid(insignia) or not is_instance_valid(career_company_label) or not is_instance_valid(career_balance_label) or not is_instance_valid(career_date_label) or not is_instance_valid(career_clock_button):
+		push_error("[Company Campus] The authored career HUD scene is missing a required bound node.")
 		return
 	insignia.texture = career_insignia_texture
+	insignia.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	insignia.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	insignia.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	career_company_label.text = career_company_name
 	career_company_label.tooltip_text = career_company_name
 	career_balance_label.text = career_balance_text
 	career_date_label.text = career_date_text
 	career_clock_button.text = "▶  PLAY" if career_clock_paused else "Ⅱ  PAUSE"
+	career_clock_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_style_overlay_button(career_clock_button)
+	career_clock_button.add_theme_font_size_override("font_size", 10)
 	career_clock_button.pressed.connect(func(): game_clock_toggle_requested.emit())
 	_update_career_identity_card_width()
 
