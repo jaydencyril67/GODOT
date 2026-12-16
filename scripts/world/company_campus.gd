@@ -131,8 +131,6 @@ const FENCE_UPGRADE_TIER_NAMES := {
 }
 const STARTER_PLOT_SPAWN_POSITION := Vector3(-202.0, 0.0, 225.0)
 const LAND_PARCEL_COUNT := 32
-const FENCE_COLLISION_PICKETS_PER_SPAN := 10
-
 @export_storage var land_parcels: Array[Dictionary] = []
 @export_storage var active_land_parcel_id := STARTER_LAND_PARCEL_ID
 @export_storage var player: CharacterBody3D
@@ -1938,82 +1936,6 @@ func _is_inside_plot_area(x: float, z: float, margin: float = 0.0) -> bool:
 			if absf(z - plot_z) <= plot_half_depth:
 				return true
 	return false
-
-
-func _append_fence_side(
-	post_transforms: Array[Transform3D],
-	picket_transforms: Array[Transform3D],
-	fence_collisions: StaticBody3D,
-	start: Vector3,
-	direction: Vector3,
-	length: float,
-	has_entrance: bool = false,
-	plot_center: Vector3 = Vector3.ZERO
-) -> void:
-	var edge_frame: Dictionary = FenceGeometryScript.get_edge_frame(start, direction, length, plot_center)
-	var canonical_start: Vector3 = edge_frame["start"]
-	var normalized_direction: Vector3 = edge_frame["direction"]
-	var edge_basis: Basis = edge_frame["basis"]
-	start = canonical_start
-	var gate_start := (length - SECTION_GATE_WIDTH) * 0.5
-	var gate_end := gate_start + SECTION_GATE_WIDTH
-	var segments: Array[Vector2] = [Vector2(0.0, length)]
-	if has_entrance:
-		segments = [Vector2(0.0, gate_start), Vector2(gate_end, length)]
-
-	for segment in segments:
-		var segment_start: float = segment.x
-		var segment_end: float = segment.y
-		var segment_length := segment_end - segment_start
-		if segment_length <= 0.5:
-			continue
-
-
-		var picket_spacing := 0.34
-		var picket_count := maxi(1, ceili(segment_length / picket_spacing))
-		var side_picket_start := picket_transforms.size()
-		for picket_index in range(picket_count):
-			var picket_distance := minf(segment_length - 0.10, (float(picket_index) + 0.5) * segment_length / float(picket_count))
-			var picket_position := start + normalized_direction * (segment_start + picket_distance) + Vector3.UP * 0.76
-			var picket_basis := edge_basis
-			picket_transforms.append(Transform3D(picket_basis, picket_position))
-
-		var post_steps := maxi(1, ceili(segment_length / 3.4))
-		for post_index in range(post_steps + 1):
-			var post_distance := lerpf(segment_start, segment_end, float(post_index) / float(post_steps))
-			var post_position := start + normalized_direction * post_distance + Vector3.UP * 0.72
-			var post_basis := edge_basis.scaled_local(Vector3(0.20, 1.44, 0.20))
-			post_transforms.append(Transform3D(post_basis, post_position))
-
-		# Split the solid fence collider into short spans. Each span covers
-		# ten pickets (~3.4 m), so a fully demolished span becomes a real,
-		# player-sized opening instead of leaving one invisible wall collider.
-		var collision_span_count := ceili(float(picket_count) / float(FENCE_COLLISION_PICKETS_PER_SPAN))
-		for collision_span_index in range(collision_span_count):
-			var local_picket_start := collision_span_index * FENCE_COLLISION_PICKETS_PER_SPAN
-			var local_picket_end := mini(local_picket_start + FENCE_COLLISION_PICKETS_PER_SPAN, picket_count)
-			var span_start_distance := segment_start + segment_length * float(local_picket_start) / float(picket_count)
-			var span_end_distance := segment_start + segment_length * float(local_picket_end) / float(picket_count)
-			var span_length := span_end_distance - span_start_distance
-			var span_center := start + normalized_direction * ((span_start_distance + span_end_distance) * 0.5)
-			var fence_shape := CollisionShape3D.new()
-			fence_shape.name = "Fence_Wall_Collision_%04d" % collision_span_index
-			var fence_box := BoxShape3D.new()
-			fence_box.size = Vector3(span_length, 1.52, 0.30)
-			fence_shape.shape = fence_box
-			fence_shape.transform = Transform3D(edge_basis, span_center + Vector3.UP * 0.76)
-			fence_shape.set_meta("picket_start", side_picket_start + local_picket_start)
-			fence_shape.set_meta("picket_end", side_picket_start + local_picket_end)
-			fence_collisions.add_child(fence_shape)
-
-
-func _create_property_gates_for_parcel(gates_root: Node3D, section_center: Vector3, section_index: int, parcel_accessible: bool) -> int:
-	var row_index := floori(float(section_index) / float(CAMPUS_GRID_COLUMNS))
-	var column_index := section_index % CAMPUS_GRID_COLUMNS
-	var sides := _get_internal_plot_sides(row_index, column_index)
-	for side in sides:
-		_configure_authored_property_gate(gates_root, section_center, section_index, side, parcel_accessible)
-	return sides.size()
 
 
 func _refresh_property_gate_counts(gates_root: Node3D) -> void:
