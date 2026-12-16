@@ -152,7 +152,12 @@ func restore_session() -> bool:
 			false,
 			SESSION_RESTORE_TIMEOUT_SECONDS
 		)
-		last_auth_refresh = response.duplicate(true)
+		last_auth_refresh = {
+			"ok": bool(response.get("ok", false)),
+			"status": int(response.get("status", 0)),
+			"network_result": int(response.get("network_result", -1)),
+			"error": str(response.get("error", ""))
+		}
 		record_network_diagnostic("POST /auth/refresh %s: HTTP=%d network=%d" % ["succeeded" if bool(response.get("ok", false)) else "failed", int(response.get("status", 0)), int(response.get("network_result", -1))])
 		if bool(response.get("ok", false)):
 			_store_session(response.get("data", {}))
@@ -265,7 +270,13 @@ func load_career() -> Dictionary:
 	career_cache_read_only = false
 	var cache := get_node_or_null("/root/SmartCache")
 	var response: Dictionary = await _request_json("/careers/me", HTTPClient.METHOD_GET, {}, true)
-	last_career_load = response.duplicate(true)
+	last_career_load = {
+		"ok": bool(response.get("ok", false)),
+		"status": int(response.get("status", 0)),
+		"network_result": int(response.get("network_result", -1)),
+		"from_cache": bool(response.get("from_cache", false)),
+		"error": str(response.get("error", ""))
+	}
 	record_network_diagnostic("GET /careers/me %s: HTTP=%d network=%d" % ["succeeded" if bool(response.get("ok", false)) else "failed", int(response.get("status", 0)), int(response.get("network_result", -1))])
 	if not bool(response.get("ok", false)):
 		if cache != null and _is_transient_api_failure(response):
