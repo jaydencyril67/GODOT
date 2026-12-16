@@ -439,7 +439,8 @@ func set_land_parcel_access(parcel_id: String, access_granted: bool, tenure_stat
 			var row_index := floori(float(section_index) / float(CAMPUS_GRID_COLUMNS))
 			var column_index := section_index % CAMPUS_GRID_COLUMNS
 			var section_center := Vector3(SECTION_COLUMN_CENTERS[column_index], 0.0, SECTION_ROW_CENTERS[row_index])
-			_create_property_gates_for_parcel(gates_root, section_center, section_index, access_granted)
+			for side in _get_internal_plot_sides(row_index, column_index):
+				_configure_authored_property_gate(gates_root, section_center, section_index, side, access_granted)
 		_refresh_property_gate_counts(gates_root)
 
 	_refresh_explore_section_buttons()
