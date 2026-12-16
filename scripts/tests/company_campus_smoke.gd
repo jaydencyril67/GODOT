@@ -65,7 +65,7 @@ func _run_test_body() -> void:
 	if not bool(campus.get_meta("career_home_scene", false)) or not bool(campus.get_meta("campus_generation_complete", false)):
 		_fail("The campus did not complete its generated career-home setup.")
 		return
-	for authored_root_name in ["Campus_Environment", "Campus_Ground_Base", "Campus_Sections", "Campus_Asphalt_Roads", "Campus_Plot_Grass_Chunks", "Campus_Tree_Environment", "Campus_Wooden_Fences"]:
+	for authored_root_name in ["Campus_Environment", "Campus_Ground_Base", "Campus_Sections", "Campus_Asphalt_Roads", "Campus_Plot_Grass_Chunks", "Campus_Tree_Environment", "Campus_Wooden_Fences", "Fence_Construction_Manager", "Ground_Construction_Manager"]:
 		var matching_root_count := 0
 		for campus_child in campus.get_children():
 			if str(campus_child.name).begins_with(authored_root_name):
