@@ -471,7 +471,8 @@ func _validate_authored_campus_scene_hierarchy() -> bool:
 		"Campus_Tree_Environment",
 		"Campus_Wooden_Fences",
 		"Fence_Construction_Manager",
-		"Ground_Construction_Manager"
+		"Ground_Construction_Manager",
+		"Campus_Controls_Layer"
 	]
 	for root_path in required_roots:
 		if get_node_or_null(root_path) == null:
@@ -485,6 +486,10 @@ func _validate_authored_campus_scene_hierarchy() -> bool:
 	var road_markings := roads_root.get_node_or_null("Campus_Road_Markings") as MultiMeshInstance3D if is_instance_valid(roads_root) else null
 	if not is_instance_valid(roads_root) or roads_root.get_child_count() != 7 or not is_instance_valid(road_markings) or road_markings.multimesh == null or road_markings.multimesh.instance_count != 255:
 		push_error("[Company Campus] The authored six-corridor road scene or its 255-dash MultiMesh is incomplete.")
+		return false
+	var interface_layer := get_node_or_null("Campus_Controls_Layer") as CanvasLayer
+	if not is_instance_valid(interface_layer) or interface_layer.get_node_or_null("CampusOverlay/CampusCareerStatusBar") == null:
+		push_error("[Company Campus] The authored campus interface or career HUD is incomplete.")
 		return false
 	return true
 
