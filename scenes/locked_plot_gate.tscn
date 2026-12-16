@@ -1,4 +1,4 @@
-[gd_scene load_steps=19 format=3]
+[gd_scene load_steps=20 format=3]
 
 [sub_resource type="StandardMaterial3D" id="Material_wood_frame"]
 albedo_color = Color(0.337255, 0.223529, 0.133333, 1)
