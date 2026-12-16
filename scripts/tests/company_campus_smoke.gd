@@ -47,6 +47,9 @@ func _run_test_body() -> void:
 	if campus == null:
 		_fail("The Company Campus scene could not be instantiated.")
 		return
+	if not bool(campus.call("_validate_authored_campus_scene_hierarchy")):
+		_fail("The Company Campus scene is missing one or more authored fixed child scenes.")
+		return
 	var insignia_image := Image.create(16, 16, false, Image.FORMAT_RGBA8)
 	insignia_image.fill(Color("#D2A15C"))
 	campus.call("configure_career_hud", "TEST MOBILES", ImageTexture.create_from_image(insignia_image), "$25,000", "2nd Jan 2020", true)
@@ -59,8 +62,13 @@ func _run_test_body() -> void:
 	campus.game_clock_toggle_requested.connect(func(): observed_signals["clock_toggle_requested"] = true)
 	campus.name = "Company_Campus_Smoke"
 	root.add_child(campus)
-	while not bool(observed_signals["campus_generated"]):
+	var startup_frames_waited := 0
+	while not bool(observed_signals["campus_generated"]) and startup_frames_waited < 1800:
 		await process_frame
+		startup_frames_waited += 1
+	if not bool(observed_signals["campus_generated"]):
+		_fail("Campus startup did not emit setup_completed within 1800 frames.")
+		return
 
 	if not bool(campus.get_meta("career_home_scene", false)) or not bool(campus.get_meta("campus_generation_complete", false)):
 		_fail("The campus did not complete its generated career-home setup.")
