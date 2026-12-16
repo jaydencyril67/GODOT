@@ -23,8 +23,8 @@ fog_enabled = true
 fog_light_color = Color(0.72549, 0.843137, 0.929412, 1)
 fog_light_energy = 0.7
 fog_sun_scatter = 0.0
-fog_depth_begin = 170.0
-fog_depth_end = 250.0
+fog_depth_begin = 165.0
+fog_depth_end = 300.0
 fog_depth_curve = 1.25
 
 [node name="Campus_Environment" type="Node3D"]
