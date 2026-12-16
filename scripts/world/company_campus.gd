@@ -12,7 +12,6 @@ signal building_placement_confirmed(placement: Dictionary)
 signal building_placement_cancelled(payment_id: String)
 signal building_placement_alert_requested(title_text: String, message_text: String)
 
-const CampusJoystickScene: PackedScene = preload("res://scenes/campus_movement_joystick.tscn")
 const CampusGrassMaterial: StandardMaterial3D = preload("res://scenes/resources/campus_grass_material.tres")
 const HumanoidStepUpController = preload("res://scripts/world/humanoid_step_up_controller.gd")
 const WorldInteractionManagerScript = preload("res://scripts/world/world_interaction_manager.gd")
@@ -732,36 +731,45 @@ func _update_camera() -> void:
 	)
 	player_camera.look_at(player_camera.global_position + look_direction, Vector3.UP)
 
-func _build_jump_and_bend_buttons(root: Control) -> void:
-	jump_button = _make_player_action_button("JUMP", "JumpButton", -290.0, "Tap to jump while grounded")
-	jump_button.set_meta("jump_impulse_metres_per_second", JUMP_VELOCITY)
-	jump_button.pressed.connect(_request_jump)
-	root.add_child(jump_button)
 
-	bend_button = _make_player_action_button("BEND", "BendButton", -106.0, "Tap to bend; tap again to stand")
+func _build_jump_and_bend_buttons(root: Control) -> void:
+	jump_button = root.get_node_or_null("JumpButton") as Button
+	bend_button = root.get_node_or_null("BendButton") as Button
+	if not is_instance_valid(jump_button) or not is_instance_valid(bend_button):
+		push_error("[Company Campus] JumpButton or BendButton is missing from the authored campus interface.")
+		return
+	jump_button.text = "JUMP"
+	jump_button.tooltip_text = "Tap to jump while grounded"
+	jump_button.set_meta("jump_impulse_metres_per_second", JUMP_VELOCITY)
+	_style_player_action_button(jump_button)
+	if not jump_button.pressed.is_connected(_request_jump):
+		jump_button.pressed.connect(_request_jump)
+
+	bend_button.text = "BEND"
+	bend_button.tooltip_text = "Tap to bend; tap again to stand"
 	bend_button.toggle_mode = true
 	bend_button.set_meta("tap_to_toggle_bend", true)
-	bend_button.toggled.connect(_set_bend_pressed)
-	root.add_child(bend_button)
+	_style_player_action_button(bend_button)
+	if not bend_button.toggled.is_connected(_set_bend_pressed):
+		bend_button.toggled.connect(_set_bend_pressed)
 
 
 func _build_world_interaction_button(root: Control) -> void:
-	world_interaction_button = Button.new()
-	world_interaction_button.name = "WorldInteractionButton"
+	world_interaction_button = root.get_node_or_null("WorldInteractionButton") as Button
+	building_placement_confirm_button = root.get_node_or_null("BuildingPlacementConfirmButton") as Button
+	building_placement_cancel_button = root.get_node_or_null("BuildingPlacementCancelButton") as Button
+	building_placement_rotate_left_button = root.get_node_or_null("BuildingPlacementRotateLeftButton") as Button
+	building_placement_rotate_right_button = root.get_node_or_null("BuildingPlacementRotateRightButton") as Button
+	building_entrance_hint_label = root.get_node_or_null("BuildingEntranceChoiceHint") as Label
+	building_entrance_pink_button = root.get_node_or_null("BuildingEntrancePinkButton") as Button
+	building_entrance_yellow_button = root.get_node_or_null("BuildingEntranceYellowButton") as Button
+	for control in [world_interaction_button, building_placement_confirm_button, building_placement_cancel_button, building_placement_rotate_left_button, building_placement_rotate_right_button, building_entrance_hint_label, building_entrance_pink_button, building_entrance_yellow_button]:
+		if not is_instance_valid(control):
+			push_error("[Company Campus] A fixed building/player control is missing from campus_interface.tscn.")
+			return
+
 	world_interaction_button.text = ""
 	world_interaction_button.visible = false
-	world_interaction_button.focus_mode = Control.FOCUS_NONE
-	world_interaction_button.mouse_filter = Control.MOUSE_FILTER_STOP
-	world_interaction_button.alignment = HORIZONTAL_ALIGNMENT_CENTER
-	world_interaction_button.custom_minimum_size = Vector2(82.0, 82.0)
-	world_interaction_button.size = Vector2(82.0, 82.0)
-	# Contextual world actions belong on the right, matching the Test Factory.
-	# Keep the left half reserved for the joystick and RUN / JUMP / BEND controls.
-	world_interaction_button.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
-	world_interaction_button.offset_left = -106.0
-	world_interaction_button.offset_top = 42.0
-	world_interaction_button.offset_right = -24.0
-	world_interaction_button.offset_bottom = 124.0
 	world_interaction_button.tooltip_text = "Interact with the object you are looking at"
 	world_interaction_button.set_meta("contextual_interaction_button", true)
 	world_interaction_button.set_meta("control_side", "right")
@@ -770,22 +778,9 @@ func _build_world_interaction_button(root: Control) -> void:
 	world_interaction_button.set_meta("matches_movement_action_button_size", true)
 	world_interaction_button.set_meta("visible_only_when_near_and_looking", true)
 	_style_player_action_button(world_interaction_button)
-	root.add_child(world_interaction_button)
 
-	building_placement_confirm_button = Button.new()
-	building_placement_confirm_button.name = "BuildingPlacementConfirmButton"
 	building_placement_confirm_button.text = "Confirm"
 	building_placement_confirm_button.visible = false
-	building_placement_confirm_button.focus_mode = Control.FOCUS_NONE
-	building_placement_confirm_button.mouse_filter = Control.MOUSE_FILTER_STOP
-	building_placement_confirm_button.alignment = HORIZONTAL_ALIGNMENT_CENTER
-	building_placement_confirm_button.custom_minimum_size = Vector2(82.0, 82.0)
-	building_placement_confirm_button.size = Vector2(82.0, 82.0)
-	building_placement_confirm_button.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
-	building_placement_confirm_button.offset_left = -106.0
-	building_placement_confirm_button.offset_top = 132.0
-	building_placement_confirm_button.offset_right = -24.0
-	building_placement_confirm_button.offset_bottom = 214.0
 	building_placement_confirm_button.tooltip_text = "Confirm this valid building footprint"
 	building_placement_confirm_button.set_meta("contextual_interaction_button", true)
 	building_placement_confirm_button.set_meta("control_side", "right")
@@ -793,23 +788,11 @@ func _build_world_interaction_button(root: Control) -> void:
 	building_placement_confirm_button.set_meta("visible_only_when_looking_at_valid_building_flag", false)
 	building_placement_confirm_button.set_meta("visible_whenever_footprint_valid", true)
 	_style_player_action_button(building_placement_confirm_button)
-	building_placement_confirm_button.pressed.connect(_on_building_placement_confirm_button_pressed)
-	root.add_child(building_placement_confirm_button)
+	if not building_placement_confirm_button.pressed.is_connected(_on_building_placement_confirm_button_pressed):
+		building_placement_confirm_button.pressed.connect(_on_building_placement_confirm_button_pressed)
 
-	building_placement_cancel_button = Button.new()
-	building_placement_cancel_button.name = "BuildingPlacementCancelButton"
 	building_placement_cancel_button.text = "CANCEL"
 	building_placement_cancel_button.visible = false
-	building_placement_cancel_button.focus_mode = Control.FOCUS_NONE
-	building_placement_cancel_button.mouse_filter = Control.MOUSE_FILTER_STOP
-	building_placement_cancel_button.alignment = HORIZONTAL_ALIGNMENT_CENTER
-	building_placement_cancel_button.custom_minimum_size = Vector2(82.0, 82.0)
-	building_placement_cancel_button.size = Vector2(82.0, 82.0)
-	building_placement_cancel_button.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
-	building_placement_cancel_button.offset_left = -194.0
-	building_placement_cancel_button.offset_top = 42.0
-	building_placement_cancel_button.offset_right = -112.0
-	building_placement_cancel_button.offset_bottom = 124.0
 	building_placement_cancel_button.tooltip_text = "Cancel the entire building placement process"
 	building_placement_cancel_button.set_meta("contextual_interaction_button", true)
 	building_placement_cancel_button.set_meta("control_side", "right")
@@ -827,37 +810,33 @@ func _build_world_interaction_button(root: Control) -> void:
 	building_placement_cancel_button.add_theme_stylebox_override("normal", cancel_normal)
 	building_placement_cancel_button.add_theme_stylebox_override("hover", cancel_hover)
 	building_placement_cancel_button.add_theme_stylebox_override("pressed", cancel_pressed)
-	building_placement_cancel_button.pressed.connect(_on_building_placement_cancel_button_pressed)
-	root.add_child(building_placement_cancel_button)
+	if not building_placement_cancel_button.pressed.is_connected(_on_building_placement_cancel_button_pressed):
+		building_placement_cancel_button.pressed.connect(_on_building_placement_cancel_button_pressed)
 
-	building_placement_rotate_left_button = _make_building_placement_rotation_button(
-		"BuildingPlacementRotateLeftButton",
-		"DEPTH\nLEFT",
-		"left",
-		-224.0,
-		-170.0
-	)
-	root.add_child(building_placement_rotate_left_button)
-	building_placement_rotate_right_button = _make_building_placement_rotation_button(
-		"BuildingPlacementRotateRightButton",
-		"DEPTH\nRIGHT",
-		"right",
-		-164.0,
-		-110.0
-	)
-	root.add_child(building_placement_rotate_right_button)
+	for rotation_spec in [
+		{"button": building_placement_rotate_left_button, "caption": "DEPTH\nLEFT", "direction": "left"},
+		{"button": building_placement_rotate_right_button, "caption": "DEPTH\nRIGHT", "direction": "right"}
+	]:
+		var rotation_button: Button = rotation_spec["button"]
+		var direction := str(rotation_spec["direction"])
+		rotation_button.text = str(rotation_spec["caption"])
+		rotation_button.visible = false
+		rotation_button.tooltip_text = "Extend the configured building depth toward the camera's %s." % direction
+		rotation_button.set_meta("contextual_interaction_button", true)
+		rotation_button.set_meta("control_side", "right")
+		rotation_button.set_meta("round_action_button", true)
+		rotation_button.set_meta("depth_direction_choice", direction)
+		rotation_button.set_meta("touch_input_isolated_to_button_bounds", true)
+		_style_player_action_button(rotation_button)
+		rotation_button.add_theme_font_size_override("font_size", 8)
+		var rotate_callback := Callable(self, "_on_building_placement_depth_direction_pressed").bind(direction)
+		if not rotation_button.pressed.is_connected(rotate_callback):
+			rotation_button.pressed.connect(rotate_callback)
 
-	building_entrance_hint_label = Label.new()
-	building_entrance_hint_label.name = "BuildingEntranceChoiceHint"
 	building_entrance_hint_label.text = "CHOOSE ENTRANCE WALL\nTAP PINK OR YELLOW"
 	building_entrance_hint_label.visible = false
 	building_entrance_hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	building_entrance_hint_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	building_entrance_hint_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
-	building_entrance_hint_label.offset_left = -220.0
-	building_entrance_hint_label.offset_top = -86.0
-	building_entrance_hint_label.offset_right = -18.0
-	building_entrance_hint_label.offset_bottom = -48.0
 	building_entrance_hint_label.add_theme_font_size_override("font_size", 10)
 	building_entrance_hint_label.add_theme_color_override("font_color", Color("#F2F7FF"))
 	building_entrance_hint_label.add_theme_color_override("font_shadow_color", Color("#07121B"))
@@ -866,32 +845,45 @@ func _build_world_interaction_button(root: Control) -> void:
 	building_entrance_hint_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	building_entrance_hint_label.set_meta("control_side", "right")
 	building_entrance_hint_label.set_meta("placement_instruction", true)
-	root.add_child(building_entrance_hint_label)
 
-	building_entrance_pink_button = _make_building_entrance_choice_button(
-		"BuildingEntrancePinkButton",
-		"PINK",
-		Color("#7C2459"),
-		Color("#FF72C4"),
-		"Choose the Pink width wall as the building's main entrance.",
-		-194.0,
-		-112.0
-	)
-	building_entrance_pink_button.pressed.connect(_on_building_entrance_wall_button_pressed.bind("pink"))
-	root.add_child(building_entrance_pink_button)
+	building_entrance_pink_button.text = "PINK"
+	building_entrance_pink_button.visible = false
+	building_entrance_pink_button.tooltip_text = "Choose the Pink width wall as the building's main entrance."
+	building_entrance_pink_button.set_meta("contextual_interaction_button", true)
+	building_entrance_pink_button.set_meta("control_side", "right")
+	building_entrance_pink_button.set_meta("round_action_button", true)
+	building_entrance_pink_button.set_meta("matches_movement_action_button_size", true)
+	building_entrance_pink_button.set_meta("entrance_wall_choice", "pink")
+	building_entrance_pink_button.set_meta("touch_input_isolated_to_button_bounds", true)
+	_style_player_action_button(building_entrance_pink_button)
+	building_entrance_pink_button.add_theme_font_size_override("font_size", 10)
+	building_entrance_pink_button.add_theme_stylebox_override("normal", _make_entrance_choice_style(Color("#6F204F"), Color("#FF72C4")))
+	building_entrance_pink_button.add_theme_stylebox_override("hover", _make_entrance_choice_style(Color("#8B2C64"), Color("#FF72C4")))
+	building_entrance_pink_button.add_theme_stylebox_override("pressed", _make_entrance_choice_style(Color("#B13B80"), Color("#FF72C4")))
+	var pink_callback := Callable(self, "_on_building_entrance_wall_button_pressed").bind("pink")
+	if not building_entrance_pink_button.pressed.is_connected(pink_callback):
+		building_entrance_pink_button.pressed.connect(pink_callback)
 
-	building_entrance_yellow_button = _make_building_entrance_choice_button(
-		"BuildingEntranceYellowButton",
-		"YELLOW",
-		Color("#755F1C"),
-		Color("#FFE16A"),
-		"Choose the Yellow width wall as the building's main entrance.",
-		-106.0,
-		-24.0
-	)
-	building_entrance_yellow_button.pressed.connect(_on_building_entrance_wall_button_pressed.bind("yellow"))
-	root.add_child(building_entrance_yellow_button)
+	building_entrance_yellow_button.text = "YELLOW"
+	building_entrance_yellow_button.visible = false
+	building_entrance_yellow_button.tooltip_text = "Choose the Yellow width wall as the building's main entrance."
+	building_entrance_yellow_button.set_meta("contextual_interaction_button", true)
+	building_entrance_yellow_button.set_meta("control_side", "right")
+	building_entrance_yellow_button.set_meta("round_action_button", true)
+	building_entrance_yellow_button.set_meta("matches_movement_action_button_size", true)
+	building_entrance_yellow_button.set_meta("entrance_wall_choice", "yellow")
+	building_entrance_yellow_button.set_meta("touch_input_isolated_to_button_bounds", true)
+	_style_player_action_button(building_entrance_yellow_button)
+	building_entrance_yellow_button.add_theme_font_size_override("font_size", 10)
+	building_entrance_yellow_button.add_theme_stylebox_override("normal", _make_entrance_choice_style(Color("#6B571B"), Color("#FFE16A")))
+	building_entrance_yellow_button.add_theme_stylebox_override("hover", _make_entrance_choice_style(Color("#8A7022"), Color("#FFE16A")))
+	building_entrance_yellow_button.add_theme_stylebox_override("pressed", _make_entrance_choice_style(Color("#A98A2B"), Color("#FFE16A")))
+	var yellow_callback := Callable(self, "_on_building_entrance_wall_button_pressed").bind("yellow")
+	if not building_entrance_yellow_button.pressed.is_connected(yellow_callback):
+		building_entrance_yellow_button.pressed.connect(yellow_callback)
 
+	# This manager is runtime-owned: its raycast and current target depend on the
+	# active player/camera and are not fixed campus scene geometry.
 	world_interaction_manager = WorldInteractionManagerScript.new()
 	world_interaction_manager.name = "WorldInteractionManager"
 	world_interaction_manager.set_meta("single_active_context_action", true)
@@ -907,8 +899,6 @@ func _build_world_interaction_button(root: Control) -> void:
 		WORLD_INTERACTION_COLLISION_LAYER,
 		1
 	)
-
-
 
 func set_building_placement_confirm_visible(should_be_visible: bool) -> void:
 	if is_instance_valid(building_placement_confirm_button):
@@ -935,75 +925,8 @@ func set_building_placement_rotation_visible(should_be_visible: bool, active_dir
 	set_meta("building_placement_depth_direction", active_direction)
 
 
-func _make_building_placement_rotation_button(
-	node_name: String,
-	caption: String,
-	direction: String,
-	left_offset: float,
-	right_offset: float
-) -> Button:
-	var button := Button.new()
-	button.name = node_name
-	button.text = caption
-	button.visible = false
-	button.focus_mode = Control.FOCUS_NONE
-	button.mouse_filter = Control.MOUSE_FILTER_STOP
-	button.alignment = HORIZONTAL_ALIGNMENT_CENTER
-	button.custom_minimum_size = Vector2(54.0, 54.0)
-	button.size = Vector2(54.0, 54.0)
-	button.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
-	button.offset_left = left_offset
-	button.offset_top = 146.0
-	button.offset_right = right_offset
-	button.offset_bottom = 200.0
-	button.tooltip_text = "Extend the configured building depth toward the camera's %s." % direction
-	button.set_meta("contextual_interaction_button", true)
-	button.set_meta("control_side", "right")
-	button.set_meta("round_action_button", true)
-	button.set_meta("depth_direction_choice", direction)
-	button.set_meta("touch_input_isolated_to_button_bounds", true)
-	_style_player_action_button(button)
-	button.add_theme_font_size_override("font_size", 8)
-	button.pressed.connect(_on_building_placement_depth_direction_pressed.bind(direction))
-	return button
 
 
-func _make_building_entrance_choice_button(
-	node_name: String,
-	caption: String,
-	background_color: Color,
-	border_color: Color,
-	hint: String,
-	left_offset: float,
-	right_offset: float
-) -> Button:
-	var button := Button.new()
-	button.name = node_name
-	button.text = caption
-	button.visible = false
-	button.focus_mode = Control.FOCUS_NONE
-	button.mouse_filter = Control.MOUSE_FILTER_STOP
-	button.alignment = HORIZONTAL_ALIGNMENT_CENTER
-	button.custom_minimum_size = Vector2(82.0, 82.0)
-	button.size = Vector2(82.0, 82.0)
-	button.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
-	button.offset_left = left_offset
-	button.offset_top = -41.0
-	button.offset_right = right_offset
-	button.offset_bottom = 41.0
-	button.tooltip_text = hint
-	button.set_meta("contextual_interaction_button", true)
-	button.set_meta("control_side", "right")
-	button.set_meta("round_action_button", true)
-	button.set_meta("matches_movement_action_button_size", true)
-	button.set_meta("entrance_wall_choice", caption.to_lower())
-	button.set_meta("touch_input_isolated_to_button_bounds", true)
-	_style_player_action_button(button)
-	button.add_theme_font_size_override("font_size", 10)
-	button.add_theme_stylebox_override("normal", _make_entrance_choice_style(background_color.darkened(0.10), border_color))
-	button.add_theme_stylebox_override("hover", _make_entrance_choice_style(background_color.lightened(0.12), border_color))
-	button.add_theme_stylebox_override("pressed", _make_entrance_choice_style(background_color.lightened(0.28), border_color))
-	return button
 
 
 func _make_entrance_choice_style(background_color: Color, border_color: Color) -> StyleBoxFlat:
@@ -1073,17 +996,15 @@ func _on_building_placement_cancel_button_pressed() -> void:
 	set_meta("campus_building_creation_status", "placement_cancelled")
 
 
+
 func _build_building_placement_hint(root: Control) -> void:
-	building_placement_hint_label = Label.new()
-	building_placement_hint_label.name = "BuildingPlacementHint"
+	building_placement_hint_label = root.get_node_or_null("BuildingPlacementHint") as Label
+	if not is_instance_valid(building_placement_hint_label):
+		push_error("[Company Campus] BuildingPlacementHint is missing from the authored campus interface.")
+		return
 	building_placement_hint_label.visible = false
 	building_placement_hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	building_placement_hint_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	building_placement_hint_label.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	building_placement_hint_label.offset_left = 18.0
-	building_placement_hint_label.offset_top = 18.0
-	building_placement_hint_label.offset_right = -18.0
-	building_placement_hint_label.offset_bottom = 52.0
 	building_placement_hint_label.add_theme_font_size_override("font_size", 14)
 	building_placement_hint_label.add_theme_color_override("font_color", Color("#F4E7C6"))
 	building_placement_hint_label.add_theme_color_override("font_shadow_color", Color("#101820"))
@@ -1091,28 +1012,7 @@ func _build_building_placement_hint(root: Control) -> void:
 	building_placement_hint_label.add_theme_constant_override("shadow_offset_y", 1)
 	building_placement_hint_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	building_placement_hint_label.set_meta("placement_status_hint", true)
-	root.add_child(building_placement_hint_label)
 
-
-func _make_player_action_button(caption: String, node_name: String, top_offset: float, hint: String) -> Button:
-	var button := Button.new()
-	button.name = node_name
-	button.text = caption
-	button.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
-	button.offset_left = 270.0
-	button.offset_top = top_offset
-	button.offset_right = 352.0
-	button.offset_bottom = top_offset + 82.0
-	button.custom_minimum_size = Vector2(82.0, 82.0)
-	button.size = Vector2(82.0, 82.0)
-	button.alignment = HORIZONTAL_ALIGNMENT_CENTER
-	button.tooltip_text = hint
-	button.focus_mode = Control.FOCUS_NONE
-	button.mouse_filter = Control.MOUSE_FILTER_STOP
-	button.set_meta("round_action_button", true)
-	button.set_meta("control_side", "left")
-	_style_player_action_button(button)
-	return button
 
 
 func _style_player_action_button(button: Button) -> void:
@@ -2133,9 +2033,10 @@ func _build_career_hud(root: Control) -> void:
 	_update_career_identity_card_width()
 
 
+
 func _bind_authored_campus_interface() -> void:
-	# CanvasLayer, overlay root and career HUD are fixed authored nodes.
-	# Runtime adds only stateful touch controls and the active phone session.
+	# The complete fixed HUD, touch-control hierarchy and button layout live in
+	# campus_interface.tscn. Runtime only binds live career state and callbacks.
 	var layer := get_node_or_null("Campus_Controls_Layer") as CanvasLayer
 	if not is_instance_valid(layer):
 		push_error("[Company Campus] The authored campus interface scene is missing.")
@@ -2149,20 +2050,13 @@ func _bind_authored_campus_interface() -> void:
 	overlay_root = root
 	root.resized.connect(_layout_phone_controls)
 	_build_career_hud(root)
+	movement_joystick = root.get_node_or_null("CampusMovementJoystick") as Control
+	if not is_instance_valid(movement_joystick):
+		push_error("[Company Campus] The authored campus movement joystick is missing from campus_interface.tscn.")
+		return
 	setup_progress.emit("Configuring authored player and campus interface", 45.0)
 	await get_tree().process_frame
 
-	movement_joystick = CampusJoystickScene.instantiate() as Control
-	if not is_instance_valid(movement_joystick):
-		push_error("[Company Campus] The authored movement joystick scene could not be instantiated.")
-		return
-	movement_joystick.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
-	movement_joystick.offset_left = 22.0
-	movement_joystick.offset_top = -257.2
-	movement_joystick.offset_right = 257.2
-	movement_joystick.offset_bottom = -22.0
-	movement_joystick.custom_minimum_size = Vector2(235.2, 235.2)
-	root.add_child(movement_joystick)
 	_build_sprint_button(root)
 	_build_jump_and_bend_buttons(root)
 	_build_world_interaction_button(root)
@@ -2177,16 +2071,20 @@ func _bind_authored_campus_interface() -> void:
 	await get_tree().process_frame
 
 
-
-
 func _build_sprint_button(root: Control) -> void:
-	sprint_button = _make_player_action_button("RUN", "SprintButton", -198.0, "Tap to toggle running on/off")
+	sprint_button = root.get_node_or_null("SprintButton") as Button
+	if not is_instance_valid(sprint_button):
+		push_error("[Company Campus] SprintButton is missing from the authored campus interface.")
+		return
+	sprint_button.text = "RUN"
+	sprint_button.tooltip_text = "Tap to toggle running on/off"
 	sprint_button.toggle_mode = true
 	sprint_button.set_meta("tap_to_toggle_sprint", true)
 	sprint_button.set_meta("control_side", "left")
 	sprint_button.set_meta("sprint_speed_max_metres_per_second", RUN_SPEED_MAX)
-	sprint_button.toggled.connect(_set_sprint_pressed)
-	root.add_child(sprint_button)
+	_style_sprint_button(sprint_button)
+	if not sprint_button.toggled.is_connected(_set_sprint_pressed):
+		sprint_button.toggled.connect(_set_sprint_pressed)
 
 func _style_sprint_button(button: Button) -> void:
 	for state in ["normal", "hover", "pressed", "focus"]:
@@ -2233,30 +2131,38 @@ func _request_jump() -> void:
 	if is_instance_valid(player) and player.is_on_floor():
 		player.velocity.y = JUMP_VELOCITY
 
+
 func _build_phone_controls_batched(root: Control) -> void:
 	phone_control_buttons.clear()
-
-	var first_action_button := _create_phone_control_button(root, "PhoneActionButton1", "···")
-	var second_action_button := _create_phone_control_button(root, "PhoneActionButton2", "···")
-	phone_button = _create_phone_control_button(root, "PhoneButton", "")
-	var fourth_action_button := _create_phone_control_button(root, "PhoneActionButton4", "···")
-
+	var first_action_button := root.get_node_or_null("PhoneActionButton1") as Button
+	var second_action_button := root.get_node_or_null("PhoneActionButton2") as Button
+	phone_button = root.get_node_or_null("PhoneButton") as Button
+	var fourth_action_button := root.get_node_or_null("PhoneActionButton4") as Button
+	for button in [first_action_button, second_action_button, phone_button, fourth_action_button]:
+		if not is_instance_valid(button):
+			push_error("[Company Campus] A fixed phone control is missing from campus_interface.tscn.")
+			return
+		button.custom_minimum_size = PHONE_BUTTON_SIZE
+		button.size = PHONE_BUTTON_SIZE
+		_style_phone_button(button)
+	first_action_button.text = "···"
+	second_action_button.text = "···"
+	fourth_action_button.text = "···"
 	first_action_button.set_meta("functionless", true)
 	second_action_button.set_meta("functionless", true)
 	fourth_action_button.set_meta("functionless", true)
+	phone_button.text = ""
 	phone_button.tooltip_text = "Open phone"
 	phone_button.set_meta("phone_toggle", true)
 	_build_phone_button_icon(phone_button)
-	phone_button.pressed.connect(_toggle_phone)
-
+	if not phone_button.pressed.is_connected(_toggle_phone):
+		phone_button.pressed.connect(_toggle_phone)
 	phone_control_buttons.append(first_action_button)
 	phone_control_buttons.append(second_action_button)
 	phone_control_buttons.append(phone_button)
 	phone_control_buttons.append(fourth_action_button)
 
-	# Use the actual OS Worksite handset model, not a hand-drawn UI substitute.
-	# The worksite model supplies its own fixed front-facing camera, metal chassis,
-	# true rounded extrusion, inset bezel, dark glass, side keys and bottom hardware.
+	# The handset viewport/model is a live phone session, not a fixed campus control.
 	phone_device = SubViewportContainer.new()
 	phone_device.name = "PhoneDevice"
 	phone_device.visible = false
@@ -2292,21 +2198,6 @@ func _build_phone_controls_batched(root: Control) -> void:
 	await get_tree().process_frame
 	await _build_phone_screen_ui_batched(root)
 
-
-func _create_phone_control_button(root: Control, button_name: String, button_text: String) -> Button:
-	var button := Button.new()
-	button.name = button_name
-	button.text = button_text
-	button.focus_mode = Control.FOCUS_NONE
-	button.mouse_filter = Control.MOUSE_FILTER_STOP
-	button.custom_minimum_size = PHONE_BUTTON_SIZE
-	button.size = PHONE_BUTTON_SIZE
-	button.tooltip_text = "Reserved control" if button_name != "PhoneButton" else "Open phone"
-	_style_phone_button(button)
-	if not button_text.is_empty():
-		button.add_theme_font_size_override("font_size", 17)
-	root.add_child(button)
-	return button
 
 
 func _create_phone_screen_texture() -> Texture2D:

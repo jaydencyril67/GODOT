@@ -118,6 +118,23 @@ func _run_test_body() -> void:
 	if career_status == null or career_status.has_theme_stylebox_override("panel"):
 		_fail("The campus career HUD must be a transparent layout with no shared background card.")
 		return
+
+	var fixed_control_names := [
+		"CampusMovementJoystick", "SprintButton", "JumpButton", "BendButton",
+		"WorldInteractionButton", "BuildingPlacementConfirmButton", "BuildingPlacementCancelButton",
+		"BuildingPlacementRotateLeftButton", "BuildingPlacementRotateRightButton",
+		"BuildingEntranceChoiceHint", "BuildingEntrancePinkButton", "BuildingEntranceYellowButton",
+		"BuildingPlacementHint", "PhoneActionButton1", "PhoneActionButton2", "PhoneButton", "PhoneActionButton4"
+	]
+	for control_name in fixed_control_names:
+		var authored_control := campus_controls_layer.get_node_or_null("CampusOverlay/" + control_name)
+		if authored_control == null:
+			_fail("The fixed campus control is missing from campus_interface.tscn: " + control_name)
+			return
+		if control_name != "CampusMovementJoystick" and authored_control.scene_file_path != "res://scenes/campus_interface.tscn":
+			_fail("A fixed campus control is not owned by campus_interface.tscn: " + control_name)
+			return
+
 	var hud_spacer := campus.find_child("CampusCareerHudAlignmentSpacer", true, false) as Control
 	if hud_spacer == null or hud_spacer.get_parent() != career_status or hud_spacer.get_index() != 2 or (hud_spacer.size_flags_horizontal & Control.SIZE_EXPAND) == 0:
 		_fail("The campus HUD must place an expanding alignment spacer between the left company identity and right-side status controls.")

@@ -1,4 +1,6 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/campus_movement_joystick.tscn" id="3_joystick"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_identity"]
 bg_color = Color(0.025, 0.035, 0.045, 0.78)
@@ -160,4 +162,202 @@ custom_minimum_size = Vector2(84, 42)
 layout_mode = 2
 theme_override_font_sizes/font_size = 10
 text = "Ⅱ  PAUSE"
+focus_mode = 0
+
+[node name="CampusMovementJoystick" parent="CampusOverlay" instance=ExtResource("3_joystick")]
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 22.0
+offset_top = -257.2
+offset_right = 257.2
+offset_bottom = -22.0
+
+[node name="SprintButton" type="Button" parent="CampusOverlay"]
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 270.0
+offset_top = -198.0
+offset_right = 352.0
+offset_bottom = -116.0
+custom_minimum_size = Vector2(82, 82)
+toggle_mode = true
+focus_mode = 0
+
+[node name="JumpButton" type="Button" parent="CampusOverlay"]
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 270.0
+offset_top = -290.0
+offset_right = 352.0
+offset_bottom = -208.0
+custom_minimum_size = Vector2(82, 82)
+focus_mode = 0
+
+[node name="BendButton" type="Button" parent="CampusOverlay"]
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 270.0
+offset_top = -106.0
+offset_right = 352.0
+offset_bottom = -24.0
+custom_minimum_size = Vector2(82, 82)
+toggle_mode = true
+focus_mode = 0
+
+[node name="WorldInteractionButton" type="Button" parent="CampusOverlay"]
+visible = false
+layout_mode = 1
+anchors_preset = 6
+anchor_left = 1.0
+anchor_top = 0.5
+anchor_right = 1.0
+anchor_bottom = 0.5
+offset_left = -106.0
+offset_top = 42.0
+offset_right = -24.0
+offset_bottom = 124.0
+custom_minimum_size = Vector2(82, 82)
+focus_mode = 0
+
+[node name="BuildingPlacementConfirmButton" type="Button" parent="CampusOverlay"]
+visible = false
+layout_mode = 1
+anchors_preset = 6
+anchor_left = 1.0
+anchor_top = 0.5
+anchor_right = 1.0
+anchor_bottom = 0.5
+offset_left = -106.0
+offset_top = 132.0
+offset_right = -24.0
+offset_bottom = 214.0
+custom_minimum_size = Vector2(82, 82)
+focus_mode = 0
+
+[node name="BuildingPlacementCancelButton" type="Button" parent="CampusOverlay"]
+visible = false
+layout_mode = 1
+anchors_preset = 6
+anchor_left = 1.0
+anchor_top = 0.5
+anchor_right = 1.0
+anchor_bottom = 0.5
+offset_left = -194.0
+offset_top = 42.0
+offset_right = -112.0
+offset_bottom = 124.0
+custom_minimum_size = Vector2(82, 82)
+focus_mode = 0
+
+[node name="BuildingPlacementRotateLeftButton" type="Button" parent="CampusOverlay"]
+visible = false
+layout_mode = 1
+anchors_preset = 6
+anchor_left = 1.0
+anchor_top = 0.5
+anchor_right = 1.0
+anchor_bottom = 0.5
+offset_left = -224.0
+offset_top = 146.0
+offset_right = -170.0
+offset_bottom = 200.0
+custom_minimum_size = Vector2(54, 54)
+focus_mode = 0
+
+[node name="BuildingPlacementRotateRightButton" type="Button" parent="CampusOverlay"]
+visible = false
+layout_mode = 1
+anchors_preset = 6
+anchor_left = 1.0
+anchor_top = 0.5
+anchor_right = 1.0
+anchor_bottom = 0.5
+offset_left = -164.0
+offset_top = 146.0
+offset_right = -110.0
+offset_bottom = 200.0
+custom_minimum_size = Vector2(54, 54)
+focus_mode = 0
+
+[node name="BuildingEntranceChoiceHint" type="Label" parent="CampusOverlay"]
+visible = false
+layout_mode = 1
+anchors_preset = 6
+anchor_left = 1.0
+anchor_top = 0.5
+anchor_right = 1.0
+anchor_bottom = 0.5
+offset_left = -220.0
+offset_top = -86.0
+offset_right = -18.0
+offset_bottom = -48.0
+mouse_filter = 2
+
+[node name="BuildingEntrancePinkButton" type="Button" parent="CampusOverlay"]
+visible = false
+layout_mode = 1
+anchors_preset = 6
+anchor_left = 1.0
+anchor_top = 0.5
+anchor_right = 1.0
+anchor_bottom = 0.5
+offset_left = -194.0
+offset_top = -41.0
+offset_right = -112.0
+offset_bottom = 41.0
+custom_minimum_size = Vector2(82, 82)
+focus_mode = 0
+
+[node name="BuildingEntranceYellowButton" type="Button" parent="CampusOverlay"]
+visible = false
+layout_mode = 1
+anchors_preset = 6
+anchor_left = 1.0
+anchor_top = 0.5
+anchor_right = 1.0
+anchor_bottom = 0.5
+offset_left = -106.0
+offset_top = -41.0
+offset_right = -24.0
+offset_bottom = 41.0
+custom_minimum_size = Vector2(82, 82)
+focus_mode = 0
+
+[node name="BuildingPlacementHint" type="Label" parent="CampusOverlay"]
+visible = false
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 18.0
+offset_top = 18.0
+offset_right = -18.0
+offset_bottom = 52.0
+mouse_filter = 2
+
+[node name="PhoneActionButton1" type="Button" parent="CampusOverlay"]
+layout_mode = 1
+custom_minimum_size = Vector2(54, 54)
+focus_mode = 0
+
+[node name="PhoneActionButton2" type="Button" parent="CampusOverlay"]
+layout_mode = 1
+custom_minimum_size = Vector2(54, 54)
+focus_mode = 0
+
+[node name="PhoneButton" type="Button" parent="CampusOverlay"]
+layout_mode = 1
+custom_minimum_size = Vector2(54, 54)
+focus_mode = 0
+
+[node name="PhoneActionButton4" type="Button" parent="CampusOverlay"]
+layout_mode = 1
+custom_minimum_size = Vector2(54, 54)
 focus_mode = 0
