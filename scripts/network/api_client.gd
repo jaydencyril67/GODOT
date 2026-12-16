@@ -25,6 +25,35 @@ var session_started_at := 0
 var last_restore_transient_failure := false
 var career_cache_read_only := false
 var offline_session_available := false
+var last_health_check: Dictionary = {}
+var last_auth_refresh: Dictionary = {}
+var last_career_load: Dictionary = {}
+var network_diagnostics: Array[String] = []
+
+func record_network_diagnostic(message: String) -> void:
+	var stamp := Time.get_datetime_string_from_system(false, true)
+	network_diagnostics.append("[%s] %s" % [stamp, message])
+	while network_diagnostics.size() > 40:
+		network_diagnostics.pop_front()
+
+func get_network_debug_report() -> String:
+	var lines := PackedStringArray()
+	lines.append("DIGITAL WORLD CLOUD DIAGNOSTICS")
+	lines.append("Time: " + Time.get_datetime_string_from_system(false, true))
+	lines.append("API: " + API_BASE_URL)
+	lines.append("Authenticated: " + str(is_authenticated()))
+	lines.append("Saved session: " + str(has_saved_session()))
+	lines.append("User: " + (user_email if not user_email.is_empty() else "(not available)"))
+	lines.append("Career ID: " + (career_id if not career_id.is_empty() else "(not available)"))
+	lines.append("Health check: " + JSON.stringify(last_health_check))
+	lines.append("Auth refresh: " + JSON.stringify(last_auth_refresh))
+	lines.append("Career load: " + JSON.stringify(last_career_load))
+	lines.append("")
+	lines.append("RECENT NETWORK EVENTS")
+	for entry in network_diagnostics:
+		lines.append(entry)
+	return "\n".join(lines)
+
 
 var _save_worker_running := false
 var _save_pending := false
@@ -80,8 +109,12 @@ func check_service_connection(timeout_seconds: float = 60.0) -> Dictionary:
 			"network_result": result_code,
 			"error": "The Digital World server did not respond successfully."
 		}
+		last_health_check = failure.duplicate(true)
+		record_network_diagnostic("GET /health failed: network=%d HTTP=%d" % [result_code, response_code])
 		push_warning("[DigitalWorld] Health check failed (network result %d, HTTP %d)." % [result_code, response_code])
 		return failure
+	last_health_check = {"ok": true, "status": response_code, "network_result": result_code}
+	record_network_diagnostic("GET /health succeeded: HTTP %d" % response_code)
 	print("[DigitalWorld] Health check succeeded (HTTP %d)." % response_code)
 	return {"ok": true, "status": response_code}
 
@@ -119,6 +152,8 @@ func restore_session() -> bool:
 			false,
 			SESSION_RESTORE_TIMEOUT_SECONDS
 		)
+		last_auth_refresh = response.duplicate(true)
+		record_network_diagnostic("POST /auth/refresh %s: HTTP=%d network=%d" % ["succeeded" if bool(response.get("ok", false)) else "failed", int(response.get("status", 0)), int(response.get("network_result", -1))])
 		if bool(response.get("ok", false)):
 			_store_session(response.get("data", {}))
 			return is_authenticated()
@@ -230,6 +265,8 @@ func load_career() -> Dictionary:
 	career_cache_read_only = false
 	var cache := get_node_or_null("/root/SmartCache")
 	var response: Dictionary = await _request_json("/careers/me", HTTPClient.METHOD_GET, {}, true)
+	last_career_load = response.duplicate(true)
+	record_network_diagnostic("GET /careers/me %s: HTTP=%d network=%d" % ["succeeded" if bool(response.get("ok", false)) else "failed", int(response.get("status", 0)), int(response.get("network_result", -1))])
 	if not bool(response.get("ok", false)):
 		if cache != null and _is_transient_api_failure(response):
 			var cached_response := load_cached_career_snapshot()
