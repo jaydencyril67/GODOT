@@ -1,4 +1,4 @@
-[gd_scene load_steps=11 format=3]
+[gd_scene load_steps=12 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/company_campus.gd" id="1_campus"]
 [ext_resource type="PackedScene" path="res://scenes/campus_environment.tscn" id="2_environment"]
@@ -10,6 +10,7 @@
 [ext_resource type="PackedScene" path="res://scenes/campus_fence.tscn" id="8_fence"]
 [ext_resource type="PackedScene" path="res://scenes/fence_construction_worksite.tscn" id="9_fence_worksite"]
 [ext_resource type="PackedScene" path="res://scenes/ground_construction_worksite.tscn" id="10_ground_worksite"]
+[ext_resource type="PackedScene" path="res://scenes/campus_player_rig.tscn" id="11_player_rig"]
 
 [node name="CompanyCampus" type="Node3D"]
 script = ExtResource("1_campus")
@@ -31,3 +32,5 @@ script = ExtResource("1_campus")
 [node name="Fence_Construction_Manager" parent="." instance=ExtResource("9_fence_worksite")]
 
 [node name="Ground_Construction_Manager" parent="." instance=ExtResource("10_ground_worksite")]
+
+[node name="PlayerCharacter" parent="." instance=ExtResource("11_player_rig")]
