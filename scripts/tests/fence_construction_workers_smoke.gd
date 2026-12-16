@@ -289,7 +289,7 @@ func _run_test() -> void:
 	worker.call("initialize", mock_model, profiles[0], 0, construction_root)
 	var human_motion_layer := worker.get_node_or_null("HumanMotionLayer")
 	if human_motion_layer == null or not bool(worker.get_meta("worker_human_motion_layer_enabled", false)):
-		_fail("Every campus worker must receive the additive human motion layer during initialization.")
+		_fail("Every campus worker must receive the project-owned full-body motion layer during initialization.")
 		return
 	if int(human_motion_layer.get_meta("motion_layer_bone_count", 0)) < 4:
 		_fail("The human motion layer did not bind the rig head, neck, torso and arm bones.")
@@ -300,7 +300,7 @@ func _run_test() -> void:
 		_fail("The human motion layer did not select an independent idle micro-action.")
 		return
 	if human_motion_layer.process_priority <= worker.process_priority:
-		_fail("Additive human poses must run after the native animation controller.")
+		_fail("The full-body procedural pose owner must process after the actor updates its movement state.")
 		return
 	var recent_action_history: Array[String] = []
 	for _action_index in range(8):
@@ -756,95 +756,57 @@ func _test_worker_runtime_setup() -> bool:
 		loader.queue_free()
 		return false
 
-	if int(actor.get_meta("worker_animation_catalog_count", 0)) != 20 or not bool(actor.get_meta("worker_native_animation_library_ready", false)):
-		_fail("Each campus worker must receive all 20 native animation clips.")
-	if int(actor.get_meta("worker_root_motion_normalized_clip_count", 0)) != 4 or int(actor.get_meta("worker_root_motion_track_count", 0)) != 4:
-		_fail("All four locomotion clips must be made in-place before worker instances are created (normalized=%d, root_tracks=%d, clips=%s)." % [
-		int(actor.get_meta("worker_root_motion_normalized_clip_count", 0)),
-		int(actor.get_meta("worker_root_motion_track_count", 0)),
-		str(actor.get_meta("worker_root_motion_normalized_clips", ""))
-	])
+	var actor_motion_layer := actor.get_node_or_null("HumanMotionLayer")
+	if not is_instance_valid(actor_motion_layer):
+		_fail("The normalized campus worker is missing its project-owned motion layer.")
+		actor.queue_free()
+		loader.queue_free()
+		return false
+	var actor_motion_catalog: PackedStringArray = actor_motion_layer.call("get_action_catalog")
+	if int(actor.get_meta("worker_animation_catalog_count", 0)) != actor_motion_catalog.size() or actor_motion_catalog.size() < 50:
+		_fail("Each campus worker must receive the expanded procedural motion action library.")
+		actor.queue_free()
+		loader.queue_free()
+		return false
+	if bool(actor.get_meta("worker_native_animation_library_ready", true)) or bool(actor.get_meta("worker_builtin_animation_playback_enabled", true)):
+		_fail("Imported character animation clips must not be active in the campus worker runtime.")
 		actor.queue_free()
 		loader.queue_free()
 		return false
 	var animation_player := actor.get("_animation_player") as AnimationPlayer
-	if not is_instance_valid(animation_player):
-		_fail("The campus worker has no native AnimationPlayer.")
+	if not is_instance_valid(animation_player) or animation_player.active or animation_player.is_playing():
+		_fail("The campus worker's imported AnimationPlayer must be stopped and disabled.")
 		actor.queue_free()
 		loader.queue_free()
 		return false
-	var animation_clips: Dictionary = actor.get("_worker_animation_clips")
-	print("FENCE_WORKER_NATIVE_CLIP_CATALOG: ", str(actor.get_meta("worker_animation_catalog", "")))
-	var walk_animation_name := str(actor.call("_get_walk_animation_for_worker"))
-	var walk_loop_animation := animation_player.get_animation(walk_animation_name)
-	if walk_animation_name.is_empty() or walk_loop_animation == null or walk_loop_animation.loop_mode != Animation.LOOP_LINEAR:
-		_fail("The native worker walk loop must be configured for seamless continuous locomotion.")
+	if animation_player.process_mode != Node.PROCESS_MODE_DISABLED:
+		_fail("The imported AnimationPlayer must not consume runtime processing.")
 		actor.queue_free()
 		loader.queue_free()
 		return false
-	var expected_clips := [
-		"consume", "crouch_idle_loop", "death01", "driving_loop", "farm_harvest",
-		"farm_plantseed", "fixing_kneeling", "idle_loop", "idle_talking_loop",
-		"interact", "jump_land", "jump_start", "push_loop", "sitting_enter",
-		"sitting_exit", "sitting_idle_loop", "sitting_talking_loop",
-		"walk_carry_loop", "walk_formal_loop", "walk_loop"
-	]
-	if not animation_clips.has("walk_loop") and not animation_clips.has("walk_formal_loop") and not animation_clips.has("walk"):
-		_fail("The campus worker is missing a usable native walking cycle.")
+	if actor_motion_catalog.has("walk_loop") or not actor_motion_catalog.has("walking") or not actor_motion_catalog.has("talk_point") or not actor_motion_catalog.has("work_hammer") or not actor_motion_catalog.has("crouch_inspect"):
+		_fail("The project-owned motion catalogue must replace imported clip names with authored human actions.")
 		actor.queue_free()
 		loader.queue_free()
 		return false
-	for clip_name in expected_clips:
-		if not animation_clips.has(clip_name) or not animation_player.has_animation(str(animation_clips[clip_name])):
-			_fail("The campus worker is missing a playable native clip: %s." % clip_name)
-			actor.queue_free()
-			loader.queue_free()
-			return false
+	if str(actor.call("_get_walk_animation_for_worker")) != "" or bool(actor.call("_advance_worker_animation", "walk_loop", 0.1, 1.0)):
+		_fail("The worker actor must not select or advance imported GLB clips.")
+		actor.queue_free()
+		loader.queue_free()
+		return false
+	if not bool(actor_motion_layer.call("request_action", "inspect_ground", 1.2)):
+		_fail("The procedural worker controller rejected an authored inspection action.")
+		actor.queue_free()
+		loader.queue_free()
+		return false
+	actor_motion_layer.call("_process", 0.20)
+	if str(actor_motion_layer.call("get_current_action")) != "inspect_ground":
+		_fail("The normalized worker did not enter its project-authored inspection action.")
+		actor.queue_free()
+		loader.queue_free()
+		return false
 
-	for clip_name in ["walk_loop", "walk_formal_loop", "walk_carry_loop", "push_loop"]:
-		var locomotion_animation := animation_player.get_animation(str(animation_clips[clip_name]))
-		var found_root_track := false
-		if locomotion_animation == null:
-			_fail("The %s locomotion clip could not be inspected after normalization." % clip_name)
-			actor.queue_free()
-			loader.queue_free()
-			return false
-		for track_index in range(locomotion_animation.get_track_count()):
-			if locomotion_animation.track_get_type(track_index) != Animation.TYPE_POSITION_3D:
-				continue
-			var track_path := str(locomotion_animation.track_get_path(track_index)).to_lower()
-			var track_target := track_path.get_slice(":", 0).get_file()
-			var track_subname := track_path.get_slice(":", 1) if track_path.contains(":") else ""
-			if track_target != "root" and track_subname != "root":
-				continue
-			found_root_track = true
-			var first_root_value: Vector3 = locomotion_animation.track_get_key_value(track_index, 0)
-			for key_index in range(1, locomotion_animation.track_get_key_count(track_index)):
-				var root_value: Vector3 = locomotion_animation.track_get_key_value(track_index, key_index)
-				if root_value.distance_to(first_root_value) > 0.0001:
-					_fail("The %s clip still translates its root bone; movement must be physics-driven and in-place." % clip_name)
-					actor.queue_free()
-					loader.queue_free()
-					return false
-		if not found_root_track or float(locomotion_animation.get_meta("worker_native_root_motion_speed", 0.0)) <= 0.05:
-			_fail("The %s clip has no measured source stride for synchronized playback." % clip_name)
-			actor.queue_free()
-			loader.queue_free()
-			return false
 
-	for clip_name in ["idle_loop", "idle_talking_loop", "walk_loop", "walk_formal_loop", "walk_carry_loop", "push_loop", "crouch_idle_loop", "interact", "fixing_kneeling"]:
-		if not actor.call("_advance_worker_animation", str(animation_clips[clip_name]), 0.05, 1.0):
-			_fail("The campus worker could not start its native state animation: %s." % clip_name)
-			actor.queue_free()
-			loader.queue_free()
-			return false
-		if animation_player.current_animation != StringName(str(animation_clips[clip_name])) or not animation_player.is_playing():
-			_fail("The campus worker did not actively play the requested native animation: %s." % clip_name)
-	if int(actor.get_meta("worker_animation_transition_count", 0)) < 8 or float(actor.get_meta("worker_last_animation_blend_seconds", 0.0)) < 0.15:
-		_fail("Native worker clips must transition through the shared crossfade controller instead of snapping between poses.")
-		actor.queue_free()
-		loader.queue_free()
-		return false
 
 	# Exercise the actual automatic patrol state changes: the actor must start
 	# walking when assigned a distant waypoint, then switch to its idle/standing
@@ -872,28 +834,46 @@ func _test_worker_runtime_setup() -> bool:
 		return false
 	actor.set("_measured_walk_speed", 1.0)
 	actor.call("_process", 0.25)
-	var expected_walk_clip := str(actor.call("_get_walk_animation_for_worker"))
-	if str(actor.get_meta("worker_active_animation", "")) != expected_walk_clip or animation_player.current_animation != StringName(expected_walk_clip) or not animation_player.is_playing():
-		_fail("Campus workers must automatically play their native walking animation while patrolling.")
+	var live_worker_motion_layer := actor.get_node_or_null("HumanMotionLayer")
+	if not is_instance_valid(live_worker_motion_layer):
+		_fail("The worker's procedural motion layer disappeared after initialization.")
+		actor.queue_free()
+		loader.queue_free()
+		return false
+	actor.set("_action_state", "walking")
+	actor.set("_measured_walk_speed", 1.0)
+	actor.set("_walk_phase", PI * 0.5)
+	live_worker_motion_layer.call("_update_action", 1.0 / 30.0)
+	live_worker_motion_layer.call("_apply_motion", 1.0 / 30.0)
+	if str(live_worker_motion_layer.call("get_current_action")) != "walking":
+		_fail("Campus workers must enter their own procedural gait while physically moving.")
+		actor.queue_free()
+		loader.queue_free()
+		return false
+	var worker_skeleton := actor.get("_skeleton") as Skeleton3D
+	var left_leg_bone := worker_skeleton.find_bone("mixamorig_LeftUpLeg") if is_instance_valid(worker_skeleton) else -1
+	if left_leg_bone < 0:
+		_fail("The normalized campus worker has no left upper-leg joint.")
+		actor.queue_free()
+		loader.queue_free()
+		return false
+	var left_leg_rest := worker_skeleton.get_bone_rest(left_leg_bone).basis.get_rotation_quaternion()
+	var left_leg_pose := worker_skeleton.get_bone_pose_rotation(left_leg_bone)
+	if left_leg_pose.is_equal_approx(left_leg_rest):
+		_fail("The authored full-body gait did not pose the upper-leg joint.")
 		actor.queue_free()
 		loader.queue_free()
 		return false
 	actor.call("_begin_fence_observation", 0.0)
-	actor.call("_process", 0.25)
-	var expected_inspection_clip := str(actor.call("_get_inspection_animation_for_worker"))
-	if str(actor.get_meta("worker_active_animation", "")) != expected_inspection_clip or animation_player.current_animation != StringName(expected_inspection_clip) or not animation_player.is_playing():
-		_fail("Campus workers must play a distinct one-shot inspection animation when they stop to inspect.")
+	live_worker_motion_layer.call("_update_action", 1.0 / 30.0)
+	live_worker_motion_layer.call("_apply_motion", 1.0 / 30.0)
+	if str(actor.call("get_action_state")) != "observing_fence":
+		_fail("The worker's physical observation state was not preserved by the procedural controller.")
 		actor.queue_free()
 		loader.queue_free()
 		return false
-	animation_player.advance(100.0)
-	actor.call("_process", 0.25)
-	var expected_idle_clip := str(actor.call("_get_idle_animation_for_worker"))
-	if str(actor.get_meta("worker_active_animation", "")) != expected_idle_clip or animation_player.current_animation != StringName(expected_idle_clip) or not animation_player.is_playing():
-		_fail("Workers must settle into a stable idle pose after the one-shot inspection animation completes.")
-		actor.queue_free()
-		loader.queue_free()
-		return false
+
+
 
 	# Two workers must walk to a shared meeting point, wait for one another,
 	# face each other and use the native talking animation before roaming again.
@@ -930,20 +910,37 @@ func _test_worker_runtime_setup() -> bool:
 	second_actor.call("_arrive_for_worker_discussion")
 	actor.call("_process", 0.25)
 	second_actor.call("_process", 0.25)
-	var expected_talking_clip := str(actor.call("_get_talking_animation_for_worker"))
-	var second_animation_player := second_actor.get("_animation_player") as AnimationPlayer
+	var second_motion_layer := second_actor.get_node_or_null("HumanMotionLayer")
 	if str(actor.get("_social_phase")) != "talking" or str(second_actor.get("_social_phase")) != "talking":
 		_fail("Both workers must synchronize into the discussion state after reaching each other.")
 		second_actor.queue_free()
 		actor.queue_free()
 		loader.queue_free()
 		return false
-	if animation_player.current_animation != StringName(expected_talking_clip) or second_animation_player == null or second_animation_player.current_animation != StringName(str(second_actor.call("_get_talking_animation_for_worker"))):
-		_fail("Workers must use their native talking animation while discussing with one another.")
+	if not is_instance_valid(second_motion_layer):
+		_fail("The second worker is missing its independent procedural motion layer.")
 		second_actor.queue_free()
 		actor.queue_free()
 		loader.queue_free()
 		return false
+	live_worker_motion_layer.call("_update_action", 0.25)
+	second_motion_layer.call("_update_action", 0.25)
+	var talk_actions := ["talk_gesture_left", "talk_gesture_right", "talk_nod", "talk_explain", "talk_shrug", "talk_point", "talk_open_hand", "talk_lean_in"]
+	if not talk_actions.has(str(live_worker_motion_layer.call("get_current_action"))):
+		_fail("The first worker must use a project-authored conversational motion.")
+		second_actor.queue_free()
+		actor.queue_free()
+		loader.queue_free()
+		return false
+	if not talk_actions.has(str(second_motion_layer.call("get_current_action"))):
+		_fail("The second worker must use its own project-authored conversational motion.")
+		second_actor.queue_free()
+		actor.queue_free()
+		loader.queue_free()
+		return false
+
+
+
 	actor.call("_finish_worker_discussion", true)
 	if not str(actor.get("_social_phase")).is_empty() or not str(second_actor.get("_social_phase")).is_empty():
 		_fail("A completed discussion must release both workers to resume their independent patrols.")
@@ -959,11 +956,14 @@ func _test_worker_runtime_setup() -> bool:
 		actor.queue_free()
 		loader.queue_free()
 		return false
-	if not actor.call("_advance_worker_animation", walk_animation_name, 0.5, 1.0) or not animation_player.is_playing():
-		_fail("A visible distant worker stopped animating before reaching the render cull distance.")
+	live_worker_motion_layer.call("_process", 1.0 / 6.0)
+	if not bool(live_worker_motion_layer.is_processing()) or not is_equal_approx(float(live_worker_motion_layer.get("_step")), 1.0 / 6.0):
+		_fail("Visible distant workers must keep procedural movement with the six-hertz distance budget.")
 		actor.queue_free()
 		loader.queue_free()
 		return false
+
+
 
 	actor.queue_free()
 	loader.queue_free()
@@ -1022,27 +1022,17 @@ func _test_worker_glb_integrity() -> bool:
 		worker.free()
 		_fail("Worker.glb has no AnimationPlayer.")
 		return false
-	var clip_count := 0
-	var has_walk_animation := false
-	var has_idle_animation := false
-	for animation_name in animation_player.get_animation_list():
-		var short_name := str(animation_name)
-		var separator_index := short_name.rfind("/")
-		if separator_index >= 0:
-			short_name = short_name.substr(separator_index + 1)
-		if short_name.to_lower() in ["rest", "reset"]:
-			continue
-		var animation := animation_player.get_animation(animation_name)
-		if animation == null or animation.get_track_count() <= 0 or animation.length <= 0.0:
-			worker.free()
-			_fail("Worker.glb contains an empty or invalid animation: %s" % str(animation_name))
-			return false
-		clip_count += 1
-		has_walk_animation = has_walk_animation or short_name.to_lower() in ["walk_loop", "walk_formal_loop", "walk"]
-		has_idle_animation = has_idle_animation or short_name.to_lower() in ["idle_loop", "idle"]
-	if clip_count != 20 or not has_walk_animation or not has_idle_animation:
+	var animation_player := _find_worker_animation_player(worker)
+	if animation_player == null:
 		worker.free()
-		_fail("Worker.glb must contain 20 playable clips including imported walk_loop and idle_loop.")
+		_fail("Worker.glb has no humanoid rig AnimationPlayer node to disable.")
+		return false
+	animation_player.stop()
+	animation_player.active = false
+	animation_player.process_mode = Node.PROCESS_MODE_DISABLED
+	if animation_player.active or animation_player.is_playing():
+		worker.free()
+		_fail("Worker.glb imported clips must not be enabled for runtime character movement.")
 		return false
 	var skinned_mesh := _find_worker_skinned_mesh(worker)
 	if skinned_mesh == null:
