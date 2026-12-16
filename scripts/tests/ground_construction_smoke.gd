@@ -212,7 +212,15 @@ func _run_test() -> void:
 		_fail("The campus ground must not be included in generated-scene snapshot caching.")
 		return
 
-	# Fixed campus grass, road markings and trees must have serialized MultiMesh data.
+	# Fixed campus grass, road markings and trees must have serialized MultiMesh buffers.
+	var authored_roads_scene := load("res://scenes/campus_roads.tscn") as PackedScene
+	var authored_roads := authored_roads_scene.instantiate() as Node3D if authored_roads_scene != null else null
+	var authored_road_markings := authored_roads.get_node_or_null("Campus_Road_Markings") as MultiMeshInstance3D if is_instance_valid(authored_roads) else null
+	if not is_instance_valid(authored_roads) or authored_roads.get_child_count() != 7 or authored_road_markings == null or authored_road_markings.multimesh == null or authored_road_markings.multimesh.instance_count != 255 or authored_road_markings.multimesh.buffer.size() != 255 * 12:
+		_fail("The authored road scene must preserve six corridors and 255 packed 3D dash transforms.")
+		return
+	authored_roads.free()
+
 	var authored_grass_scene := load("res://scenes/campus_grass_chunks.tscn") as PackedScene
 	var authored_grass := authored_grass_scene.instantiate() as Node3D if authored_grass_scene != null else null
 	if not is_instance_valid(authored_grass) or authored_grass.get_child_count() != 32:
@@ -223,6 +231,9 @@ func _run_test() -> void:
 		var grass_chunk := grass_value as MultiMeshInstance3D
 		if grass_chunk == null or grass_chunk.multimesh == null or grass_chunk.multimesh.mesh == null:
 			_fail("Every plot grass chunk must load its authored clump mesh and MultiMesh.")
+			return
+		if not grass_chunk.multimesh.use_colors or grass_chunk.multimesh.buffer.size() != grass_chunk.multimesh.instance_count * 16:
+			_fail("Every grass chunk must load its authored transforms and per-instance colors from its packed buffer.")
 			return
 		authored_grass_count += grass_chunk.multimesh.instance_count
 	if authored_grass_count != 7600:
@@ -242,6 +253,10 @@ func _run_test() -> void:
 		var tree_chunk := tree_chunk_value as MultiMeshInstance3D
 		if tree_chunk == null or tree_chunk.multimesh == null or tree_chunk.multimesh.mesh == null or tree_chunk.multimesh.instance_count != 11:
 			_fail("Each campus tree edge chunk must serialize eleven visual transforms.")
+			return
+		var expected_tree_buffer_size := tree_chunk.multimesh.instance_count * (16 if tree_chunk.multimesh.use_colors else 12)
+		if tree_chunk.multimesh.buffer.size() != expected_tree_buffer_size:
+			_fail("Each campus tree edge chunk must load its authored transform and optional color buffer.")
 			return
 		authored_tree_instance_count += tree_chunk.multimesh.instance_count
 	if authored_tree_instance_count != 88:
