@@ -1452,15 +1452,12 @@ func _build_environment_batched() -> void:
 func _build_terrain_batched() -> void:
 	# Campus ground geometry and collision are authored resources. Only the
 	# career-dependent material and rendering metadata are assigned at runtime.
-	var ground_base := AuthoredSceneLoader.instantiate_scene(
-		CAMPUS_GROUND_BASE_SCENE_PATH,
-		"Campus Ground Base"
-	) as Node3D
+	# Fixed ground geometry is part of company_campus.tscn. Runtime code only
+	# applies career-independent rendering configuration to the authored node.
+	var ground_base := get_node_or_null("Campus_Ground_Base") as Node3D
 	if not is_instance_valid(ground_base):
-		push_error("[Company Campus] The authored campus ground base could not be loaded.")
+		push_error("[Company Campus] The authored campus ground base is missing from company_campus.tscn.")
 		return
-	ground_base.name = "Campus_Ground_Base"
-	add_child(ground_base)
 	var terrain := ground_base.get_node_or_null("Terrain") as MeshInstance3D
 	if not is_instance_valid(terrain):
 		push_error("[Company Campus] The authored campus ground base is missing Terrain.")
@@ -1580,12 +1577,11 @@ func _configure_plot_ground_surface(section: Node3D) -> void:
 
 
 func _build_campus_sections_batched(progress_start: float, progress_end: float) -> void:
-	var section_root := AuthoredSceneLoader.instantiate_scene(
-		CAMPUS_LAND_PLOTS_SCENE_PATH,
-		"Campus Land Plots"
-	) as Node3D
+	# All thirty-two fixed plot nodes are authored in company_campus.tscn.
+	# Only ownership, saved finishes, access and construction state are dynamic.
+	var section_root := get_node_or_null("Campus_Sections") as Node3D
 	if not is_instance_valid(section_root):
-		push_error("[Company Campus] The authored campus land-plots scene could not be loaded.")
+		push_error("[Company Campus] The authored campus land-plots scene is missing from company_campus.tscn.")
 		return
 	section_root.set_meta("section_count", LAND_PARCEL_COUNT)
 	section_root.set_meta("layout", "eight_columns_four_rows")
