@@ -462,12 +462,39 @@ func _refresh_explore_section_buttons() -> void:
 		button.tooltip_text = "%s - %s" % [parcel_id, "Access available" if accessible else "Locked: acquire or rent this land"]
 
 
+func _validate_authored_campus_scene_hierarchy() -> bool:
+	# Fixed campus structures are instances owned by company_campus.tscn.
+	# Fail before startup work if any authored child scene is missing.
+	var required_roots := [
+		"Campus_Environment",
+		"Campus_Ground_Base",
+		"Campus_Sections",
+		"Campus_Asphalt_Roads",
+		"Campus_Plot_Grass_Chunks",
+		"Campus_Tree_Environment",
+		"Campus_Wooden_Fences",
+		"Fence_Construction_Manager",
+		"Ground_Construction_Manager"
+	]
+	for root_path in required_roots:
+		if get_node_or_null(root_path) == null:
+			push_error("[Company Campus] Required authored campus child scene is missing: " + root_path)
+			return false
+	var environment_root := get_node_or_null("Campus_Environment")
+	if environment_root.get_node_or_null("Campus_World_Environment") == null or environment_root.get_node_or_null("Soft_Daylight") == null:
+		push_error("[Company Campus] The authored campus environment is incomplete.")
+		return false
+	return true
+
+
 func _ready() -> void:
 	_ensure_default_land_parcels()
 	set_meta("career_home_scene", true)
 	set_meta("map_dimensions", Vector2(CAMPUS_WIDTH, CAMPUS_DEPTH))
 	set_meta("map_area_square_metres", CAMPUS_WIDTH * CAMPUS_DEPTH)
 	set_meta("land_parcel_count", LAND_PARCEL_COUNT)
+	if not _validate_authored_campus_scene_hierarchy():
+		return
 	set_meta("campus_fixed_scene_paths", [
 		CAMPUS_GROUND_BASE_SCENE_PATH,
 		CAMPUS_LAND_PLOTS_SCENE_PATH,
