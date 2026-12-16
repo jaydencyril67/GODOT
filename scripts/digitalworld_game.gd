@@ -3349,6 +3349,7 @@ func _manual_cloud_reconnect() -> void:
 		account_connection_online = false
 		if not career.is_empty():
 			api_client.restore_offline_identity()
+			api_client.career_cache_read_only = true
 			_set_account_detection_state("offline_authenticated")
 		else:
 			_set_account_detection_state("offline")
