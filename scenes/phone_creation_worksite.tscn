@@ -1,0 +1,259 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/phone_creation_worksite.gd" id="1_worksite"]
+[ext_resource type="Script" path="res://scripts/phone_worksite_glass_arrow_button.gd" id="2_arrow"]
+[ext_resource type="PackedScene" path="res://scenes/phone_worksite_preview_world.tscn" id="3_preview"]
+
+[node name="PhoneCreationWorksite" type="Node3D"]
+script = ExtResource("1_worksite")
+
+[node name="PhoneCreationWorksiteInterface" type="CanvasLayer" parent="."]
+layer = 40
+visible = false
+
+[node name="WorksiteRoot" type="Control" parent="PhoneCreationWorksiteInterface"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 1
+
+[node name="WorksiteBackdrop" type="ColorRect" parent="PhoneCreationWorksiteInterface/WorksiteRoot"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.160784, 0.168627, 0.176471, 1)
+
+[node name="WorksiteMainContent" type="BoxContainer" parent="PhoneCreationWorksiteInterface/WorksiteRoot"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 20.0
+offset_top = 4.0
+offset_right = -20.0
+offset_bottom = -12.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 0
+
+[node name="PhonePreviewRegion" type="Control" parent="PhoneCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+size_flags_stretch_ratio = 1.0
+
+[node name="WorksiteBackButton" type="Button" parent="PhoneCreationWorksiteInterface/WorksiteRoot"]
+layout_mode = 1
+anchors_preset = 0
+offset_left = 20.0
+offset_top = 12.0
+offset_right = 102.0
+offset_bottom = 60.0
+focus_mode = 0
+text = "BACK"
+
+[node name="WorksiteProgress" type="VBoxContainer" parent="PhoneCreationWorksiteInterface/WorksiteRoot"]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -170.0
+offset_top = 12.0
+offset_right = -20.0
+offset_bottom = 50.0
+grow_horizontal = 0
+theme_override_constants/separation = 4
+
+[node name="ProgressNumber" type="Label" parent="PhoneCreationWorksiteInterface/WorksiteRoot/WorksiteProgress"]
+layout_mode = 2
+text = "STEP 1 / 37"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="WizardProgressBar" type="ProgressBar" parent="PhoneCreationWorksiteInterface/WorksiteRoot/WorksiteProgress"]
+custom_minimum_size = Vector2(0, 7)
+layout_mode = 2
+max_value = 37.0
+value = 1.0
+show_percentage = false
+
+[node name="RotatablePhonePreview" type="SubViewportContainer" parent="PhoneCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/PhonePreviewRegion"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 0
+stretch = true
+
+[node name="SpecificationReadoutScroll" type="ScrollContainer" parent="PhoneCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/PhonePreviewRegion"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 12.0
+offset_top = 12.0
+offset_right = -12.0
+offset_bottom = -12.0
+mouse_filter = 0
+horizontal_scroll_mode = 1
+vertical_scroll_mode = 1
+visible = false
+
+[node name="ProgressiveSpecificationReadout" type="HBoxContainer" parent="PhoneCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/PhonePreviewRegion/SpecificationReadoutScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 16
+mouse_filter = 2
+visible = false
+
+[node name="SpecificationReadoutLeftColumn" type="VBoxContainer" parent="PhoneCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/PhonePreviewRegion/SpecificationReadoutScroll/ProgressiveSpecificationReadout"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 8
+mouse_filter = 2
+alignment = 1
+
+[node name="SpecificationReadoutRightColumn" type="VBoxContainer" parent="PhoneCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/PhonePreviewRegion/SpecificationReadoutScroll/ProgressiveSpecificationReadout"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 8
+mouse_filter = 2
+alignment = 1
+
+[node name="PhoneCreationRightPanel" type="VBoxContainer" parent="PhoneCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 8
+
+[node name="PhoneTypeSelectionScroll" type="ScrollContainer" parent="PhoneCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/PhoneCreationRightPanel"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+horizontal_scroll_mode = 1
+vertical_scroll_mode = 0
+
+[node name="PhoneTypeSelectionRegion" type="MarginContainer" parent="PhoneCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/PhoneCreationRightPanel/PhoneTypeSelectionScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/margin_left = 22
+theme_override_constants/margin_top = 20
+theme_override_constants/margin_right = 18
+theme_override_constants/margin_bottom = 20
+
+[node name="PhoneTypeSelectionStack" type="VBoxContainer" parent="PhoneCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/PhoneCreationRightPanel/PhoneTypeSelectionScroll/PhoneTypeSelectionRegion"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 16
+
+[node name="WorksiteFeatureBuilderHost" type="VBoxContainer" parent="PhoneCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/PhoneCreationRightPanel/PhoneTypeSelectionScroll/PhoneTypeSelectionRegion/PhoneTypeSelectionStack"]
+visible = false
+layout_mode = 2
+mouse_filter = 2
+
+[node name="PhoneTypeStepContent" type="VBoxContainer" parent="PhoneCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/PhoneCreationRightPanel/PhoneTypeSelectionScroll/PhoneTypeSelectionRegion/PhoneTypeSelectionStack"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="PhoneTypeHeroTitle" type="Label" parent="PhoneCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/PhoneCreationRightPanel/PhoneTypeSelectionScroll/PhoneTypeSelectionRegion/PhoneTypeSelectionStack/PhoneTypeStepContent"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "PHONE TYPE"
+horizontal_alignment = 1
+
+[node name="PhoneTypeLevelControlsCenter" type="CenterContainer" parent="PhoneCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/PhoneCreationRightPanel/PhoneTypeSelectionScroll/PhoneTypeSelectionRegion/PhoneTypeSelectionStack/PhoneTypeStepContent"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+custom_minimum_size = Vector2(0, 360)
+
+[node name="PhoneTypeLevelControls" type="HBoxContainer" parent="PhoneCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/PhoneCreationRightPanel/PhoneTypeSelectionScroll/PhoneTypeSelectionRegion/PhoneTypeSelectionStack/PhoneTypeStepContent/PhoneTypeLevelControlsCenter"]
+layout_mode = 2
+theme_override_constants/separation = 14
+alignment = 1
+
+[node name="DecreasePhoneTypeButton" type="Button" parent="PhoneCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/PhoneCreationRightPanel/PhoneTypeSelectionScroll/PhoneTypeSelectionRegion/PhoneTypeSelectionStack/PhoneTypeStepContent/PhoneTypeLevelControlsCenter/PhoneTypeLevelControls"]
+layout_mode = 2
+text = "−"
+
+[node name="PhoneTypeValueLabel" type="Label" parent="PhoneCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/PhoneCreationRightPanel/PhoneTypeSelectionScroll/PhoneTypeSelectionRegion/PhoneTypeSelectionStack/PhoneTypeStepContent/PhoneTypeLevelControlsCenter/PhoneTypeLevelControls"]
+custom_minimum_size = Vector2(190, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "STANDARD"
+horizontal_alignment = 1
+
+[node name="IncreasePhoneTypeButton" type="Button" parent="PhoneCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/PhoneCreationRightPanel/PhoneTypeSelectionScroll/PhoneTypeSelectionRegion/PhoneTypeSelectionStack/PhoneTypeStepContent/PhoneTypeLevelControlsCenter/PhoneTypeLevelControls"]
+layout_mode = 2
+text = "+"
+
+[node name="TechnologyLevelSafeArea" type="MarginContainer" parent="PhoneCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/PhoneCreationRightPanel"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/margin_right = 88
+
+[node name="TechnologyLevelPanel" type="PanelContainer" parent="PhoneCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/PhoneCreationRightPanel/TechnologyLevelSafeArea"]
+layout_mode = 2
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(0, 64)
+mouse_filter = 2
+
+[node name="TechnologyLevelRow" type="HBoxContainer" parent="PhoneCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/PhoneCreationRightPanel/TechnologyLevelSafeArea/TechnologyLevelPanel"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="TechnologyLevelTitle" type="Label" parent="PhoneCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/PhoneCreationRightPanel/TechnologyLevelSafeArea/TechnologyLevelPanel/TechnologyLevelRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "TECHNOLOGY LEVEL"
+
+[node name="TechnologyLevelValue" type="Label" parent="PhoneCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/PhoneCreationRightPanel/TechnologyLevelSafeArea/TechnologyLevelPanel/TechnologyLevelRow"]
+custom_minimum_size = Vector2(88, 0)
+layout_mode = 2
+text = "0.00 TP"
+horizontal_alignment = 2
+
+[node name="WizardBackIconButton" type="Button" parent="PhoneCreationWorksiteInterface/WorksiteRoot"]
+anchors_preset = 0
+offset_left = 20.0
+offset_top = -74.0
+offset_right = 74.0
+offset_bottom = -20.0
+anchor_top = 1.0
+anchor_bottom = 1.0
+mouse_filter = 0
+script = ExtResource("2_arrow")
+points_right = false
+
+[node name="NextStepIconButton" type="Button" parent="PhoneCreationWorksiteInterface/WorksiteRoot"]
+anchors_preset = 0
+offset_left = -74.0
+offset_top = -74.0
+offset_right = -20.0
+offset_bottom = -20.0
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 0
+script = ExtResource("2_arrow")
+points_right = true
+
+[node name="PhonePreviewViewport" parent="PhoneCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/PhonePreviewRegion/RotatablePhonePreview" instance=ExtResource("3_preview")]

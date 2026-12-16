@@ -1,0 +1,11 @@
+[gd_scene format=3]
+
+[node name="PhoneWorksiteCenteredSlider" type="CenterContainer"]
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="Slider" type="VSlider" parent="."]
+layout_mode = 2
+size_flags_vertical = 3
+size_flags_horizontal = 4
+focus_mode = 0

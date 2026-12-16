@@ -1,0 +1,19 @@
+[gd_scene format=3]
+
+[node name="PhoneWorksiteModeSwitcherRow" type="HBoxContainer"]
+size_flags_horizontal = 3
+theme_override_constants/separation = 6
+
+[node name="CameraButton" type="Button" parent="."]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 39)
+size_flags_horizontal = 3
+focus_mode = 0
+text = "CAMERA"
+
+[node name="FlashButton" type="Button" parent="."]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 39)
+size_flags_horizontal = 3
+focus_mode = 0
+text = "FLASH"

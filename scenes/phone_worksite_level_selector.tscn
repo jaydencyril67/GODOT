@@ -1,0 +1,27 @@
+[gd_scene format=3]
+
+[node name="PhoneWorksiteLevelSelector" type="CenterContainer"]
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="Controls" type="HBoxContainer" parent="."]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 30
+
+[node name="DecreaseButton" type="Button" parent="Controls"]
+layout_mode = 2
+focus_mode = 0
+text = "−"
+
+[node name="ValueLabel" type="Label" parent="Controls"]
+layout_mode = 2
+custom_minimum_size = Vector2(150, 0)
+size_flags_horizontal = 3
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="IncreaseButton" type="Button" parent="Controls"]
+layout_mode = 2
+focus_mode = 0
+text = "+"

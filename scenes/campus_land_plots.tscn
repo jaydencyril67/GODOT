@@ -1,0 +1,101 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/campus_land_plot.tscn" id="1_plot"]
+
+[node name="Campus_Sections" type="Node3D"]
+
+[node name="Section_01" parent="." instance=ExtResource("1_plot")]
+position = Vector3(-253, 0, 225)
+
+[node name="Section_02" parent="." instance=ExtResource("1_plot")]
+position = Vector3(-347, 0, 225)
+
+[node name="Section_03" parent="." instance=ExtResource("1_plot")]
+position = Vector3(-53, 0, 225)
+
+[node name="Section_04" parent="." instance=ExtResource("1_plot")]
+position = Vector3(-147, 0, 225)
+
+[node name="Section_05" parent="." instance=ExtResource("1_plot")]
+position = Vector3(147, 0, 225)
+
+[node name="Section_06" parent="." instance=ExtResource("1_plot")]
+position = Vector3(53, 0, 225)
+
+[node name="Section_07" parent="." instance=ExtResource("1_plot")]
+position = Vector3(347, 0, 225)
+
+[node name="Section_08" parent="." instance=ExtResource("1_plot")]
+position = Vector3(253, 0, 225)
+
+[node name="Section_09" parent="." instance=ExtResource("1_plot")]
+position = Vector3(-253, 0, 75)
+
+[node name="Section_10" parent="." instance=ExtResource("1_plot")]
+position = Vector3(-347, 0, 75)
+
+[node name="Section_11" parent="." instance=ExtResource("1_plot")]
+position = Vector3(-53, 0, 75)
+
+[node name="Section_12" parent="." instance=ExtResource("1_plot")]
+position = Vector3(-147, 0, 75)
+
+[node name="Section_13" parent="." instance=ExtResource("1_plot")]
+position = Vector3(147, 0, 75)
+
+[node name="Section_14" parent="." instance=ExtResource("1_plot")]
+position = Vector3(53, 0, 75)
+
+[node name="Section_15" parent="." instance=ExtResource("1_plot")]
+position = Vector3(347, 0, 75)
+
+[node name="Section_16" parent="." instance=ExtResource("1_plot")]
+position = Vector3(253, 0, 75)
+
+[node name="Section_17" parent="." instance=ExtResource("1_plot")]
+position = Vector3(-253, 0, -75)
+
+[node name="Section_18" parent="." instance=ExtResource("1_plot")]
+position = Vector3(-347, 0, -75)
+
+[node name="Section_19" parent="." instance=ExtResource("1_plot")]
+position = Vector3(-53, 0, -75)
+
+[node name="Section_20" parent="." instance=ExtResource("1_plot")]
+position = Vector3(-147, 0, -75)
+
+[node name="Section_21" parent="." instance=ExtResource("1_plot")]
+position = Vector3(147, 0, -75)
+
+[node name="Section_22" parent="." instance=ExtResource("1_plot")]
+position = Vector3(53, 0, -75)
+
+[node name="Section_23" parent="." instance=ExtResource("1_plot")]
+position = Vector3(347, 0, -75)
+
+[node name="Section_24" parent="." instance=ExtResource("1_plot")]
+position = Vector3(253, 0, -75)
+
+[node name="Section_25" parent="." instance=ExtResource("1_plot")]
+position = Vector3(-253, 0, -225)
+
+[node name="Section_26" parent="." instance=ExtResource("1_plot")]
+position = Vector3(-347, 0, -225)
+
+[node name="Section_27" parent="." instance=ExtResource("1_plot")]
+position = Vector3(-53, 0, -225)
+
+[node name="Section_28" parent="." instance=ExtResource("1_plot")]
+position = Vector3(-147, 0, -225)
+
+[node name="Section_29" parent="." instance=ExtResource("1_plot")]
+position = Vector3(147, 0, -225)
+
+[node name="Section_30" parent="." instance=ExtResource("1_plot")]
+position = Vector3(53, 0, -225)
+
+[node name="Section_31" parent="." instance=ExtResource("1_plot")]
+position = Vector3(347, 0, -225)
+
+[node name="Section_32" parent="." instance=ExtResource("1_plot")]
+position = Vector3(253, 0, -225)

@@ -1,0 +1,115 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/phone_worksite_texture_toggle_row.tscn" id="1_toggle"]
+[ext_resource type="PackedScene" path="res://scenes/phone_worksite_build_shimmer.tscn" id="2_shimmer"]
+[ext_resource type="PackedScene" path="res://scenes/phone_worksite_runtime_center.tscn" id="3_center"]
+
+[node name="PhoneWorksiteProtectionGlassControls" type="VBoxContainer"]
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 8
+
+[node name="Heading" type="Label" parent="."]
+layout_mode = 2
+text = "PROTECTION GLASS"
+horizontal_alignment = 1
+
+[node name="ResearchCenter" parent="." instance=ExtResource("3_center")]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 360)
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="ResearchButton" type="Button" parent="ResearchCenter"]
+layout_mode = 2
+text = "RESEARCH"
+custom_minimum_size = Vector2(0, 48)
+size_flags_horizontal = 3
+focus_mode = 0
+
+[node name="Description" type="Label" parent="."]
+layout_mode = 2
+size_flags_horizontal = 3
+autowrap_mode = 3
+
+[node name="EnableRow" parent="." instance=ExtResource("1_toggle")]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="ResearchHint" type="Label" parent="."]
+layout_mode = 2
+size_flags_horizontal = 3
+autowrap_mode = 3
+
+[node name="ScreenHint" type="Label" parent="."]
+layout_mode = 2
+size_flags_horizontal = 3
+autowrap_mode = 3
+
+[node name="DisabledNote" type="Label" parent="."]
+layout_mode = 2
+size_flags_horizontal = 3
+autowrap_mode = 3
+
+[node name="GlassTypeSection" type="VBoxContainer" parent="."]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 6
+
+[node name="TypeHeading" type="Label" parent="GlassTypeSection"]
+layout_mode = 2
+text = "GLASS TYPE"
+
+[node name="TypeOptions" type="VBoxContainer" parent="GlassTypeSection"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 6
+
+[node name="NormalGlassButton" type="Button" parent="GlassTypeSection/TypeOptions"]
+layout_mode = 2
+text = "NORMAL GLASS"
+custom_minimum_size = Vector2(0, 44)
+size_flags_horizontal = 3
+focus_mode = 0
+
+[node name="PrivacyGlassButton" type="Button" parent="GlassTypeSection/TypeOptions"]
+layout_mode = 2
+text = "PRIVACY GLASS"
+custom_minimum_size = Vector2(0, 44)
+size_flags_horizontal = 3
+focus_mode = 0
+
+[node name="PrivacyHint" type="Label" parent="GlassTypeSection"]
+layout_mode = 2
+size_flags_horizontal = 3
+autowrap_mode = 3
+
+[node name="BuildPanel" type="PanelContainer" parent="."]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="BuildContent" type="VBoxContainer" parent="BuildPanel"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 9
+
+[node name="BuildHeading" type="Label" parent="BuildPanel/BuildContent"]
+layout_mode = 2
+text = "Building protection glass"
+horizontal_alignment = 1
+
+[node name="Shimmer" parent="BuildPanel/BuildContent" instance=ExtResource("2_shimmer")]
+layout_mode = 2
+
+[node name="BuildNote" type="Label" parent="BuildPanel/BuildContent"]
+layout_mode = 2
+size_flags_horizontal = 3
+autowrap_mode = 3
+horizontal_alignment = 1
+
+[node name="CutoutNote" type="Label" parent="."]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "CAMERA & SENSOR CUTOUTS  ·  AUTO-FITTED"
+autowrap_mode = 3
+horizontal_alignment = 1

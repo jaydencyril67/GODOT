@@ -1,0 +1,111 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/phone_worksite_mode_switcher_row.tscn" id="1_modes"]
+[ext_resource type="PackedScene" path="res://scenes/phone_worksite_value_slider_section.tscn" id="2_size"]
+[ext_resource type="PackedScene" path="res://scenes/phone_worksite_control_pad.tscn" id="3_pad"]
+
+[node name="PhoneWorksiteRearHardwareControls" type="VBoxContainer"]
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 8
+
+[node name="Heading" type="Label" parent="."]
+layout_mode = 2
+text = "REAR CAMERA & FLASH"
+horizontal_alignment = 1
+
+[node name="ModeSwitchers" parent="." instance=ExtResource("1_modes")]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="ManagementStrip" type="HBoxContainer" parent="."]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 6
+
+[node name="ItemSelector" type="Button" parent="ManagementStrip"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 44)
+size_flags_horizontal = 3
+focus_mode = 0
+text = "CAMERA"
+
+[node name="SizeSection" parent="." instance=ExtResource("2_size")]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="PadControlRow" parent="." instance=ExtResource("3_pad")]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 0
+
+[node name="AddButton" type="Button" parent="PadControlRow"]
+layout_mode = 2
+text = "+"
+custom_minimum_size = Vector2(56, 56)
+focus_mode = 0
+
+[node name="SpacerTopLeft" type="Control" parent="PadControlRow/PadCenter/PadShell/PadGrid"]
+layout_mode = 2
+custom_minimum_size = Vector2(48, 42)
+mouse_filter = 2
+
+[node name="MoveUpButton" type="Button" parent="PadControlRow/PadCenter/PadShell/PadGrid"]
+layout_mode = 2
+text = "↑"
+custom_minimum_size = Vector2(64, 64)
+size_flags_horizontal = 4
+size_flags_vertical = 4
+focus_mode = 0
+
+[node name="SpacerTopRight" type="Control" parent="PadControlRow/PadCenter/PadShell/PadGrid"]
+layout_mode = 2
+custom_minimum_size = Vector2(48, 42)
+mouse_filter = 2
+
+[node name="MoveLeftButton" type="Button" parent="PadControlRow/PadCenter/PadShell/PadGrid"]
+layout_mode = 2
+text = "←"
+custom_minimum_size = Vector2(64, 64)
+size_flags_horizontal = 4
+size_flags_vertical = 4
+focus_mode = 0
+
+[node name="MoveCenterButton" type="Button" parent="PadControlRow/PadCenter/PadShell/PadGrid"]
+layout_mode = 2
+text = "MOVE"
+custom_minimum_size = Vector2(64, 38)
+focus_mode = 0
+mouse_filter = 2
+
+[node name="MoveRightButton" type="Button" parent="PadControlRow/PadCenter/PadShell/PadGrid"]
+layout_mode = 2
+text = "→"
+custom_minimum_size = Vector2(64, 64)
+size_flags_horizontal = 4
+size_flags_vertical = 4
+focus_mode = 0
+
+[node name="SpacerBottomLeft" type="Control" parent="PadControlRow/PadCenter/PadShell/PadGrid"]
+layout_mode = 2
+custom_minimum_size = Vector2(48, 42)
+mouse_filter = 2
+
+[node name="MoveDownButton" type="Button" parent="PadControlRow/PadCenter/PadShell/PadGrid"]
+layout_mode = 2
+text = "↓"
+custom_minimum_size = Vector2(64, 64)
+size_flags_horizontal = 4
+size_flags_vertical = 4
+focus_mode = 0
+
+[node name="SpacerBottomRight" type="Control" parent="PadControlRow/PadCenter/PadShell/PadGrid"]
+layout_mode = 2
+custom_minimum_size = Vector2(48, 42)
+mouse_filter = 2
+
+[node name="RemoveButton" type="Button" parent="PadControlRow"]
+layout_mode = 2
+text = "−"
+custom_minimum_size = Vector2(56, 56)
+focus_mode = 0

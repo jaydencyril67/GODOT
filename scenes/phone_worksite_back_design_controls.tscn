@@ -1,0 +1,99 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/phone_worksite_control_pad.tscn" id="1_control_pad"]
+
+[node name="PhoneWorksiteBackDesignControls" type="VBoxContainer"]
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 8
+
+[node name="Heading" type="Label" parent="."]
+layout_mode = 2
+text = "BACK DESIGN"
+horizontal_alignment = 1
+
+[node name="EditorLayout" type="VBoxContainer" parent="."]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 8
+
+[node name="BackDesignTopControls" type="HBoxContainer" parent="EditorLayout"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 6
+
+[node name="BackDesignModeSize" type="Button" parent="EditorLayout/BackDesignTopControls"]
+layout_mode = 2
+text = "SIZE"
+custom_minimum_size = Vector2(0, 39)
+size_flags_horizontal = 3
+focus_mode = 0
+
+[node name="BackDesignModeMove" type="Button" parent="EditorLayout/BackDesignTopControls"]
+layout_mode = 2
+text = "MOVE"
+custom_minimum_size = Vector2(0, 39)
+size_flags_horizontal = 3
+focus_mode = 0
+
+[node name="BackDesignColorButton" type="Button" parent="EditorLayout/BackDesignTopControls"]
+layout_mode = 2
+text = "COLOR"
+custom_minimum_size = Vector2(0, 39)
+size_flags_horizontal = 3
+focus_mode = 0
+
+[node name="BackDesignResearchButton" type="Button" parent="EditorLayout/BackDesignTopControls"]
+layout_mode = 2
+text = "RESEARCH"
+custom_minimum_size = Vector2(0, 39)
+size_flags_horizontal = 3
+focus_mode = 0
+
+[node name="BackDesignBoxSelector" type="Button" parent="EditorLayout"]
+layout_mode = 2
+text = "CHOOSE RAISED BOX  ▼"
+custom_minimum_size = Vector2(0, 44)
+size_flags_horizontal = 3
+focus_mode = 0
+
+[node name="BackDesignCapacityLabel" type="Label" parent="EditorLayout"]
+layout_mode = 2
+text = "RAISED BOXES  0 / 1"
+horizontal_alignment = 1
+
+[node name="BackDesignRoundingSection" type="VBoxContainer" parent="EditorLayout"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 3
+
+[node name="RoundingHeader" type="HBoxContainer" parent="EditorLayout/BackDesignRoundingSection"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Heading" type="Label" parent="EditorLayout/BackDesignRoundingSection/RoundingHeader"]
+layout_mode = 2
+text = "ROUND"
+
+[node name="Value" type="Label" parent="EditorLayout/BackDesignRoundingSection/RoundingHeader"]
+layout_mode = 2
+text = "NO BOX SELECTED"
+size_flags_horizontal = 3
+horizontal_alignment = 2
+
+[node name="Slider" type="HSlider" parent="EditorLayout/BackDesignRoundingSection"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 24)
+size_flags_horizontal = 3
+focus_mode = 0
+
+[node name="BackDesignSizeLabel" type="Label" parent="EditorLayout"]
+layout_mode = 2
+text = "ADD A BOX TO BEGIN"
+horizontal_alignment = 1
+
+[node name="BackDesignPadWithManagement" parent="EditorLayout" instance=ExtResource("1_control_pad")]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 0

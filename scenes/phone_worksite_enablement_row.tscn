@@ -1,0 +1,21 @@
+[gd_scene format=3]
+
+[node name="PhoneWorksiteEnablementRow" type="CenterContainer"]
+size_flags_horizontal = 3
+
+[node name="Row" type="HBoxContainer" parent="."]
+layout_mode = 2
+alignment = 1
+size_flags_horizontal = 4
+custom_minimum_size = Vector2(230, 40)
+theme_override_constants/separation = 14
+
+[node name="Caption" type="Label" parent="Row"]
+layout_mode = 2
+size_flags_horizontal = 4
+size_flags_vertical = 4
+
+[node name="Toggle" type="Button" parent="Row"]
+layout_mode = 2
+focus_mode = 0
+toggle_mode = true

@@ -1,0 +1,12 @@
+[gd_scene format=3]
+
+[node name="GradientOptions" type="VBoxContainer"]
+size_flags_horizontal = 3
+theme_override_constants/separation = 7
+
+[node name="GradientDirection" type="Button" parent="."]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 40)
+size_flags_horizontal = 3
+focus_mode = 0
+text = "GRADIENT DIRECTION"

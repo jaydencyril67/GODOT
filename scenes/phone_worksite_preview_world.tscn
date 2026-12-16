@@ -1,0 +1,49 @@
+[gd_scene format=3]
+
+[node name="PhonePreviewViewport" type="SubViewport"]
+msaa_3d = 0
+scaling_3d_mode = 0
+scaling_3d_scale = 1.25
+render_target_update_mode = 4
+own_world_3d = true
+
+[node name="PhonePreviewWorld" type="Node3D" parent="."]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="PhonePreviewWorld"]
+
+[node name="Plain_Phone_Body" type="MeshInstance3D" parent="PhonePreviewWorld"]
+
+[node name="ChargerAccessoryPreview" type="Node3D" parent="PhonePreviewWorld"]
+visible = false
+
+[node name="SmartwatchAccessoryPreview" type="Node3D" parent="PhonePreviewWorld"]
+visible = false
+
+[node name="PowerBankAccessoryPreview" type="Node3D" parent="PhonePreviewWorld"]
+visible = false
+
+[node name="WirelessEarbudsAccessoryPreview" type="Node3D" parent="PhonePreviewWorld"]
+visible = false
+
+[node name="KeyLight" type="DirectionalLight3D" parent="PhonePreviewWorld"]
+rotation_degrees = Vector3(-28, -32, 0)
+light_color = Color(0.933333, 0.913725, 0.87451, 1)
+light_energy = 0.82
+shadow_enabled = false
+
+[node name="RimLight" type="DirectionalLight3D" parent="PhonePreviewWorld"]
+rotation_degrees = Vector3(18, 142, -8)
+light_color = Color(0.780392, 0.733333, 0.65098, 1)
+light_energy = 0.28
+shadow_enabled = false
+
+[node name="FillLight" type="OmniLight3D" parent="PhonePreviewWorld"]
+position = Vector3(-2.2, 1.4, 2.8)
+light_color = Color(0.780392, 0.733333, 0.65098, 1)
+light_energy = 0.16
+omni_range = 8.0
+
+[node name="PreviewCamera" type="Camera3D" parent="PhonePreviewWorld"]
+position = Vector3(0, 0, 4.6)
+current = true
+fov = 38.0

@@ -1,0 +1,9 @@
+[gd_scene format=3]
+
+[node name="PhoneWorksiteCenteredActionButton" type="CenterContainer"]
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="ActionButton" type="Button" parent="."]
+layout_mode = 2
+focus_mode = 0

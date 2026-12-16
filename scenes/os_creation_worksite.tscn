@@ -1,0 +1,973 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/os_creation_worksite.gd" id="1_worksite"]
+[ext_resource type="Script" path="res://scripts/os_worksite_phone_model.gd" id="2_phone_model"]
+[ext_resource type="Script" path="res://scripts/lock_screen_designer.gd" id="3_lock_screen"]
+[ext_resource type="Script" path="res://scripts/home_screen_designer.gd" id="4_home_screen"]
+[ext_resource type="Script" path="res://scripts/os_boot_order_drag_handle.gd" id="5_boot_drag"]
+
+[node name="OSCreationWorksite" type="Node3D"]
+script = ExtResource("1_worksite")
+
+[node name="OSCreationWorksiteInterface" type="CanvasLayer" parent="."]
+layer = 40
+
+[node name="WorksiteRoot" type="Control" parent="OSCreationWorksiteInterface"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 1
+
+[node name="WorksiteBackdrop" type="ColorRect" parent="OSCreationWorksiteInterface/WorksiteRoot"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.160784, 0.168627, 0.176471, 1.000000)
+mouse_filter = 2
+
+[node name="WorksiteMainContent" type="HBoxContainer" parent="OSCreationWorksiteInterface/WorksiteRoot"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+offset_left = 20.0
+offset_top = 4.0
+offset_right = -20.0
+offset_bottom = -12.0
+theme_override_constants/separation = 0
+
+[node name="OSPhonePreviewRegion" type="Control" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+size_flags_stretch_ratio = 1.08
+
+[node name="PhoneDisplayCenter" type="CenterContainer" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSPhonePreviewRegion"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="PhoneAndSeparatePowerButton" type="HBoxContainer" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSPhonePreviewRegion/PhoneDisplayCenter"]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 22
+
+[node name="PowerButtonCenter" type="CenterContainer" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSPhonePreviewRegion/PhoneDisplayCenter/PhoneAndSeparatePowerButton"]
+layout_mode = 2
+custom_minimum_size = Vector2(58, 58)
+size_flags_horizontal = 8
+size_flags_vertical = 3
+
+[node name="SeparateRoundPowerButton" type="Button" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSPhonePreviewRegion/PhoneDisplayCenter/PhoneAndSeparatePowerButton/PowerButtonCenter"]
+layout_mode = 2
+text = "⏻"
+custom_minimum_size = Vector2(58, 58)
+focus_mode = 0
+size_flags_horizontal = 8
+size_flags_vertical = 8
+tooltip_text = "Power on / off"
+z_index = 20
+theme_override_font_sizes/font_size = 30
+theme_override_colors/font_color = Color(0.933333, 0.913725, 0.874510, 1.000000)
+
+[node name="OSPhone3DPreview" type="SubViewportContainer" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSPhonePreviewRegion/PhoneDisplayCenter/PhoneAndSeparatePowerButton"]
+layout_mode = 2
+custom_minimum_size = Vector2(250, 500)
+size_flags_horizontal = 8
+size_flags_vertical = 8
+stretch = true
+mouse_filter = 0
+
+[node name="FixedPhone3DViewport" type="SubViewport" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSPhonePreviewRegion/PhoneDisplayCenter/PhoneAndSeparatePowerButton/OSPhone3DPreview"]
+size = Vector2i(700, 1400)
+msaa_3d = 0
+screen_space_aa = 0
+scaling_3d_mode = 1
+scaling_3d_scale = 1.25
+own_world_3d = true
+transparent_bg = true
+render_target_update_mode = 2
+
+[node name="FixedPhonePreviewWorld" type="Node3D" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSPhonePreviewRegion/PhoneDisplayCenter/PhoneAndSeparatePowerButton/OSPhone3DPreview/FixedPhone3DViewport"]
+
+[node name="OSWorksiteHandsetModel" type="Node3D" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSPhonePreviewRegion/PhoneDisplayCenter/PhoneAndSeparatePowerButton/OSPhone3DPreview/FixedPhone3DViewport/FixedPhonePreviewWorld"]
+script = ExtResource("2_phone_model")
+
+[node name="PhoneScreenInterfaceViewport" type="SubViewport" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSPhonePreviewRegion/PhoneDisplayCenter/PhoneAndSeparatePowerButton/OSPhone3DPreview/FixedPhone3DViewport"]
+size = Vector2i(680, 1360)
+transparent_bg = false
+render_target_update_mode = 2
+
+[node name="PhoneScreenInterface" type="Control" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSPhonePreviewRegion/PhoneDisplayCenter/PhoneAndSeparatePowerButton/OSPhone3DPreview/FixedPhone3DViewport/PhoneScreenInterfaceViewport"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="PhoneDisplay" type="ColorRect" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSPhonePreviewRegion/PhoneDisplayCenter/PhoneAndSeparatePowerButton/OSPhone3DPreview/FixedPhone3DViewport/PhoneScreenInterfaceViewport/PhoneScreenInterface"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.000000, 0.000000, 0.000000, 1.000000)
+mouse_filter = 2
+
+[node name="BootScreenContent" type="VBoxContainer" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSPhonePreviewRegion/PhoneDisplayCenter/PhoneAndSeparatePowerButton/OSPhone3DPreview/FixedPhone3DViewport/PhoneScreenInterfaceViewport/PhoneScreenInterface/PhoneDisplay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+alignment = 1
+theme_override_constants/separation = 28
+mouse_filter = 2
+
+[node name="CompanyLogoBootImage" type="TextureRect" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSPhonePreviewRegion/PhoneDisplayCenter/PhoneAndSeparatePowerButton/OSPhone3DPreview/FixedPhone3DViewport/PhoneScreenInterfaceViewport/PhoneScreenInterface/PhoneDisplay/BootScreenContent"]
+layout_mode = 2
+custom_minimum_size = Vector2(190, 190)
+expand_mode = 1
+stretch_mode = 5
+visible = false
+mouse_filter = 2
+
+[node name="PhoneNameBootLabel" type="Label" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSPhonePreviewRegion/PhoneDisplayCenter/PhoneAndSeparatePowerButton/OSPhone3DPreview/FixedPhone3DViewport/PhoneScreenInterfaceViewport/PhoneScreenInterface/PhoneDisplay/BootScreenContent"]
+layout_mode = 2
+text = "Digital World"
+theme_override_font_sizes/font_size = 60
+theme_override_colors/font_color = Color(0.933333, 0.913725, 0.874510, 1.000000)
+horizontal_alignment = 1
+visible = false
+mouse_filter = 2
+
+[node name="PhoneModelBootLabel" type="Label" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSPhonePreviewRegion/PhoneDisplayCenter/PhoneAndSeparatePowerButton/OSPhone3DPreview/FixedPhone3DViewport/PhoneScreenInterfaceViewport/PhoneScreenInterface/PhoneDisplay/BootScreenContent"]
+layout_mode = 2
+text = "Test Mobile"
+theme_override_font_sizes/font_size = 55
+theme_override_colors/font_color = Color(0.815686, 0.796078, 0.760784, 1.000000)
+horizontal_alignment = 1
+visible = false
+mouse_filter = 2
+
+[node name="AutonomousLockScreenDesignerPreview" type="Control" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSPhonePreviewRegion/PhoneDisplayCenter/PhoneAndSeparatePowerButton/OSPhone3DPreview/FixedPhone3DViewport/PhoneScreenInterfaceViewport/PhoneScreenInterface/PhoneDisplay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+visible = false
+script = ExtResource("3_lock_screen")
+
+[node name="OneUIHomeScreenPreview" type="Control" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSPhonePreviewRegion/PhoneDisplayCenter/PhoneAndSeparatePowerButton/OSPhone3DPreview/FixedPhone3DViewport/PhoneScreenInterfaceViewport/PhoneScreenInterface/PhoneDisplay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+visible = false
+script = ExtResource("4_home_screen")
+
+[node name="OSControlsScroll" type="ScrollContainer" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+size_flags_stretch_ratio = 0.92
+horizontal_scroll_mode = 0
+vertical_scroll_mode = 1
+
+[node name="OSControlsMargin" type="MarginContainer" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSControlsScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/margin_left = 28
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_top = 66
+theme_override_constants/margin_bottom = 20
+
+[node name="OSControlsStack" type="VBoxContainer" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSControlsScroll/OSControlsMargin"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 18
+
+[node name="WorksiteStepHeroRow" type="HBoxContainer" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSControlsScroll/OSControlsMargin/OSControlsStack"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 10
+
+[node name="WorksiteStepHero" type="Label" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSControlsScroll/OSControlsMargin/OSControlsStack/WorksiteStepHeroRow"]
+layout_mode = 2
+text = "OS SETUP"
+theme_override_font_sizes/font_size = 22
+theme_override_colors/font_color = Color(0.827451, 0.666667, 0.419608, 1.000000)
+size_flags_horizontal = 3
+horizontal_alignment = 1
+
+[node name="LockScreenClockEnabled" type="Button" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSControlsScroll/OSControlsMargin/OSControlsStack/WorksiteStepHeroRow"]
+layout_mode = 2
+text = "✓  ENABLE"
+custom_minimum_size = Vector2(112, 38)
+focus_mode = 0
+toggle_mode = true
+size_flags_horizontal = 16
+
+[node name="OSStepControls" type="VBoxContainer" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSControlsScroll/OSControlsMargin/OSControlsStack"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+alignment = 1
+theme_override_constants/separation = 28
+
+[node name="SelectionStatus" type="Label" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSControlsScroll/OSControlsMargin/OSControlsStack"]
+layout_mode = 2
+text = "NO ASSET SELECTED"
+theme_override_font_sizes/font_size = 10
+theme_override_colors/font_color = Color(0.650980, 0.627451, 0.588235, 1.000000)
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="OSStepControls_00" type="VBoxContainer" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSControlsScroll/OSControlsMargin/OSControlsStack/OSStepControls"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+alignment = 1
+theme_override_constants/separation = 28
+visible = false
+
+[node name="OSStepControls_01" type="VBoxContainer" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSControlsScroll/OSControlsMargin/OSControlsStack/OSStepControls"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+alignment = 1
+theme_override_constants/separation = 28
+visible = false
+
+[node name="OSStepControls_02" type="VBoxContainer" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSControlsScroll/OSControlsMargin/OSControlsStack/OSStepControls"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+alignment = 1
+theme_override_constants/separation = 28
+visible = false
+
+[node name="OSStepControls_03" type="VBoxContainer" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSControlsScroll/OSControlsMargin/OSControlsStack/OSStepControls"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+alignment = 1
+theme_override_constants/separation = 28
+visible = false
+
+[node name="OSStepControls_04" type="VBoxContainer" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSControlsScroll/OSControlsMargin/OSControlsStack/OSStepControls"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+alignment = 1
+theme_override_constants/separation = 28
+visible = false
+
+[node name="OSStepControls_05" type="VBoxContainer" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSControlsScroll/OSControlsMargin/OSControlsStack/OSStepControls"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+alignment = 1
+theme_override_constants/separation = 28
+visible = false
+
+[node name="OSStepControls_06" type="VBoxContainer" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSControlsScroll/OSControlsMargin/OSControlsStack/OSStepControls"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+alignment = 1
+theme_override_constants/separation = 28
+visible = false
+
+[node name="OSStepControls_07" type="VBoxContainer" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSControlsScroll/OSControlsMargin/OSControlsStack/OSStepControls"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+alignment = 1
+theme_override_constants/separation = 28
+visible = false
+
+[node name="OSStepControls_08" type="VBoxContainer" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSControlsScroll/OSControlsMargin/OSControlsStack/OSStepControls"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+alignment = 1
+theme_override_constants/separation = 28
+visible = false
+
+[node name="OSStepControls_09" type="VBoxContainer" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSControlsScroll/OSControlsMargin/OSControlsStack/OSStepControls"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+alignment = 1
+theme_override_constants/separation = 28
+visible = false
+
+[node name="OSStepControls_10" type="VBoxContainer" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSControlsScroll/OSControlsMargin/OSControlsStack/OSStepControls"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+alignment = 1
+theme_override_constants/separation = 28
+visible = false
+
+[node name="BootDisplayOrderTitle" type="Label" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSControlsScroll/OSControlsMargin/OSControlsStack/OSStepControls/OSStepControls_00"]
+layout_mode = 2
+text = "BOOT DISPLAY ORDER"
+theme_override_font_sizes/font_size = 17
+theme_override_colors/font_color = Color(0.827451, 0.666667, 0.419608, 1.000000)
+horizontal_alignment = 1
+
+[node name="BootDisplayOrderDescription" type="Label" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSControlsScroll/OSControlsMargin/OSControlsStack/OSStepControls/OSStepControls_00"]
+layout_mode = 2
+text = "Drag the grip handle to change the sequence. Switch each item ON or OFF independently."
+theme_override_font_sizes/font_size = 11
+theme_override_colors/font_color = Color(0.650980, 0.627451, 0.588235, 1.000000)
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="BootOrderRow_logo" type="HBoxContainer" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSControlsScroll/OSControlsMargin/OSControlsStack/OSStepControls/OSStepControls_00"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="BootOrderPosition_logo" type="Label" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSControlsScroll/OSControlsMargin/OSControlsStack/OSStepControls/OSStepControls_00/BootOrderRow_logo"]
+layout_mode = 2
+text = "01"
+theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(0.650980, 0.627451, 0.588235, 1.000000)
+custom_minimum_size = Vector2(24, 0)
+vertical_alignment = 1
+
+[node name="BootOrderDragHandle_logo" type="Control" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSControlsScroll/OSControlsMargin/OSControlsStack/OSStepControls/OSStepControls_00/BootOrderRow_logo"]
+layout_mode = 2
+script = ExtResource("5_boot_drag")
+custom_minimum_size = Vector2(38, 54)
+mouse_filter = 0
+
+[node name="BootOrderGrip_logo" type="Label" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSControlsScroll/OSControlsMargin/OSControlsStack/OSStepControls/OSStepControls_00/BootOrderRow_logo/BootOrderDragHandle_logo"]
+layout_mode = 2
+text = "☰"
+theme_override_font_sizes/font_size = 22
+theme_override_colors/font_color = Color(0.827451, 0.666667, 0.419608, 1.000000)
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+horizontal_alignment = 1
+vertical_alignment = 1
+mouse_filter = 2
+
+[node name="BootDisplayToggle_logo" type="Button" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSControlsScroll/OSControlsMargin/OSControlsStack/OSStepControls/OSStepControls_00/BootOrderRow_logo"]
+layout_mode = 2
+text = "Show Company Logo"
+custom_minimum_size = Vector2(0, 54)
+focus_mode = 0
+toggle_mode = true
+size_flags_horizontal = 3
+alignment = 0
+
+[node name="BootOrderRow_phone_name" type="HBoxContainer" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSControlsScroll/OSControlsMargin/OSControlsStack/OSStepControls/OSStepControls_00"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="BootOrderPosition_phone_name" type="Label" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSControlsScroll/OSControlsMargin/OSControlsStack/OSStepControls/OSStepControls_00/BootOrderRow_phone_name"]
+layout_mode = 2
+text = "02"
+theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(0.650980, 0.627451, 0.588235, 1.000000)
+custom_minimum_size = Vector2(24, 0)
+vertical_alignment = 1
+
+[node name="BootOrderDragHandle_phone_name" type="Control" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSControlsScroll/OSControlsMargin/OSControlsStack/OSStepControls/OSStepControls_00/BootOrderRow_phone_name"]
+layout_mode = 2
+script = ExtResource("5_boot_drag")
+custom_minimum_size = Vector2(38, 54)
+mouse_filter = 0
+
+[node name="BootOrderGrip_phone_name" type="Label" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSControlsScroll/OSControlsMargin/OSControlsStack/OSStepControls/OSStepControls_00/BootOrderRow_phone_name/BootOrderDragHandle_phone_name"]
+layout_mode = 2
+text = "☰"
+theme_override_font_sizes/font_size = 22
+theme_override_colors/font_color = Color(0.827451, 0.666667, 0.419608, 1.000000)
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+horizontal_alignment = 1
+vertical_alignment = 1
+mouse_filter = 2
+
+[node name="BootDisplayToggle_phone_name" type="Button" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSControlsScroll/OSControlsMargin/OSControlsStack/OSStepControls/OSStepControls_00/BootOrderRow_phone_name"]
+layout_mode = 2
+text = "Show Phone Name"
+custom_minimum_size = Vector2(0, 54)
+focus_mode = 0
+toggle_mode = true
+size_flags_horizontal = 3
+alignment = 0
+
+[node name="BootOrderRow_phone_model" type="HBoxContainer" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSControlsScroll/OSControlsMargin/OSControlsStack/OSStepControls/OSStepControls_00"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="BootOrderPosition_phone_model" type="Label" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSControlsScroll/OSControlsMargin/OSControlsStack/OSStepControls/OSStepControls_00/BootOrderRow_phone_model"]
+layout_mode = 2
+text = "03"
+theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(0.650980, 0.627451, 0.588235, 1.000000)
+custom_minimum_size = Vector2(24, 0)
+vertical_alignment = 1
+
+[node name="BootOrderDragHandle_phone_model" type="Control" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSControlsScroll/OSControlsMargin/OSControlsStack/OSStepControls/OSStepControls_00/BootOrderRow_phone_model"]
+layout_mode = 2
+script = ExtResource("5_boot_drag")
+custom_minimum_size = Vector2(38, 54)
+mouse_filter = 0
+
+[node name="BootOrderGrip_phone_model" type="Label" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSControlsScroll/OSControlsMargin/OSControlsStack/OSStepControls/OSStepControls_00/BootOrderRow_phone_model/BootOrderDragHandle_phone_model"]
+layout_mode = 2
+text = "☰"
+theme_override_font_sizes/font_size = 22
+theme_override_colors/font_color = Color(0.827451, 0.666667, 0.419608, 1.000000)
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+horizontal_alignment = 1
+vertical_alignment = 1
+mouse_filter = 2
+
+[node name="BootDisplayToggle_phone_model" type="Button" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSControlsScroll/OSControlsMargin/OSControlsStack/OSStepControls/OSStepControls_00/BootOrderRow_phone_model"]
+layout_mode = 2
+text = "Show Phone Model"
+custom_minimum_size = Vector2(0, 54)
+focus_mode = 0
+toggle_mode = true
+size_flags_horizontal = 3
+alignment = 0
+
+[node name="LockScreenClockFeaturePanel" type="VBoxContainer" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSControlsScroll/OSControlsMargin/OSControlsStack/OSStepControls/OSStepControls_01"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+alignment = 1
+theme_override_constants/separation = 28
+
+[node name="ClockTypeFeatureSection" type="VBoxContainer" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSControlsScroll/OSControlsMargin/OSControlsStack/OSStepControls/OSStepControls_01/LockScreenClockFeaturePanel"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 4
+
+[node name="ClockTypeFeatureSectionTitle" type="Label" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSControlsScroll/OSControlsMargin/OSControlsStack/OSStepControls/OSStepControls_01/LockScreenClockFeaturePanel/ClockTypeFeatureSection"]
+layout_mode = 2
+text = "CLOCK TYPE"
+theme_override_font_sizes/font_size = 19
+theme_override_colors/font_color = Color(0.827451, 0.666667, 0.419608, 1.000000)
+size_flags_horizontal = 3
+horizontal_alignment = 1
+
+[node name="ClockTypeControlsCenter" type="CenterContainer" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSControlsScroll/OSControlsMargin/OSControlsStack/OSStepControls/OSStepControls_01/LockScreenClockFeaturePanel/ClockTypeFeatureSection"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="ClockTypeSelector" type="HBoxContainer" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSControlsScroll/OSControlsMargin/OSControlsStack/OSStepControls/OSStepControls_01/LockScreenClockFeaturePanel/ClockTypeFeatureSection/ClockTypeControlsCenter"]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 14
+
+[node name="ClockTypeDecreaseButton" type="Button" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSControlsScroll/OSControlsMargin/OSControlsStack/OSStepControls/OSStepControls_01/LockScreenClockFeaturePanel/ClockTypeFeatureSection/ClockTypeControlsCenter/ClockTypeSelector"]
+layout_mode = 2
+text = "−"
+custom_minimum_size = Vector2(56, 48)
+focus_mode = 0
+size_flags_horizontal = 8
+theme_override_font_sizes/font_size = 22
+
+[node name="ClockTypeValueLabel" type="Label" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSControlsScroll/OSControlsMargin/OSControlsStack/OSStepControls/OSStepControls_01/LockScreenClockFeaturePanel/ClockTypeFeatureSection/ClockTypeControlsCenter/ClockTypeSelector"]
+layout_mode = 2
+text = "ANALOG"
+theme_override_font_sizes/font_size = 19
+theme_override_colors/font_color = Color(0.949020, 0.933333, 0.905882, 1.000000)
+custom_minimum_size = Vector2(190, 0)
+size_flags_horizontal = 3
+horizontal_alignment = 1
+
+[node name="ClockTypeIncreaseButton" type="Button" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSControlsScroll/OSControlsMargin/OSControlsStack/OSStepControls/OSStepControls_01/LockScreenClockFeaturePanel/ClockTypeFeatureSection/ClockTypeControlsCenter/ClockTypeSelector"]
+layout_mode = 2
+text = "+"
+custom_minimum_size = Vector2(56, 48)
+focus_mode = 0
+size_flags_horizontal = 8
+theme_override_font_sizes/font_size = 22
+
+[node name="ClockTypeDescription" type="Label" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSControlsScroll/OSControlsMargin/OSControlsStack/OSStepControls/OSStepControls_01/LockScreenClockFeaturePanel/ClockTypeFeatureSection"]
+layout_mode = 2
+text = "Choose between analog and digital clock designs for the phone lock screen."
+theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(0.898039, 0.878431, 0.839216, 1.000000)
+size_flags_horizontal = 3
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="ClockStyleFeatureSection" type="VBoxContainer" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSControlsScroll/OSControlsMargin/OSControlsStack/OSStepControls/OSStepControls_01/LockScreenClockFeaturePanel"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 4
+
+[node name="ClockStyleFeatureSectionTitle" type="Label" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSControlsScroll/OSControlsMargin/OSControlsStack/OSStepControls/OSStepControls_01/LockScreenClockFeaturePanel/ClockStyleFeatureSection"]
+layout_mode = 2
+text = "CLOCK STYLE"
+theme_override_font_sizes/font_size = 19
+theme_override_colors/font_color = Color(0.827451, 0.666667, 0.419608, 1.000000)
+size_flags_horizontal = 3
+horizontal_alignment = 1
+
+[node name="ClockStyleControlsCenter" type="CenterContainer" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSControlsScroll/OSControlsMargin/OSControlsStack/OSStepControls/OSStepControls_01/LockScreenClockFeaturePanel/ClockStyleFeatureSection"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="ClockStyleSelector" type="HBoxContainer" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSControlsScroll/OSControlsMargin/OSControlsStack/OSStepControls/OSStepControls_01/LockScreenClockFeaturePanel/ClockStyleFeatureSection/ClockStyleControlsCenter"]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 14
+
+[node name="ClockStyleDecreaseButton" type="Button" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSControlsScroll/OSControlsMargin/OSControlsStack/OSStepControls/OSStepControls_01/LockScreenClockFeaturePanel/ClockStyleFeatureSection/ClockStyleControlsCenter/ClockStyleSelector"]
+layout_mode = 2
+text = "−"
+custom_minimum_size = Vector2(56, 48)
+focus_mode = 0
+size_flags_horizontal = 8
+theme_override_font_sizes/font_size = 22
+
+[node name="ClockStyleValueLabel" type="Label" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSControlsScroll/OSControlsMargin/OSControlsStack/OSStepControls/OSStepControls_01/LockScreenClockFeaturePanel/ClockStyleFeatureSection/ClockStyleControlsCenter/ClockStyleSelector"]
+layout_mode = 2
+text = "STYLE 01"
+theme_override_font_sizes/font_size = 19
+theme_override_colors/font_color = Color(0.949020, 0.933333, 0.905882, 1.000000)
+custom_minimum_size = Vector2(190, 0)
+size_flags_horizontal = 3
+horizontal_alignment = 1
+
+[node name="ClockStyleIncreaseButton" type="Button" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSControlsScroll/OSControlsMargin/OSControlsStack/OSStepControls/OSStepControls_01/LockScreenClockFeaturePanel/ClockStyleFeatureSection/ClockStyleControlsCenter/ClockStyleSelector"]
+layout_mode = 2
+text = "+"
+custom_minimum_size = Vector2(56, 48)
+focus_mode = 0
+size_flags_horizontal = 8
+theme_override_font_sizes/font_size = 22
+
+[node name="ClockStyleDescription" type="Label" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSControlsScroll/OSControlsMargin/OSControlsStack/OSStepControls/OSStepControls_01/LockScreenClockFeaturePanel/ClockStyleFeatureSection"]
+layout_mode = 2
+text = "Choose one of the 41 available clock designs for the live phone preview."
+theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(0.898039, 0.878431, 0.839216, 1.000000)
+size_flags_horizontal = 3
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="ClockPositionFeatureSection" type="VBoxContainer" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSControlsScroll/OSControlsMargin/OSControlsStack/OSStepControls/OSStepControls_01/LockScreenClockFeaturePanel"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 6
+
+[node name="ClockPositionTitle" type="Label" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSControlsScroll/OSControlsMargin/OSControlsStack/OSStepControls/OSStepControls_01/LockScreenClockFeaturePanel/ClockPositionFeatureSection"]
+layout_mode = 2
+text = "CLOCK POSITION"
+theme_override_font_sizes/font_size = 19
+theme_override_colors/font_color = Color(0.827451, 0.666667, 0.419608, 1.000000)
+size_flags_horizontal = 3
+horizontal_alignment = 1
+
+[node name="ClockPositionControlsCenter" type="CenterContainer" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSControlsScroll/OSControlsMargin/OSControlsStack/OSStepControls/OSStepControls_01/LockScreenClockFeaturePanel/ClockPositionFeatureSection"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="ClockPositionSelector" type="HBoxContainer" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSControlsScroll/OSControlsMargin/OSControlsStack/OSStepControls/OSStepControls_01/LockScreenClockFeaturePanel/ClockPositionFeatureSection/ClockPositionControlsCenter"]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 10
+
+[node name="ClockPositionFlexButton" type="Button" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSControlsScroll/OSControlsMargin/OSControlsStack/OSStepControls/OSStepControls_01/LockScreenClockFeaturePanel/ClockPositionFeatureSection/ClockPositionControlsCenter/ClockPositionSelector"]
+layout_mode = 2
+text = "FLEX"
+custom_minimum_size = Vector2(132, 48)
+focus_mode = 0
+size_flags_horizontal = 3
+
+[node name="ClockPositionFixedButton" type="Button" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSControlsScroll/OSControlsMargin/OSControlsStack/OSStepControls/OSStepControls_01/LockScreenClockFeaturePanel/ClockPositionFeatureSection/ClockPositionControlsCenter/ClockPositionSelector"]
+layout_mode = 2
+text = "FIXED"
+custom_minimum_size = Vector2(132, 48)
+focus_mode = 0
+size_flags_horizontal = 3
+
+[node name="ClockPositionDescription" type="Label" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSControlsScroll/OSControlsMargin/OSControlsStack/OSStepControls/OSStepControls_01/LockScreenClockFeaturePanel/ClockPositionFeatureSection"]
+layout_mode = 2
+text = "The clock is fixed in place. Choose FLEX to reposition it on the phone preview."
+theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(0.898039, 0.878431, 0.839216, 1.000000)
+size_flags_horizontal = 3
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="GenerateNewLockScreenDesign" type="Button" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSControlsScroll/OSControlsMargin/OSControlsStack/OSStepControls/OSStepControls_02"]
+layout_mode = 2
+text = "GENERATE NEW LAYOUT"
+custom_minimum_size = Vector2(0, 54)
+focus_mode = 0
+size_flags_horizontal = 3
+
+[node name="LockScreenOptionRow_notification" type="HBoxContainer" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSControlsScroll/OSControlsMargin/OSControlsStack/OSStepControls/OSStepControls_02"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 54)
+size_flags_horizontal = 3
+theme_override_constants/separation = 14
+
+[node name="LockScreenOption_notification" type="CheckBox" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSControlsScroll/OSControlsMargin/OSControlsStack/OSStepControls/OSStepControls_02/LockScreenOptionRow_notification"]
+layout_mode = 2
+custom_minimum_size = Vector2(40, 40)
+size_flags_vertical = 8
+focus_mode = 0
+
+[node name="LockScreenOptionLabel_notification" type="Label" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSControlsScroll/OSControlsMargin/OSControlsStack/OSStepControls/OSStepControls_02/LockScreenOptionRow_notification"]
+layout_mode = 2
+text = "Notification"
+theme_override_font_sizes/font_size = 18
+theme_override_colors/font_color = Color(0.933333, 0.913725, 0.874510, 1.000000)
+size_flags_horizontal = 3
+vertical_alignment = 1
+
+[node name="LockScreenOptionRow_shortcut" type="HBoxContainer" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSControlsScroll/OSControlsMargin/OSControlsStack/OSStepControls/OSStepControls_02"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 54)
+size_flags_horizontal = 3
+theme_override_constants/separation = 14
+
+[node name="LockScreenOption_shortcut" type="CheckBox" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSControlsScroll/OSControlsMargin/OSControlsStack/OSStepControls/OSStepControls_02/LockScreenOptionRow_shortcut"]
+layout_mode = 2
+custom_minimum_size = Vector2(40, 40)
+size_flags_vertical = 8
+focus_mode = 0
+
+[node name="LockScreenOptionLabel_shortcut" type="Label" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSControlsScroll/OSControlsMargin/OSControlsStack/OSStepControls/OSStepControls_02/LockScreenOptionRow_shortcut"]
+layout_mode = 2
+text = "Shortcut"
+theme_override_font_sizes/font_size = 18
+theme_override_colors/font_color = Color(0.933333, 0.913725, 0.874510, 1.000000)
+size_flags_horizontal = 3
+vertical_alignment = 1
+
+[node name="LockScreenOptionRow_details" type="HBoxContainer" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSControlsScroll/OSControlsMargin/OSControlsStack/OSStepControls/OSStepControls_02"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 54)
+size_flags_horizontal = 3
+theme_override_constants/separation = 14
+
+[node name="LockScreenOption_details" type="CheckBox" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSControlsScroll/OSControlsMargin/OSControlsStack/OSStepControls/OSStepControls_02/LockScreenOptionRow_details"]
+layout_mode = 2
+custom_minimum_size = Vector2(40, 40)
+size_flags_vertical = 8
+focus_mode = 0
+
+[node name="LockScreenOptionLabel_details" type="Label" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSControlsScroll/OSControlsMargin/OSControlsStack/OSStepControls/OSStepControls_02/LockScreenOptionRow_details"]
+layout_mode = 2
+text = "Details"
+theme_override_font_sizes/font_size = 18
+theme_override_colors/font_color = Color(0.933333, 0.913725, 0.874510, 1.000000)
+size_flags_horizontal = 3
+vertical_alignment = 1
+
+[node name="LockScreenOptionRow_widget" type="HBoxContainer" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSControlsScroll/OSControlsMargin/OSControlsStack/OSStepControls/OSStepControls_02"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 54)
+size_flags_horizontal = 3
+theme_override_constants/separation = 14
+
+[node name="LockScreenOption_widget" type="CheckBox" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSControlsScroll/OSControlsMargin/OSControlsStack/OSStepControls/OSStepControls_02/LockScreenOptionRow_widget"]
+layout_mode = 2
+custom_minimum_size = Vector2(40, 40)
+size_flags_vertical = 8
+focus_mode = 0
+
+[node name="LockScreenOptionLabel_widget" type="Label" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSControlsScroll/OSControlsMargin/OSControlsStack/OSStepControls/OSStepControls_02/LockScreenOptionRow_widget"]
+layout_mode = 2
+text = "Widget"
+theme_override_font_sizes/font_size = 18
+theme_override_colors/font_color = Color(0.933333, 0.913725, 0.874510, 1.000000)
+size_flags_horizontal = 3
+vertical_alignment = 1
+
+[node name="LockScreenOptionRow_unlock" type="HBoxContainer" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSControlsScroll/OSControlsMargin/OSControlsStack/OSStepControls/OSStepControls_02"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 54)
+size_flags_horizontal = 3
+theme_override_constants/separation = 14
+
+[node name="LockScreenOption_unlock" type="CheckBox" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSControlsScroll/OSControlsMargin/OSControlsStack/OSStepControls/OSStepControls_02/LockScreenOptionRow_unlock"]
+layout_mode = 2
+custom_minimum_size = Vector2(40, 40)
+size_flags_vertical = 8
+focus_mode = 0
+
+[node name="LockScreenOptionLabel_unlock" type="Label" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSControlsScroll/OSControlsMargin/OSControlsStack/OSStepControls/OSStepControls_02/LockScreenOptionRow_unlock"]
+layout_mode = 2
+text = "Unlock"
+theme_override_font_sizes/font_size = 18
+theme_override_colors/font_color = Color(0.933333, 0.913725, 0.874510, 1.000000)
+size_flags_horizontal = 3
+vertical_alignment = 1
+
+[node name="AssetPathLabel" type="Label" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSControlsScroll/OSControlsMargin/OSControlsStack/OSStepControls/OSStepControls_03"]
+layout_mode = 2
+text = "assets/app_icons"
+theme_override_font_sizes/font_size = 10
+theme_override_colors/font_color = Color(0.827451, 0.666667, 0.419608, 1.000000)
+autowrap_mode = 2
+
+[node name="AssetPathLabel" type="Label" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSControlsScroll/OSControlsMargin/OSControlsStack/OSStepControls/OSStepControls_04"]
+layout_mode = 2
+text = "assets/system-ui/Widgets"
+theme_override_font_sizes/font_size = 10
+theme_override_colors/font_color = Color(0.827451, 0.666667, 0.419608, 1.000000)
+autowrap_mode = 2
+
+[node name="AssetPathLabel" type="Label" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSControlsScroll/OSControlsMargin/OSControlsStack/OSStepControls/OSStepControls_07"]
+layout_mode = 2
+text = "assets/system-ui/Quick-Settings"
+theme_override_font_sizes/font_size = 10
+theme_override_colors/font_color = Color(0.827451, 0.666667, 0.419608, 1.000000)
+autowrap_mode = 2
+
+[node name="AssetPathLabel" type="Label" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSControlsScroll/OSControlsMargin/OSControlsStack/OSStepControls/OSStepControls_08"]
+layout_mode = 2
+text = "assets/system-ui/Notifications"
+theme_override_font_sizes/font_size = 10
+theme_override_colors/font_color = Color(0.827451, 0.666667, 0.419608, 1.000000)
+autowrap_mode = 2
+
+[node name="AssetPathLabel" type="Label" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSControlsScroll/OSControlsMargin/OSControlsStack/OSStepControls/OSStepControls_09"]
+layout_mode = 2
+text = "assets/system-ui/android-systemui/Navigation"
+theme_override_font_sizes/font_size = 10
+theme_override_colors/font_color = Color(0.827451, 0.666667, 0.419608, 1.000000)
+autowrap_mode = 2
+
+[node name="AssetPathLabel" type="Label" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSControlsScroll/OSControlsMargin/OSControlsStack/OSStepControls/OSStepControls_10"]
+layout_mode = 2
+text = "assets/system-ui/Recent-Apps"
+theme_override_font_sizes/font_size = 10
+theme_override_colors/font_color = Color(0.827451, 0.666667, 0.419608, 1.000000)
+autowrap_mode = 2
+
+[node name="WallpaperGalleryTitle" type="Label" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSControlsScroll/OSControlsMargin/OSControlsStack/OSStepControls/OSStepControls_05"]
+layout_mode = 2
+text = "PROCEDURAL ARTWORK  ·  GENERATED IN REAL TIME"
+theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(0.827451, 0.666667, 0.419608, 1.000000)
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="WallpaperGalleryDescription" type="Label" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSControlsScroll/OSControlsMargin/OSControlsStack/OSStepControls/OSStepControls_05"]
+layout_mode = 2
+text = "Choose a style. Each design is rendered by a lightweight Godot shader; no wallpaper image is bundled."
+theme_override_font_sizes/font_size = 11
+theme_override_colors/font_color = Color(0.650980, 0.627451, 0.588235, 1.000000)
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="ProceduralWallpaperGrid" type="GridContainer" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSControlsScroll/OSControlsMargin/OSControlsStack/OSStepControls/OSStepControls_05"]
+layout_mode = 2
+columns = 2
+size_flags_horizontal = 3
+theme_override_constants/h_separation = 12
+theme_override_constants/v_separation = 12
+
+[node name="StatusBarStylesTitle" type="Label" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSControlsScroll/OSControlsMargin/OSControlsStack/OSStepControls/OSStepControls_06"]
+layout_mode = 2
+text = "TEN STATUS BAR STYLES"
+theme_override_font_sizes/font_size = 15
+theme_override_colors/font_color = Color(0.827451, 0.666667, 0.419608, 1.000000)
+horizontal_alignment = 1
+
+[node name="StatusBarStylesDescription" type="Label" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSControlsScroll/OSControlsMargin/OSControlsStack/OSStepControls/OSStepControls_06"]
+layout_mode = 2
+text = "Select a status-bar system. The live phone preview updates immediately using the Android vector assets."
+theme_override_font_sizes/font_size = 11
+theme_override_colors/font_color = Color(0.650980, 0.627451, 0.588235, 1.000000)
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="StatusBarStyle_pixel_compact" type="Button" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSControlsScroll/OSControlsMargin/OSControlsStack/OSStepControls/OSStepControls_06"]
+layout_mode = 2
+text = "PIXEL COMPACT"
+custom_minimum_size = Vector2(0, 48)
+focus_mode = 0
+size_flags_horizontal = 3
+alignment = 0
+
+[node name="StatusBarStyle_one_ui_balanced" type="Button" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSControlsScroll/OSControlsMargin/OSControlsStack/OSStepControls/OSStepControls_06"]
+layout_mode = 2
+text = "ONE UI BALANCED"
+custom_minimum_size = Vector2(0, 48)
+focus_mode = 0
+size_flags_horizontal = 3
+alignment = 0
+
+[node name="StatusBarStyle_aosp_classic" type="Button" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSControlsScroll/OSControlsMargin/OSControlsStack/OSStepControls/OSStepControls_06"]
+layout_mode = 2
+text = "AOSP CLASSIC"
+custom_minimum_size = Vector2(0, 48)
+focus_mode = 0
+size_flags_horizontal = 3
+alignment = 0
+
+[node name="StatusBarStyle_material_compact" type="Button" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSControlsScroll/OSControlsMargin/OSControlsStack/OSStepControls/OSStepControls_06"]
+layout_mode = 2
+text = "MATERIAL COMPACT"
+custom_minimum_size = Vector2(0, 48)
+focus_mode = 0
+size_flags_horizontal = 3
+alignment = 0
+
+[node name="StatusBarStyle_connectivity_focus" type="Button" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSControlsScroll/OSControlsMargin/OSControlsStack/OSStepControls/OSStepControls_06"]
+layout_mode = 2
+text = "CONNECTIVITY FOCUS"
+custom_minimum_size = Vector2(0, 48)
+focus_mode = 0
+size_flags_horizontal = 3
+alignment = 0
+
+[node name="StatusBarStyle_battery_first" type="Button" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSControlsScroll/OSControlsMargin/OSControlsStack/OSStepControls/OSStepControls_06"]
+layout_mode = 2
+text = "BATTERY FIRST"
+custom_minimum_size = Vector2(0, 48)
+focus_mode = 0
+size_flags_horizontal = 3
+alignment = 0
+
+[node name="StatusBarStyle_bluetooth_ready" type="Button" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSControlsScroll/OSControlsMargin/OSControlsStack/OSStepControls/OSStepControls_06"]
+layout_mode = 2
+text = "BLUETOOTH READY"
+custom_minimum_size = Vector2(0, 48)
+focus_mode = 0
+size_flags_horizontal = 3
+alignment = 0
+
+[node name="StatusBarStyle_quiet_minimal" type="Button" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSControlsScroll/OSControlsMargin/OSControlsStack/OSStepControls/OSStepControls_06"]
+layout_mode = 2
+text = "QUIET MINIMAL"
+custom_minimum_size = Vector2(0, 48)
+focus_mode = 0
+size_flags_horizontal = 3
+alignment = 0
+
+[node name="StatusBarStyle_network_dense" type="Button" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSControlsScroll/OSControlsMargin/OSControlsStack/OSStepControls/OSStepControls_06"]
+layout_mode = 2
+text = "NETWORK DENSE"
+custom_minimum_size = Vector2(0, 48)
+focus_mode = 0
+size_flags_horizontal = 3
+alignment = 0
+
+[node name="StatusBarStyle_classic_wide" type="Button" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/OSControlsScroll/OSControlsMargin/OSControlsStack/OSStepControls/OSStepControls_06"]
+layout_mode = 2
+text = "CLASSIC WIDE"
+custom_minimum_size = Vector2(0, 48)
+focus_mode = 0
+size_flags_horizontal = 3
+alignment = 0
+
+[node name="WorksiteBackButton" type="Button" parent="OSCreationWorksiteInterface/WorksiteRoot"]
+layout_mode = 1
+anchor_right = 0.0
+anchor_bottom = 0.0
+offset_left = 20.0
+offset_top = 12.0
+offset_right = 104.0
+offset_bottom = 58.0
+text = "BACK"
+focus_mode = 0
+
+[node name="WorksiteProgress" type="VBoxContainer" parent="OSCreationWorksiteInterface/WorksiteRoot"]
+layout_mode = 1
+anchor_left = 1.0
+anchor_right = 1.0
+anchor_top = 0.0
+anchor_bottom = 0.0
+offset_left = -180.0
+offset_top = 12.0
+offset_right = -20.0
+offset_bottom = 52.0
+theme_override_constants/separation = 4
+
+[node name="WorksiteProgressStep" type="Label" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteProgress"]
+layout_mode = 2
+text = "STEP 01 / 11"
+theme_override_font_sizes/font_size = 11
+theme_override_colors/font_color = Color(0.933333, 0.913725, 0.874510, 1.000000)
+horizontal_alignment = 1
+
+[node name="WorksiteProgressBar" type="ProgressBar" parent="OSCreationWorksiteInterface/WorksiteRoot/WorksiteProgress"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 7)
+min_value = 0.0
+max_value = 11.0
+value = 1.0
+show_percentage = false
+
+[node name="WorksitePreviousArrow" type="Button" parent="OSCreationWorksiteInterface/WorksiteRoot"]
+layout_mode = 1
+anchor_right = 0.0
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 20.0
+offset_top = -70.0
+offset_right = 76.0
+offset_bottom = -14.0
+text = "‹"
+focus_mode = 0
+theme_override_font_sizes/font_size = 28
+
+[node name="WorksiteNextArrow" type="Button" parent="OSCreationWorksiteInterface/WorksiteRoot"]
+layout_mode = 1
+anchor_left = 1.0
+anchor_right = 1.0
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = -76.0
+offset_top = -70.0
+offset_right = -20.0
+offset_bottom = -14.0
+text = "›"
+focus_mode = 0
+theme_override_font_sizes/font_size = 28

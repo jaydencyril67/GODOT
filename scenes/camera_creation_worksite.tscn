@@ -1,0 +1,784 @@
+[gd_scene load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://scripts/camera_creation_worksite.gd" id="1_worksite"]
+[ext_resource type="Script" path="res://scripts/camera_worksite_glass_arrow_button.gd" id="2_arrow"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_camera_pad"]
+bg_color = Color(0.12, 0.13, 0.14, 0.72)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.58, 0.46, 0.29, 0.72)
+corner_radius_top_left = 16
+corner_radius_top_right = 16
+corner_radius_bottom_right = 16
+corner_radius_bottom_left = 16
+content_margin_left = 8.0
+content_margin_top = 8.0
+content_margin_right = 8.0
+content_margin_bottom = 8.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_camera_technology"]
+bg_color = Color(0.12549, 0.133333, 0.141176, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.77, 0.54, 0.25, 0.78)
+corner_radius_top_left = 9
+corner_radius_top_right = 9
+corner_radius_bottom_right = 9
+corner_radius_bottom_left = 9
+content_margin_left = 12.0
+content_margin_top = 8.0
+content_margin_right = 12.0
+content_margin_bottom = 8.0
+
+[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_camera"]
+sky_top_color = Color(0.466667, 0.45098, 0.423529, 1)
+sky_horizon_color = Color(0.835294, 0.811765, 0.764706, 1)
+ground_bottom_color = Color(0.203922, 0.192157, 0.176471, 1)
+ground_horizon_color = Color(0.443137, 0.423529, 0.388235, 1)
+sky_energy_multiplier = 0.9
+ground_energy_multiplier = 0.72
+sun_angle_max = 0.0
+sun_curve = 0.08
+
+[sub_resource type="Sky" id="Sky_camera"]
+sky_material = SubResource("ProceduralSkyMaterial_camera")
+radiance_size = 2
+
+[sub_resource type="Environment" id="Environment_camera"]
+background_mode = 1
+background_color = Color(0, 0, 0, 0)
+sky = SubResource("Sky_camera")
+ambient_light_source = 2
+ambient_light_color = Color(0.713725, 0.690196, 0.647059, 1)
+ambient_light_energy = 0.66
+reflected_light_source = 2
+
+[node name="CameraCreationWorksite" type="Node3D"]
+script = ExtResource("1_worksite")
+
+[node name="CameraCreationWorksiteInterface" type="CanvasLayer" parent="."]
+layer = 40
+
+[node name="WorksiteRoot" type="Control" parent="CameraCreationWorksiteInterface"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 0
+
+[node name="WorksiteBackdrop" type="ColorRect" parent="CameraCreationWorksiteInterface/WorksiteRoot"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.160784, 0.168627, 0.176471, 1)
+mouse_filter = 0
+
+[node name="WorksiteMainContent" type="BoxContainer" parent="CameraCreationWorksiteInterface/WorksiteRoot"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 20.0
+offset_top = 4.0
+offset_right = -20.0
+offset_bottom = -12.0
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 0
+
+[node name="CameraPreviewRegion" type="Control" parent="CameraCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+size_flags_stretch_ratio = 1.12
+
+[node name="CameraPreviewViewportContainer" type="SubViewportContainer" parent="CameraCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/CameraPreviewRegion"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 0
+stretch = true
+
+[node name="CameraPreviewViewport" type="SubViewport" parent="CameraCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/CameraPreviewRegion/CameraPreviewViewportContainer"]
+size = Vector2i(640, 640)
+own_world_3d = true
+transparent_bg = true
+msaa_3d = 0
+screen_space_aa = 0
+scaling_3d_mode = 0
+scaling_3d_scale = 1.0
+render_target_update_mode = 2
+
+[node name="CameraStudioPreviewWorld" type="Node3D" parent="CameraCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/CameraPreviewRegion/CameraPreviewViewportContainer/CameraPreviewViewport"]
+
+[node name="CameraStudioWorldEnvironment" type="WorldEnvironment" parent="CameraCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/CameraPreviewRegion/CameraPreviewViewportContainer/CameraPreviewViewport/CameraStudioPreviewWorld"]
+environment = SubResource("Environment_camera")
+
+[node name="CameraStudioKeyLight" type="DirectionalLight3D" parent="CameraCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/CameraPreviewRegion/CameraPreviewViewportContainer/CameraPreviewViewport/CameraStudioPreviewWorld"]
+rotation = Vector3(-0.488692, -0.558505, 0)
+light_color = Color(1, 0.992157, 0.972549, 1)
+light_energy = 1.2
+shadow_enabled = false
+
+[node name="CameraStudioRimLight" type="DirectionalLight3D" parent="CameraCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/CameraPreviewRegion/CameraPreviewViewportContainer/CameraPreviewViewport/CameraStudioPreviewWorld"]
+rotation = Vector3(0.314159, 2.478368, -0.139626)
+light_color = Color(0.780392, 0.733333, 0.65098, 1)
+light_energy = 0.78
+shadow_enabled = false
+
+[node name="CameraStudioFillLight" type="OmniLight3D" parent="CameraCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/CameraPreviewRegion/CameraPreviewViewportContainer/CameraPreviewViewport/CameraStudioPreviewWorld"]
+position = Vector3(-2.2, 1.4, -2.8)
+light_color = Color(0.847059, 0.819608, 0.772549, 1)
+light_energy = 0.38
+omni_range = 8.0
+shadow_enabled = false
+
+[node name="CameraStudioPreviewCamera" type="Camera3D" parent="CameraCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/CameraPreviewRegion/CameraPreviewViewportContainer/CameraPreviewViewport/CameraStudioPreviewWorld"]
+position = Vector3(0, 0, -4.6)
+fov = 38.0
+near = 0.05
+far = 100.0
+current = true
+
+[node name="CameraPreviewStudioControls" type="Control" parent="CameraCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/CameraPreviewRegion"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="CameraPreviewTopControls" type="HBoxContainer" parent="CameraCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/CameraPreviewRegion/CameraPreviewStudioControls"]
+layout_mode = 1
+anchor_right = 1.0
+offset_left = 10.0
+offset_top = 10.0
+offset_right = -10.0
+offset_bottom = 54.0
+theme_override_constants/separation = 7
+mouse_filter = 1
+
+[node name="CameraPreviewChangeViewButton" type="Button" parent="CameraCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/CameraPreviewRegion/CameraPreviewStudioControls/CameraPreviewTopControls"]
+layout_mode = 2
+text = "CHANGE VIEW"
+custom_minimum_size = Vector2(112, 40)
+focus_mode = 0
+
+[node name="CameraPreviewSceneLabel" type="Label" parent="CameraCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/CameraPreviewRegion/CameraPreviewStudioControls/CameraPreviewTopControls"]
+layout_mode = 2
+text = "01 / 30  COLOUR & TEXTURE LAB"
+size_flags_horizontal = 3
+vertical_alignment = 1
+clip_text = true
+theme_override_font_sizes/font_size = 11
+theme_override_colors/font_color = Color(0.933333, 0.913725, 0.87451, 1)
+
+[node name="CameraPreviewNightModeButton" type="Button" parent="CameraCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/CameraPreviewRegion/CameraPreviewStudioControls/CameraPreviewTopControls"]
+layout_mode = 2
+text = "NIGHT LOCKED"
+custom_minimum_size = Vector2(104, 40)
+focus_mode = 0
+
+[node name="CameraPreviewBottomControls" type="HBoxContainer" parent="CameraCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/CameraPreviewRegion/CameraPreviewStudioControls"]
+layout_mode = 1
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 10.0
+offset_top = -50.0
+offset_right = -10.0
+offset_bottom = -10.0
+theme_override_constants/separation = 6
+mouse_filter = 1
+
+[node name="CameraPreviewZoomOutButton" type="Button" parent="CameraCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/CameraPreviewRegion/CameraPreviewStudioControls/CameraPreviewBottomControls"]
+layout_mode = 2
+text = "−"
+custom_minimum_size = Vector2(38, 38)
+focus_mode = 0
+
+[node name="CameraPreviewZoomInButton" type="Button" parent="CameraCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/CameraPreviewRegion/CameraPreviewStudioControls/CameraPreviewBottomControls"]
+layout_mode = 2
+text = "+"
+custom_minimum_size = Vector2(38, 38)
+focus_mode = 0
+
+[node name="CameraPreviewZoomLabel" type="Label" parent="CameraCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/CameraPreviewRegion/CameraPreviewStudioControls/CameraPreviewBottomControls"]
+layout_mode = 2
+text = "1.0x"
+custom_minimum_size = Vector2(40, 38)
+vertical_alignment = 1
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 11
+theme_override_colors/font_color = Color(0.933333, 0.913725, 0.87451, 1)
+
+[node name="CameraPreviewControlSpacer" type="Control" parent="CameraCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/CameraPreviewRegion/CameraPreviewStudioControls/CameraPreviewBottomControls"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="CameraPreviewCaptureButton" type="Button" parent="CameraCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/CameraPreviewRegion/CameraPreviewStudioControls/CameraPreviewBottomControls"]
+layout_mode = 2
+text = "CAPTURE"
+custom_minimum_size = Vector2(76, 38)
+focus_mode = 0
+
+[node name="CameraPreviewGalleryButton" type="Button" parent="CameraCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/CameraPreviewRegion/CameraPreviewStudioControls/CameraPreviewBottomControls"]
+layout_mode = 2
+text = "GALLERY"
+custom_minimum_size = Vector2(68, 38)
+focus_mode = 0
+disabled = true
+
+[node name="CameraPreviewLiveButton" type="Button" parent="CameraCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/CameraPreviewRegion/CameraPreviewStudioControls/CameraPreviewBottomControls"]
+layout_mode = 2
+text = "LIVE"
+custom_minimum_size = Vector2(46, 38)
+focus_mode = 0
+disabled = true
+
+[node name="CameraCreationRightPanel" type="VBoxContainer" parent="CameraCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+size_flags_stretch_ratio = 0.88
+theme_override_constants/separation = 8
+
+[node name="CameraSelectionScroll" type="ScrollContainer" parent="CameraCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/CameraCreationRightPanel"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+vertical_scroll_mode = 1
+
+[node name="CameraSelectionRegion" type="MarginContainer" parent="CameraCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/CameraCreationRightPanel/CameraSelectionScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/margin_left = 22
+theme_override_constants/margin_right = 18
+theme_override_constants/margin_top = 20
+theme_override_constants/margin_bottom = 20
+
+[node name="CameraSelectionControls" type="VBoxContainer" parent="CameraCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/CameraCreationRightPanel/CameraSelectionScroll/CameraSelectionRegion"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+alignment = 1
+theme_override_constants/separation = 14
+
+[node name="CameraStepTitle" type="Label" parent="CameraCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/CameraCreationRightPanel/CameraSelectionScroll/CameraSelectionRegion/CameraSelectionControls"]
+layout_mode = 2
+text = "RARE CAMERA"
+theme_override_font_sizes/font_size = 24
+theme_override_colors/font_color = Color(0.94902, 0.929412, 0.894118, 1)
+autowrap_mode = 3
+
+[node name="CameraStepDivider" type="ColorRect" parent="CameraCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/CameraCreationRightPanel/CameraSelectionScroll/CameraSelectionRegion/CameraSelectionControls"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 1)
+color = Color(0.58, 0.46, 0.29, 0.42)
+
+[node name="RareCameraStepControls" type="VBoxContainer" parent="CameraCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/CameraCreationRightPanel/CameraSelectionScroll/CameraSelectionRegion/CameraSelectionControls"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 9
+
+[node name="RearHardwareModeSwitchers" type="HBoxContainer" parent="CameraCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/CameraCreationRightPanel/CameraSelectionScroll/CameraSelectionRegion/CameraSelectionControls/RareCameraStepControls"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 6
+
+[node name="RearHardwareModeCamera" type="Button" parent="CameraCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/CameraCreationRightPanel/CameraSelectionScroll/CameraSelectionRegion/CameraSelectionControls/RareCameraStepControls/RearHardwareModeSwitchers"]
+layout_mode = 2
+text = "CAMERA"
+custom_minimum_size = Vector2(0, 36)
+size_flags_horizontal = 3
+focus_mode = 0
+
+[node name="RearHardwareModeFlash" type="Button" parent="CameraCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/CameraCreationRightPanel/CameraSelectionScroll/CameraSelectionRegion/CameraSelectionControls/RareCameraStepControls/RearHardwareModeSwitchers"]
+layout_mode = 2
+text = "FLASH"
+custom_minimum_size = Vector2(0, 36)
+size_flags_horizontal = 3
+focus_mode = 0
+
+[node name="RearHardwareModeDesign" type="Button" parent="CameraCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/CameraCreationRightPanel/CameraSelectionScroll/CameraSelectionRegion/CameraSelectionControls/RareCameraStepControls/RearHardwareModeSwitchers"]
+layout_mode = 2
+text = "DESIGN"
+custom_minimum_size = Vector2(0, 36)
+size_flags_horizontal = 3
+focus_mode = 0
+
+[node name="RearHardwareControls" type="VBoxContainer" parent="CameraCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/CameraCreationRightPanel/CameraSelectionScroll/CameraSelectionRegion/CameraSelectionControls/RareCameraStepControls"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 7
+
+[node name="RearHardwareHeading" type="Label" parent="CameraCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/CameraCreationRightPanel/CameraSelectionScroll/CameraSelectionRegion/CameraSelectionControls/RareCameraStepControls/RearHardwareControls"]
+layout_mode = 2
+text = "REAR CAMERA & FLASH"
+theme_override_font_sizes/font_size = 16
+theme_override_colors/font_color = Color(0.898039, 0.878431, 0.839216, 1)
+horizontal_alignment = 1
+
+[node name="RearHardwareManagementStrip" type="HBoxContainer" parent="CameraCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/CameraCreationRightPanel/CameraSelectionScroll/CameraSelectionRegion/CameraSelectionControls/RareCameraStepControls/RearHardwareControls"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 6
+
+[node name="RearHardwareItemSelector" type="Button" parent="CameraCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/CameraCreationRightPanel/CameraSelectionScroll/CameraSelectionRegion/CameraSelectionControls/RareCameraStepControls/RearHardwareControls/RearHardwareManagementStrip"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 42)
+size_flags_horizontal = 3
+focus_mode = 0
+
+[node name="RearHardwareSizeSection" type="VBoxContainer" parent="CameraCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/CameraCreationRightPanel/CameraSelectionScroll/CameraSelectionRegion/CameraSelectionControls/RareCameraStepControls/RearHardwareControls"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 3
+
+[node name="RearHardwareSizeHeader" type="HBoxContainer" parent="CameraCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/CameraCreationRightPanel/CameraSelectionScroll/CameraSelectionRegion/CameraSelectionControls/RareCameraStepControls/RearHardwareControls/RearHardwareSizeSection"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="RearHardwareSizeHeading" type="Label" parent="CameraCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/CameraCreationRightPanel/CameraSelectionScroll/CameraSelectionRegion/CameraSelectionControls/RareCameraStepControls/RearHardwareControls/RearHardwareSizeSection/RearHardwareSizeHeader"]
+layout_mode = 2
+text = "SIZE"
+custom_minimum_size = Vector2(42, 0)
+theme_override_font_sizes/font_size = 10
+theme_override_colors/font_color = Color(0.721569, 0.686275, 0.635294, 1)
+
+[node name="RearHardwareSizeValue" type="Label" parent="CameraCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/CameraCreationRightPanel/CameraSelectionScroll/CameraSelectionRegion/CameraSelectionControls/RareCameraStepControls/RearHardwareControls/RearHardwareSizeSection/RearHardwareSizeHeader"]
+layout_mode = 2
+text = "ADD A COMPONENT TO BEGIN"
+size_flags_horizontal = 3
+horizontal_alignment = 2
+theme_override_font_sizes/font_size = 11
+theme_override_colors/font_color = Color(0.898039, 0.878431, 0.839216, 1)
+
+[node name="RearHardwareHorizontalSizeSlider" type="HSlider" parent="CameraCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/CameraCreationRightPanel/CameraSelectionScroll/CameraSelectionRegion/CameraSelectionControls/RareCameraStepControls/RearHardwareControls/RearHardwareSizeSection"]
+layout_mode = 2
+min_value = 0.05
+max_value = 0.2
+step = 0.005
+custom_minimum_size = Vector2(0, 24)
+size_flags_horizontal = 3
+
+[node name="RearHardwarePadWithManagement" type="HBoxContainer" parent="CameraCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/CameraCreationRightPanel/CameraSelectionScroll/CameraSelectionRegion/CameraSelectionControls/RareCameraStepControls/RearHardwareControls"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 1
+theme_override_constants/separation = 12
+
+[node name="RearHardwareAddButton" type="Button" parent="CameraCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/CameraCreationRightPanel/CameraSelectionScroll/CameraSelectionRegion/CameraSelectionControls/RareCameraStepControls/RearHardwareControls/RearHardwarePadWithManagement"]
+layout_mode = 2
+text = "+"
+custom_minimum_size = Vector2(64, 64)
+focus_mode = 0
+tooltip_text = "Add camera or flash"
+
+[node name="RearHardwareDirectionControllerCenter" type="CenterContainer" parent="CameraCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/CameraCreationRightPanel/CameraSelectionScroll/CameraSelectionRegion/CameraSelectionControls/RareCameraStepControls/RearHardwareControls/RearHardwarePadWithManagement"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 1
+
+[node name="RearHardwareDirectionController" type="PanelContainer" parent="CameraCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/CameraCreationRightPanel/CameraSelectionScroll/CameraSelectionRegion/CameraSelectionControls/RareCameraStepControls/RearHardwareControls/RearHardwarePadWithManagement/RearHardwareDirectionControllerCenter"]
+layout_mode = 2
+custom_minimum_size = Vector2(204, 204)
+theme_override_styles/panel = SubResource("StyleBoxFlat_camera_pad")
+
+[node name="RearHardwareDirectionPad" type="GridContainer" parent="CameraCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/CameraCreationRightPanel/CameraSelectionScroll/CameraSelectionRegion/CameraSelectionControls/RareCameraStepControls/RearHardwareControls/RearHardwarePadWithManagement/RearHardwareDirectionControllerCenter/RearHardwareDirectionController"]
+layout_mode = 2
+columns = 3
+size_flags_horizontal = 8
+size_flags_vertical = 8
+theme_override_constants/h_separation = 18
+theme_override_constants/v_separation = 6
+
+[node name="RearHardwarePadTopLeft" type="Control" parent="CameraCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/CameraCreationRightPanel/CameraSelectionScroll/CameraSelectionRegion/CameraSelectionControls/RareCameraStepControls/RearHardwareControls/RearHardwarePadWithManagement/RearHardwareDirectionControllerCenter/RearHardwareDirectionController/RearHardwareDirectionPad"]
+layout_mode = 2
+custom_minimum_size = Vector2(42, 42)
+
+[node name="RearHardwarePadUpButton" type="Button" parent="CameraCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/CameraCreationRightPanel/CameraSelectionScroll/CameraSelectionRegion/CameraSelectionControls/RareCameraStepControls/RearHardwareControls/RearHardwarePadWithManagement/RearHardwareDirectionControllerCenter/RearHardwareDirectionController/RearHardwareDirectionPad"]
+layout_mode = 2
+text = "↑"
+custom_minimum_size = Vector2(48, 42)
+focus_mode = 0
+
+[node name="RearHardwarePadTopRight" type="Control" parent="CameraCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/CameraCreationRightPanel/CameraSelectionScroll/CameraSelectionRegion/CameraSelectionControls/RareCameraStepControls/RearHardwareControls/RearHardwarePadWithManagement/RearHardwareDirectionControllerCenter/RearHardwareDirectionController/RearHardwareDirectionPad"]
+layout_mode = 2
+custom_minimum_size = Vector2(42, 42)
+
+[node name="RearHardwarePadLeftButton" type="Button" parent="CameraCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/CameraCreationRightPanel/CameraSelectionScroll/CameraSelectionRegion/CameraSelectionControls/RareCameraStepControls/RearHardwareControls/RearHardwarePadWithManagement/RearHardwareDirectionControllerCenter/RearHardwareDirectionController/RearHardwareDirectionPad"]
+layout_mode = 2
+text = "←"
+custom_minimum_size = Vector2(48, 42)
+focus_mode = 0
+
+[node name="RearHardwareMoveCenterButton" type="Button" parent="CameraCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/CameraCreationRightPanel/CameraSelectionScroll/CameraSelectionRegion/CameraSelectionControls/RareCameraStepControls/RearHardwareControls/RearHardwarePadWithManagement/RearHardwareDirectionControllerCenter/RearHardwareDirectionController/RearHardwareDirectionPad"]
+layout_mode = 2
+text = "MOVE"
+custom_minimum_size = Vector2(76, 42)
+focus_mode = 0
+mouse_filter = 2
+
+[node name="RearHardwarePadRightButton" type="Button" parent="CameraCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/CameraCreationRightPanel/CameraSelectionScroll/CameraSelectionRegion/CameraSelectionControls/RareCameraStepControls/RearHardwareControls/RearHardwarePadWithManagement/RearHardwareDirectionControllerCenter/RearHardwareDirectionController/RearHardwareDirectionPad"]
+layout_mode = 2
+text = "→"
+custom_minimum_size = Vector2(48, 42)
+focus_mode = 0
+
+[node name="RearHardwarePadBottomLeft" type="Control" parent="CameraCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/CameraCreationRightPanel/CameraSelectionScroll/CameraSelectionRegion/CameraSelectionControls/RareCameraStepControls/RearHardwareControls/RearHardwarePadWithManagement/RearHardwareDirectionControllerCenter/RearHardwareDirectionController/RearHardwareDirectionPad"]
+layout_mode = 2
+custom_minimum_size = Vector2(42, 42)
+
+[node name="RearHardwarePadDownButton" type="Button" parent="CameraCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/CameraCreationRightPanel/CameraSelectionScroll/CameraSelectionRegion/CameraSelectionControls/RareCameraStepControls/RearHardwareControls/RearHardwarePadWithManagement/RearHardwareDirectionControllerCenter/RearHardwareDirectionController/RearHardwareDirectionPad"]
+layout_mode = 2
+text = "↓"
+custom_minimum_size = Vector2(48, 42)
+focus_mode = 0
+
+[node name="RearHardwarePadBottomRight" type="Control" parent="CameraCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/CameraCreationRightPanel/CameraSelectionScroll/CameraSelectionRegion/CameraSelectionControls/RareCameraStepControls/RearHardwareControls/RearHardwarePadWithManagement/RearHardwareDirectionControllerCenter/RearHardwareDirectionController/RearHardwareDirectionPad"]
+layout_mode = 2
+custom_minimum_size = Vector2(42, 42)
+
+[node name="RearHardwareRemoveButton" type="Button" parent="CameraCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/CameraCreationRightPanel/CameraSelectionScroll/CameraSelectionRegion/CameraSelectionControls/RareCameraStepControls/RearHardwareControls/RearHardwarePadWithManagement"]
+layout_mode = 2
+text = "−"
+custom_minimum_size = Vector2(64, 64)
+focus_mode = 0
+tooltip_text = "Remove selected component"
+
+[node name="RearCameraMegapixelStepControls" type="VBoxContainer" parent="CameraCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/CameraCreationRightPanel/CameraSelectionScroll/CameraSelectionRegion/CameraSelectionControls"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 8
+visible = false
+
+[node name="RearCameraMegapixelHeading" type="Label" parent="CameraCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/CameraCreationRightPanel/CameraSelectionScroll/CameraSelectionRegion/CameraSelectionControls/RearCameraMegapixelStepControls"]
+layout_mode = 2
+text = "REAR CAMERA MP"
+theme_override_font_sizes/font_size = 19
+theme_override_colors/font_color = Color(0.827451, 0.666667, 0.419608, 1)
+horizontal_alignment = 1
+
+
+[node name="RearCameraMPHint" type="Label" parent="CameraCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/CameraCreationRightPanel/CameraSelectionScroll/CameraSelectionRegion/CameraSelectionControls/RearCameraMegapixelStepControls"]
+layout_mode = 2
+text = "Add rear cameras in Step 1 first"
+theme_override_font_sizes/font_size = 11
+theme_override_colors/font_color = Color(0.662745, 0.627451, 0.572549, 1)
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="RearCameraMegapixelOptions" type="HBoxContainer" parent="CameraCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/CameraCreationRightPanel/CameraSelectionScroll/CameraSelectionRegion/CameraSelectionControls/RearCameraMegapixelStepControls"]
+layout_mode = 2
+size_flags_horizontal = 3
+alignment = 1
+theme_override_constants/separation = 5
+visible = false
+
+[node name="FrontCameraStepControls" type="VBoxContainer" parent="CameraCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/CameraCreationRightPanel/CameraSelectionScroll/CameraSelectionRegion/CameraSelectionControls"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 12
+visible = false
+
+[node name="FrontCameraHeading" type="Label" parent="CameraCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/CameraCreationRightPanel/CameraSelectionScroll/CameraSelectionRegion/CameraSelectionControls/FrontCameraStepControls"]
+layout_mode = 2
+text = "FRONT CAMERA"
+theme_override_font_sizes/font_size = 19
+theme_override_colors/font_color = Color(0.827451, 0.666667, 0.419608, 1)
+horizontal_alignment = 1
+
+[node name="FrontCameraEnablementRow" type="HBoxContainer" parent="CameraCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/CameraCreationRightPanel/CameraSelectionScroll/CameraSelectionRegion/CameraSelectionControls/FrontCameraStepControls"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 44)
+size_flags_horizontal = 3
+alignment = 1
+theme_override_constants/separation = 9
+
+[node name="FrontCameraEnablement" type="Button" parent="CameraCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/CameraCreationRightPanel/CameraSelectionScroll/CameraSelectionRegion/CameraSelectionControls/FrontCameraStepControls/FrontCameraEnablementRow"]
+layout_mode = 2
+text = "DISABLED"
+toggle_mode = true
+custom_minimum_size = Vector2(112, 38)
+focus_mode = 0
+
+[node name="FrontCameraEnableDescription" type="Label" parent="CameraCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/CameraCreationRightPanel/CameraSelectionScroll/CameraSelectionRegion/CameraSelectionControls/FrontCameraStepControls/FrontCameraEnablementRow"]
+layout_mode = 2
+text = "Front Camera"
+custom_minimum_size = Vector2(104, 0)
+theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(0.898039, 0.878431, 0.839216, 1)
+
+[node name="FrontCameraStyleValue" type="Label" parent="CameraCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/CameraCreationRightPanel/CameraSelectionScroll/CameraSelectionRegion/CameraSelectionControls/FrontCameraStepControls"]
+layout_mode = 2
+text = "BEZEL CAMERA"
+size_flags_horizontal = 3
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 15
+theme_override_colors/font_color = Color(0.94902, 0.929412, 0.894118, 1)
+
+[node name="FrontCameraStyleControls" type="HBoxContainer" parent="CameraCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/CameraCreationRightPanel/CameraSelectionScroll/CameraSelectionRegion/CameraSelectionControls/FrontCameraStepControls"]
+layout_mode = 2
+size_flags_horizontal = 3
+alignment = 1
+theme_override_constants/separation = 18
+
+[node name="DecreaseFrontCameraButton" type="Button" parent="CameraCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/CameraCreationRightPanel/CameraSelectionScroll/CameraSelectionRegion/CameraSelectionControls/FrontCameraStepControls/FrontCameraStyleControls"]
+layout_mode = 2
+text = "‹"
+custom_minimum_size = Vector2(52, 44)
+focus_mode = 0
+
+[node name="IncreaseFrontCameraButton" type="Button" parent="CameraCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/CameraCreationRightPanel/CameraSelectionScroll/CameraSelectionRegion/CameraSelectionControls/FrontCameraStepControls/FrontCameraStyleControls"]
+layout_mode = 2
+text = "›"
+custom_minimum_size = Vector2(52, 44)
+focus_mode = 0
+
+[node name="FrontCameraResearchProgress" type="Label" parent="CameraCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/CameraCreationRightPanel/CameraSelectionScroll/CameraSelectionRegion/CameraSelectionControls/FrontCameraStepControls"]
+layout_mode = 2
+text = "DESIGNS UNLOCKED  ·  1 / 8"
+theme_override_font_sizes/font_size = 10
+theme_override_colors/font_color = Color(0.662745, 0.627451, 0.572549, 1)
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="FrontCameraMegapixelStepControls" type="VBoxContainer" parent="CameraCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/CameraCreationRightPanel/CameraSelectionScroll/CameraSelectionRegion/CameraSelectionControls"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 8
+visible = false
+
+
+[node name="FrontCameraMegapixelHeading" type="Label" parent="CameraCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/CameraCreationRightPanel/CameraSelectionScroll/CameraSelectionRegion/CameraSelectionControls/FrontCameraMegapixelStepControls"]
+layout_mode = 2
+text = "FRONT CAMERA MP"
+theme_override_font_sizes/font_size = 19
+theme_override_colors/font_color = Color(0.827451, 0.666667, 0.419608, 1)
+horizontal_alignment = 1
+
+
+[node name="FrontCameraMPHint" type="Label" parent="CameraCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/CameraCreationRightPanel/CameraSelectionScroll/CameraSelectionRegion/CameraSelectionControls/FrontCameraMegapixelStepControls"]
+layout_mode = 2
+text = "Enable the front camera in Step 3 first"
+theme_override_font_sizes/font_size = 11
+theme_override_colors/font_color = Color(0.662745, 0.627451, 0.572549, 1)
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="FrontCameraMegapixelOptions" type="HBoxContainer" parent="CameraCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/CameraCreationRightPanel/CameraSelectionScroll/CameraSelectionRegion/CameraSelectionControls/FrontCameraMegapixelStepControls"]
+layout_mode = 2
+size_flags_horizontal = 3
+alignment = 1
+theme_override_constants/separation = 12
+visible = false
+
+[node name="CameraSensorStepControls" type="VBoxContainer" parent="CameraCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/CameraCreationRightPanel/CameraSelectionScroll/CameraSelectionRegion/CameraSelectionControls"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+custom_minimum_size = Vector2(0, 300)
+theme_override_constants/separation = 14
+visible = false
+
+[node name="CameraSensorHeading" type="Label" parent="CameraCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/CameraCreationRightPanel/CameraSelectionScroll/CameraSelectionRegion/CameraSelectionControls/CameraSensorStepControls"]
+layout_mode = 2
+text = "CAMERA SENSORS"
+theme_override_font_sizes/font_size = 20
+theme_override_colors/font_color = Color(0.827451, 0.666667, 0.419608, 1)
+horizontal_alignment = 1
+
+[node name="CameraSensorCameraSwitcher" type="HBoxContainer" parent="CameraCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/CameraCreationRightPanel/CameraSelectionScroll/CameraSelectionRegion/CameraSelectionControls/CameraSensorStepControls"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="CameraSensorRearCameraButton" type="Button" parent="CameraCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/CameraCreationRightPanel/CameraSelectionScroll/CameraSelectionRegion/CameraSelectionControls/CameraSensorStepControls/CameraSensorCameraSwitcher"]
+layout_mode = 2
+text = "REAR CAMERA"
+custom_minimum_size = Vector2(0, 42)
+size_flags_horizontal = 3
+toggle_mode = true
+focus_mode = 0
+
+[node name="CameraSensorFrontCameraButton" type="Button" parent="CameraCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/CameraCreationRightPanel/CameraSelectionScroll/CameraSelectionRegion/CameraSelectionControls/CameraSensorStepControls/CameraSensorCameraSwitcher"]
+layout_mode = 2
+text = "FRONT CAMERA"
+custom_minimum_size = Vector2(0, 42)
+size_flags_horizontal = 3
+toggle_mode = true
+focus_mode = 0
+
+[node name="CameraSensorEnableRow" type="HBoxContainer" parent="CameraCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/CameraCreationRightPanel/CameraSelectionScroll/CameraSelectionRegion/CameraSelectionControls/CameraSensorStepControls"]
+layout_mode = 2
+custom_minimum_size = Vector2(124, 42)
+size_flags_horizontal = 3
+alignment = 1
+theme_override_constants/separation = 8
+
+[node name="CameraSensorEnableLabel" type="Label" parent="CameraCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/CameraCreationRightPanel/CameraSelectionScroll/CameraSelectionRegion/CameraSelectionControls/CameraSensorStepControls/CameraSensorEnableRow"]
+layout_mode = 2
+text = "ENABLE"
+custom_minimum_size = Vector2(72, 0)
+theme_override_font_sizes/font_size = 14
+theme_override_colors/font_color = Color(0.933333, 0.913725, 0.87451, 1)
+
+[node name="CameraSensorEnabledToggle" type="TextureButton" parent="CameraCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/CameraCreationRightPanel/CameraSelectionScroll/CameraSelectionRegion/CameraSelectionControls/CameraSensorStepControls/CameraSensorEnableRow"]
+layout_mode = 2
+custom_minimum_size = Vector2(42, 42)
+ignore_texture_size = true
+stretch_mode = 5
+toggle_mode = true
+focus_mode = 0
+mouse_filter = 0
+
+[node name="CameraSensorNavigationCenter" type="CenterContainer" parent="CameraCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/CameraCreationRightPanel/CameraSelectionScroll/CameraSelectionRegion/CameraSelectionControls/CameraSensorStepControls"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="CameraSensorNavigation" type="HBoxContainer" parent="CameraCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/CameraCreationRightPanel/CameraSelectionScroll/CameraSelectionRegion/CameraSelectionControls/CameraSensorStepControls/CameraSensorNavigationCenter"]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 30
+
+[node name="PreviousCameraSensorButton" type="Button" parent="CameraCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/CameraCreationRightPanel/CameraSelectionScroll/CameraSelectionRegion/CameraSelectionControls/CameraSensorStepControls/CameraSensorNavigationCenter/CameraSensorNavigation"]
+layout_mode = 2
+text = "−"
+custom_minimum_size = Vector2(56, 48)
+focus_mode = 0
+
+[node name="SelectedCameraSensor" type="Label" parent="CameraCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/CameraCreationRightPanel/CameraSelectionScroll/CameraSelectionRegion/CameraSelectionControls/CameraSensorStepControls/CameraSensorNavigationCenter/CameraSensorNavigation"]
+layout_mode = 2
+text = "Portrait Mode"
+custom_minimum_size = Vector2(150, 56)
+size_flags_horizontal = 4
+size_flags_vertical = 4
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 3
+theme_override_font_sizes/font_size = 19
+theme_override_colors/font_color = Color(0.933333, 0.913725, 0.87451, 1)
+
+[node name="NextCameraSensorButton" type="Button" parent="CameraCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/CameraCreationRightPanel/CameraSelectionScroll/CameraSelectionRegion/CameraSelectionControls/CameraSensorStepControls/CameraSensorNavigationCenter/CameraSensorNavigation"]
+layout_mode = 2
+text = "+"
+custom_minimum_size = Vector2(56, 48)
+focus_mode = 0
+
+[node name="CameraTechnologyLevelSafeArea" type="MarginContainer" parent="CameraCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/CameraCreationRightPanel"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/margin_right = 88
+
+[node name="CameraTechnologyLevelPanel" type="PanelContainer" parent="CameraCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/CameraCreationRightPanel/CameraTechnologyLevelSafeArea"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 64)
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_camera_technology")
+
+[node name="CameraTechnologyLevelRow" type="HBoxContainer" parent="CameraCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/CameraCreationRightPanel/CameraTechnologyLevelSafeArea/CameraTechnologyLevelPanel"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+alignment = 1
+theme_override_constants/separation = 8
+
+[node name="CameraTechnologyLevelTitle" type="Label" parent="CameraCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/CameraCreationRightPanel/CameraTechnologyLevelSafeArea/CameraTechnologyLevelPanel/CameraTechnologyLevelRow"]
+layout_mode = 2
+text = "TECHNOLOGY LEVEL"
+size_flags_horizontal = 3
+vertical_alignment = 1
+theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(0.827451, 0.666667, 0.419608, 1)
+
+[node name="CameraTechnologyLevelValue" type="Label" parent="CameraCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/CameraCreationRightPanel/CameraTechnologyLevelSafeArea/CameraTechnologyLevelPanel/CameraTechnologyLevelRow"]
+layout_mode = 2
+text = "0.00 TP"
+custom_minimum_size = Vector2(88, 0)
+horizontal_alignment = 2
+vertical_alignment = 1
+theme_override_font_sizes/font_size = 22
+theme_override_colors/font_color = Color(0.94902, 0.933333, 0.905882, 1)
+
+[node name="WorksiteProgress" type="VBoxContainer" parent="CameraCreationWorksiteInterface/WorksiteRoot"]
+layout_mode = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -170.0
+offset_top = 12.0
+offset_right = -20.0
+offset_bottom = 50.0
+theme_override_constants/separation = 4
+
+[node name="WorksiteProgressNumber" type="Label" parent="CameraCreationWorksiteInterface/WorksiteRoot/WorksiteProgress"]
+layout_mode = 2
+text = "STEP 1 / 5"
+horizontal_alignment = 1
+vertical_alignment = 1
+theme_override_font_sizes/font_size = 11
+theme_override_colors/font_color = Color(0.898039, 0.878431, 0.839216, 1)
+
+[node name="WizardProgressBar" type="ProgressBar" parent="CameraCreationWorksiteInterface/WorksiteRoot/WorksiteProgress"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 7)
+min_value = 0.0
+max_value = 5.0
+value = 1.0
+show_percentage = false
+
+[node name="WorksiteBackButton" type="Button" parent="CameraCreationWorksiteInterface/WorksiteRoot"]
+layout_mode = 1
+offset_left = 20.0
+offset_top = 12.0
+offset_right = 102.0
+offset_bottom = 60.0
+text = "BACK"
+focus_mode = 0
+
+[node name="WizardBackIconButton" type="Button" parent="CameraCreationWorksiteInterface/WorksiteRoot"]
+layout_mode = 1
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 20.0
+offset_top = -74.0
+offset_right = 74.0
+offset_bottom = -20.0
+script = ExtResource("2_arrow")
+points_right = false
+
+[node name="NextStepIconButton" type="Button" parent="CameraCreationWorksiteInterface/WorksiteRoot"]
+layout_mode = 1
+anchor_left = 1.0
+anchor_right = 1.0
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = -74.0
+offset_top = -74.0
+offset_right = -20.0
+offset_bottom = -20.0
+script = ExtResource("2_arrow")
+points_right = true

@@ -1,0 +1,37 @@
+[gd_scene format=3]
+
+[node name="PhoneWorksiteSoftwareSummaryContent" type="ScrollContainer"]
+size_flags_horizontal = 3
+size_flags_vertical = 3
+horizontal_scroll_mode = 1
+vertical_scroll_mode = 2
+mouse_filter = 0
+
+[node name="Content" type="VBoxContainer" parent="."]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 0
+theme_override_constants/separation = 14
+
+[node name="Heading" type="Label" parent="Content"]
+layout_mode = 2
+text = "SOFTWARE SPECIFICATIONS"
+horizontal_alignment = 1
+
+[node name="Subtitle" type="Label" parent="Content"]
+layout_mode = 2
+text = "DEVICE CONFIGURATION"
+horizontal_alignment = 1
+
+[node name="Divider" type="HSeparator" parent="Content"]
+layout_mode = 2
+
+[node name="SpecificationEntries" type="VBoxContainer" parent="Content"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 14
+
+[node name="Hint" type="Label" parent="Content"]
+layout_mode = 2
+text = "Choose a software feature from the left panel to configure this device."
+autowrap_mode = 3

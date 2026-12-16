@@ -1,0 +1,85 @@
+[gd_scene format=3]
+
+[node name="PhoneWorksiteSideButtonConfiguration" type="PanelContainer"]
+size_flags_horizontal = 3
+size_flags_vertical = 0
+
+[node name="Content" type="VBoxContainer" parent="."]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 0
+theme_override_constants/separation = 8
+
+[node name="HeadingRow" type="HBoxContainer" parent="Content"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 40)
+size_flags_horizontal = 3
+
+[node name="Caption" type="Label" parent="Content/HeadingRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+vertical_alignment = 1
+
+[node name="Toggle" type="TextureButton" parent="Content/HeadingRow"]
+layout_mode = 2
+custom_minimum_size = Vector2(36, 36)
+size_flags_horizontal = 2
+size_flags_vertical = 4
+ignore_texture_size = true
+stretch_mode = 5
+toggle_mode = true
+focus_mode = 0
+
+[node name="ButtonEdgeChoices" type="HBoxContainer" parent="Content"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 6
+
+[node name="Edge_Left" type="Button" parent="Content/ButtonEdgeChoices"]
+layout_mode = 2
+text = "LEFT"
+custom_minimum_size = Vector2(0, 34)
+size_flags_horizontal = 3
+toggle_mode = true
+focus_mode = 0
+
+[node name="Edge_Top" type="Button" parent="Content/ButtonEdgeChoices"]
+layout_mode = 2
+text = "TOP"
+custom_minimum_size = Vector2(0, 34)
+size_flags_horizontal = 3
+toggle_mode = true
+focus_mode = 0
+
+[node name="Edge_Right" type="Button" parent="Content/ButtonEdgeChoices"]
+layout_mode = 2
+text = "RIGHT"
+custom_minimum_size = Vector2(0, 34)
+size_flags_horizontal = 3
+toggle_mode = true
+focus_mode = 0
+
+[node name="PositionRow" type="HBoxContainer" parent="Content"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 54)
+alignment = 1
+theme_override_constants/separation = 12
+
+[node name="DecreasePositionButton" type="Button" parent="Content/PositionRow"]
+layout_mode = 2
+text = "−"
+custom_minimum_size = Vector2(64, 54)
+focus_mode = 0
+
+[node name="PositionValue" type="Label" parent="Content/PositionRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+horizontal_alignment = 1
+vertical_alignment = 1
+text = "50%"
+
+[node name="IncreasePositionButton" type="Button" parent="Content/PositionRow"]
+layout_mode = 2
+text = "+"
+custom_minimum_size = Vector2(64, 54)
+focus_mode = 0

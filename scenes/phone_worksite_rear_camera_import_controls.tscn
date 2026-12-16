@@ -1,0 +1,23 @@
+[gd_scene format=3]
+
+[node name="RearCameraImportControls" type="VBoxContainer"]
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 16
+
+[node name="Heading" type="Label" parent="."]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "REAR CAMERA"
+horizontal_alignment = 1
+
+[node name="ImportButtonCenter" type="CenterContainer" parent="."]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="ImportButton" type="Button" parent="ImportButtonCenter"]
+custom_minimum_size = Vector2(176, 52)
+layout_mode = 2
+focus_mode = 0
+text = "IMPORT"
+tooltip_text = "Import from the Camera Worksite (not connected yet)"

@@ -1,0 +1,621 @@
+name: DigitalWorld Godot Checks
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: godot-checks-${{ github.ref }}-full-validation
+  # Let the full validation suite finish; a newer main push must not cancel it.
+  cancel-in-progress: false
+
+jobs:
+  test-selection:
+    name: Select smoke tests for changed areas
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      selected_tests: ${{ steps.plan.outputs.selected_tests }}
+      run_project_validation: ${{ steps.plan.outputs.run_project_validation }}
+      run_main_scene: ${{ steps.plan.outputs.run_main_scene }}
+    steps:
+      - name: Check out repository and fetch comparison history
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Validate smoke-test selection rules
+        run: python3 scripts/ci/select_smoke_tests.py --self-test
+
+      - name: Select tests affected by this change
+        id: plan
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          EVENT_PATH: ${{ github.event_path }}
+        run: python3 scripts/ci/select_smoke_tests.py
+
+  camera-worksite-smoke:
+    needs: test-selection
+    if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'camera-worksite-smoke') }}
+    name: Isolated Camera Creation Worksite smoke test
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Install Godot 4.8.0
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.8.0
+          use-dotnet: false
+          include-templates: false
+
+      - name: Set up Android platform tools
+        uses: android-actions/setup-android@v4
+
+      - name: Start Android Debug Bridge daemon
+        shell: bash
+        run: |
+          set -euo pipefail
+          adb start-server
+          adb devices
+          echo "ADB daemon is running and accepting connections on 127.0.0.1:5037."
+      - name: Prepare isolated Camera Worksite project
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p .ci-camera-worksite/scripts/tests .ci-camera-worksite/scripts/core .ci-camera-worksite/scenes .ci-camera-worksite/assets/fonts
+          cp scripts/camera_creation_worksite.gd .ci-camera-worksite/scripts/
+          cp scripts/digitalworld_game.gd .ci-camera-worksite/scripts/
+          cp scripts/core/digital_world_cache.gd .ci-camera-worksite/scripts/core/
+          cp scripts/camera_worksite_glass_arrow_button.gd .ci-camera-worksite/scripts/
+          cp scripts/camera_preview_studio.gd .ci-camera-worksite/scripts/
+          cp scripts/camera_worksite_phone_model.gd .ci-camera-worksite/scripts/
+          cp scripts/digitalworld_research_manager.gd .ci-camera-worksite/scripts/
+          cp scripts/screen_technology_system.gd .ci-camera-worksite/scripts/
+          cp scripts/os_worksite_phone_model.gd .ci-camera-worksite/scripts/
+          cp scripts/tests/camera_creation_worksite_smoke.gd .ci-camera-worksite/scripts/tests/
+          cp scenes/camera_creation_worksite.tscn .ci-camera-worksite/scenes/
+          cp 'assets/fonts/STIXTwoText[wght].ttf' .ci-camera-worksite/assets/fonts/
+          cat > .ci-camera-worksite/project.godot <<'EOF'
+          config_version=5
+
+          [application]
+          config/name="Camera Creation Worksite Smoke Test"
+
+          [display]
+          window/size/viewport_width=1280
+          window/size/viewport_height=720
+
+          [rendering]
+          renderer/rendering_method="gl_compatibility"
+          renderer/rendering_method.mobile="gl_compatibility"
+          EOF
+
+      - name: Import isolated Camera Worksite assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          adb start-server >/dev/null
+          adb devices >/dev/null
+          godot --headless --editor --path .ci-camera-worksite --import --quit 2>&1 | tee camera-worksite-import.log
+          if grep -E 'Parse Error:|SCRIPT ERROR:|ERROR:|cannot connect to daemon at tcp:5037|Connection refused' camera-worksite-import.log; then
+            echo "Godot reported an error while importing the isolated Camera Worksite project."
+            exit 1
+          fi
+
+      - name: Smoke-test camera-less handset and worksite layout
+        shell: bash
+        run: |
+          set -euo pipefail
+          adb start-server >/dev/null
+          adb devices >/dev/null
+          godot --headless --path .ci-camera-worksite --script res://scripts/tests/camera_creation_worksite_smoke.gd 2>&1 | tee camera-creation-worksite-smoke.log
+          grep -q "CAMERA_CREATION_WORKSITE_SMOKE_TEST: PASS" camera-creation-worksite-smoke.log
+          if grep -E 'Parse Error:|SCRIPT ERROR:|ERROR:|cannot connect to daemon at tcp:5037|Connection refused|CAMERA_CREATION_WORKSITE_SMOKE_TEST:.*(FAIL|ERROR)' camera-creation-worksite-smoke.log; then
+            echo "Godot reported an error during the isolated Camera Worksite smoke test."
+            exit 1
+          fi
+
+  building-worksite-square-only-smoke:
+    needs: test-selection
+    if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'building-worksite-square-only-smoke') }}
+    name: Building Worksite square-only configuration and UI
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+      - name: Run reusable Godot smoke test
+        uses: ./.github/actions/godot-smoke-test
+        with:
+          test_name: Building Worksite exposes no shape selector and keeps the square-only structure
+          script_path: scripts/tests/building_worksite_smoke.gd
+          pass_marker: "BUILDING_WORKSITE_SMOKE_TEST: PASS"
+          log_name: building-worksite-square-only-smoke.log
+  facade-opening-clearance-smoke:
+    needs: test-selection
+    if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'facade-opening-clearance-smoke') }}
+    name: Square facade opening clearance regression
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+      - name: Run reusable Godot smoke test
+        uses: ./.github/actions/godot-smoke-test
+        with:
+          test_name: Square facade pier clearance around every window, balcony door and entrance opening
+          script_path: scripts/tests/test_factory_facade_alignment_smoke.gd
+          pass_marker: "TEST_FACTORY_FACADE_ALIGNMENT: PASS"
+          log_name: facade-opening-clearance-smoke.log
+  construction-skeleton-engine-smoke:
+    needs: test-selection
+    if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'construction-skeleton-engine-smoke') }}
+    name: Standalone construction skeleton frame, scaffold, netting and workers
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+      - name: Run reusable Godot smoke test
+        uses: ./.github/actions/godot-smoke-test
+        with:
+          test_name: Standalone visual construction skeleton follows configured dimensions and staged floor progression
+          script_path: scripts/tests/construction_skeleton_engine_smoke.gd
+          pass_marker: "CONSTRUCTION_SKELETON_ENGINE_SMOKE_TEST: PASS"
+          log_name: construction-skeleton-engine-smoke.log
+  building-construction-integration-smoke:
+    needs: test-selection
+    if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'building-construction-integration-smoke') }}
+    name: Campus construction schedule, skeleton-to-building handoff
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+      - name: Run reusable Godot smoke test
+        uses: ./.github/actions/godot-smoke-test
+        with:
+          test_name: Campus construction schedule and final Building Engine handoff
+          script_path: scripts/tests/campus_building_construction_smoke.gd
+          pass_marker: "CAMPUS_BUILDING_CONSTRUCTION_SMOKE_TEST: PASS"
+          log_name: campus-building-construction-smoke.log
+  building-internal-layout-smoke:
+    needs: test-selection
+    if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'building-internal-layout-smoke') }}
+    name: Internal elevator, staircase and corridor layout regression
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+      - name: Run reusable Godot smoke test
+        uses: ./.github/actions/godot-smoke-test
+        with:
+          test_name: Internal elevator, staircase and corridor layout regression
+          script_path: scripts/tests/building_internal_layout_smoke.gd
+          pass_marker: "BUILDING_INTERNAL_LAYOUT_SMOKE_TEST: PASS"
+          log_name: building-internal-layout-smoke.log
+  skyscraper-blue-glass-smoke:
+    needs: test-selection
+    if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'skyscraper-blue-glass-smoke') }}
+    name: Skyscraper blue architectural-glass and graphite structure regression
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+      - name: Run reusable Godot smoke test
+        uses: ./.github/actions/godot-smoke-test
+        with:
+          test_name: Skyscraper blue architectural-glass and graphite structure regression
+          script_path: scripts/tests/skyscraper_facade_panel_material_smoke.gd
+          pass_marker: "SKYSCRAPER_FACADE_PANEL_MATERIAL_SMOKE_TEST: PASS"
+          log_name: skyscraper-blue-glass-smoke.log
+  project-import-parse:
+    needs: test-selection
+    if: ${{ needs.test-selection.outputs.run_project_validation == 'true' }}
+    name: Import resources and parse project
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+      - name: Install Godot 4.8.0
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.8.0
+          use-dotnet: false
+          include-templates: false
+      - name: Set up Android platform tools
+        uses: android-actions/setup-android@v4
+
+      - name: Start Android Debug Bridge daemon
+        shell: bash
+        run: |
+          set -euo pipefail
+          adb start-server
+          adb devices
+          echo "ADB daemon is running and accepting connections on 127.0.0.1:5037."
+      - name: Import and parse project
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s "assets/fonts/STIXTwoText[wght].ttf"
+          test -s assets/company_logos.svg
+          for asset in assets/textures/*.svg; do test -s "$asset"; done
+          if grep -R -n --exclude-dir=.git "digitalworld-landing.png" scripts scenes project.godot; then exit 1; fi
+          cp project.godot project.godot.ci-backup
+          restore_project() { if [ -f project.godot.ci-backup ]; then mv project.godot.ci-backup project.godot; fi; }
+          trap restore_project EXIT
+          sed -i '/^theme\/custom=/d' project.godot
+          adb start-server >/dev/null
+          adb devices >/dev/null
+          godot --headless --editor --path . --import --quit 2>&1 | tee godot-import.log
+          restore_project
+          trap - EXIT
+          if grep -E 'Parse Error:|SCRIPT ERROR:|ERROR:|cannot connect to daemon at tcp:5037|Connection refused' godot-import.log; then exit 1; fi
+          test -n "$(find .godot/imported -maxdepth 1 -type f -name 'STIXTwoText*.fontdata' -print -quit)"
+          test -n "$(find .godot/imported -maxdepth 1 -type f -name '*.ctex' -print -quit)"
+          adb start-server >/dev/null
+          adb devices >/dev/null
+          godot --headless --editor --path . --quit 2>&1 | tee godot-parse.log
+          if grep -E 'Parse Error:|SCRIPT ERROR:|ERROR:|cannot connect to daemon at tcp:5037|Connection refused' godot-parse.log; then exit 1; fi
+
+  research-dashboard-smoke:
+    needs: test-selection
+    if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'research-dashboard-smoke') }}
+    name: Phone, Camera and Processor Research dashboards
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+      - name: Run reusable Godot smoke test
+        uses: ./.github/actions/godot-smoke-test
+        with:
+          test_name: Phone, Camera and Processor Research dashboards
+          script_path: scripts/tests/research_dashboard_smoke.gd
+          pass_marker: "PHONE_CAMERA_PROCESSOR_RESEARCH_DASHBOARD_SMOKE_TEST: PASS"
+          log_name: research-dashboard-smoke.log
+      - name: Verify authored Phone Research landing TSCN
+        uses: ./.github/actions/godot-smoke-test
+        with:
+          test_name: Phone Research fixed interface is authored in a reusable TSCN
+          script_path: scripts/tests/phone_research_landing_smoke.gd
+          pass_marker: "PHONE_RESEARCH_LANDING_TSCN_SMOKE_TEST: PASS"
+          log_name: phone-research-landing-smoke.log
+  project-dashboard-smoke:
+    needs: test-selection
+    if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'project-dashboard-smoke') }}
+    name: Project app, fence and owned gate catalogues
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+      - name: Run reusable Godot smoke test
+        uses: ./.github/actions/godot-smoke-test
+        with:
+          test_name: Project app, fence and owned gate catalogues
+          script_path: scripts/tests/project_dashboard_smoke.gd
+          pass_marker: "PROJECT_DASHBOARD_SMOKE_TEST: PASS"
+          log_name: project-dashboard-smoke.log
+  ground-construction-smoke:
+    needs: test-selection
+    if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'ground-construction-smoke') }}
+    name: Per-plot Ground surfaces and construction configuration
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+      - name: Run reusable Godot smoke test
+        uses: ./.github/actions/godot-smoke-test
+        with:
+          test_name: Per-plot Ground surfaces, prices and machine schedule
+          script_path: scripts/tests/ground_construction_smoke.gd
+          pass_marker: "GROUND_CONSTRUCTION_SMOKE_TEST: PASS"
+          log_name: ground-construction-smoke.log
+  owned-plot-gates-smoke:
+    needs: test-selection
+    if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'owned-plot-gates-smoke') }}
+    name: Owned plot gate catalogue, installation and three-worker crew
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+      - name: Run reusable Godot smoke test
+        uses: ./.github/actions/godot-smoke-test
+        with:
+          test_name: Owned plot gate catalogue, installation and three-worker crew
+          script_path: scripts/tests/owned_plot_gates_smoke.gd
+          pass_marker: "OWNED_PLOT_GATES_SMOKE_TEST: PASS"
+          log_name: owned-plot-gates-smoke.log
+  processor-worksite-smoke:
+    needs: test-selection
+    if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'processor-worksite-smoke') }}
+    name: Processor Worksite and 3D chip preview
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+      - name: Run reusable Godot smoke test
+        uses: ./.github/actions/godot-smoke-test
+        with:
+          test_name: Processor Worksite and 3D chip preview
+          script_path: scripts/tests/processor_worksite_smoke.gd
+          pass_marker: "PROCESSOR_WORKSITE_SMOKE_TEST: PASS"
+          log_name: processor-worksite-smoke.log
+  phone-worksite-startup-visibility-smoke:
+    needs: test-selection
+    if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'phone-worksite-startup-visibility-smoke') }}
+    name: Phone Worksite startup visibility isolation
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+      - name: Run reusable Godot smoke test
+        uses: ./.github/actions/godot-smoke-test
+        with:
+          test_name: Phone Worksite startup visibility isolation
+          script_path: scripts/tests/phone_worksite_startup_visibility_smoke.gd
+          pass_marker: "PHONE_WORKSITE_STARTUP_VISIBILITY_SMOKE_TEST: PASS"
+          log_name: phone-worksite-startup-visibility-smoke.log
+  camera-creation-smoke:
+    needs: test-selection
+    if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'camera-creation-smoke') }}
+    name: Camera Creation Worksite full-project smoke test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+      - name: Run reusable Godot smoke test
+        uses: ./.github/actions/godot-smoke-test
+        with:
+          test_name: Camera Creation Worksite full-project smoke test
+          script_path: scripts/tests/camera_creation_worksite_smoke.gd
+          pass_marker: "CAMERA_CREATION_WORKSITE_SMOKE_TEST: PASS"
+          log_name: camera-creation-worksite-smoke.log
+  lock-screen-designer-smoke:
+    needs: test-selection
+    if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'lock-screen-designer-smoke') }}
+    name: Hybrid lock-screen designer
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+      - name: Run reusable Godot smoke test
+        uses: ./.github/actions/godot-smoke-test
+        with:
+          test_name: Hybrid lock-screen designer
+          script_path: scripts/tests/lock_screen_designer_smoke.gd
+          pass_marker: "HYBRID_LOCK_SCREEN_SMOKE_TEST: PASS"
+          log_name: lock-screen-designer-smoke.log
+  os-phone-model-smoke:
+    needs: test-selection
+    if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'os-phone-model-smoke') }}
+    name: OS handset geometry and display surface
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+      - name: Run reusable Godot smoke test
+        uses: ./.github/actions/godot-smoke-test
+        with:
+          test_name: OS handset geometry and display surface
+          script_path: scripts/tests/os_worksite_phone_model_smoke.gd
+          pass_marker: "OS_WORKSITE_PHONE_MODEL_SMOKE_TEST: PASS"
+          log_name: os-worksite-phone-model-smoke.log
+  xmorph-lock-screen-smoke:
+    needs: test-selection
+    if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'xmorph-lock-screen-smoke') }}
+    name: XMorph clocks, media player and notifications
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+      - name: Run reusable Godot smoke test
+        uses: ./.github/actions/godot-smoke-test
+        with:
+          test_name: XMorph clocks, media player and notifications
+          script_path: scripts/tests/xmorph_lock_screen_assets_smoke.gd
+          pass_marker: "XMORPH_LOCK_SCREEN_ASSETS_SMOKE_TEST: PASS"
+          log_name: xmorph-lock-screen-smoke.log
+  pin-entry-smoke:
+    needs: test-selection
+    if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'pin-entry-smoke') }}
+    name: Lock-screen swipe-up PIN entry
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+      - name: Run reusable Godot smoke test
+        uses: ./.github/actions/godot-smoke-test
+        with:
+          test_name: Lock-screen swipe-up PIN entry
+          script_path: scripts/tests/pin_entry_swipe_smoke.gd
+          pass_marker: "PIN_ENTRY_SWIPE_SMOKE_TEST: PASS"
+          log_name: pin-entry-smoke.log
+  home-screen-smoke:
+    needs: test-selection
+    if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'home-screen-smoke') }}
+    name: One UI home screen and app drawer
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+      - name: Run reusable Godot smoke test
+        uses: ./.github/actions/godot-smoke-test
+        with:
+          test_name: One UI home screen and app drawer
+          script_path: scripts/tests/home_screen_smoke.gd
+          pass_marker: "ONE_UI_HOME_SCREEN_SMOKE_TEST: PASS"
+          log_name: home-screen-smoke.log
+  os-boot-lock-screen-smoke:
+    needs: test-selection
+    if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'os-boot-lock-screen-smoke') }}
+    name: OS boot and automatic lock-screen handoff
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+      - name: Run reusable Godot smoke test
+        uses: ./.github/actions/godot-smoke-test
+        with:
+          test_name: OS boot and automatic lock-screen handoff
+          script_path: scripts/tests/os_creation_boot_lock_screen_smoke.gd
+          pass_marker: "OS_BOOT_LOCK_SCREEN_SMOKE_TEST: PASS"
+          log_name: os-boot-lock-screen-smoke.log
+  world-globe-smoke:
+    needs: test-selection
+    if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'world-globe-smoke') }}
+    name: Standalone online Earth globe
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+      - name: Run reusable Godot smoke test
+        uses: ./.github/actions/godot-smoke-test
+        with:
+          test_name: Standalone online Earth globe
+          script_path: scripts/tests/world_globe_smoke.gd
+          pass_marker: "WORLD_GLOBE_SMOKE_TEST: PASS"
+          log_name: world-globe-smoke.log
+  company-campus-smoke:
+    needs: test-selection
+    if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'company-campus-smoke') }}
+    name: Company campus career home and phone apps
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+      - name: Run reusable Godot smoke test
+        uses: ./.github/actions/godot-smoke-test
+        with:
+          test_name: Company campus career home and phone apps
+          script_path: scripts/tests/company_campus_smoke.gd
+          pass_marker: "COMPANY_CAMPUS_SMOKE_TEST: PASS"
+          log_name: company-campus-smoke.log
+  fence-construction-workers-smoke:
+    needs: test-selection
+    if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'fence-construction-workers-smoke') }}
+    name: Physics-driven 10-worker fence construction crew
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+      - name: Run reusable Godot smoke test
+        uses: ./.github/actions/godot-smoke-test
+        with:
+          test_name: Physics-driven 10-worker fence construction crew
+          script_path: scripts/tests/fence_construction_workers_smoke.gd
+          pass_marker: "FENCE_CONSTRUCTION_WORKERS_SMOKE_TEST: PASS"
+          log_name: fence-construction-workers-smoke.log
+  api-client-session-smoke:
+    needs: test-selection
+    if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'api-client-session-smoke') }}
+    name: Device login session persistence and expiry
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+      - name: Run reusable Godot smoke test
+        uses: ./.github/actions/godot-smoke-test
+        with:
+          test_name: Device login session persistence and expiry
+          script_path: scripts/tests/api_client_session_smoke.gd
+          pass_marker: "API_CLIENT_SESSION_SMOKE_TEST: PASS"
+          log_name: api-client-session-smoke.log
+  smart-cache-manager-smoke:
+    needs: test-selection
+    if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'smart-cache-manager-smoke') }}
+    name: Persistent career, asset and runtime cache regression
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+      - name: Run reusable Godot smoke test
+        uses: ./.github/actions/godot-smoke-test
+        with:
+          test_name: Persistent career, asset and runtime cache regression
+          script_path: scripts/tests/digital_world_cache_smoke.gd
+          pass_marker: "DIGITAL_WORLD_CACHE_SMOKE_TEST: PASS"
+          log_name: digital-world-cache-smoke.log
+  worker-character-assets-animation-smoke:
+    needs: test-selection
+    if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'worker-character-assets-animation-smoke') }}
+    name: Shared human-character assets and animation clips
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+      - name: Run reusable Godot smoke test
+        uses: ./.github/actions/godot-smoke-test
+        with:
+          test_name: Worker, Office Man and Office Woman assets retain their 20 shared animation clips
+          script_path: scripts/tests/worker_character_assets_animation_smoke.gd
+          pass_marker: "WORKER_CHARACTER_ASSETS_ANIMATION_SMOKE_TEST: PASS"
+          log_name: worker-character-assets-animation-smoke.log
+  staff-worksites-smoke:
+    needs: test-selection
+    if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'staff-worksites-smoke') }}
+    name: Authored Staff Market and Management scenes
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+      - name: Run reusable Godot smoke test
+        uses: ./.github/actions/godot-smoke-test
+        with:
+          test_name: Authored Staff Market and Management scenes
+          script_path: scripts/tests/staff_worksites_smoke.gd
+          pass_marker: "STAFF WORKSITES TSCN SMOKE TEST: PASS"
+          log_name: staff-worksites-smoke.log
+  main-scene-startup:
+    needs: test-selection
+    if: ${{ needs.test-selection.outputs.run_main_scene == 'true' }}
+    name: Main scene startup
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+      - name: Install Godot 4.8.0
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.8.0
+          use-dotnet: false
+          include-templates: false
+      - name: Set up Android platform tools
+        uses: android-actions/setup-android@v4
+
+      - name: Start Android Debug Bridge daemon
+        shell: bash
+        run: |
+          set -euo pipefail
+          adb start-server
+          adb devices
+          echo "ADB daemon is running and accepting connections on 127.0.0.1:5037."
+      - name: Import project resources
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp project.godot project.godot.ci-backup
+          restore_project() { if [ -f project.godot.ci-backup ]; then mv project.godot.ci-backup project.godot; fi; }
+          trap restore_project EXIT
+          sed -i '/^theme\/custom=/d' project.godot
+          adb start-server >/dev/null
+          adb devices >/dev/null
+          godot --headless --editor --path . --import --quit
+      - name: Smoke-test main scene startup
+        shell: bash
+        run: |
+          set -euo pipefail
+          adb start-server >/dev/null
+          adb devices >/dev/null
+          godot --headless --path . --quit-after 5 2>&1 | tee godot-startup.log
+          if grep -E 'Parse Error:|SCRIPT ERROR:|ERROR:|cannot connect to daemon at tcp:5037|Connection refused' godot-startup.log; then exit 1; fi

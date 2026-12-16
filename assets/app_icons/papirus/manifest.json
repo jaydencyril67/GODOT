@@ -1,0 +1,159 @@
+{
+  "collection": "Papirus",
+  "version": 1,
+  "total": 25,
+  "source_repository": "https://github.com/PapirusDevelopmentTeam/papirus_icons",
+  "license": "Papirus icons project license; see source repository",
+  "apps": [
+    {
+      "id": "discord",
+      "name": "Discord",
+      "category": "social",
+      "path": "res://assets/app_icons/papirus/social/apps_discord.svg"
+    },
+    {
+      "id": "facebook",
+      "name": "Facebook",
+      "category": "social",
+      "path": "res://assets/app_icons/papirus/social/apps_facebook.svg"
+    },
+    {
+      "id": "fbmessenger",
+      "name": "Fbmessenger",
+      "category": "social",
+      "path": "res://assets/app_icons/papirus/social/apps_fbmessenger.svg"
+    },
+    {
+      "id": "instagram",
+      "name": "Instagram",
+      "category": "social",
+      "path": "res://assets/app_icons/papirus/social/apps_instagram.svg"
+    },
+    {
+      "id": "reddit",
+      "name": "Reddit",
+      "category": "social",
+      "path": "res://assets/app_icons/papirus/social/apps_reddit.svg"
+    },
+    {
+      "id": "snapchat",
+      "name": "Snapchat",
+      "category": "social",
+      "path": "res://assets/app_icons/papirus/social/apps_snapchat.svg"
+    },
+    {
+      "id": "telegram",
+      "name": "Telegram",
+      "category": "social",
+      "path": "res://assets/app_icons/papirus/social/apps_telegram.svg"
+    },
+    {
+      "id": "tiktok",
+      "name": "Tiktok",
+      "category": "social",
+      "path": "res://assets/app_icons/papirus/social/apps_tiktok.svg"
+    },
+    {
+      "id": "twitter",
+      "name": "Twitter",
+      "category": "social",
+      "path": "res://assets/app_icons/papirus/social/apps_twitter.svg"
+    },
+    {
+      "id": "whatsapp",
+      "name": "Whatsapp",
+      "category": "social",
+      "path": "res://assets/app_icons/papirus/social/apps_whatsapp.svg"
+    },
+    {
+      "id": "gemini",
+      "name": "Gemini",
+      "category": "google_essential",
+      "path": "res://assets/app_icons/papirus/google_essential/apps_gemini.svg"
+    },
+    {
+      "id": "chrome",
+      "name": "Chrome",
+      "category": "google_essential",
+      "path": "res://assets/app_icons/papirus/google_essential/google_chrome.svg"
+    },
+    {
+      "id": "drive",
+      "name": "Drive",
+      "category": "google_essential",
+      "path": "res://assets/app_icons/papirus/google_essential/google_drive.svg"
+    },
+    {
+      "id": "gmail",
+      "name": "Gmail",
+      "category": "google_essential",
+      "path": "res://assets/app_icons/papirus/google_essential/google_gmail.svg"
+    },
+    {
+      "id": "photos",
+      "name": "Photos",
+      "category": "google_essential",
+      "path": "res://assets/app_icons/papirus/google_essential/google_photos.svg"
+    },
+    {
+      "id": "play",
+      "name": "Play",
+      "category": "google_essential",
+      "path": "res://assets/app_icons/papirus/google_essential/google_play.svg"
+    },
+    {
+      "id": "youtube",
+      "name": "Youtube",
+      "category": "google_essential",
+      "path": "res://assets/app_icons/papirus/google_essential/google_youtube.svg"
+    },
+    {
+      "id": "maps",
+      "name": "Maps",
+      "category": "google_essential",
+      "path": "res://assets/app_icons/papirus/google_essential/system_maps.svg"
+    },
+    {
+      "id": "duolingo",
+      "name": "Duolingo",
+      "category": "productivity_education",
+      "path": "res://assets/app_icons/papirus/productivity_education/apps_duolingo.svg"
+    },
+    {
+      "id": "docs",
+      "name": "Docs",
+      "category": "productivity_education",
+      "path": "res://assets/app_icons/papirus/productivity_education/google_docs.svg"
+    },
+    {
+      "id": "paypal",
+      "name": "Paypal",
+      "category": "finance",
+      "path": "res://assets/app_icons/papirus/finance/apps_paypal.svg"
+    },
+    {
+      "id": "wallet",
+      "name": "Wallet",
+      "category": "finance",
+      "path": "res://assets/app_icons/papirus/finance/apps_wallet.svg"
+    },
+    {
+      "id": "netflix",
+      "name": "Netflix",
+      "category": "entertainment_music",
+      "path": "res://assets/app_icons/papirus/entertainment_music/apps_netflix.svg"
+    },
+    {
+      "id": "spotify_client",
+      "name": "Spotify Client",
+      "category": "entertainment_music",
+      "path": "res://assets/app_icons/papirus/entertainment_music/apps_spotify_client.svg"
+    },
+    {
+      "id": "browser_brave",
+      "name": "Brave",
+      "category": "browsers_security",
+      "path": "res://assets/app_icons/papirus/browsers_security/apps_browser_brave.svg"
+    }
+  ]
+}

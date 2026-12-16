@@ -1,0 +1,22 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/phone_worksite_level_selector.tscn" id="1_selector"]
+
+[node name="PhoneWorksiteBorderRadiusControls" type="VBoxContainer"]
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 8
+
+[node name="Title" type="Label" parent="."]
+layout_mode = 2
+horizontal_alignment = 1
+text = "BORDER RADIUS"
+
+[node name="BorderRadiusValueLabel" type="Label" parent="."]
+layout_mode = 2
+horizontal_alignment = 1
+
+[node name="BorderRadiusLevelControlsCenter" parent="." instance=ExtResource("1_selector")]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
