@@ -733,8 +733,11 @@ func _set_ordered_instance_range(
 				next_transform.basis = rotation_basis * originals[index].basis
 		if is_instance_valid(instance) and instance.multimesh != null:
 			_queue_multimesh_transform(instance, index, next_transform)
-		var root_to_chunk := _fence_root.global_transform.affine_inverse() * render_instance.global_transform
-		_queue_multimesh_transform(render_instance, render_range_start + local_index, root_to_chunk.affine_inverse() * next_transform)
+		var chunk_transform := next_transform
+		if is_instance_valid(_fence_root):
+			var root_to_chunk := _fence_root.global_transform.affine_inverse() * render_instance.global_transform
+			chunk_transform = root_to_chunk.affine_inverse() * next_transform
+		_queue_multimesh_transform(render_instance, render_range_start + local_index, chunk_transform)
 
 
 func _queue_multimesh_transform(instance: MultiMeshInstance3D, instance_index: int, instance_transform: Transform3D) -> void:
