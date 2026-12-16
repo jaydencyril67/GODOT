@@ -196,9 +196,9 @@ func _run_test() -> void:
 	var span_collision := CollisionShape3D.new()
 	span_collision.name = "Fence_Wall_Collision_0000"
 	var span_box := BoxShape3D.new()
-	span_box.size = Vector3(1.36, 1.52, 0.30)
+	span_box.size = Vector3(1.36, 3.0, 0.30)
 	span_collision.shape = span_box
-	span_collision.position = Vector3.UP * 0.76
+	span_collision.position = Vector3.UP * 1.5
 	span_collision.set_meta("picket_start", 0)
 	span_collision.set_meta("picket_end", 3)
 	collision_body.add_child(span_collision)
@@ -221,7 +221,7 @@ func _run_test() -> void:
 		_fail("One removed fence picket must not open a gap before the complete collision span is demolished.")
 		return
 	await physics_frame
-	var span_query := PhysicsRayQueryParameters3D.create(Vector3(18.0, 1.0, 0.0), Vector3(22.0, 1.0, 0.0))
+	var span_query := PhysicsRayQueryParameters3D.create(Vector3(18.0, 2.6, 0.0), Vector3(22.0, 2.6, 0.0))
 	span_query.collision_mask = 1
 	if world.get_world_3d().direct_space_state.intersect_ray(span_query).is_empty():
 		_fail("The remaining fence collision span must still block passage until all of its pickets are removed.")
