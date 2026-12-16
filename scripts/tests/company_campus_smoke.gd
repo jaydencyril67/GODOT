@@ -131,7 +131,7 @@ func _run_test_body() -> void:
 		if authored_control == null:
 			_fail("The fixed campus control is missing from campus_interface.tscn: " + control_name)
 			return
-		if control_name != "CampusMovementJoystick" and authored_control.scene_file_path != "res://scenes/campus_interface.tscn":
+		if control_name != "CampusMovementJoystick" and authored_control.owner != campus_controls_layer:
 			_fail("A fixed campus control is not owned by campus_interface.tscn: " + control_name)
 			return
 
