@@ -1,0 +1,64 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="PackedScene" path="res://assets/machinery/tracked_excavator.glb" id="1_excavator"]
+[ext_resource type="PackedScene" path="res://assets/machinery/telehandler.glb" id="2_telehandler"]
+
+[sub_resource type="BoxShape3D" id="Excavator_Hull"]
+size = Vector3(3.4, 2.0, 4.8)
+
+[sub_resource type="BoxShape3D" id="Telehandler_Hull"]
+size = Vector3(1.9, 2.4, 4.4)
+
+[node name="Campus_Construction_Machinery" type="Node3D"]
+metadata/machinery_state = "parked_idle"
+metadata/machinery_count = 2
+metadata/work_enabled = false
+metadata/asset_license = "CC0-1.0"
+
+[node name="Parked_Tracked_Excavator" type="Node3D" parent="."]
+position = Vector3(-198, 0, 215)
+rotation = Vector3(0, 1.570796, 0)
+metadata/machine_type = "tracked_excavator"
+metadata/construction_state = "idle_parked"
+metadata/work_enabled = false
+metadata/asset_license = "CC0-1.0"
+metadata/physics_mode = "static_vehicle_hull_with_fence_contact_query"
+metadata/route_yaw_offset = 0.0
+metadata/machine_half_extents = Vector3(1.7, 1, 2.4)
+metadata/animation_playback_enabled = false
+groups = ["campus_fence_machines"]
+
+[node name="Machine_Collision" type="StaticBody3D" parent="Parked_Tracked_Excavator"]
+position = Vector3(0, 1, 0)
+collision_layer = 1
+collision_mask = 1
+metadata/vehicle_collision_proxy = true
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Parked_Tracked_Excavator/Machine_Collision"]
+shape = SubResource("Excavator_Hull")
+
+[node name="Imported_Model" parent="Parked_Tracked_Excavator" instance=ExtResource("1_excavator")]
+
+[node name="Parked_Telehandler" type="Node3D" parent="."]
+position = Vector3(-198, 0, 235)
+rotation = Vector3(0, 1.570796, 0)
+metadata/machine_type = "telehandler"
+metadata/construction_state = "idle_parked"
+metadata/work_enabled = false
+metadata/asset_license = "CC0-1.0"
+metadata/physics_mode = "static_vehicle_hull_with_fence_contact_query"
+metadata/route_yaw_offset = 0.0
+metadata/machine_half_extents = Vector3(0.95, 1.2, 2.2)
+metadata/animation_playback_enabled = false
+groups = ["campus_fence_machines"]
+
+[node name="Machine_Collision" type="StaticBody3D" parent="Parked_Telehandler"]
+position = Vector3(0, 1.2, 0)
+collision_layer = 1
+collision_mask = 1
+metadata/vehicle_collision_proxy = true
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Parked_Telehandler/Machine_Collision"]
+shape = SubResource("Telehandler_Hull")
+
+[node name="Imported_Model" parent="Parked_Telehandler" instance=ExtResource("2_telehandler")]
