@@ -1,0 +1,40 @@
+[gd_scene load_steps=4 format=3]
+
+[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_Campus"]
+sky_top_color = Color(0.243137, 0.509804, 0.741176, 1)
+sky_horizon_color = Color(0.72549, 0.843137, 0.929412, 1)
+ground_bottom_color = Color(0.203922, 0.282353, 0.231373, 1)
+ground_horizon_color = Color(0.662745, 0.72549, 0.666667, 1)
+sky_curve = 0.16
+energy_multiplier = 1.08
+
+[sub_resource type="Sky" id="Sky_Campus"]
+sky_material = SubResource("ProceduralSkyMaterial_Campus")
+
+[sub_resource type="Environment" id="Environment_Campus"]
+background_mode = 2
+sky = SubResource("Sky_Campus")
+ambient_light_source =  sky
+ambient_light_energy = 0.72
+reflected_light_source = 2
+tonemap_mode = 3
+tonemap_exposure = 1.0
+fog_enabled = true
+fog_light_color = Color(0.72549, 0.843137, 0.929412, 1)
+fog_light_energy = 0.7
+fog_sun_scatter = 0.0
+fog_depth_begin = 170.0
+fog_depth_end = 250.0
+fog_depth_curve = 1.25
+
+[node name="Campus_Environment" type="Node3D"]
+
+[node name="Campus_World_Environment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_Campus")
+
+[node name="Soft_Daylight" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.848048, 0, -0.529919, -0.388573, 0.681998, -0.621288, 0.361817, 0.731354, 0.577146, 0, 0, 0)
+light_color = Color(1, 0.945098, 0.862745, 1)
+light_energy = 1.24
+shadow_enabled = false
+directional_shadow_max_distance = 72.0
