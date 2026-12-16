@@ -23,6 +23,8 @@ const GROUND_CONSTRUCTION_WORKSITE_SCENE_PATH := "res://scenes/ground_constructi
 const CAMPUS_GROUND_BASE_SCENE_PATH := "res://scenes/campus_ground_base.tscn"
 const CAMPUS_LAND_PLOTS_SCENE_PATH := "res://scenes/campus_land_plots.tscn"
 const CAMPUS_ROADS_SCENE_PATH := "res://scenes/campus_roads.tscn"
+const CAMPUS_GRASS_CHUNKS_SCENE_PATH := "res://scenes/campus_grass_chunks.tscn"
+const CAMPUS_TREE_LAYOUT_SCENE_PATH := "res://scenes/campus_tree_layout.tscn"
 const GroundSurfaceLibraryScript = preload("res://scripts/world/ground_surface_library.gd")
 const FenceGeometryScript = preload("res://scripts/world/fence_geometry.gd")
 const TrackedExcavatorScene: PackedScene = preload("res://assets/machinery/tracked_excavator.glb")
@@ -2564,17 +2566,8 @@ func _add_grass_instances_batched(progress_start: float, progress_end: float) ->
 
 	var blade_mesh := _create_grass_clump_mesh(blade_material, 0.19, GRASS_BLADE_COUNT)
 
-	# Keep the original full-campus MultiMesh as a non-rendering compatibility
-	# buffer for tests/tools. The player camera excludes its render layer.
-	var master_multi := MultiMesh.new()
-	master_multi.transform_format = MultiMesh.TRANSFORM_3D
-	master_multi.use_colors = true
-	master_multi.mesh = blade_mesh
-	master_multi.instance_count = GRASS_INSTANCE_COUNT
-
-	# A single campus-wide MultiMesh defeats per-instance frustum culling:
-	# one visible clump makes the renderer submit all 7,600 clumps. Split it into
-	# one independently-cullable batch per plot.
+	# The thirty-two per-plot render nodes are authored in a TSCN. Only the
+	# seeded instance transforms and saved-finish visibility are career data.
 	var plot_transforms: Array = []
 	var plot_colors: Array = []
 	for plot_index in range(LAND_PARCEL_COUNT):
@@ -2607,8 +2600,6 @@ func _add_grass_instances_batched(progress_start: float, progress_end: float) ->
 		var tint := Color(0.78, 0.94, 0.68, 1.0) if is_maintained else Color(0.74, 0.91, 0.61, 1.0)
 		var grass_color := Color(tint.r * shade, tint.g * shade, tint.b * shade, 1.0)
 
-		master_multi.set_instance_transform(index, grass_transform)
-		master_multi.set_instance_color(index, grass_color)
 		plot_transforms[plot_index].append(grass_transform)
 		plot_colors[plot_index].append(grass_color)
 
@@ -2616,26 +2607,10 @@ func _add_grass_instances_batched(progress_start: float, progress_end: float) ->
 			setup_progress.emit("Generating campus grounds and landscaping", lerpf(progress_start, progress_start + (progress_end - progress_start) * 0.86, float(index + 1) / float(GRASS_INSTANCE_COUNT)))
 			await get_tree().process_frame
 
-	var grass := MultiMeshInstance3D.new()
-	grass.name = "Campus_Plot_Grass_Clumps"
-	grass.multimesh = master_multi
-	grass.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	grass.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-	grass.layers = 2
-	grass.set_meta("instance_count", GRASS_INSTANCE_COUNT)
-	grass.set_meta("blade_count_per_instance", GRASS_BLADE_COUNT)
-	grass.set_meta("maintained_plot_instance_count", maintained_count)
-	grass.set_meta("natural_plot_instance_count", GRASS_INSTANCE_COUNT - maintained_count)
-	grass.set_meta("plot_safe_instance_count", plot_safe_instance_count)
-	grass.set_meta("plot_bounds_violation_count", plot_bounds_violation_count)
-	grass.set_meta("plot_exclusion_enabled", plot_safe_instance_count == GRASS_INSTANCE_COUNT and plot_bounds_violation_count == 0)
-	grass.set_meta("road_safe_instance_count", road_safe_instance_count)
-	grass.set_meta("road_exclusion_enabled", road_safe_instance_count == GRASS_INSTANCE_COUNT)
-	grass.set_meta("rendering_role", "compatibility_buffer_excluded_from_player_camera")
-	add_child(grass)
-
-	var grass_chunks_root := Node3D.new()
-	grass_chunks_root.name = "Campus_Plot_Grass_Chunks"
+	var grass_chunks_root := AuthoredSceneLoader.instantiate_scene(CAMPUS_GRASS_CHUNKS_SCENE_PATH, "Campus plot grass chunks") as Node3D
+	if not is_instance_valid(grass_chunks_root):
+		push_error("[Company Campus] The authored campus grass chunks could not be loaded.")
+		return
 	grass_chunks_root.set_meta("chunk_count", LAND_PARCEL_COUNT)
 	grass_chunks_root.set_meta("chunking_strategy", "one_multimesh_per_plot")
 	grass_chunks_root.set_meta("visibility_range_end_metres", GRASS_CHUNK_VISIBILITY_END)
@@ -2660,8 +2635,11 @@ func _add_grass_instances_batched(progress_start: float, progress_end: float) ->
 			chunk_multi.set_instance_transform(local_index, local_transform)
 			chunk_multi.set_instance_color(local_index, colors[local_index])
 
-		var chunk := MultiMeshInstance3D.new()
-		chunk.name = "Plot_Grass_Chunk_%02d" % (plot_index + 1)
+		var chunk := grass_chunks_root.get_node_or_null("Plot_Grass_Chunk_%02d" % (plot_index + 1)) as MultiMeshInstance3D
+		if not is_instance_valid(chunk):
+			push_error("[Company Campus] An authored plot grass chunk is missing.")
+			grass_chunks_root.free()
+			return
 		chunk.position = center
 		chunk.multimesh = chunk_multi
 		chunk.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -2772,10 +2750,16 @@ func _build_campus_trees_batched(progress_start: float, progress_end: float) -> 
 
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 72519
-	var tree_collision_body := StaticBody3D.new()
-	tree_collision_body.name = "Campus_Tree_Collisions"
-	tree_collision_body.collision_layer = 1
-	tree_collision_body.collision_mask = 0
+	var tree_environment := AuthoredSceneLoader.instantiate_scene(CAMPUS_TREE_LAYOUT_SCENE_PATH, "Campus tree layout") as Node3D
+	if not is_instance_valid(tree_environment):
+		push_error("[Company Campus] The authored campus tree layout could not be loaded.")
+		return
+	var tree_collision_body := tree_environment.get_node_or_null("Campus_Tree_Collisions") as StaticBody3D
+	var tree_chunks_root := tree_environment.get_node_or_null("Campus_Tree_Visual_Chunks") as Node3D
+	if not is_instance_valid(tree_collision_body) or not is_instance_valid(tree_chunks_root):
+		push_error("[Company Campus] The authored campus tree layout is incomplete.")
+		tree_environment.free()
+		return
 	tree_collision_body.set_meta("blocks_player", true)
 	tree_collision_body.set_meta("tree_collision_count", positions.size())
 	for index in range(positions.size()):
@@ -2797,47 +2781,14 @@ func _build_campus_trees_batched(progress_start: float, progress_end: float) -> 
 		chunk_transform.origin -= edge_centers[edge_index]
 		edge_transforms[edge_index].append(chunk_transform)
 
-		var trunk_collision := CollisionShape3D.new()
-		trunk_collision.name = "TreeTrunkCollision_%02d" % (index + 1)
-		var trunk_shape := CylinderShape3D.new()
-		trunk_shape.radius = 0.25 * maxf(size_x, size_z)
-		trunk_shape.height = 4.35 * size_y
-		trunk_collision.shape = trunk_shape
-		trunk_collision.position = positions[index] + Vector3.UP * (trunk_shape.height * 0.5)
-		tree_collision_body.add_child(trunk_collision)
 		if (index + 1) % 8 == 0 or index + 1 == positions.size():
 			setup_progress.emit("Generating campus grounds and landscaping", lerpf(progress_start, progress_end * 0.94, float(index + 1) / float(positions.size())))
 			await get_tree().process_frame
-	add_child(tree_collision_body)
-
-	# Aggregate compatibility buffers are retained off the player camera's
-	# render layer. The four spatial chunks below are what the camera draws.
-	var trunks := MultiMeshInstance3D.new()
-	trunks.name = "Campus_Tree_Trunks"
-	trunks.multimesh = trunk_multi
-	trunks.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	trunks.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-	trunks.layers = 2
-	trunks.set_meta("tree_count", positions.size())
-	trunks.set_meta("rendering_role", "compatibility_buffer_excluded_from_player_camera")
-	add_child(trunks)
-
-	var canopies := MultiMeshInstance3D.new()
-	canopies.name = "Campus_Tree_Canopies"
-	canopies.multimesh = canopy_multi
-	canopies.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	canopies.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-	canopies.layers = 2
-	canopies.set_meta("tree_count", positions.size())
-	canopies.set_meta("rendering_role", "compatibility_buffer_excluded_from_player_camera")
-	add_child(canopies)
-
-	var tree_chunks_root := Node3D.new()
-	tree_chunks_root.name = "Campus_Tree_Visual_Chunks"
+	tree_collision_body.set_meta("tree_collision_count", positions.size())
+	tree_environment.set_meta("tree_count", positions.size())
 	tree_chunks_root.set_meta("chunk_count", 4)
-	tree_chunks_root.set_meta("chunking_strategy", "one_multimesh_per_campus_edge")
+	tree_chunks_root.set_meta("chunking_strategy", "authored_edge_multimesh_nodes")
 	tree_chunks_root.set_meta("visibility_range_end_metres", TREE_CHUNK_VISIBILITY_END)
-	add_child(tree_chunks_root)
 
 	var edge_names := ["West", "East", "North", "South"]
 	for edge_index in range(4):
@@ -2854,21 +2805,23 @@ func _build_campus_trees_batched(progress_start: float, progress_end: float) -> 
 			var tree_transform: Transform3D = transforms[local_index]
 			edge_multi.set_instance_transform(local_index, tree_transform)
 			canopy_edge_multi.set_instance_transform(local_index, tree_transform)
-		for component in [
-			{"suffix": "Trunks", "multi": edge_multi},
-			{"suffix": "Canopies", "multi": canopy_edge_multi}
-		]:
-			var chunk := MultiMeshInstance3D.new()
-			chunk.name = "Campus_Trees_%s_Chunk" % [edge_names[edge_index] + "_" + str(component["suffix"])]
+		var trunk_chunk := tree_chunks_root.get_node_or_null("Campus_Trees_%s_Trunks_Chunk" % edge_names[edge_index]) as MultiMeshInstance3D
+		var canopy_chunk := tree_chunks_root.get_node_or_null("Campus_Trees_%s_Canopies_Chunk" % edge_names[edge_index]) as MultiMeshInstance3D
+		if not is_instance_valid(trunk_chunk) or not is_instance_valid(canopy_chunk):
+			push_error("[Company Campus] An authored campus tree edge chunk is missing.")
+			tree_environment.free()
+			return
+		for chunk in [trunk_chunk, canopy_chunk]:
 			chunk.position = edge_centers[edge_index]
-			chunk.multimesh = component["multi"]
 			chunk.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			chunk.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 			chunk.visibility_range_end = TREE_CHUNK_VISIBILITY_END
 			chunk.set_meta("tree_edge", edge_names[edge_index].to_lower())
 			chunk.set_meta("tree_count", transforms.size())
-			tree_chunks_root.add_child(chunk)
+		trunk_chunk.multimesh = edge_multi
+		canopy_chunk.multimesh = canopy_edge_multi
 
+	add_child(tree_environment)
 	set_meta("tree_render_chunk_count", 4)
 	set_meta("tree_render_instance_count", positions.size())
 
