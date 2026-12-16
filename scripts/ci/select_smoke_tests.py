@@ -119,6 +119,7 @@ RULES: dict[str, tuple[str, ...]] = {
         "assets/campus_meshes/campus_tree_trunk.obj",
         "assets/campus_meshes/campus_tree_canopy.obj",
         "scenes/campus_fence.tscn",
+        "scenes/locked_plot_gate.tscn",
         "scenes/campus_ground_base.tscn",
         "scenes/campus_roads.tscn",
         "scenes/campus_grass_chunks.tscn",
