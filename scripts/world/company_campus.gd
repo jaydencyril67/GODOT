@@ -2709,14 +2709,6 @@ func _build_campus_trees_batched(progress_start: float, progress_end: float) -> 
 		positions.append(Vector3(x, 0.0, -298.0))
 		positions.append(Vector3(x, 0.0, 298.0))
 
-	var trunk_multi := MultiMesh.new()
-	trunk_multi.transform_format = MultiMesh.TRANSFORM_3D
-	trunk_multi.mesh = trunk_mesh
-	trunk_multi.instance_count = positions.size()
-	var canopy_multi := MultiMesh.new()
-	canopy_multi.transform_format = MultiMesh.TRANSFORM_3D
-	canopy_multi.mesh = canopy_mesh
-	canopy_multi.instance_count = positions.size()
 
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 72519
@@ -2739,8 +2731,6 @@ func _build_campus_trees_batched(progress_start: float, progress_end: float) -> 
 		var yaw := rng.randf_range(0.0, TAU)
 		var tree_instance_basis := Basis(Vector3.UP, yaw).scaled(Vector3(size_x, size_y, size_z))
 		var tree_instance_transform := Transform3D(tree_instance_basis, positions[index])
-		trunk_multi.set_instance_transform(index, tree_instance_transform)
-		canopy_multi.set_instance_transform(index, tree_instance_transform)
 
 		var edge_index := 0
 		if absf(positions[index].x) > 390.0:
