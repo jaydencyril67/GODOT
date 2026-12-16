@@ -1079,6 +1079,10 @@ func _open_project_from_campus() -> void:
 		career.get("pending_ground_upgrade", {}),
 		float(career.get("balance", STARTING_COMPANY_BALANCE))
 	)
+	if is_instance_valid(company_campus):
+		var campus_grass_material := company_campus.call("get_plot_grass_material") as StandardMaterial3D
+		if is_instance_valid(campus_grass_material):
+			project_dashboard.call("configure_ground_preview_grass_material", campus_grass_material)
 	root.add_child(project_dashboard)
 	current_screen = "project_development"
 	var entrance := create_tween()

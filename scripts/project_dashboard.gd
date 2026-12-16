@@ -11,6 +11,8 @@ signal building_creation_requested(configuration: Dictionary)
 const GateAssetsScript = preload("res://scripts/world/owned_plot_gate_assets.gd")
 const OwnedPlotGateConstructionManagerScript = preload("res://scripts/world/owned_plot_gate_construction_manager.gd")
 const GroundSurfaceLibraryScript = preload("res://scripts/world/ground_surface_library.gd")
+const CAMPUS_PLOT_GROUND_SIZE := Vector2(94.0, 138.0)
+const GROUND_PREVIEW_SIZE := Vector2(8.0, 11.75)
 const BUILDING_WORKSITE_SCENE_PATH := "res://scenes/building_worksite.tscn"
 const AuthoredSceneLoader = preload("res://scripts/core/authored_scene_loader.gd")
 const ConfirmModalScript = preload("res://scripts/ui/digitalworld_confirm_modal.gd")
@@ -126,6 +128,7 @@ var plot_ground_types: Dictionary = {}
 var pending_ground_upgrade: Dictionary = {}
 var active_plot_id := "LAND-01"
 var available_balance := 0.0
+var ground_preview_grass_material: StandardMaterial3D
 
 
 func configure_fence_upgrade_state(installed_level: int, pending_upgrade: Dictionary, balance: float) -> void:
@@ -167,6 +170,13 @@ func configure_ground_upgrade_state(plot_id: String, parcel_values: Array, pendi
 	set_meta("plot_ground_types", plot_ground_types.duplicate(true))
 	set_meta("pending_ground_upgrade", pending_ground_upgrade.duplicate(true))
 	set_meta("available_balance", available_balance)
+	if current_page == "ground" and is_instance_valid(content_body):
+		_show_catalogue_worksite("ground")
+
+
+func configure_ground_preview_grass_material(material: StandardMaterial3D) -> void:
+	ground_preview_grass_material = material
+	set_meta("ground_preview_campus_grass_material_configured", is_instance_valid(material))
 	if current_page == "ground" and is_instance_valid(content_body):
 		_show_catalogue_worksite("ground")
 
@@ -1231,12 +1241,45 @@ func _create_gate_preview(design_id: String) -> SubViewportContainer:
 	return container
 
 
+func _create_ground_preview_material(design_id: String) -> StandardMaterial3D:
+	var uses_campus_grass_material := (
+		design_id == "natural_grass"
+		and is_instance_valid(ground_preview_grass_material)
+	)
+	var source_material: StandardMaterial3D = (
+		ground_preview_grass_material
+		if uses_campus_grass_material
+		else GroundSurfaceLibraryScript.create_material(design_id)
+	)
+	if not is_instance_valid(source_material):
+		return null
+
+	# The preview is a scaled sample of the real 94 x 138 m plot. Scale only
+	# the UV repeat counts so every finish keeps the same physical texture size.
+	var preview_material := source_material.duplicate() as StandardMaterial3D
+	var source_uv_scale := source_material.uv1_scale
+	preview_material.uv1_scale = Vector3(
+		source_uv_scale.x * GROUND_PREVIEW_SIZE.x / CAMPUS_PLOT_GROUND_SIZE.x,
+		source_uv_scale.y * GROUND_PREVIEW_SIZE.y / CAMPUS_PLOT_GROUND_SIZE.y,
+		source_uv_scale.z
+	)
+	preview_material.set_meta("ground_type", design_id)
+	preview_material.set_meta(
+		"ground_preview_source",
+		"campus_plot_grass_material" if uses_campus_grass_material else "ground_surface_library"
+	)
+	preview_material.set_meta("ground_preview_texture_scale_matches_campus", true)
+	return preview_material
+
+
 func _create_ground_preview(design_id: String) -> SubViewportContainer:
 	var container := SubViewportContainer.new()
 	container.stretch = true
 	container.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	container.set_meta("ground_design_id", design_id)
 	container.set_meta("actual_3d_preview", true)
+	container.set_meta("ground_preview_size_metres", GROUND_PREVIEW_SIZE)
+	container.set_meta("ground_preview_shape_matches_campus_plot", true)
 
 	var viewport := SubViewport.new()
 	viewport.name = "GroundPreviewViewport_" + design_id
@@ -1252,28 +1295,20 @@ func _create_ground_preview(design_id: String) -> SubViewportContainer:
 	environment.background_mode = Environment.BG_COLOR
 	environment.background_color = Color(0.0, 0.0, 0.0, 0.0)
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	environment.ambient_light_color = Color("#D8D0BE")
+	environment.ambient_light_color = Color("#A9C7D8")
 	environment.ambient_light_energy = 0.72
 	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	environment_node.environment = environment
 	viewport.add_child(environment_node)
 
+	# Match the campus daylight direction, warmth and intensity.
 	var key_light := DirectionalLight3D.new()
 	key_light.name = "GroundPreviewKeyLight"
-	key_light.rotation_degrees = Vector3(-42.0, -28.0, 0.0)
-	key_light.light_color = Color("#FFF0D9")
-	key_light.light_energy = 1.15
+	key_light.rotation_degrees = Vector3(-43.0, -32.0, 0.0)
+	key_light.light_color = Color("#FFF1DC")
+	key_light.light_energy = 1.24
 	key_light.shadow_enabled = false
 	viewport.add_child(key_light)
-
-	var fill_light := OmniLight3D.new()
-	fill_light.name = "GroundPreviewFillLight"
-	fill_light.position = Vector3(-3.0, 3.0, 4.0)
-	fill_light.light_color = Color("#C7D8D8")
-	fill_light.light_energy = 0.34
-	fill_light.omni_range = 9.0
-	fill_light.shadow_enabled = false
-	viewport.add_child(fill_light)
 
 	var model_root := Node3D.new()
 	model_root.name = "GroundPreviewModel_" + design_id
@@ -1283,32 +1318,17 @@ func _create_ground_preview(design_id: String) -> SubViewportContainer:
 	var surface := MeshInstance3D.new()
 	surface.name = "GroundPreviewSurface_" + design_id
 	var surface_mesh := PlaneMesh.new()
-	surface_mesh.size = Vector2(11.0, 7.2)
+	surface_mesh.size = GROUND_PREVIEW_SIZE
 	surface_mesh.subdivide_width = 1
 	surface_mesh.subdivide_depth = 1
 	surface.mesh = surface_mesh
-	surface.position.y = 0.06
-	surface.material_override = GroundSurfaceLibraryScript.create_material(design_id)
+	surface.position.y = 0.02
+	surface.material_override = _create_ground_preview_material(design_id)
 	surface.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	surface.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	surface.set_meta("ground_type", design_id)
+	surface.set_meta("ground_preview_matches_campus_surface", true)
 	model_root.add_child(surface)
-
-	var edge_material := _preview_material(Color("#383B3C"), 0.96)
-	var edge_specs := [
-		{"size": Vector3(11.0, 0.10, 0.12), "position": Vector3(0.0, 0.0, -3.62)},
-		{"size": Vector3(11.0, 0.10, 0.12), "position": Vector3(0.0, 0.0, 3.62)},
-		{"size": Vector3(0.12, 0.10, 7.2), "position": Vector3(-5.5, 0.0, 0.0)},
-		{"size": Vector3(0.12, 0.10, 7.2), "position": Vector3(5.5, 0.0, 0.0)}
-	]
-	for edge_index in range(edge_specs.size()):
-		var edge := MeshInstance3D.new()
-		edge.name = "GroundPreviewEdge_%02d" % edge_index
-		var edge_mesh := BoxMesh.new()
-		edge_mesh.size = edge_specs[edge_index]["size"]
-		edge.mesh = edge_mesh
-		edge.position = edge_specs[edge_index]["position"]
-		edge.material_override = edge_material
-		edge.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		model_root.add_child(edge)
 
 	var camera := Camera3D.new()
 	camera.name = "GroundPreviewCamera"
@@ -1320,6 +1340,7 @@ func _create_ground_preview(design_id: String) -> SubViewportContainer:
 	camera.current = true
 	viewport.add_child(camera)
 	viewport.set_meta("ground_design_id", design_id)
+	viewport.set_meta("ground_preview_size_metres", GROUND_PREVIEW_SIZE)
 	return container
 
 

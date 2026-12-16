@@ -273,6 +273,10 @@ func _run_test() -> void:
 		{},
 		30000000.0
 	)
+	var campus_grass_preview_material := StandardMaterial3D.new()
+	campus_grass_preview_material.albedo_color = Color("#274B20")
+	campus_grass_preview_material.uv1_scale = Vector3(5.0, 7.0, 1.0)
+	dashboard.call("configure_ground_preview_grass_material", campus_grass_preview_material)
 	var ground_button := dashboard.find_child("OpenProjectCategory_groundButton", true, false) as Button
 	ground_button.emit_signal("pressed")
 	await process_frame
@@ -316,6 +320,20 @@ func _run_test() -> void:
 		if ground_preview == null or str(ground_preview.get_meta("ground_design_id", "")) != ground_id:
 			_fail("The " + ground_id + " item must show its matching 3D Ground preview.")
 			return
+		var ground_surface := ground_preview.find_child("GroundPreviewSurface_" + ground_id, true, false) as MeshInstance3D
+		var ground_surface_mesh := ground_surface.mesh as PlaneMesh if is_instance_valid(ground_surface) else null
+		var ground_surface_material := ground_surface.material_override as StandardMaterial3D if is_instance_valid(ground_surface) else null
+		if ground_surface_mesh == null or ground_surface_mesh.size != Vector2(8.0, 11.75):
+			_fail("Ground previews must use the slightly enlarged campus plot proportions.")
+			return
+		if ground_surface_material == null or not bool(ground_surface_material.get_meta("ground_preview_texture_scale_matches_campus", false)):
+			_fail("Ground previews must preserve the campus finish material and physical texture scale.")
+			return
+		if ground_id == "natural_grass":
+			var expected_grass_uv := Vector3(5.0 * 8.0 / 94.0, 7.0 * 11.75 / 138.0, 1.0)
+			if str(ground_surface_material.get_meta("ground_preview_source", "")) != "campus_plot_grass_material" or ground_surface_material.uv1_scale.distance_to(expected_grass_uv) > 0.001:
+				_fail("Natural Grass must reuse the campus grass material and preserve its texture density.")
+				return
 		if dashboard.find_child("Fence3DPreview", true, false) != null or dashboard.find_child("GatesGate3DPreview", true, false) != null:
 			_fail("Ground must not display a Fence or Gates preview.")
 			return

@@ -302,6 +302,10 @@ func update_ground_construction_clock(game_date_unix: float) -> void:
 		ground_construction_manager.call("update_game_date", game_date_unix)
 
 
+func get_plot_grass_material() -> StandardMaterial3D:
+	return _plot_grass_material
+
+
 func configure_owned_plot_gate_state(installed_gates: Dictionary, pending_gate: Dictionary, game_date_unix: float) -> void:
 	configured_owned_plot_gates = installed_gates.duplicate(true)
 	configured_pending_owned_plot_gate = pending_gate.duplicate(true)
