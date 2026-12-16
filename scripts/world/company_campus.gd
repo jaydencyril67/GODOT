@@ -1834,7 +1834,6 @@ func _build_idle_construction_machinery() -> void:
 				if animation_player == null:
 					continue
 				animation_clip_count += animation_player.get_animation_list().size()
-				animation_player.autoplay = ""
 				animation_player.stop()
 				animation_player.set_process(false)
 				animation_player.set_physics_process(false)
