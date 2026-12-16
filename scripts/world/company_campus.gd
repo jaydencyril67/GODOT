@@ -418,7 +418,7 @@ func set_land_parcel_access(parcel_id: String, access_granted: bool, tenure_stat
 			land_parcels[index] = updated_parcel
 			break
 
-	var section_root := get_node_or_null("Campus_Sections") as Node3D
+	var section_root := AuthoredSceneLoader.instantiate_scene(CAMPUS_LAND_PLOTS_SCENE_PATH, "Campus land plots") as Node3D
 	var section := section_root.get_node_or_null("Section_%02d" % (section_index + 1)) as Node3D if is_instance_valid(section_root) else null
 	if is_instance_valid(section):
 		section.set_meta("access_granted", access_granted)
@@ -1457,10 +1457,12 @@ func _build_terrain_batched() -> void:
 	# career-dependent material and rendering metadata are assigned at runtime.
 	# Fixed ground geometry is part of company_campus.tscn. Runtime code only
 	# applies career-independent rendering configuration to the authored node.
-	var ground_base := get_node_or_null("Campus_Ground_Base") as Node3D
+	var ground_base := AuthoredSceneLoader.instantiate_scene(CAMPUS_GROUND_BASE_SCENE_PATH, "Campus ground base") as Node3D
 	if not is_instance_valid(ground_base):
 		push_error("[Company Campus] The authored campus ground base is missing from company_campus.tscn.")
 		return
+	ground_base.name = "Campus_Ground_Base"
+	add_child(ground_base)
 	var terrain := ground_base.get_node_or_null("Terrain") as MeshInstance3D
 	if not is_instance_valid(terrain):
 		push_error("[Company Campus] The authored campus ground base is missing Terrain.")
@@ -1586,6 +1588,8 @@ func _build_campus_sections_batched(progress_start: float, progress_end: float) 
 	if not is_instance_valid(section_root):
 		push_error("[Company Campus] The authored campus land-plots scene is missing from company_campus.tscn.")
 		return
+	section_root.name = "Campus_Sections"
+	add_child(section_root)
 	section_root.set_meta("section_count", LAND_PARCEL_COUNT)
 	section_root.set_meta("layout", "eight_columns_four_rows")
 	section_root.set_meta("grid_columns", CAMPUS_GRID_COLUMNS)
