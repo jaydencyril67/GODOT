@@ -670,7 +670,7 @@ func _set_old_group_progress(segment_index: int, visible_ratio: float) -> void:
 	_set_ordered_instance_range(
 		_old_pickets, _old_picket_transforms,
 		int(segment.get("picket_start", 0)), int(segment.get("picket_count", 0)),
-		removed_progress, start, direction, length, direction, 0.59, 0.0, 1.6,
+		removed_progress, start, direction, length, direction, CAMPUS_FENCE_HEIGHT_METRES * 0.5, 0.0, 1.6,
 		_old_picket_visual_chunks.get(section_index) as MultiMeshInstance3D,
 		int(segment.get("picket_plot_start", 0))
 	)
@@ -678,7 +678,7 @@ func _set_old_group_progress(segment_index: int, visible_ratio: float) -> void:
 		_old_posts, _old_post_transforms,
 		int(segment.get("post_start", 0)), int(segment.get("post_count", 0)),
 		removed_progress,
-		start, direction, length, direction, 0.72, 0.45, 2.2,
+		start, direction, length, direction, CAMPUS_FENCE_HEIGHT_METRES * 0.5, 0.45, 2.2,
 		_old_post_visual_chunks.get(section_index) as MultiMeshInstance3D,
 		int(segment.get("post_plot_start", 0))
 	)
@@ -1793,7 +1793,7 @@ func _get_worker_patrol_waypoints() -> Array[Dictionary]:
 			outward = Vector3.BACK
 		result.append({
 			"position": _fence_root.to_global(local_fence_position + outward * PATROL_STANDOFF),
-			"fence_target": _fence_root.to_global(local_fence_position + Vector3.UP * 0.76),
+			"fence_target": _fence_root.to_global(local_fence_position + Vector3.UP * (CAMPUS_FENCE_HEIGHT_METRES * 0.5)),
 			"outward": (_fence_root.global_transform.basis * outward).normalized()
 		})
 		route_distance += PATROL_WAYPOINT_SPACING
@@ -1865,10 +1865,10 @@ func _get_worker_demolition_spot(worker_index: int) -> Dictionary:
 	if str(segment.get("side", "")) == "east":
 		side_normal = -side_normal
 	var along_distance := minf(float(along_distances[worker_index % along_distances.size()]), float(segment.get("length", 0.0)) - 1.0)
-	var fence_position_local := start + direction * along_distance + Vector3.UP * 0.76
+	var fence_position_local := start + direction * along_distance + Vector3.UP * (CAMPUS_FENCE_HEIGHT_METRES * 0.5)
 	# The perpendicular points into the plot. Workers stand on its opposite side,
 	# outside the fence, with enough clearance for their CharacterBody3D capsule.
-	var work_position_local := fence_position_local - Vector3.UP * 0.76 - side_normal * 0.52
+	var work_position_local := fence_position_local - Vector3.UP * (CAMPUS_FENCE_HEIGHT_METRES * 0.5) - side_normal * 0.52
 	return {
 		"work_position": _fence_root.to_global(work_position_local),
 		"fence_position": _fence_root.to_global(fence_position_local),
@@ -1894,7 +1894,7 @@ func _get_worker_fence_world_target(worker_index: int) -> Vector3:
 	var direction: Vector3 = segment.get("direction", Vector3.RIGHT)
 	var local_progress := clampf(_crew_segment_cursor_display - float(active_position), 0.0, 1.0)
 	var fence_point := start + direction * (float(segment.get("length", 0.0)) * local_progress)
-	fence_point += direction * _worker_along_offset(worker_index) + Vector3.UP * 0.76
+	fence_point += direction * _worker_along_offset(worker_index) + Vector3.UP * (CAMPUS_FENCE_HEIGHT_METRES * 0.5)
 	return _fence_root.to_global(fence_point)
 
 
@@ -2139,7 +2139,7 @@ func _place_machine_on_route(
 	machine.set_meta("route_travel_direction_world", travel_direction_world)
 	machine.set_meta("route_heading_world_radians", route_heading)
 	machine.set_meta("route_heading_alignment_dot", chassis_forward.dot(travel_direction_world))
-	machine.set_meta("fence_contact_point_world", _fence_root.to_global(fence_line_position + Vector3.UP * 0.76))
+	machine.set_meta("fence_contact_point_world", _fence_root.to_global(fence_line_position + Vector3.UP * (CAMPUS_FENCE_HEIGHT_METRES * 0.5)))
 	machine.set_meta("fence_contact_segment_index", int(chosen.get("segment_index", -1)))
 	machine.set_meta("machine_boundary_alignment", "canonical_fence_centerline")
 	machine.set_meta("machine_boundary_offset_metres", 0.0)
@@ -2148,7 +2148,7 @@ func _update_machine_fence_contact(machine: Node3D) -> void:
 	if not is_instance_valid(machine) or not is_instance_valid(_old_collisions):
 		return
 	var contact_target: Vector3 = machine.get_meta("fence_contact_point_world", machine.global_position)
-	var ray_origin := machine.global_position + Vector3.UP * 0.76
+	var ray_origin := machine.global_position + Vector3.UP * (CAMPUS_FENCE_HEIGHT_METRES * 0.5)
 	if ray_origin.distance_to(contact_target) < 0.25:
 		machine.set_meta("fence_contact_detected", false)
 		return
@@ -2255,7 +2255,7 @@ func _update_worker_picket_removals(delta: float) -> void:
 		else:
 			var eased := 0.5 - 0.5 * cos(progress * PI)
 			var rotation_basis := Basis(axis, -1.12 * eased)
-			var pivot := original.origin - Vector3.UP * 0.59
+			var pivot := original.origin - Vector3.UP * (CAMPUS_FENCE_HEIGHT_METRES * 0.5)
 			next_transform.origin = pivot + rotation_basis * (original.origin - pivot)
 			next_transform.basis = rotation_basis * original.basis
 			event["progress"] = progress
