@@ -1707,6 +1707,51 @@ func _run_test_body() -> void:
 	if campus_script_source.contains("persistent_cache_snapshot") or campus_script_source.contains("_restore_persistent_generation"):
 		_fail("The Company Campus must not retain a persistent generated-scene restore path.")
 		return
+	var authored_loader_source := FileAccess.get_file_as_string("res://scripts/core/authored_scene_loader.gd")
+	var campus_scene_source := FileAccess.get_file_as_string("res://scenes/company_campus.tscn")
+	for required_scene_path in [
+		"CAMPUS_GROUND_BASE_SCENE_PATH",
+		"CAMPUS_LAND_PLOTS_SCENE_PATH",
+		"CAMPUS_ROADS_SCENE_PATH",
+		"CAMPUS_GRASS_CHUNKS_SCENE_PATH",
+		"CAMPUS_TREE_LAYOUT_SCENE_PATH"
+	]:
+		if not campus_script_source.contains(required_scene_path):
+			_fail("The campus is missing an authored scene path: " + required_scene_path)
+			return
+	if not authored_loader_source.contains("ResourceLoader.CACHE_MODE_IGNORE_DEEP") or campus_scene_source.contains("type=\"PackedScene\""):
+		_fail("Fixed campus TSCN assets must be loaded through the uncached authored-scene loader, not retained as root-scene references.")
+		return
+	for authored_scene_path in [
+		"res://scenes/campus_ground_base.tscn",
+		"res://scenes/campus_land_plots.tscn",
+		"res://scenes/campus_roads.tscn",
+		"res://scenes/campus_grass_chunks.tscn",
+		"res://scenes/campus_tree_layout.tscn"
+	]:
+		var authored_scene := ResourceLoader.load(authored_scene_path, "PackedScene", ResourceLoader.CACHE_MODE_IGNORE_DEEP) as PackedScene
+		if authored_scene == null:
+			_fail("An authored campus ground scene could not be loaded without caching: " + authored_scene_path)
+			return
+		authored_scene = null
+	var road_builder_start := campus_script_source.find("func _build_asphalt_road_network")
+	var road_builder_end := campus_script_source.find("func _is_on_asphalt_road", road_builder_start)
+	var road_builder_source := campus_script_source.substr(road_builder_start, road_builder_end - road_builder_start)
+	if road_builder_source.contains("SurfaceTool.new()") or road_builder_source.contains("MultiMesh.new()") or road_builder_source.contains("BoxMesh.new()"):
+		_fail("The fixed campus road corridors and markings must not be generated at runtime.")
+		return
+	var grass_builder_start := campus_script_source.find("func _add_grass_instances_batched")
+	var grass_builder_end := campus_script_source.find("func _create_grass_clump_mesh", grass_builder_start)
+	var grass_builder_source := campus_script_source.substr(grass_builder_start, grass_builder_end - grass_builder_start)
+	if grass_builder_source.contains("MultiMeshInstance3D.new()") or grass_builder_source.contains("Node3D.new()"):
+		_fail("Per-plot grass scene nodes must come from the authored grass TSCN.")
+		return
+	var tree_builder_start := campus_script_source.find("func _build_campus_trees_batched")
+	var tree_builder_end := campus_script_source.find("func _create_tree_trunk_mesh", tree_builder_start)
+	var tree_builder_source := campus_script_source.substr(tree_builder_start, tree_builder_end - tree_builder_start)
+	if tree_builder_source.contains("MultiMeshInstance3D.new()") or tree_builder_source.contains("StaticBody3D.new()") or tree_builder_source.contains("CollisionShape3D.new()"):
+		_fail("Campus tree render and collision nodes must come from the authored tree TSCN.")
+		return
 	print("COMPANY_CAMPUS_SMOKE_TEST: PASS")
 	campus.queue_free()
 	await process_frame
