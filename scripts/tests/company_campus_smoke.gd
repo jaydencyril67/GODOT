@@ -101,6 +101,9 @@ func _run_test_body() -> void:
 		_fail("The campus HUD and touch controls could not be revealed after startup preparation.")
 		return
 	var career_status := campus.find_child("CampusCareerStatusBar", true, false) as HBoxContainer
+	if career_status == null or career_status.scene_file_path != "res://scenes/campus_career_hud.tscn":
+		_fail("The fixed career HUD hierarchy must be loaded directly from its authored TSCN scene.")
+		return
 	if career_status == null or career_status.has_theme_stylebox_override("panel"):
 		_fail("The campus career HUD must be a transparent layout with no shared background card.")
 		return
