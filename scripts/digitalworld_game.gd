@@ -3294,7 +3294,7 @@ func _show_cloud_recovery_prompt() -> void:
 
 
 func _show_cloud_debug_panel() -> void:
-	var report := api_client.get_network_debug_report() if is_instance_valid(api_client) else "API client is unavailable."
+	var report: String = api_client.get_network_debug_report() if is_instance_valid(api_client) else "API client is unavailable."
 	var content := VBoxContainer.new()
 	content.add_theme_constant_override("separation", 9)
 	var report_field := TextEdit.new()
