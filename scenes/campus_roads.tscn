@@ -54,5 +54,31 @@ mesh = SubResource("PlaneMesh_Vertical_Centre")
 position = Vector3(200, 0.035, 0)
 mesh = SubResource("PlaneMesh_Vertical_East")
 
+[node name="Campus_Asphalt_Roads" type="Node3D"]
+
+[node name="Road_Horizontal_North" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.035, -150)
+mesh = SubResource("PlaneMesh_Horizontal_North")
+
+[node name="Road_Horizontal_Centre" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.035, 0)
+mesh = SubResource("PlaneMesh_Horizontal_Centre")
+
+[node name="Road_Horizontal_South" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.035, 150)
+mesh = SubResource("PlaneMesh_Horizontal_South")
+
+[node name="Road_Vertical_West" type="MeshInstance3D" parent="."]
+position = Vector3(-200, 0.035, 0)
+mesh = SubResource("PlaneMesh_Vertical_West")
+
+[node name="Road_Vertical_Centre" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.035, 0)
+mesh = SubResource("PlaneMesh_Vertical_Centre")
+
+[node name="Road_Vertical_East" type="MeshInstance3D" parent="."]
+position = Vector3(200, 0.035, 0)
+mesh = SubResource("PlaneMesh_Vertical_East")
+
 [node name="Campus_Road_Markings" type="MultiMeshInstance3D" parent="."]
 multimesh = SubResource("Road_Dash_MultiMesh")
