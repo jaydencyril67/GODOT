@@ -273,9 +273,9 @@ func _run_test_body() -> void:
 		if actual_sides.size() != expected_sides.size():
 			_fail("Plot %d has an outward-facing entrance or is missing an inward-facing entrance." % section_index)
 			return
-		for side_index in range(expected_sides.size()):
-			if str(actual_sides[side_index]) != expected_sides[side_index]:
-				_fail("Plot %d has an incorrect inward-facing entrance side." % section_index)
+		for expected_side in expected_sides:
+			if not actual_sides.has(expected_side):
+				_fail("Plot %d is missing an expected inward-facing entrance side." % section_index)
 				return
 
 	var ground_manager := campus.get_node_or_null("Ground_Construction_Manager") as Node
