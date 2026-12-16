@@ -1997,11 +1997,10 @@ func _add_parked_construction_machine(
 func _build_asphalt_road_network() -> void:
 	# Permanent corridor and marking geometry lives in campus_roads.tscn.
 	# Runtime only binds the shared asphalt finish and records verification data.
-	var roads_root := AuthoredSceneLoader.instantiate_scene(CAMPUS_ROADS_SCENE_PATH, "Campus Asphalt Roads") as Node3D
+	var roads_root := get_node_or_null("Campus_Asphalt_Roads") as Node3D
 	if not is_instance_valid(roads_root):
 		push_error("[Company Campus] The authored campus asphalt roads could not be loaded.")
 		return
-	roads_root.name = "Campus_Asphalt_Roads"
 	var asphalt_material := StandardMaterial3D.new()
 	asphalt_material.albedo_color = Color(1.04, 1.04, 1.04, 1.0)
 	asphalt_material.albedo_texture = _asphalt_texture
@@ -2571,7 +2570,7 @@ func _add_grass_instances_batched(progress_start: float, progress_end: float) ->
 			setup_progress.emit("Generating campus grounds and landscaping", lerpf(progress_start, progress_start + (progress_end - progress_start) * 0.86, float(index + 1) / float(GRASS_INSTANCE_COUNT)))
 			await get_tree().process_frame
 
-	var grass_chunks_root := AuthoredSceneLoader.instantiate_scene(CAMPUS_GRASS_CHUNKS_SCENE_PATH, "Campus plot grass chunks") as Node3D
+	var grass_chunks_root := get_node_or_null("Campus_Plot_Grass_Chunks") as Node3D
 	if not is_instance_valid(grass_chunks_root):
 		push_error("[Company Campus] The authored campus grass chunks could not be loaded.")
 		return
@@ -2587,7 +2586,6 @@ func _add_grass_instances_batched(progress_start: float, progress_end: float) ->
 	grass_chunks_root.set_meta("plot_exclusion_enabled", plot_safe_instance_count == GRASS_INSTANCE_COUNT and plot_bounds_violation_count == 0)
 	grass_chunks_root.set_meta("road_safe_instance_count", road_safe_instance_count)
 	grass_chunks_root.set_meta("road_exclusion_enabled", road_safe_instance_count == GRASS_INSTANCE_COUNT)
-	add_child(grass_chunks_root)
 
 	for plot_index in range(LAND_PARCEL_COUNT):
 		var center := Vector3(
@@ -2722,7 +2720,7 @@ func _build_campus_trees_batched(progress_start: float, progress_end: float) -> 
 
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 72519
-	var tree_environment := AuthoredSceneLoader.instantiate_scene(CAMPUS_TREE_LAYOUT_SCENE_PATH, "Campus tree layout") as Node3D
+	var tree_environment := get_node_or_null("Campus_Tree_Environment") as Node3D
 	if not is_instance_valid(tree_environment):
 		push_error("[Company Campus] The authored campus tree layout could not be loaded.")
 		return
@@ -2793,7 +2791,6 @@ func _build_campus_trees_batched(progress_start: float, progress_end: float) -> 
 		trunk_chunk.multimesh = edge_multi
 		canopy_chunk.multimesh = canopy_edge_multi
 
-	add_child(tree_environment)
 	set_meta("tree_render_chunk_count", 4)
 	set_meta("tree_render_instance_count", positions.size())
 
