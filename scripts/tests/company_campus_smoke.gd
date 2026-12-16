@@ -1202,12 +1202,12 @@ func _run_test_body() -> void:
 	if gate_hit.is_empty() or gate_hit.get("collider") != expected_gate:
 		_fail("A physics ray passed through Plot 2's own gate on its south-facing internal fence.")
 		return
-	var camera := campus.get_node_or_null("PlayerCamera") as Camera3D
+	var camera := player.get_node_or_null("PlayerCamera") as Camera3D
 	if camera == null:
 		_fail("The first-person player camera is missing.")
 		return
-	if camera.get_parent() != campus or camera.physics_interpolation_mode != Node.PHYSICS_INTERPOLATION_MODE_OFF:
-		_fail("The first-person camera must remain independent and follow the interpolated player transform manually.")
+	if camera.get_parent() != player or camera.physics_interpolation_mode != Node.PHYSICS_INTERPOLATION_MODE_OFF:
+		_fail("The first-person camera must remain an authored child of the player rig and follow the interpolated player transform manually.")
 		return
 	if not is_equal_approx(camera.far, 300.0) or camera.cull_mask != 1:
 		_fail("The first-person camera must use the 300 m campus far plane and exclude aggregate compatibility render buffers.")
@@ -1225,8 +1225,8 @@ func _run_test_body() -> void:
 	if not is_equal_approx(camera.global_position.y - player.global_position.y, 1.62):
 		_fail("The first-person camera is not positioned at eye height.")
 		return
-	if player.get_child_count() != 1 or player.get_node_or_null("Humanoid_Collision") == null:
-		_fail("The player must contain only its collision capsule, with no visible body parts.")
+	if player.get_child_count() != 2 or player.get_node_or_null("Humanoid_Collision") == null or player.get_node_or_null("PlayerCamera") == null:
+		_fail("The authored player rig must contain exactly its collision capsule and first-person camera, with no visible body parts.")
 		return
 	if player.find_child("*", true, false) is MeshInstance3D:
 		_fail("A visible player body mesh remains in the eye-only first-person setup.")
