@@ -1,0 +1,67 @@
+[gd_scene load_steps=1 format=3]
+
+[node name="Campus_Plot_Grass_Chunks" type="Node3D"]
+
+[node name="Plot_Grass_Chunk_01" type="MultiMeshInstance3D" parent="."]
+
+[node name="Plot_Grass_Chunk_02" type="MultiMeshInstance3D" parent="."]
+
+[node name="Plot_Grass_Chunk_03" type="MultiMeshInstance3D" parent="."]
+
+[node name="Plot_Grass_Chunk_04" type="MultiMeshInstance3D" parent="."]
+
+[node name="Plot_Grass_Chunk_05" type="MultiMeshInstance3D" parent="."]
+
+[node name="Plot_Grass_Chunk_06" type="MultiMeshInstance3D" parent="."]
+
+[node name="Plot_Grass_Chunk_07" type="MultiMeshInstance3D" parent="."]
+
+[node name="Plot_Grass_Chunk_08" type="MultiMeshInstance3D" parent="."]
+
+[node name="Plot_Grass_Chunk_09" type="MultiMeshInstance3D" parent="."]
+
+[node name="Plot_Grass_Chunk_10" type="MultiMeshInstance3D" parent="."]
+
+[node name="Plot_Grass_Chunk_11" type="MultiMeshInstance3D" parent="."]
+
+[node name="Plot_Grass_Chunk_12" type="MultiMeshInstance3D" parent="."]
+
+[node name="Plot_Grass_Chunk_13" type="MultiMeshInstance3D" parent="."]
+
+[node name="Plot_Grass_Chunk_14" type="MultiMeshInstance3D" parent="."]
+
+[node name="Plot_Grass_Chunk_15" type="MultiMeshInstance3D" parent="."]
+
+[node name="Plot_Grass_Chunk_16" type="MultiMeshInstance3D" parent="."]
+
+[node name="Plot_Grass_Chunk_17" type="MultiMeshInstance3D" parent="."]
+
+[node name="Plot_Grass_Chunk_18" type="MultiMeshInstance3D" parent="."]
+
+[node name="Plot_Grass_Chunk_19" type="MultiMeshInstance3D" parent="."]
+
+[node name="Plot_Grass_Chunk_20" type="MultiMeshInstance3D" parent="."]
+
+[node name="Plot_Grass_Chunk_21" type="MultiMeshInstance3D" parent="."]
+
+[node name="Plot_Grass_Chunk_22" type="MultiMeshInstance3D" parent="."]
+
+[node name="Plot_Grass_Chunk_23" type="MultiMeshInstance3D" parent="."]
+
+[node name="Plot_Grass_Chunk_24" type="MultiMeshInstance3D" parent="."]
+
+[node name="Plot_Grass_Chunk_25" type="MultiMeshInstance3D" parent="."]
+
+[node name="Plot_Grass_Chunk_26" type="MultiMeshInstance3D" parent="."]
+
+[node name="Plot_Grass_Chunk_27" type="MultiMeshInstance3D" parent="."]
+
+[node name="Plot_Grass_Chunk_28" type="MultiMeshInstance3D" parent="."]
+
+[node name="Plot_Grass_Chunk_29" type="MultiMeshInstance3D" parent="."]
+
+[node name="Plot_Grass_Chunk_30" type="MultiMeshInstance3D" parent="."]
+
+[node name="Plot_Grass_Chunk_31" type="MultiMeshInstance3D" parent="."]
+
+[node name="Plot_Grass_Chunk_32" type="MultiMeshInstance3D" parent="."]
