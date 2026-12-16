@@ -3335,7 +3335,7 @@ func _manual_cloud_reconnect() -> void:
 	if session_restored:
 		_set_account_detection_state("loading_career")
 		var cloud_response: Dictionary = await api_client.load_career()
-		if bool(cloud_response.get("ok", false)):
+		if bool(cloud_response.get("ok", false)) and not bool(cloud_response.get("from_cache", false)):
 			_hydrate_career_from_response(cloud_response)
 			account_connection_online = true
 			offline_cache_continue_confirmed = false
