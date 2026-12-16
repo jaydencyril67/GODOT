@@ -424,10 +424,7 @@ func set_land_parcel_access(parcel_id: String, access_granted: bool, tenure_stat
 				gate_collision.disabled = access_granted
 
 		if matching_gate_count == 0:
-			var row_index := floori(float(section_index) / float(CAMPUS_GRID_COLUMNS))
-			var column_index := section_index % CAMPUS_GRID_COLUMNS
-			var section_center := Vector3(SECTION_COLUMN_CENTERS[column_index], 0.0, SECTION_ROW_CENTERS[row_index])
-			push_error("[Company Campus] No authored gate is bound to " + parcel_id + "; runtime gate creation is disabled.")
+						push_error("[Company Campus] No authored gate is bound to " + parcel_id + "; runtime gate creation is disabled.")
 		_refresh_property_gate_counts(gates_root)
 
 	_refresh_explore_section_buttons()
@@ -1405,9 +1402,9 @@ func _apply_authored_ground_and_landscaping() -> void:
 	_plot_grass_material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	setup_progress.emit("Applying saved campus ground and landscaping", 18.0)
 	await get_tree().process_frame
-	await _apply_authored_grass_state(18.0, 65.0)
-	await _validate_authored_tree_layout(65.0, 72.0)
-	await _apply_campus_plot_and_fence_state(72.0, 100.0)
+	_apply_authored_grass_state(18.0, 65.0)
+	_validate_authored_tree_layout(65.0, 72.0)
+	_apply_campus_plot_and_fence_state(72.0, 100.0)
 
 
 func _create_asphalt_texture() -> Texture2D:
