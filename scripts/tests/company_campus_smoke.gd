@@ -242,11 +242,16 @@ func _run_test_body() -> void:
 		_fail("Ground workers must remain hands-off when no Ground project is pending.")
 		return
 
-	var asphalt_roads := campus.get_node_or_null("Campus_Asphalt_Roads") as MeshInstance3D
+	var asphalt_roads := campus.get_node_or_null("Campus_Asphalt_Roads") as Node3D
 	var road_markings := campus.get_node_or_null("Campus_Road_Markings") as MultiMeshInstance3D
-	if asphalt_roads == null or asphalt_roads.mesh == null or int(asphalt_roads.get_meta("road_corridor_count", 0)) != 6 or int(asphalt_roads.get_meta("asphalt_surface_quad_count", 0)) != 15:
-		_fail("The six-corridor merged asphalt road network is missing or incomplete.")
+	if asphalt_roads == null or asphalt_roads.get_child_count() != 6 or int(asphalt_roads.get_meta("road_corridor_count", 0)) != 6:
+		_fail("The authored six-corridor asphalt road scene is missing or incomplete.")
 		return
+	for road_index in range(6):
+		var road := asphalt_roads.get_child(road_index) as MeshInstance3D
+		if road == null or not (road.mesh is PlaneMesh) or road.material_override == null:
+			_fail("Every authored asphalt corridor must retain its PlaneMesh and receive the shared asphalt finish.")
+			return
 	if road_markings == null or road_markings.multimesh == null or int(road_markings.get_meta("dash_count", 0)) < 100 or int(road_markings.get_meta("dash_count", 0)) > 500:
 		_fail("The lightweight instanced asphalt road markings are missing or exceed their intended budget.")
 		return
