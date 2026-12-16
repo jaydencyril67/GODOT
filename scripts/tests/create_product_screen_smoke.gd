@@ -38,15 +38,15 @@ func _run_test() -> void:
 		_fail("The authored Product Studio vignette is missing.")
 		return
 
-	var signals := {"back": 0, "categories": []}
+	var signal_state: Dictionary = {"back": 0, "categories": []}
 	product_studio.back_requested.connect(func() -> void:
-		signals["back"] = int(signals["back"]) + 1
+		signal_state["back"] = int(signal_state["back"]) + 1
 	)
 	product_studio.category_requested.connect(func(category: String) -> void:
-		(signals["categories"] as Array).append(category)
+		(signal_state["categories"]).append(category)
 	)
 	back_button.emit_signal("pressed")
-	if int(signals["back"]) != 1:
+	if int(signal_state["back"]) != 1:
 		_fail("The authored Back button does not emit its navigation signal.")
 		return
 
@@ -60,10 +60,10 @@ func _run_test() -> void:
 			_fail("The " + str(expected["category"]) + " action is missing its authored styling or focus suppression.")
 			return
 		button.emit_signal("pressed")
-		if (signals["categories"] as Array).size() != EXPECTED_CATEGORIES.find(expected) + 1:
+		if (signal_state["categories"]).size() != EXPECTED_CATEGORIES.find(expected) + 1:
 			_fail("The " + str(expected["category"]) + " button did not emit its category navigation signal.")
 			return
-		if str((signals["categories"] as Array)[EXPECTED_CATEGORIES.find(expected)]) != str(expected["category"]):
+		if str((signal_state["categories"])[EXPECTED_CATEGORIES.find(expected)]) != str(expected["category"]):
 			_fail("The " + str(expected["category"]) + " button emitted the wrong category.")
 			return
 
