@@ -1002,8 +1002,6 @@ func _run_test_body() -> void:
 		return
 	var old_post_chunks: Dictionary = construction_manager.get("_old_post_visual_chunks")
 	var old_picket_chunks: Dictionary = construction_manager.get("_old_picket_visual_chunks")
-	var first_post_chunk := old_post_chunks.get(0) as MultiMeshInstance3D
-	var fence_visual_chunks := first_post_chunk.get_parent() as Node3D if is_instance_valid(first_post_chunk) else null
 	if old_post_chunks.size() != 32 or old_picket_chunks.size() != 32 or fence_visual_chunks == null or int(fence_visual_chunks.get_meta("chunk_count", 0)) != 32:
 		_fail("The wooden fence render must be split into independent post and picket chunks for all thirty-two plots.")
 		return
@@ -1016,9 +1014,14 @@ func _run_test_body() -> void:
 		if not is_instance_valid(post_chunk) or not is_instance_valid(picket_chunk):
 			_fail("Each plot must have independent wooden post and picket render chunks.")
 			return
+		var plot_root := post_chunk.get_parent() as Node3D
+		var plot_group := plot_root.get_parent() as Node3D if is_instance_valid(plot_root) else null
+		if not is_instance_valid(plot_root) or not is_instance_valid(plot_group) or plot_group.get_parent() != fence_visual_chunks or picket_chunk.get_parent() != plot_root:
+			_fail("Each plot fence chunk must remain under its authored plot and plot-group scenes.")
+			return
 		for fence_chunk in [post_chunk, picket_chunk]:
 			wooden_chunk_count += 1
-			if fence_chunk.get_parent() != fence_visual_chunks or fence_chunk.multimesh == null or not is_equal_approx(fence_chunk.visibility_range_end, 205.0):
+			if fence_chunk.get_parent() != plot_root or fence_chunk.multimesh == null or not is_equal_approx(fence_chunk.visibility_range_end, 205.0):
 				_fail("A plot fence render chunk is missing, misplaced, or does not use the intended view-distance limit.")
 				return
 		chunked_post_count += post_chunk.multimesh.instance_count
