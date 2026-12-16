@@ -131,6 +131,7 @@ const FENCE_UPGRADE_TIER_NAMES := {
 const STARTER_PLOT_SPAWN_POSITION := Vector3(-202.0, 0.0, 225.0)
 const LAND_PARCEL_COUNT := 32
 const FENCE_COLLISION_PICKETS_PER_SPAN := 10
+const CAMPUS_FENCE_HEIGHT_METRES := 3.0
 
 @export_storage var land_parcels: Array[Dictionary] = []
 @export_storage var active_land_parcel_id := STARTER_LAND_PARCEL_ID
@@ -1636,7 +1637,7 @@ func _build_campus_sections_batched(progress_start: float, progress_end: float) 
 	var post_mesh := BoxMesh.new()
 	post_mesh.size = Vector3.ONE
 	var picket_mesh := BoxMesh.new()
-	picket_mesh.size = Vector3(0.16, 1.18, 0.10)
+	picket_mesh.size = Vector3(0.16, CAMPUS_FENCE_HEIGHT_METRES, 0.10)
 	var post_transforms: Array[Transform3D] = []
 	var picket_transforms: Array[Transform3D] = []
 	var plot_post_transforms: Array = []
@@ -1802,6 +1803,7 @@ func _build_campus_sections_batched(progress_start: float, progress_end: float) 
 		)
 	fence_root.set_meta("fence_visual_chunk_count", LAND_PARCEL_COUNT)
 	fence_root.set_meta("fence_style", "vertical_post_picket_only")
+	fence_root.set_meta("fence_height_metres", CAMPUS_FENCE_HEIGHT_METRES)
 	fence_root.set_meta("post_count", post_transforms.size())
 	fence_root.set_meta("horizontal_rail_count", 0)
 	fence_root.set_meta("horizontal_rails_removed", true)
@@ -2178,15 +2180,15 @@ func _append_fence_side(
 		var side_picket_start := picket_transforms.size()
 		for picket_index in range(picket_count):
 			var picket_distance := minf(segment_length - 0.10, (float(picket_index) + 0.5) * segment_length / float(picket_count))
-			var picket_position := start + normalized_direction * (segment_start + picket_distance) + Vector3.UP * 0.76
+			var picket_position := start + normalized_direction * (segment_start + picket_distance) + Vector3.UP * (CAMPUS_FENCE_HEIGHT_METRES * 0.5)
 			var picket_basis := edge_basis
 			picket_transforms.append(Transform3D(picket_basis, picket_position))
 
 		var post_steps := maxi(1, ceili(segment_length / 3.4))
 		for post_index in range(post_steps + 1):
 			var post_distance := lerpf(segment_start, segment_end, float(post_index) / float(post_steps))
-			var post_position := start + normalized_direction * post_distance + Vector3.UP * 0.72
-			var post_basis := edge_basis.scaled_local(Vector3(0.20, 1.44, 0.20))
+			var post_position := start + normalized_direction * post_distance + Vector3.UP * (CAMPUS_FENCE_HEIGHT_METRES * 0.5)
+			var post_basis := edge_basis.scaled_local(Vector3(0.20, CAMPUS_FENCE_HEIGHT_METRES, 0.20))
 			post_transforms.append(Transform3D(post_basis, post_position))
 
 		# Split the solid fence collider into short spans. Each span covers
@@ -2203,9 +2205,9 @@ func _append_fence_side(
 			var fence_shape := CollisionShape3D.new()
 			fence_shape.name = "Fence_Wall_Collision_%04d" % collision_span_index
 			var fence_box := BoxShape3D.new()
-			fence_box.size = Vector3(span_length, 1.52, 0.30)
+			fence_box.size = Vector3(span_length, CAMPUS_FENCE_HEIGHT_METRES, 0.30)
 			fence_shape.shape = fence_box
-			fence_shape.transform = Transform3D(edge_basis, span_center + Vector3.UP * 0.76)
+			fence_shape.transform = Transform3D(edge_basis, span_center + Vector3.UP * (CAMPUS_FENCE_HEIGHT_METRES * 0.5))
 			fence_shape.set_meta("picket_start", side_picket_start + local_picket_start)
 			fence_shape.set_meta("picket_end", side_picket_start + local_picket_end)
 			fence_collisions.add_child(fence_shape)
@@ -2249,7 +2251,7 @@ func _append_fence_side_batched(
 		var side_picket_start := picket_transforms.size()
 		for picket_index in range(picket_count):
 			var picket_distance := minf(segment_length - 0.10, (float(picket_index) + 0.5) * segment_length / float(picket_count))
-			var picket_position := start + normalized_direction * (segment_start + picket_distance) + Vector3.UP * 0.76
+			var picket_position := start + normalized_direction * (segment_start + picket_distance) + Vector3.UP * (CAMPUS_FENCE_HEIGHT_METRES * 0.5)
 			picket_transforms.append(Transform3D(edge_basis, picket_position))
 			processed_pickets += 1
 			if processed_pickets % 128 == 0 or processed_pickets == total_pickets:
@@ -2259,8 +2261,8 @@ func _append_fence_side_batched(
 		var post_steps := maxi(1, ceili(segment_length / 3.4))
 		for post_index in range(post_steps + 1):
 			var post_distance := lerpf(segment_start, segment_end, float(post_index) / float(post_steps))
-			var post_position := start + normalized_direction * post_distance + Vector3.UP * 0.72
-			var post_basis := edge_basis.scaled_local(Vector3(0.20, 1.44, 0.20))
+			var post_position := start + normalized_direction * post_distance + Vector3.UP * (CAMPUS_FENCE_HEIGHT_METRES * 0.5)
+			var post_basis := edge_basis.scaled_local(Vector3(0.20, CAMPUS_FENCE_HEIGHT_METRES, 0.20))
 			post_transforms.append(Transform3D(post_basis, post_position))
 		# Keep each ten-picket collider independent so completed demolition
 		# spans can be disabled without leaving an invisible full-length wall.
@@ -2275,9 +2277,9 @@ func _append_fence_side_batched(
 			var fence_shape := CollisionShape3D.new()
 			fence_shape.name = "Fence_Wall_Collision_%04d" % collision_span_index
 			var fence_box := BoxShape3D.new()
-			fence_box.size = Vector3(span_length, 1.52, 0.30)
+			fence_box.size = Vector3(span_length, CAMPUS_FENCE_HEIGHT_METRES, 0.30)
 			fence_shape.shape = fence_box
-			fence_shape.transform = Transform3D(edge_basis, span_center + Vector3.UP * 0.76)
+			fence_shape.transform = Transform3D(edge_basis, span_center + Vector3.UP * (CAMPUS_FENCE_HEIGHT_METRES * 0.5))
 			fence_shape.set_meta("picket_start", side_picket_start + local_picket_start)
 			fence_shape.set_meta("picket_end", side_picket_start + local_picket_end)
 			fence_collisions.add_child(fence_shape)
@@ -2388,15 +2390,17 @@ func _ensure_property_gate_resources() -> void:
 	var timber_color := Color("#563922")
 	var slat_color := Color("#8A5B38")
 	var sign_color := Color("#2D2118")
+	var fence_half_height := CAMPUS_FENCE_HEIGHT_METRES * 0.5
+	var sign_center_height := CAMPUS_FENCE_HEIGHT_METRES + 0.36
 
-	_append_gate_box(surface, Vector3(0.22, 1.92, 0.24), Vector3(-3.86, 0.96, 0.0), timber_color)
-	_append_gate_box(surface, Vector3(0.22, 1.92, 0.24), Vector3(3.86, 0.96, 0.0), timber_color)
-	_append_gate_box(surface, Vector3(7.72, 0.20, 0.24), Vector3(0.0, 1.78, 0.0), timber_color)
-	_append_gate_box(surface, Vector3(7.72, 0.20, 0.24), Vector3(0.0, 0.22, 0.0), timber_color)
+	_append_gate_box(surface, Vector3(0.22, CAMPUS_FENCE_HEIGHT_METRES, 0.24), Vector3(-3.86, fence_half_height, 0.0), timber_color)
+	_append_gate_box(surface, Vector3(0.22, CAMPUS_FENCE_HEIGHT_METRES, 0.24), Vector3(3.86, fence_half_height, 0.0), timber_color)
+	_append_gate_box(surface, Vector3(7.72, 0.20, 0.24), Vector3(0.0, CAMPUS_FENCE_HEIGHT_METRES - 0.10, 0.0), timber_color)
+	_append_gate_box(surface, Vector3(7.72, 0.20, 0.24), Vector3(0.0, 0.10, 0.0), timber_color)
 	for slat_index in range(11):
 		var slat_x := lerpf(-3.35, 3.35, float(slat_index) / 10.0)
-		_append_gate_box(surface, Vector3(0.15, 1.42, 0.14), Vector3(slat_x, 1.0, 0.0), slat_color)
-	_append_gate_box(surface, Vector3(5.8, 0.62, 0.18), Vector3(0.0, 2.36, 0.0), sign_color)
+		_append_gate_box(surface, Vector3(0.15, CAMPUS_FENCE_HEIGHT_METRES - 0.30, 0.14), Vector3(slat_x, fence_half_height, 0.0), slat_color)
+	_append_gate_box(surface, Vector3(5.8, 0.62, 0.18), Vector3(0.0, sign_center_height, 0.0), sign_color)
 
 	surface.generate_normals()
 	_property_gate_mesh = surface.commit()
@@ -2508,9 +2512,9 @@ func _build_locked_property_gate(gates_root: Node3D, section_center: Vector3, se
 	var gate_collision := CollisionShape3D.new()
 	gate_collision.name = "GateCollision"
 	var gate_shape := BoxShape3D.new()
-	gate_shape.size = Vector3(SECTION_GATE_WIDTH, 1.95, 0.40)
+	gate_shape.size = Vector3(SECTION_GATE_WIDTH, CAMPUS_FENCE_HEIGHT_METRES, 0.40)
 	gate_collision.shape = gate_shape
-	gate_collision.position = Vector3(0.0, 0.98, 0.0)
+	gate_collision.position = Vector3(0.0, CAMPUS_FENCE_HEIGHT_METRES * 0.5, 0.0)
 	gate_collision.disabled = parcel_accessible
 	gate.add_child(gate_collision)
 
@@ -2524,7 +2528,7 @@ func _build_locked_property_gate(gates_root: Node3D, section_center: Vector3, se
 	label.outline_modulate = Color("#2D2118")
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	label.position = Vector3(0.0, 2.36, 0.125)
+	label.position = Vector3(0.0, CAMPUS_FENCE_HEIGHT_METRES + 0.36, 0.125)
 	gate.add_child(label)
 
 	gates_root.add_child(gate)
