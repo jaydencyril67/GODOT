@@ -18,7 +18,6 @@ const WorldInteractionManagerScript = preload("res://scripts/world/world_interac
 const CampusBuildingPlacementManagerScript = preload("res://scripts/world/campus_building_placement_manager.gd")
 const OSPhoneModelScript = preload("res://scripts/os_worksite_phone_model.gd")
 const OwnedPlotGateConstructionManagerScript = preload("res://scripts/world/owned_plot_gate_construction_manager.gd")
-const AuthoredSceneLoader = preload("res://scripts/core/authored_scene_loader.gd")
 const GROUND_CONSTRUCTION_WORKSITE_SCENE_PATH := "res://scenes/ground_construction_worksite.tscn"
 const CAMPUS_GROUND_BASE_SCENE_PATH := "res://scenes/campus_ground_base.tscn"
 const CAMPUS_LAND_PLOTS_SCENE_PATH := "res://scenes/campus_land_plots.tscn"
@@ -1432,10 +1431,9 @@ func _build_environment_batched() -> void:
 
 
 func _build_terrain_batched() -> void:
-	# Campus ground geometry and collision are authored in campus_ground_base.tscn.
-	# Load it through AuthoredSceneLoader so the PackedScene and dependencies are
-	# not retained in the resource cache. Only materials and live career state
-	# are configured after instantiation.
+	# The root company_campus.tscn has already instantiated this fixed child.
+	# Its entire authored scene dependency tree was loaded with CACHE_MODE_IGNORE_DEEP;
+	# this stage only binds the shared asphalt material and current career data.
 	var ground_base := get_node_or_null("Campus_Ground_Base") as Node3D
 	if not is_instance_valid(ground_base):
 		push_error("[Company Campus] The authored campus ground base is missing from company_campus.tscn.")
@@ -1559,9 +1557,9 @@ func _configure_plot_ground_surface(section: Node3D) -> void:
 
 
 func _build_campus_sections_batched(progress_start: float, progress_end: float) -> void:
-	# All thirty-two fixed plot nodes are authored in campus_land_plots.tscn.
-	# Load a fresh uncached instance; only ownership, finishes, access and
-	# construction state are supplied from the active career.
+	# All thirty-two fixed plot nodes were instantiated from campus_land_plots.tscn
+	# by the uncached root-scene load. Only ownership, finishes, access and
+	# construction state are supplied from the active career here.
 	var section_root := get_node_or_null("Campus_Sections") as Node3D
 	if not is_instance_valid(section_root):
 		push_error("[Company Campus] The authored campus land-plots scene is missing from company_campus.tscn.")
@@ -2500,8 +2498,9 @@ func _add_grass_instances_batched(progress_start: float, progress_end: float) ->
 
 	var blade_mesh := _create_grass_clump_mesh(blade_material, 0.19, GRASS_BLADE_COUNT)
 
-	# The thirty-two per-plot render nodes are authored in a TSCN. Only the
-	# seeded instance transforms and saved-finish visibility are career data.
+	# The thirty-two per-plot render nodes are authored in campus_grass_chunks.tscn.
+	# Only seeded MultiMesh transforms/colours and saved-finish visibility are
+	# assembled here; no fixed scene nodes or TSCN resources are generated.
 	var plot_transforms: Array = []
 	var plot_colors: Array = []
 	for plot_index in range(LAND_PARCEL_COUNT):
@@ -2669,8 +2668,10 @@ func _build_campus_trees_batched(progress_start: float, progress_end: float) -> 
 	for edge_index in range(4):
 		edge_transforms.append([])
 
-	# Keep all perimeter tree trunks outside the fenced plot footprints. The
-	# six-metre border strip remains green without placing blockers in plots or roads.
+	# Tree collision bodies and the eight visual chunk nodes are authored in
+	# campus_tree_layout.tscn. Only seeded instance transforms are assembled here.
+	# Keep all perimeter trunks outside the fenced plot footprints; the six-metre
+	# border strip stays green without placing blockers in plots or roads.
 	var perimeter_tree_z_positions := [-260.0, -220.0, -185.0, -110.0, -75.0, -35.0, 35.0, 75.0, 110.0, 185.0, 260.0]
 	for z in perimeter_tree_z_positions:
 		positions.append(Vector3(-398.0, 0.0, z))
