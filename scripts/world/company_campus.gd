@@ -565,7 +565,7 @@ func _ready() -> void:
 	# grass-detail visibility state behind before the campus is announced ready.
 	_synchronize_plot_grass_chunks_with_ground_surfaces()
 	setup_progress.emit("Configuring authored player and campus interface", 100.0)
-	set_meta("campus_generation_complete", true)
+	set_meta("campus_startup_complete", true)
 	if not _configured_building_projects.is_empty():
 		_ensure_building_construction_manager()
 	setup_completed.emit()
@@ -1387,7 +1387,7 @@ func configure_building_construction_state(projects: Array, game_date_unix: floa
 		if project_value is Dictionary:
 			_configured_building_projects.append(project_value.duplicate(true))
 	_configured_building_game_date_unix = game_date_unix
-	if bool(get_meta("campus_generation_complete", false)):
+	if bool(get_meta("campus_startup_complete", false)):
 		_ensure_building_construction_manager()
 
 
@@ -1414,7 +1414,7 @@ func start_building_construction(project: Dictionary) -> bool:
 			break
 	if not replaced:
 		_configured_building_projects.append(project.duplicate(true))
-	if not bool(get_meta("campus_generation_complete", false)):
+	if not bool(get_meta("campus_startup_complete", false)):
 		return true
 	if not _ensure_building_construction_manager():
 		return false
@@ -1432,14 +1432,14 @@ func update_building_construction_state(projects: Array, game_date_unix: float) 
 		if project_value is Dictionary:
 			_configured_building_projects.append(project_value.duplicate(true))
 	_configured_building_game_date_unix = game_date_unix
-	if not _configured_building_projects.is_empty() and bool(get_meta("campus_generation_complete", false)):
+	if not _configured_building_projects.is_empty() and bool(get_meta("campus_startup_complete", false)):
 		_ensure_building_construction_manager()
 	elif is_instance_valid(building_construction_manager):
 		building_construction_manager.call("sync_projects", _configured_building_projects, _configured_building_game_date_unix)
 
 
 func _ensure_building_construction_manager() -> bool:
-	if not bool(get_meta("campus_generation_complete", false)):
+	if not bool(get_meta("campus_startup_complete", false)):
 		return false
 	if not is_instance_valid(building_construction_manager):
 		building_construction_manager = CampusBuildingConstructionManagerScript.new() as Node3D
