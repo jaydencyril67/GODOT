@@ -2608,8 +2608,12 @@ func _build_campus_trees_batched(_progress_start: float, progress_end: float) ->
 
 
 func _build_player() -> void:
-	player = CharacterBody3D.new()
-	player.name = "PlayerCharacter"
+	# The fixed player hierarchy and collision rig are authored in campus_player_rig.tscn.
+	# Career startup only binds the existing nodes and applies live movement configuration.
+	player = get_node_or_null("PlayerCharacter") as CharacterBody3D
+	if not is_instance_valid(player):
+		push_error("[Company Campus] The authored PlayerCharacter rig is missing.")
+		return
 	player.position = STARTER_PLOT_SPAWN_POSITION
 	player.collision_layer = 1
 	player.collision_mask = 1
@@ -2623,50 +2627,56 @@ func _build_player() -> void:
 	player.set_meta("motion_animation_drives_translation", false)
 	player.set_meta("walk_speed_max_metres_per_second", WALK_SPEED_MAX)
 	player.set_meta("run_speed_max_metres_per_second", RUN_SPEED_MAX)
-	player.set_meta("sprint_control", "tap_run_button_to_toggle_or_hold_left_shift")
+	player.set_meta("sprint_control", "tap_to_toggle_or_hold_left_shift")
 	player.set_meta("jump_control", "tap_when_grounded")
 	player.set_meta("bend_control", "tap_to_toggle_lower_stance")
-	var capsule := CapsuleShape3D.new()
+	player_collision_shape = player.get_node_or_null("Humanoid_Collision") as CollisionShape3D
+	if not is_instance_valid(player_collision_shape):
+		push_error("[Company Campus] The authored player rig is missing Humanoid_Collision.")
+		return
+	var capsule := player_collision_shape.shape as CapsuleShape3D
+	if capsule == null:
+		push_error("[Company Campus] The authored player collision shape must be a CapsuleShape3D.")
+		return
 	capsule.radius = 0.29
 	capsule.height = STANDING_CAPSULE_HEIGHT
-	player_collision_shape = CollisionShape3D.new()
-	player_collision_shape.name = "Humanoid_Collision"
-	player_collision_shape.shape = capsule
 	player_collision_shape.position.y = STANDING_CAPSULE_HEIGHT * 0.5
-	player.add_child(player_collision_shape)
-	add_child(player)
 	player.get_global_transform_interpolated()
 	player.reset_physics_interpolation()
 
+
 func _build_camera() -> void:
-	player_camera = Camera3D.new()
-	player_camera.name = "PlayerCamera"
-	player_camera.fov = 78.0
+	# Camera and interaction sensor are authored children of the player rig.
+	player_camera = player.get_node_or_null("PlayerCamera") as Camera3D if is_instance_valid(player) else null
+	if not is_instance_valid(player_camera):
+		push_error("[Company Campus] The authored player rig is missing PlayerCamera.")
+		return
+	player_camera.fov = WALK_CAMERA_FOV
 	player_camera.near = 0.08
 	player_camera.far = CAMPUS_CAMERA_FAR
 	player_camera.cull_mask = 1
 	player_camera.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	add_child(player_camera)
 	player_camera.make_current()
 	_build_interaction_proximity_sensor()
 
 
 func _build_interaction_proximity_sensor() -> void:
-	interaction_proximity_sensor = Area3D.new()
-	interaction_proximity_sensor.name = "InteractionProximitySensor"
+	interaction_proximity_sensor = player_camera.get_node_or_null("InteractionProximitySensor") as Area3D if is_instance_valid(player_camera) else null
+	if not is_instance_valid(interaction_proximity_sensor):
+		push_error("[Company Campus] The authored player rig is missing InteractionProximitySensor.")
+		return
 	interaction_proximity_sensor.collision_layer = 0
 	interaction_proximity_sensor.collision_mask = WORLD_INTERACTION_COLLISION_LAYER
 	interaction_proximity_sensor.monitoring = true
 	interaction_proximity_sensor.monitorable = false
 	interaction_proximity_sensor.set_meta("sensor_profile", "camera_centered_spherical_world_interaction_range")
 	interaction_proximity_sensor.set_meta("interaction_radius_metres", DOOR_INTERACTION_RADIUS)
-	var sensor_shape := CollisionShape3D.new()
-	sensor_shape.name = "InteractionProximityShape"
-	var sensor_sphere := SphereShape3D.new()
+	var sensor_shape := interaction_proximity_sensor.get_node_or_null("InteractionProximityShape") as CollisionShape3D
+	var sensor_sphere := sensor_shape.shape as SphereShape3D if is_instance_valid(sensor_shape) else null
+	if sensor_sphere == null:
+		push_error("[Company Campus] The authored interaction sensor is missing its spherical collision shape.")
+		return
 	sensor_sphere.radius = DOOR_INTERACTION_RADIUS
-	sensor_shape.shape = sensor_sphere
-	interaction_proximity_sensor.add_child(sensor_shape)
-	player_camera.add_child(interaction_proximity_sensor)
 
 func _career_company_identity_width(company_name: String) -> float:
 	var font: Font = ThemeDB.fallback_font
