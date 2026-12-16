@@ -1589,7 +1589,6 @@ func _build_campus_sections_batched(progress_start: float, progress_end: float) 
 	section_root.set_meta("grid_rows", CAMPUS_GRID_ROWS)
 	section_root.set_meta("property_model", "thirty_two_independent_land_parcels")
 	section_root.set_meta("plot_size_metres", Vector2(SECTION_HALF_WIDTH * 2.0, SECTION_HALF_DEPTH * 2.0))
-	add_child(section_root)
 
 	_build_asphalt_road_network()
 
