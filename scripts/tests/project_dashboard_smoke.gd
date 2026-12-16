@@ -21,7 +21,7 @@ func _run_test() -> void:
 	dashboard.back_requested.connect(func(): back_requests[0] += 1)
 	await process_frame
 
-	if str(dashboard.get_meta("project_dashboard_version", "")) != "campus_project_four_destinations_v3":
+	if str(dashboard.get_meta("project_dashboard_version", "")) != "campus_project_four_destinations_authored_scene_v4":
 		_fail("The Project screen is not using the four-destination campus layout.")
 		return
 	if str(dashboard.get_meta("active_page", "")) != "projects" or int(dashboard.get_meta("marketplace_category_count", 0)) != 4:
@@ -36,23 +36,38 @@ func _run_test() -> void:
 		_fail("The four Project destinations must use the responsive two-column mobile layout.")
 		return
 
+	var category_nodes := {
+		"building": "ProjectCategoryBuilding",
+		"gates": "ProjectCategoryGates",
+		"fence": "ProjectCategoryFence",
+		"ground": "ProjectCategoryGround"
+	}
+	var category_buttons := {
+		"building": "OpenBuildingWorksiteButton",
+		"gates": "OpenGatesWorksiteButton",
+		"fence": "OpenFenceWorksiteButton",
+		"ground": "OpenGroundWorksiteButton"
+	}
+	var category_titles := {
+		"building": "BuildingTitle",
+		"gates": "GatesTitle",
+		"fence": "FenceTitle",
+		"ground": "GroundTitle"
+	}
 	for category_id in ["building", "gates", "fence", "ground"]:
-		var card := dashboard.find_child("ProjectCategory_" + category_id, true, false) as PanelContainer
-		var button := dashboard.find_child("OpenProjectCategory_" + category_id + "Button", true, false) as Button
-		var title := dashboard.find_child("ProjectCategoryTitle_" + category_id, true, false) as Label
+		var card := dashboard.find_child(str(category_nodes[category_id]), true, false) as PanelContainer
+		var button := dashboard.find_child(str(category_buttons[category_id]), true, false) as Button
+		var title := dashboard.find_child(str(category_titles[category_id]), true, false) as Label
 		if card == null or button == null or title == null:
-			_fail("The " + category_id + " destination is missing its card, title or action.")
+			_fail("The " + category_id + " destination is missing its authored card, title or action.")
 			return
-		if str(card.get_meta("marketplace_card_pattern", "")) != "campus_project_four_destination_card":
-			_fail("The " + category_id + " destination does not use the new Project card component.")
-			return
-	for obsolete_id in ["main_building", "hotels", "utilities"]:
-		if dashboard.find_child("ProjectCategory_" + obsolete_id, true, false) != null:
-			_fail("The obsolete " + obsolete_id + " Project destination must not remain.")
+	for obsolete_name in ["ProjectCategoryMainBuilding", "ProjectCategoryHotels", "ProjectCategoryUtilities"]:
+		if dashboard.find_child(obsolete_name, true, false) != null:
+			_fail("The obsolete " + obsolete_name + " Project destination must not remain.")
 			return
 
 	# Building opens the exact Worksite scene used by Test Factory.
-	var building_button := dashboard.find_child("OpenProjectCategory_buildingButton", true, false) as Button
+	var building_button := dashboard.find_child("OpenBuildingWorksiteButton", true, false) as Button
 	building_button.emit_signal("pressed")
 	await process_frame
 	var worksite := dashboard.find_child("BuildingWorksite", true, false) as CanvasLayer
@@ -135,7 +150,7 @@ func _run_test() -> void:
 
 	# Gates contains only the four gate designs and keeps purchase routing.
 	dashboard.call("configure_gate_purchase_state", "LAND-01", {}, {}, 1000000.0)
-	var gates_button := dashboard.find_child("OpenProjectCategory_gatesButton", true, false) as Button
+	var gates_button := dashboard.find_child("OpenGatesWorksiteButton", true, false) as Button
 	gates_button.emit_signal("pressed")
 	await process_frame
 	if str(dashboard.get_meta("active_page", "")) != "gates":
@@ -154,14 +169,18 @@ func _run_test() -> void:
 		if str(dashboard.get_meta("current_catalogue_design_id", "")) != gate_id or str(dashboard.get_meta("current_catalogue_design_type", "")) != "gate":
 			_fail("Gates navigation selected the wrong design: " + gate_id)
 			return
-		var gate_preview := dashboard.find_child("GatesGate3DPreview", true, false) as SubViewportContainer
-		if gate_preview == null or str(gate_preview.get_meta("gate_design_id", "")) != gate_id:
-			_fail("The " + gate_id + " item must show its own gate preview.")
+		var gate_preview := dashboard.find_child("MarketplacePreview", true, false) as SubViewportContainer
+		var gate_preview_root := dashboard.find_child("PreviewModelRoot", true, false) as Node3D
+		if gate_preview == null or str(gate_preview.get_meta("selected_design_id", "")) != gate_id:
+			_fail("The " + gate_id + " item must show its own authored 3D gate preview.")
 			return
-		if dashboard.find_child("Fence3DPreview", true, false) != null:
-			_fail("Fence previews must not appear on the Gates page.")
+		if gate_preview_root == null or gate_preview_root.get_node_or_null("GatePreview_" + gate_id) == null:
+			_fail("The " + gate_id + " authored gate scene is missing from the shared preview viewport.")
 			return
-		var gate_action := dashboard.find_child("SelectGatePurchaseButton_" + gate_id, true, false) as Button
+		if gate_preview_root.find_child("FencePreviewGround", true, false) != null:
+			_fail("Fence preview geometry must not appear on the Gates page.")
+			return
+		var gate_action := dashboard.find_child("MarketplaceDesignActionButton", true, false) as Button
 		if gate_action == null or gate_action.disabled or gate_action.text != "PURCHASE GATE":
 			_fail("The " + gate_id + " purchase action is missing or disabled.")
 			return
@@ -175,6 +194,7 @@ func _run_test() -> void:
 			next_gate.emit_signal("pressed")
 			await process_frame
 
+	dashboard.set("current_marketplace_design_index", 0)
 	dashboard.call(
 		"configure_gate_purchase_state",
 		"LAND-01",
@@ -183,9 +203,9 @@ func _run_test() -> void:
 		1000000.0
 	)
 	await process_frame
-	var pending_gate := dashboard.find_child("SelectGatePurchaseButton_high_security", true, false) as Button
-	if pending_gate == null or not pending_gate.disabled or not pending_gate.text.contains("IN PROGRESS"):
-		_fail("A pending gate installation must continue to block duplicate purchases.")
+	var pending_gate := dashboard.find_child("MarketplaceDesignActionButton", true, false) as Button
+	if pending_gate == null or not pending_gate.disabled or pending_gate.text != "GATE INSTALLATION IN PROGRESS":
+		_fail("A pending gate installation must block duplicate purchases for its selected design.")
 		return
 	var page_back := dashboard.find_child("ProjectBackButton", true, false) as Button
 	page_back.emit_signal("pressed")
@@ -193,7 +213,7 @@ func _run_test() -> void:
 
 	# Fence contains only the four fence tiers and keeps sequential upgrades.
 	dashboard.call("configure_fence_upgrade_state", 1, {}, 9000000.0)
-	var fence_button := dashboard.find_child("OpenProjectCategory_fenceButton", true, false) as Button
+	var fence_button := dashboard.find_child("OpenFenceWorksiteButton", true, false) as Button
 	fence_button.emit_signal("pressed")
 	await process_frame
 	if str(dashboard.get_meta("active_page", "")) != "fence":
@@ -208,12 +228,16 @@ func _run_test() -> void:
 		if str(dashboard.get_meta("current_catalogue_design_id", "")) != fence_id or str(dashboard.get_meta("current_catalogue_design_type", "")) != "fence":
 			_fail("Fence navigation selected the wrong design: " + fence_id)
 			return
-		var fence_preview := dashboard.find_child("Fence3DPreview", true, false) as SubViewportContainer
-		if fence_preview == null or str(fence_preview.get_meta("fence_design_id", "")) != fence_id:
-			_fail("The " + fence_id + " item must show its own fence preview.")
+		var fence_preview := dashboard.find_child("MarketplacePreview", true, false) as SubViewportContainer
+		var fence_preview_root := dashboard.find_child("PreviewModelRoot", true, false) as Node3D
+		if fence_preview == null or str(fence_preview.get_meta("selected_design_id", "")) != fence_id:
+			_fail("The " + fence_id + " item must show its own 3D fence preview.")
 			return
-		if dashboard.find_child("GatesGate3DPreview", true, false) != null:
-			_fail("Gate previews must not appear on the Fence page.")
+		if fence_preview_root == null or fence_preview_root.find_child("FencePreviewGround", true, false) == null:
+			_fail("Fence previews must include their ground plane.")
+			return
+		if fence_preview_root.find_child("GatePreview_standard", true, false) != null:
+			_fail("Gate preview geometry must not appear on the Fence page.")
 			return
 		if fence_index < EXPECTED_FENCES.size() - 1:
 			var next_fence := dashboard.find_child("MarketplaceNextButton", true, false) as Button
@@ -237,7 +261,7 @@ func _run_test() -> void:
 	dashboard.fence_upgrade_requested.connect(func(level: int, cost: int):
 		fence_requests.append({"level": level, "cost": cost})
 	)
-	var level_two_action := dashboard.find_child("SelectFenceUpgradeButton_02", true, false) as Button
+	var level_two_action := dashboard.find_child("MarketplaceDesignActionButton", true, false) as Button
 	if level_two_action == null or level_two_action.disabled:
 		_fail("Concrete Level 2 must remain the next available Fence upgrade.")
 		return
@@ -253,7 +277,7 @@ func _run_test() -> void:
 		9000000.0
 	)
 	await process_frame
-	var pending_fence := dashboard.find_child("SelectFenceUpgradeButton_02", true, false) as Button
+	var pending_fence := dashboard.find_child("MarketplaceDesignActionButton", true, false) as Button
 	if pending_fence == null or not pending_fence.disabled or not pending_fence.text.contains("CONSTRUCTION"):
 		_fail("A pending Fence upgrade must continue to block duplicate requests.")
 		return
@@ -277,7 +301,7 @@ func _run_test() -> void:
 	campus_grass_preview_material.albedo_color = Color("#274B20")
 	campus_grass_preview_material.uv1_scale = Vector3(5.0, 7.0, 1.0)
 	dashboard.call("configure_ground_preview_grass_material", campus_grass_preview_material)
-	var ground_button := dashboard.find_child("OpenProjectCategory_groundButton", true, false) as Button
+	var ground_button := dashboard.find_child("OpenGroundWorksiteButton", true, false) as Button
 	ground_button.emit_signal("pressed")
 	await process_frame
 	if str(dashboard.get_meta("active_page", "")) != "ground":
@@ -316,8 +340,8 @@ func _run_test() -> void:
 		if str(dashboard.get_meta("current_catalogue_design_id", "")) != ground_id or str(dashboard.get_meta("current_catalogue_design_type", "")) != "ground":
 			_fail("Ground navigation selected the wrong design or asset type: " + ground_id)
 			return
-		var ground_preview := dashboard.find_child("Ground3DPreview", true, false) as SubViewportContainer
-		if ground_preview == null or str(ground_preview.get_meta("ground_design_id", "")) != ground_id:
+		var ground_preview := dashboard.find_child("MarketplacePreview", true, false) as SubViewportContainer
+		if ground_preview == null or str(ground_preview.get_meta("selected_design_id", "")) != ground_id:
 			_fail("The " + ground_id + " item must show its matching 3D Ground preview.")
 			return
 		var ground_surface := ground_preview.find_child("GroundPreviewSurface_" + ground_id, true, false) as MeshInstance3D
@@ -334,10 +358,11 @@ func _run_test() -> void:
 			if str(ground_surface_material.get_meta("ground_preview_source", "")) != "campus_plot_grass_material" or ground_surface_material.uv1_scale.distance_to(expected_grass_uv) > 0.001:
 				_fail("Natural Grass must reuse the campus grass material and preserve its texture density.")
 				return
-		if dashboard.find_child("Fence3DPreview", true, false) != null or dashboard.find_child("GatesGate3DPreview", true, false) != null:
-			_fail("Ground must not display a Fence or Gates preview.")
+		var ground_preview_root := dashboard.find_child("PreviewModelRoot", true, false) as Node3D
+		if ground_preview_root == null or ground_preview_root.find_child("FencePreviewGround", true, false) != null or ground_preview_root.find_child("GatePreview_standard", true, false) != null:
+			_fail("Ground must show only its selected surface, not Fence or Gates preview geometry.")
 			return
-		var ground_action := dashboard.find_child("SelectGroundUpgradeButton_" + ground_id, true, false) as Button
+		var ground_action := dashboard.find_child("MarketplaceDesignActionButton", true, false) as Button
 		if ground_action == null:
 			_fail("The " + ground_id + " Ground action is missing.")
 			return
@@ -361,7 +386,7 @@ func _run_test() -> void:
 	var ground_reset_button := dashboard.find_child("ProjectBackButton", true, false) as Button
 	ground_reset_button.emit_signal("pressed")
 	await process_frame
-	ground_button = dashboard.find_child("OpenProjectCategory_groundButton", true, false) as Button
+	ground_button = dashboard.find_child("OpenGroundWorksiteButton", true, false) as Button
 	ground_button.emit_signal("pressed")
 	await process_frame
 	ground_next = dashboard.find_child("MarketplaceNextButton", true, false) as Button
@@ -375,7 +400,7 @@ func _run_test() -> void:
 		20000000.0
 	)
 	await process_frame
-	var pending_ground := dashboard.find_child("SelectGroundUpgradeButton_concrete_ground", true, false) as Button
+	var pending_ground := dashboard.find_child("MarketplaceDesignActionButton", true, false) as Button
 	if pending_ground == null or not pending_ground.disabled or pending_ground.text != "GROUND WORK IN PROGRESS":
 		_fail("A pending Ground installation must refresh the open catalogue and block duplicate requests.")
 		return

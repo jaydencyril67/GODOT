@@ -810,6 +810,20 @@ func _create_ground_preview_material(design_id: String) -> StandardMaterial3D:
 	return preview_material
 
 
+func _add_preview_ground(parent: Node3D) -> void:
+	var ground := MeshInstance3D.new()
+	ground.name = "FencePreviewGround"
+	var ground_mesh := PlaneMesh.new()
+	ground_mesh.size = Vector2(12.0, 5.5)
+	ground.mesh = ground_mesh
+	ground.position.y = -0.06
+	ground.material_override = _preview_material(Color("#304237"), 0.96)
+	ground.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	ground.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	ground.set_meta("fence_preview_ground", true)
+	parent.add_child(ground)
+
+
 func _build_wooden_fence_preview(parent: Node3D) -> void:
 	var post_material := _preview_material(Color("#69472F"), 0.92)
 	var rail_material := _preview_material(Color("#96683F"), 0.9)
