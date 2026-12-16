@@ -12,8 +12,7 @@ signal building_placement_confirmed(placement: Dictionary)
 signal building_placement_cancelled(payment_id: String)
 signal building_placement_alert_requested(title_text: String, message_text: String)
 
-const JoystickScript = preload("res://scripts/world/campus_joystick.gd")
-const CampusCareerHudScene: PackedScene = preload("res://scenes/campus_career_hud.tscn")
+const CampusJoystickScene: PackedScene = preload("res://scenes/campus_movement_joystick.tscn")
 const LockedPlotGateScene: PackedScene = preload("res://scenes/locked_plot_gate.tscn")
 const HumanoidStepUpController = preload("res://scripts/world/humanoid_step_up_controller.gd")
 const WorldInteractionManagerScript = preload("res://scripts/world/world_interaction_manager.gd")
@@ -2543,11 +2542,12 @@ func _update_career_identity_card_width() -> void:
 
 
 func _build_career_hud(root: Control) -> void:
-	var hud := CampusCareerHudScene.instantiate() as HBoxContainer
+	# CampusInterface owns the fixed career HUD hierarchy. Bind live career data
+	# to those existing nodes; never add a second copy at runtime.
+	var hud := root.get_node_or_null("CampusCareerStatusBar") as HBoxContainer
 	if not is_instance_valid(hud):
-		push_error("[Company Campus] The authored career HUD scene could not be instantiated.")
+		push_error("[Company Campus] The authored campus interface is missing its career HUD.")
 		return
-	root.add_child(hud)
 	career_identity_card = hud.get_node_or_null("CampusCompanyIdentityCard") as PanelContainer
 	var insignia := hud.get_node_or_null("CampusCompanyInsigniaFrame/CampusCompanyInsignia") as TextureRect
 	career_company_label = hud.get_node_or_null("CampusCompanyIdentityCard/CampusCompanyIdentity/CampusCompanyName") as Label
@@ -2558,17 +2558,11 @@ func _build_career_hud(root: Control) -> void:
 		push_error("[Company Campus] The authored career HUD scene is missing a required bound node.")
 		return
 	insignia.texture = career_insignia_texture
-	insignia.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	insignia.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	insignia.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	career_company_label.text = career_company_name
 	career_company_label.tooltip_text = career_company_name
 	career_balance_label.text = career_balance_text
 	career_date_label.text = career_date_text
 	career_clock_button.text = "▶  PLAY" if career_clock_paused else "Ⅱ  PAUSE"
-	career_clock_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_style_overlay_button(career_clock_button)
-	career_clock_button.add_theme_font_size_override("font_size", 10)
 	career_clock_button.pressed.connect(func(): game_clock_toggle_requested.emit())
 	_update_career_identity_card_width()
 
@@ -2592,8 +2586,10 @@ func _build_overlay_batched() -> void:
 	setup_progress.emit("Setting up first-person campus controls", 45.0)
 	await get_tree().process_frame
 
-	movement_joystick = JoystickScript.new() as Control
-	movement_joystick.name = "MovementJoystick"
+	movement_joystick = CampusJoystickScene.instantiate() as Control
+	if not is_instance_valid(movement_joystick):
+		push_error("[Company Campus] The authored movement joystick scene could not be instantiated.")
+		return
 	movement_joystick.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	movement_joystick.offset_left = 22.0
 	movement_joystick.offset_top = -257.2
