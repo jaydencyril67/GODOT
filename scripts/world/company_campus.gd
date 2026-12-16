@@ -1593,7 +1593,7 @@ func _configure_plot_ground_surface(section: Node3D) -> void:
 	plot_ground.set_meta("property_id", plot_id)
 
 
-func _apply_campus_plot_and_fence_state(progress_start: float, progress_end: float) -> void:
+func _apply_campus_plot_and_fence_state(_progress_start: float, progress_end: float) -> void:
 	# Fixed plot fence visuals, collision spans and locked gates are authored in
 	# campus_fence.tscn and its plot-group child scenes. Only saved career state
 	# and the live construction segment index are assembled here.
@@ -1979,7 +1979,7 @@ func _configure_authored_property_gate(gates_root: Node3D, _section_center: Vect
 	locked_label.text = "PLOT %02d  -  LOCKED" % (section_index + 1)
 	return gate
 
-func _apply_authored_grass_state(progress_start: float, progress_end: float) -> void:
+func _apply_authored_grass_state(_progress_start: float, progress_end: float) -> void:
 	# Fixed six-blade grass clumps and plot-local transforms are serialized in
 	# campus_grass_chunks.tscn. Runtime only applies saved plot-finish visibility.
 	var grass_chunks_root := get_node_or_null("Campus_Plot_Grass_Chunks") as Node3D
