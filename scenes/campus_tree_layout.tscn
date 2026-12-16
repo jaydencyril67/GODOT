@@ -16,175 +16,175 @@ shape = SubResource("Tree_Trunk_Collider")
 
 [node name="TreeTrunkCollision_02" type="CollisionShape3D" parent="Campus_Tree_Collisions"]
 position = Vector3(398, 2.175, -260)
-shape = CylinderShape3D.new()
+shape = SubResource("Tree_Trunk_Collider")
 
 [node name="TreeTrunkCollision_03" type="CollisionShape3D" parent="Campus_Tree_Collisions"]
 position = Vector3(-398, 2.175, -220)
-shape = CylinderShape3D.new()
+shape = SubResource("Tree_Trunk_Collider")
 
 [node name="TreeTrunkCollision_04" type="CollisionShape3D" parent="Campus_Tree_Collisions"]
 position = Vector3(398, 2.175, -220)
-shape = CylinderShape3D.new()
+shape = SubResource("Tree_Trunk_Collider")
 
 [node name="TreeTrunkCollision_05" type="CollisionShape3D" parent="Campus_Tree_Collisions"]
 position = Vector3(-398, 2.175, -185)
-shape = CylinderShape3D.new()
+shape = SubResource("Tree_Trunk_Collider")
 
 [node name="TreeTrunkCollision_06" type="CollisionShape3D" parent="Campus_Tree_Collisions"]
 position = Vector3(398, 2.175, -185)
-shape = CylinderShape3D.new()
+shape = SubResource("Tree_Trunk_Collider")
 
 [node name="TreeTrunkCollision_07" type="CollisionShape3D" parent="Campus_Tree_Collisions"]
 position = Vector3(-398, 2.175, -110)
-shape = CylinderShape3D.new()
+shape = SubResource("Tree_Trunk_Collider")
 
 [node name="TreeTrunkCollision_08" type="CollisionShape3D" parent="Campus_Tree_Collisions"]
 position = Vector3(398, 2.175, -110)
-shape = CylinderShape3D.new()
+shape = SubResource("Tree_Trunk_Collider")
 
 [node name="TreeTrunkCollision_09" type="CollisionShape3D" parent="Campus_Tree_Collisions"]
 position = Vector3(-398, 2.175, -75)
-shape = CylinderShape3D.new()
+shape = SubResource("Tree_Trunk_Collider")
 
 [node name="TreeTrunkCollision_10" type="CollisionShape3D" parent="Campus_Tree_Collisions"]
 position = Vector3(398, 2.175, -75)
-shape = CylinderShape3D.new()
+shape = SubResource("Tree_Trunk_Collider")
 
 [node name="TreeTrunkCollision_11" type="CollisionShape3D" parent="Campus_Tree_Collisions"]
 position = Vector3(-398, 2.175, -35)
-shape = CylinderShape3D.new()
+shape = SubResource("Tree_Trunk_Collider")
 
 [node name="TreeTrunkCollision_12" type="CollisionShape3D" parent="Campus_Tree_Collisions"]
 position = Vector3(398, 2.175, -35)
-shape = CylinderShape3D.new()
+shape = SubResource("Tree_Trunk_Collider")
 
 [node name="TreeTrunkCollision_13" type="CollisionShape3D" parent="Campus_Tree_Collisions"]
 position = Vector3(-398, 2.175, 35)
-shape = CylinderShape3D.new()
+shape = SubResource("Tree_Trunk_Collider")
 
 [node name="TreeTrunkCollision_14" type="CollisionShape3D" parent="Campus_Tree_Collisions"]
 position = Vector3(398, 2.175, 35)
-shape = CylinderShape3D.new()
+shape = SubResource("Tree_Trunk_Collider")
 
 [node name="TreeTrunkCollision_15" type="CollisionShape3D" parent="Campus_Tree_Collisions"]
 position = Vector3(-398, 2.175, 75)
-shape = CylinderShape3D.new()
+shape = SubResource("Tree_Trunk_Collider")
 
 [node name="TreeTrunkCollision_16" type="CollisionShape3D" parent="Campus_Tree_Collisions"]
 position = Vector3(398, 2.175, 75)
-shape = CylinderShape3D.new()
+shape = SubResource("Tree_Trunk_Collider")
 
 [node name="TreeTrunkCollision_17" type="CollisionShape3D" parent="Campus_Tree_Collisions"]
 position = Vector3(-398, 2.175, 110)
-shape = CylinderShape3D.new()
+shape = SubResource("Tree_Trunk_Collider")
 
 [node name="TreeTrunkCollision_18" type="CollisionShape3D" parent="Campus_Tree_Collisions"]
 position = Vector3(398, 2.175, 110)
-shape = CylinderShape3D.new()
+shape = SubResource("Tree_Trunk_Collider")
 
 [node name="TreeTrunkCollision_19" type="CollisionShape3D" parent="Campus_Tree_Collisions"]
 position = Vector3(-398, 2.175, 185)
-shape = CylinderShape3D.new()
+shape = SubResource("Tree_Trunk_Collider")
 
 [node name="TreeTrunkCollision_20" type="CollisionShape3D" parent="Campus_Tree_Collisions"]
 position = Vector3(398, 2.175, 185)
-shape = CylinderShape3D.new()
+shape = SubResource("Tree_Trunk_Collider")
 
 [node name="TreeTrunkCollision_21" type="CollisionShape3D" parent="Campus_Tree_Collisions"]
 position = Vector3(-398, 2.175, 260)
-shape = CylinderShape3D.new()
+shape = SubResource("Tree_Trunk_Collider")
 
 [node name="TreeTrunkCollision_22" type="CollisionShape3D" parent="Campus_Tree_Collisions"]
 position = Vector3(398, 2.175, 260)
-shape = CylinderShape3D.new()
+shape = SubResource("Tree_Trunk_Collider")
 
 [node name="TreeTrunkCollision_23" type="CollisionShape3D" parent="Campus_Tree_Collisions"]
 position = Vector3(-380, 2.175, -298)
-shape = CylinderShape3D.new()
+shape = SubResource("Tree_Trunk_Collider")
 
 [node name="TreeTrunkCollision_24" type="CollisionShape3D" parent="Campus_Tree_Collisions"]
 position = Vector3(-380, 2.175, 298)
-shape = CylinderShape3D.new()
+shape = SubResource("Tree_Trunk_Collider")
 
 [node name="TreeTrunkCollision_25" type="CollisionShape3D" parent="Campus_Tree_Collisions"]
 position = Vector3(-340, 2.175, -298)
-shape = CylinderShape3D.new()
+shape = SubResource("Tree_Trunk_Collider")
 
 [node name="TreeTrunkCollision_26" type="CollisionShape3D" parent="Campus_Tree_Collisions"]
 position = Vector3(-340, 2.175, 298)
-shape = CylinderShape3D.new()
+shape = SubResource("Tree_Trunk_Collider")
 
 [node name="TreeTrunkCollision_27" type="CollisionShape3D" parent="Campus_Tree_Collisions"]
 position = Vector3(-280, 2.175, -298)
-shape = CylinderShape3D.new()
+shape = SubResource("Tree_Trunk_Collider")
 
 [node name="TreeTrunkCollision_28" type="CollisionShape3D" parent="Campus_Tree_Collisions"]
 position = Vector3(-280, 2.175, 298)
-shape = CylinderShape3D.new()
+shape = SubResource("Tree_Trunk_Collider")
 
 [node name="TreeTrunkCollision_29" type="CollisionShape3D" parent="Campus_Tree_Collisions"]
 position = Vector3(-240, 2.175, -298)
-shape = CylinderShape3D.new()
+shape = SubResource("Tree_Trunk_Collider")
 
 [node name="TreeTrunkCollision_30" type="CollisionShape3D" parent="Campus_Tree_Collisions"]
 position = Vector3(-240, 2.175, 298)
-shape = CylinderShape3D.new()
+shape = SubResource("Tree_Trunk_Collider")
 
 [node name="TreeTrunkCollision_31" type="CollisionShape3D" parent="Campus_Tree_Collisions"]
 position = Vector3(-120, 2.175, -298)
-shape = CylinderShape3D.new()
+shape = SubResource("Tree_Trunk_Collider")
 
 [node name="TreeTrunkCollision_32" type="CollisionShape3D" parent="Campus_Tree_Collisions"]
 position = Vector3(-120, 2.175, 298)
-shape = CylinderShape3D.new()
+shape = SubResource("Tree_Trunk_Collider")
 
 [node name="TreeTrunkCollision_33" type="CollisionShape3D" parent="Campus_Tree_Collisions"]
 position = Vector3(-80, 2.175, -298)
-shape = CylinderShape3D.new()
+shape = SubResource("Tree_Trunk_Collider")
 
 [node name="TreeTrunkCollision_34" type="CollisionShape3D" parent="Campus_Tree_Collisions"]
 position = Vector3(-80, 2.175, 298)
-shape = CylinderShape3D.new()
+shape = SubResource("Tree_Trunk_Collider")
 
 [node name="TreeTrunkCollision_35" type="CollisionShape3D" parent="Campus_Tree_Collisions"]
 position = Vector3(80, 2.175, -298)
-shape = CylinderShape3D.new()
+shape = SubResource("Tree_Trunk_Collider")
 
 [node name="TreeTrunkCollision_36" type="CollisionShape3D" parent="Campus_Tree_Collisions"]
 position = Vector3(80, 2.175, 298)
-shape = CylinderShape3D.new()
+shape = SubResource("Tree_Trunk_Collider")
 
 [node name="TreeTrunkCollision_37" type="CollisionShape3D" parent="Campus_Tree_Collisions"]
 position = Vector3(120, 2.175, -298)
-shape = CylinderShape3D.new()
+shape = SubResource("Tree_Trunk_Collider")
 
 [node name="TreeTrunkCollision_38" type="CollisionShape3D" parent="Campus_Tree_Collisions"]
 position = Vector3(120, 2.175, 298)
-shape = CylinderShape3D.new()
+shape = SubResource("Tree_Trunk_Collider")
 
 [node name="TreeTrunkCollision_39" type="CollisionShape3D" parent="Campus_Tree_Collisions"]
 position = Vector3(240, 2.175, -298)
-shape = CylinderShape3D.new()
+shape = SubResource("Tree_Trunk_Collider")
 
 [node name="TreeTrunkCollision_40" type="CollisionShape3D" parent="Campus_Tree_Collisions"]
 position = Vector3(240, 2.175, 298)
-shape = CylinderShape3D.new()
+shape = SubResource("Tree_Trunk_Collider")
 
 [node name="TreeTrunkCollision_41" type="CollisionShape3D" parent="Campus_Tree_Collisions"]
 position = Vector3(280, 2.175, -298)
-shape = CylinderShape3D.new()
+shape = SubResource("Tree_Trunk_Collider")
 
 [node name="TreeTrunkCollision_42" type="CollisionShape3D" parent="Campus_Tree_Collisions"]
 position = Vector3(280, 2.175, 298)
-shape = CylinderShape3D.new()
+shape = SubResource("Tree_Trunk_Collider")
 
 [node name="TreeTrunkCollision_43" type="CollisionShape3D" parent="Campus_Tree_Collisions"]
 position = Vector3(340, 2.175, -298)
-shape = CylinderShape3D.new()
+shape = SubResource("Tree_Trunk_Collider")
 
 [node name="TreeTrunkCollision_44" type="CollisionShape3D" parent="Campus_Tree_Collisions"]
 position = Vector3(340, 2.175, 298)
-shape = CylinderShape3D.new()
+shape = SubResource("Tree_Trunk_Collider")
 
 [node name="Campus_Tree_Visual_Chunks" type="Node3D" parent="."]
 
