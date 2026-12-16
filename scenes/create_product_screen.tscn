@@ -24,7 +24,7 @@ corner_radius_top_left = 18
 corner_radius_top_right = 18
 corner_radius_bottom_right = 18
 corner_radius_bottom_left = 18
-shadow_color = Color(0, 0.025, 0.008, 0.48)
+shadow_color = Color(0.0, 0.025, 0.008, 0.48)
 shadow_size = 14
 shadow_offset = Vector2(0, 5)
 anti_aliasing = true
@@ -34,8 +34,8 @@ content_margin_right = 12.0
 content_margin_bottom = 10.0
 
 [sub_resource type="StyleBoxFlat" id="StyleBox_PrimaryNormal"]
-bg_color = Color("#805821")
-border_color = Color("#C99347")
+bg_color = Color(0.501961, 0.345098, 0.129412, 1.0)
+border_color = Color(0.788235, 0.576471, 0.278431, 1.0)
 border_width_left = 1
 border_width_top = 2
 border_width_right = 1
@@ -44,7 +44,7 @@ corner_radius_top_left = 11
 corner_radius_top_right = 11
 corner_radius_bottom_right = 11
 corner_radius_bottom_left = 11
-shadow_color = Color(0, 0, 0, 0.38)
+shadow_color = Color(0.0, 0.0, 0.0, 0.38)
 shadow_size = 8
 shadow_offset = Vector2(0, 3)
 anti_aliasing = true
@@ -54,8 +54,8 @@ content_margin_right = 16.0
 content_margin_bottom = 10.0
 
 [sub_resource type="StyleBoxFlat" id="StyleBox_PrimaryHover"]
-bg_color = Color("#956A2E")
-border_color = Color("#C99347")
+bg_color = Color(0.584314, 0.415686, 0.180392, 1.0)
+border_color = Color(0.788235, 0.576471, 0.278431, 1.0)
 border_width_left = 1
 border_width_top = 2
 border_width_right = 1
@@ -64,7 +64,7 @@ corner_radius_top_left = 11
 corner_radius_top_right = 11
 corner_radius_bottom_right = 11
 corner_radius_bottom_left = 11
-shadow_color = Color(0, 0, 0, 0.38)
+shadow_color = Color(0.0, 0.0, 0.0, 0.38)
 shadow_size = 8
 shadow_offset = Vector2(0, 3)
 anti_aliasing = true
@@ -74,8 +74,8 @@ content_margin_right = 16.0
 content_margin_bottom = 10.0
 
 [sub_resource type="StyleBoxFlat" id="StyleBox_PrimaryPressed"]
-bg_color = Color("#61431C")
-border_color = Color("#C99347")
+bg_color = Color(0.380392, 0.262745, 0.109804, 1.0)
+border_color = Color(0.788235, 0.576471, 0.278431, 1.0)
 border_width_left = 1
 border_width_top = 2
 border_width_right = 1
@@ -84,7 +84,7 @@ corner_radius_top_left = 11
 corner_radius_top_right = 11
 corner_radius_bottom_right = 11
 corner_radius_bottom_left = 11
-shadow_color = Color(0, 0, 0, 0.38)
+shadow_color = Color(0.0, 0.0, 0.0, 0.38)
 shadow_size = 4
 shadow_offset = Vector2(0, 2)
 anti_aliasing = true
@@ -94,8 +94,8 @@ content_margin_right = 16.0
 content_margin_bottom = 10.0
 
 [sub_resource type="StyleBoxFlat" id="StyleBox_PrimaryFocus"]
-bg_color = Color("#805821")
-border_color = Color("#C99347")
+bg_color = Color(0.501961, 0.345098, 0.129412, 1.0)
+border_color = Color(0.788235, 0.576471, 0.278431, 1.0)
 border_width_left = 1
 border_width_top = 2
 border_width_right = 1
@@ -104,7 +104,7 @@ corner_radius_top_left = 11
 corner_radius_top_right = 11
 corner_radius_bottom_right = 11
 corner_radius_bottom_left = 11
-shadow_color = Color(0, 0, 0, 0.38)
+shadow_color = Color(0.0, 0.0, 0.0, 0.38)
 shadow_size = 8
 shadow_offset = Vector2(0, 3)
 anti_aliasing = true
@@ -114,8 +114,8 @@ content_margin_right = 16.0
 content_margin_bottom = 10.0
 
 [sub_resource type="StyleBoxFlat" id="StyleBox_PrimaryDisabled"]
-bg_color = Color("#34302A")
-border_color = Color("#8A754F")
+bg_color = Color(0.203922, 0.188235, 0.164706, 1.0)
+border_color = Color(0.541176, 0.458824, 0.309804, 1.0)
 border_width_left = 1
 border_width_top = 2
 border_width_right = 1
@@ -130,8 +130,8 @@ content_margin_right = 16.0
 content_margin_bottom = 10.0
 
 [sub_resource type="StyleBoxFlat" id="StyleBox_SecondaryNormal"]
-bg_color = Color("#202326")
-border_color = Color("#45484A")
+bg_color = Color(0.125490, 0.137255, 0.149020, 1.0)
+border_color = Color(0.270588, 0.282353, 0.290196, 1.0)
 border_width_left = 1
 border_width_top = 2
 border_width_right = 1
@@ -140,7 +140,7 @@ corner_radius_top_left = 11
 corner_radius_top_right = 11
 corner_radius_bottom_right = 11
 corner_radius_bottom_left = 11
-shadow_color = Color(0, 0, 0, 0.3)
+shadow_color = Color(0.0, 0.0, 0.0, 0.3)
 shadow_size = 4
 shadow_offset = Vector2(0, 2)
 anti_aliasing = true
@@ -150,8 +150,8 @@ content_margin_right = 16.0
 content_margin_bottom = 10.0
 
 [sub_resource type="StyleBoxFlat" id="StyleBox_SecondaryHover"]
-bg_color = Color("#2A2E30")
-border_color = Color("#45484A")
+bg_color = Color(0.164706, 0.180392, 0.188235, 1.0)
+border_color = Color(0.270588, 0.282353, 0.290196, 1.0)
 border_width_left = 1
 border_width_top = 2
 border_width_right = 1
@@ -160,7 +160,7 @@ corner_radius_top_left = 11
 corner_radius_top_right = 11
 corner_radius_bottom_right = 11
 corner_radius_bottom_left = 11
-shadow_color = Color(0, 0, 0, 0.3)
+shadow_color = Color(0.0, 0.0, 0.0, 0.3)
 shadow_size = 4
 shadow_offset = Vector2(0, 2)
 anti_aliasing = true
@@ -170,8 +170,8 @@ content_margin_right = 16.0
 content_margin_bottom = 10.0
 
 [sub_resource type="StyleBoxFlat" id="StyleBox_SecondaryPressed"]
-bg_color = Color("#181A1C")
-border_color = Color("#45484A")
+bg_color = Color(0.094118, 0.101961, 0.109804, 1.0)
+border_color = Color(0.270588, 0.282353, 0.290196, 1.0)
 border_width_left = 1
 border_width_top = 2
 border_width_right = 1
@@ -180,7 +180,7 @@ corner_radius_top_left = 11
 corner_radius_top_right = 11
 corner_radius_bottom_right = 11
 corner_radius_bottom_left = 11
-shadow_color = Color(0, 0, 0, 0.3)
+shadow_color = Color(0.0, 0.0, 0.0, 0.3)
 shadow_size = 3
 shadow_offset = Vector2(0, 1)
 anti_aliasing = true
@@ -190,8 +190,8 @@ content_margin_right = 16.0
 content_margin_bottom = 10.0
 
 [sub_resource type="StyleBoxFlat" id="StyleBox_SecondaryFocus"]
-bg_color = Color("#202326")
-border_color = Color("#45484A")
+bg_color = Color(0.125490, 0.137255, 0.149020, 1.0)
+border_color = Color(0.270588, 0.282353, 0.290196, 1.0)
 border_width_left = 1
 border_width_top = 2
 border_width_right = 1
@@ -200,7 +200,7 @@ corner_radius_top_left = 11
 corner_radius_top_right = 11
 corner_radius_bottom_right = 11
 corner_radius_bottom_left = 11
-shadow_color = Color(0, 0, 0, 0.3)
+shadow_color = Color(0.0, 0.0, 0.0, 0.3)
 shadow_size = 4
 shadow_offset = Vector2(0, 2)
 anti_aliasing = true
@@ -210,8 +210,8 @@ content_margin_right = 16.0
 content_margin_bottom = 10.0
 
 [sub_resource type="StyleBoxFlat" id="StyleBox_SecondaryDisabled"]
-bg_color = Color("#34302A")
-border_color = Color("#5B5142")
+bg_color = Color(0.203922, 0.188235, 0.164706, 1.0)
+border_color = Color(0.356863, 0.317647, 0.258824, 1.0)
 border_width_left = 1
 border_width_top = 2
 border_width_right = 1
@@ -278,10 +278,10 @@ size_flags_horizontal = 2
 focus_mode = 0
 text = "BACK  ‹"
 theme_override_font_sizes/font_size = 13
-theme_override_colors/font_color = Color("#F2EDE4")
-theme_override_colors/font_hover_color = Color("#F2EDE4")
-theme_override_colors/font_pressed_color = Color("#F2EDE4")
-theme_override_colors/font_focus_color = Color("#F2EDE4")
+theme_override_colors/font_color = Color(0.949020, 0.929412, 0.894118, 1.0)
+theme_override_colors/font_hover_color = Color(0.949020, 0.929412, 0.894118, 1.0)
+theme_override_colors/font_pressed_color = Color(0.949020, 0.929412, 0.894118, 1.0)
+theme_override_colors/font_focus_color = Color(0.949020, 0.929412, 0.894118, 1.0)
 theme_override_styles/normal = SubResource("StyleBox_SecondaryNormal")
 theme_override_styles/hover = SubResource("StyleBox_SecondaryHover")
 theme_override_styles/pressed = SubResource("StyleBox_SecondaryPressed")
@@ -317,23 +317,23 @@ size_flags_horizontal = 3
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 8
-theme_override_colors/font_color = Color("#D2A15C")
+theme_override_colors/font_color = Color(0.823529, 0.631373, 0.360784, 1.0)
 text = "01  /  PRODUCT TYPE"
 
 [node name="PhoneStar" type="Label" parent="CreateProductScreen/CreateProductFrame/CreateProductContent/CreateCategoryGrid/PhoneCategoryCard/PhoneCategoryContent/PhoneTopLine"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 12
-theme_override_colors/font_color = Color("#D2A15C")
+theme_override_colors/font_color = Color(0.823529, 0.631373, 0.360784, 1.0)
 horizontal_alignment = 2
 text = "✦"
 
 [node name="PhoneTitle" type="Label" parent="CreateProductScreen/CreateProductFrame/CreateProductContent/CreateCategoryGrid/PhoneCategoryCard/PhoneCategoryContent"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 15
-theme_override_colors/font_color = Color("#F4F6FA")
-theme_override_colors/font_outline_color = Color("#2D261C")
+theme_override_colors/font_color = Color(0.956863, 0.964706, 0.980392, 1.0)
+theme_override_colors/font_outline_color = Color(0.176471, 0.149020, 0.109804, 1.0)
 theme_override_constants/outline_size = 2
-theme_override_colors/font_shadow_color = Color(0, 0.025, 0.012, 0.92)
+theme_override_colors/font_shadow_color = Color(0.0, 0.025, 0.012, 0.92)
 theme_override_constants/shadow_offset_x = 1
 theme_override_constants/shadow_offset_y = 3
 text = "PHONE"
@@ -341,7 +341,7 @@ text = "PHONE"
 [node name="PhoneDescriptor" type="Label" parent="CreateProductScreen/CreateProductFrame/CreateProductContent/CreateCategoryGrid/PhoneCategoryCard/PhoneCategoryContent"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 8
-theme_override_colors/font_color = Color("#BFA579")
+theme_override_colors/font_color = Color(0.749020, 0.647059, 0.474510, 1.0)
 text = "THE FLAGSHIP"
 
 [node name="PhoneDivider" type="ColorRect" parent="CreateProductScreen/CreateProductFrame/CreateProductContent/CreateCategoryGrid/PhoneCategoryCard/PhoneCategoryContent"]
@@ -354,7 +354,7 @@ color = Color(0.58, 0.46, 0.29, 0.3)
 layout_mode = 2
 size_flags_vertical = 3
 theme_override_font_sizes/font_size = 9
-theme_override_colors/font_color = Color("#CFC7BA")
+theme_override_colors/font_color = Color(0.811765, 0.780392, 0.729412, 1.0)
 autowrap_mode = 3
 text = "Shape every detail of your smartphone, from its physical design to the experience inside."
 
@@ -365,11 +365,11 @@ size_flags_horizontal = 3
 focus_mode = 0
 text = "EXPLORE CATEGORY  ›"
 theme_override_font_sizes/font_size = 10
-theme_override_colors/font_color = Color("#F2EDE4")
-theme_override_colors/font_hover_color = Color("#F2EDE4")
-theme_override_colors/font_pressed_color = Color("#F2EDE4")
-theme_override_colors/font_focus_color = Color("#F2EDE4")
-theme_override_colors/font_outline_color = Color("#090A0B")
+theme_override_colors/font_color = Color(0.949020, 0.929412, 0.894118, 1.0)
+theme_override_colors/font_hover_color = Color(0.949020, 0.929412, 0.894118, 1.0)
+theme_override_colors/font_pressed_color = Color(0.949020, 0.929412, 0.894118, 1.0)
+theme_override_colors/font_focus_color = Color(0.949020, 0.929412, 0.894118, 1.0)
+theme_override_colors/font_outline_color = Color(0.035294, 0.039216, 0.043137, 1.0)
 theme_override_constants/outline_size = 1
 theme_override_styles/normal = SubResource("StyleBox_PrimaryNormal")
 theme_override_styles/hover = SubResource("StyleBox_PrimaryHover")
@@ -398,23 +398,23 @@ size_flags_horizontal = 3
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 8
-theme_override_colors/font_color = Color("#D2A15C")
+theme_override_colors/font_color = Color(0.823529, 0.631373, 0.360784, 1.0)
 text = "02  /  PRODUCT TYPE"
 
 [node name="ProcessorStar" type="Label" parent="CreateProductScreen/CreateProductFrame/CreateProductContent/CreateCategoryGrid/ProcessorCategoryCard/ProcessorCategoryContent/ProcessorTopLine"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 12
-theme_override_colors/font_color = Color("#D2A15C")
+theme_override_colors/font_color = Color(0.823529, 0.631373, 0.360784, 1.0)
 horizontal_alignment = 2
 text = "✦"
 
 [node name="ProcessorTitle" type="Label" parent="CreateProductScreen/CreateProductFrame/CreateProductContent/CreateCategoryGrid/ProcessorCategoryCard/ProcessorCategoryContent"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 15
-theme_override_colors/font_color = Color("#F4F6FA")
-theme_override_colors/font_outline_color = Color("#2D261C")
+theme_override_colors/font_color = Color(0.956863, 0.964706, 0.980392, 1.0)
+theme_override_colors/font_outline_color = Color(0.176471, 0.149020, 0.109804, 1.0)
 theme_override_constants/outline_size = 2
-theme_override_colors/font_shadow_color = Color(0, 0.025, 0.012, 0.92)
+theme_override_colors/font_shadow_color = Color(0.0, 0.025, 0.012, 0.92)
 theme_override_constants/shadow_offset_x = 1
 theme_override_constants/shadow_offset_y = 3
 text = "PROCESSOR"
@@ -422,7 +422,7 @@ text = "PROCESSOR"
 [node name="ProcessorDescriptor" type="Label" parent="CreateProductScreen/CreateProductFrame/CreateProductContent/CreateCategoryGrid/ProcessorCategoryCard/ProcessorCategoryContent"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 8
-theme_override_colors/font_color = Color("#BFA579")
+theme_override_colors/font_color = Color(0.749020, 0.647059, 0.474510, 1.0)
 text = "THE PERFORMANCE"
 
 [node name="ProcessorDivider" type="ColorRect" parent="CreateProductScreen/CreateProductFrame/CreateProductContent/CreateCategoryGrid/ProcessorCategoryCard/ProcessorCategoryContent"]
@@ -435,7 +435,7 @@ color = Color(0.58, 0.46, 0.29, 0.3)
 layout_mode = 2
 size_flags_vertical = 3
 theme_override_font_sizes/font_size = 9
-theme_override_colors/font_color = Color("#CFC7BA")
+theme_override_colors/font_color = Color(0.811765, 0.780392, 0.729412, 1.0)
 autowrap_mode = 3
 text = "Create the silicon that drives speed, efficiency and the next generation of mobile power."
 
@@ -446,11 +446,11 @@ size_flags_horizontal = 3
 focus_mode = 0
 text = "EXPLORE CATEGORY  ›"
 theme_override_font_sizes/font_size = 10
-theme_override_colors/font_color = Color("#F2EDE4")
-theme_override_colors/font_hover_color = Color("#F2EDE4")
-theme_override_colors/font_pressed_color = Color("#F2EDE4")
-theme_override_colors/font_focus_color = Color("#F2EDE4")
-theme_override_colors/font_outline_color = Color("#090A0B")
+theme_override_colors/font_color = Color(0.949020, 0.929412, 0.894118, 1.0)
+theme_override_colors/font_hover_color = Color(0.949020, 0.929412, 0.894118, 1.0)
+theme_override_colors/font_pressed_color = Color(0.949020, 0.929412, 0.894118, 1.0)
+theme_override_colors/font_focus_color = Color(0.949020, 0.929412, 0.894118, 1.0)
+theme_override_colors/font_outline_color = Color(0.035294, 0.039216, 0.043137, 1.0)
 theme_override_constants/outline_size = 1
 theme_override_styles/normal = SubResource("StyleBox_PrimaryNormal")
 theme_override_styles/hover = SubResource("StyleBox_PrimaryHover")
@@ -479,23 +479,23 @@ size_flags_horizontal = 3
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 8
-theme_override_colors/font_color = Color("#D2A15C")
+theme_override_colors/font_color = Color(0.823529, 0.631373, 0.360784, 1.0)
 text = "03  /  PRODUCT TYPE"
 
 [node name="OSStar" type="Label" parent="CreateProductScreen/CreateProductFrame/CreateProductContent/CreateCategoryGrid/OSCategoryCard/OSCategoryContent/OSTopLine"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 12
-theme_override_colors/font_color = Color("#D2A15C")
+theme_override_colors/font_color = Color(0.823529, 0.631373, 0.360784, 1.0)
 horizontal_alignment = 2
 text = "✦"
 
 [node name="OSTitle" type="Label" parent="CreateProductScreen/CreateProductFrame/CreateProductContent/CreateCategoryGrid/OSCategoryCard/OSCategoryContent"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 15
-theme_override_colors/font_color = Color("#F4F6FA")
-theme_override_colors/font_outline_color = Color("#2D261C")
+theme_override_colors/font_color = Color(0.956863, 0.964706, 0.980392, 1.0)
+theme_override_colors/font_outline_color = Color(0.176471, 0.149020, 0.109804, 1.0)
 theme_override_constants/outline_size = 2
-theme_override_colors/font_shadow_color = Color(0, 0.025, 0.012, 0.92)
+theme_override_colors/font_shadow_color = Color(0.0, 0.025, 0.012, 0.92)
 theme_override_constants/shadow_offset_x = 1
 theme_override_constants/shadow_offset_y = 3
 text = "OPERATING SYSTEM"
@@ -503,7 +503,7 @@ text = "OPERATING SYSTEM"
 [node name="OSDescriptor" type="Label" parent="CreateProductScreen/CreateProductFrame/CreateProductContent/CreateCategoryGrid/OSCategoryCard/OSCategoryContent"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 8
-theme_override_colors/font_color = Color("#BFA579")
+theme_override_colors/font_color = Color(0.749020, 0.647059, 0.474510, 1.0)
 text = "THE EXPERIENCE"
 
 [node name="OSDivider" type="ColorRect" parent="CreateProductScreen/CreateProductFrame/CreateProductContent/CreateCategoryGrid/OSCategoryCard/OSCategoryContent"]
@@ -516,7 +516,7 @@ color = Color(0.58, 0.46, 0.29, 0.3)
 layout_mode = 2
 size_flags_vertical = 3
 theme_override_font_sizes/font_size = 9
-theme_override_colors/font_color = Color("#CFC7BA")
+theme_override_colors/font_color = Color(0.811765, 0.780392, 0.729412, 1.0)
 autowrap_mode = 3
 text = "Build the software interface and system components behind your devices."
 
@@ -527,11 +527,11 @@ size_flags_horizontal = 3
 focus_mode = 0
 text = "EXPLORE CATEGORY  ›"
 theme_override_font_sizes/font_size = 10
-theme_override_colors/font_color = Color("#F2EDE4")
-theme_override_colors/font_hover_color = Color("#F2EDE4")
-theme_override_colors/font_pressed_color = Color("#F2EDE4")
-theme_override_colors/font_focus_color = Color("#F2EDE4")
-theme_override_colors/font_outline_color = Color("#090A0B")
+theme_override_colors/font_color = Color(0.949020, 0.929412, 0.894118, 1.0)
+theme_override_colors/font_hover_color = Color(0.949020, 0.929412, 0.894118, 1.0)
+theme_override_colors/font_pressed_color = Color(0.949020, 0.929412, 0.894118, 1.0)
+theme_override_colors/font_focus_color = Color(0.949020, 0.929412, 0.894118, 1.0)
+theme_override_colors/font_outline_color = Color(0.035294, 0.039216, 0.043137, 1.0)
 theme_override_constants/outline_size = 1
 theme_override_styles/normal = SubResource("StyleBox_PrimaryNormal")
 theme_override_styles/hover = SubResource("StyleBox_PrimaryHover")
@@ -560,23 +560,23 @@ size_flags_horizontal = 3
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 8
-theme_override_colors/font_color = Color("#D2A15C")
+theme_override_colors/font_color = Color(0.823529, 0.631373, 0.360784, 1.0)
 text = "04  /  PRODUCT TYPE"
 
 [node name="CameraStar" type="Label" parent="CreateProductScreen/CreateProductFrame/CreateProductContent/CreateCategoryGrid/CameraCategoryCard/CameraCategoryContent/CameraTopLine"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 12
-theme_override_colors/font_color = Color("#D2A15C")
+theme_override_colors/font_color = Color(0.823529, 0.631373, 0.360784, 1.0)
 horizontal_alignment = 2
 text = "✦"
 
 [node name="CameraTitle" type="Label" parent="CreateProductScreen/CreateProductFrame/CreateProductContent/CreateCategoryGrid/CameraCategoryCard/CameraCategoryContent"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 15
-theme_override_colors/font_color = Color("#F4F6FA")
-theme_override_colors/font_outline_color = Color("#2D261C")
+theme_override_colors/font_color = Color(0.956863, 0.964706, 0.980392, 1.0)
+theme_override_colors/font_outline_color = Color(0.176471, 0.149020, 0.109804, 1.0)
 theme_override_constants/outline_size = 2
-theme_override_colors/font_shadow_color = Color(0, 0.025, 0.012, 0.92)
+theme_override_colors/font_shadow_color = Color(0.0, 0.025, 0.012, 0.92)
 theme_override_constants/shadow_offset_x = 1
 theme_override_constants/shadow_offset_y = 3
 text = "CAMERA"
@@ -584,7 +584,7 @@ text = "CAMERA"
 [node name="CameraDescriptor" type="Label" parent="CreateProductScreen/CreateProductFrame/CreateProductContent/CreateCategoryGrid/CameraCategoryCard/CameraCategoryContent"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 8
-theme_override_colors/font_color = Color("#BFA579")
+theme_override_colors/font_color = Color(0.749020, 0.647059, 0.474510, 1.0)
 text = "THE IMAGING"
 
 [node name="CameraDivider" type="ColorRect" parent="CreateProductScreen/CreateProductFrame/CreateProductContent/CreateCategoryGrid/CameraCategoryCard/CameraCategoryContent"]
@@ -597,7 +597,7 @@ color = Color(0.58, 0.46, 0.29, 0.3)
 layout_mode = 2
 size_flags_vertical = 3
 theme_override_font_sizes/font_size = 9
-theme_override_colors/font_color = Color("#CFC7BA")
+theme_override_colors/font_color = Color(0.811765, 0.780392, 0.729412, 1.0)
 autowrap_mode = 3
 text = "Develop camera systems and imaging technology that capture every detail."
 
@@ -608,11 +608,11 @@ size_flags_horizontal = 3
 focus_mode = 0
 text = "EXPLORE CATEGORY  ›"
 theme_override_font_sizes/font_size = 10
-theme_override_colors/font_color = Color("#F2EDE4")
-theme_override_colors/font_hover_color = Color("#F2EDE4")
-theme_override_colors/font_pressed_color = Color("#F2EDE4")
-theme_override_colors/font_focus_color = Color("#F2EDE4")
-theme_override_colors/font_outline_color = Color("#090A0B")
+theme_override_colors/font_color = Color(0.949020, 0.929412, 0.894118, 1.0)
+theme_override_colors/font_hover_color = Color(0.949020, 0.929412, 0.894118, 1.0)
+theme_override_colors/font_pressed_color = Color(0.949020, 0.929412, 0.894118, 1.0)
+theme_override_colors/font_focus_color = Color(0.949020, 0.929412, 0.894118, 1.0)
+theme_override_colors/font_outline_color = Color(0.035294, 0.039216, 0.043137, 1.0)
 theme_override_constants/outline_size = 1
 theme_override_styles/normal = SubResource("StyleBox_PrimaryNormal")
 theme_override_styles/hover = SubResource("StyleBox_PrimaryHover")
