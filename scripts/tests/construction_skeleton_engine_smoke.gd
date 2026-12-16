@@ -261,8 +261,16 @@ func _run_test() -> void:
 		if crew_actor.process_mode != Node.PROCESS_MODE_INHERIT or not crew_actor.is_visible_in_tree() or not is_instance_valid(crew_visual_root) or not crew_visual_root.visible or not is_instance_valid(crew_visual) or not crew_visual.visible or not crew_visual.is_visible_in_tree():
 			_fail("Every active construction worker must remain process-enabled and have a visible actor, visual root and imported human model.")
 			return
-		if int(crew_visual.get_meta("worker_render_mesh_count", 0)) <= 0 or int(crew_visual.get_meta("worker_animation_count", 0)) < 2:
-			_fail("Every construction worker must retain its rendered human mesh and valid walk/idle animation clips.")
+		if int(crew_visual.get_meta("worker_render_mesh_count", 0)) <= 0:
+			_fail("Every construction worker must retain its rendered skinned human mesh.")
+			return
+		var crew_motion_layer := crew_actor.get_node_or_null("HumanMotionLayer")
+		if not is_instance_valid(crew_motion_layer) or not bool(crew_actor.get_meta("worker_procedural_motion_library_ready", false)):
+			_fail("Every construction worker must own the shared procedural human motion library.")
+			return
+		var crew_motion_catalog: PackedStringArray = crew_motion_layer.call("get_action_catalog")
+		if crew_motion_catalog.size() < 50 or bool(crew_actor.get_meta("worker_builtin_animation_playback_enabled", true)):
+			_fail("Every construction worker must use the authored motion catalogue and keep imported clips disabled.")
 			return
 		if not _worker_renderables_visible(crew_visual):
 			_fail("Every imported worker mesh must remain visible on the campus camera's default render layer.")
