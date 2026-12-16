@@ -544,11 +544,9 @@ func _ready() -> void:
 	set_meta("player_spawn_heading", "west_into_starter_plot_01")
 	set_meta("central_dividing_aisle_width_metres", CENTRAL_DIVIDING_AISLE_WIDTH)
 
-	setup_progress.emit("Preparing campus environment", 0.0)
-	await get_tree().process_frame
-	await _build_environment_batched()
+	setup_progress.emit("Validating authored campus environment", 0.0)
+	_build_environment_batched()
 
-	await get_tree().process_frame
 	setup_progress.emit("Applying saved campus ground and landscaping", 0.0)
 	await _build_terrain_batched()
 	# Grass detail chunks are created during terrain generation, after the
@@ -557,18 +555,18 @@ func _ready() -> void:
 	_synchronize_plot_grass_chunks_with_ground_surfaces()
 
 	await get_tree().process_frame
-	setup_progress.emit("Setting up first-person campus controls", 0.0)
+	setup_progress.emit("Configuring authored player and campus interface", 0.0)
 	_build_player()
 	_build_camera()
 	_update_camera()
-	setup_progress.emit("Setting up first-person campus controls", 35.0)
+	setup_progress.emit("Configuring authored player and campus interface", 35.0)
 	await get_tree().process_frame
 	await _build_overlay_batched()
 	# Final reconciliation runs after every ground, construction, and landscaping
 	# system has finished initializing, so no startup manager can leave a stale
 	# grass-detail visibility state behind before the campus is announced ready.
 	_synchronize_plot_grass_chunks_with_ground_surfaces()
-	setup_progress.emit("Setting up first-person campus controls", 100.0)
+	setup_progress.emit("Configuring authored player and campus interface", 100.0)
 	set_meta("campus_generation_complete", true)
 	if not _configured_building_projects.is_empty():
 		_ensure_building_construction_manager()
@@ -1468,8 +1466,7 @@ func _build_environment_batched() -> void:
 	if not is_instance_valid(world_environment) or not is_instance_valid(daylight):
 		push_error("[Company Campus] The authored campus environment scene is incomplete.")
 		return
-	setup_progress.emit("Preparing campus environment", 100.0)
-	await get_tree().process_frame
+	setup_progress.emit("Validating authored campus environment", 100.0)
 
 
 func _build_terrain_batched() -> void:
@@ -1765,8 +1762,8 @@ func _build_campus_sections_batched(progress_start: float, progress_end: float) 
 		pickets_chunk.set_meta("plot_index", section_index)
 		pickets_chunk.set_meta("fence_component", "pickets")
 		pickets_chunk.set_meta("render_chunk", true)
-		setup_progress.emit("Restoring campus plot %d of %d" % [section_index + 1, LAND_PARCEL_COUNT], lerpf(progress_start, progress_end, float(section_index + 1) / float(LAND_PARCEL_COUNT)))
-		await get_tree().process_frame
+	setup_progress.emit("Applying saved plot ownership, access and construction state", progress_end)
+	await get_tree().process_frame
 	if collision_cursor != fence_collisions.get_child_count():
 		push_error("[Company Campus] Authored fence collision spans do not match the canonical segment ranges.")
 		return
@@ -2114,10 +2111,8 @@ func _add_grass_instances_batched(progress_start: float, progress_end: float) ->
 		chunk.set_meta("ground_finish_grass_enabled", grass_finish_enabled)
 		chunk.set_meta("plot_index", plot_index)
 		chunk.set_meta("instance_count", chunk.multimesh.instance_count)
-		if (plot_index + 1) % 4 == 0 or plot_index + 1 == LAND_PARCEL_COUNT:
-			var ratio := float(plot_index + 1) / float(LAND_PARCEL_COUNT)
-			setup_progress.emit("Applying authored campus landscaping", lerpf(progress_start, progress_end, ratio))
-			await get_tree().process_frame
+	setup_progress.emit("Validating authored grass MultiMeshes and applying saved plot finishes", progress_end)
+	await get_tree().process_frame
 	if authored_instance_total != GRASS_INSTANCE_COUNT:
 		push_error("[Company Campus] The authored campus grass scene must contain exactly 7,600 clumps.")
 		return
@@ -2170,7 +2165,7 @@ func _build_campus_trees_batched(_progress_start: float, progress_end: float) ->
 		return
 	set_meta("tree_render_chunk_count", 4)
 	set_meta("tree_render_instance_count", trunk_instance_total)
-	setup_progress.emit("Applying authored campus landscaping", progress_end)
+	setup_progress.emit("Validating authored tree layout and collisions", progress_end)
 	await get_tree().process_frame
 
 
@@ -2298,7 +2293,7 @@ func _build_overlay_batched() -> void:
 	overlay_root = root
 	root.resized.connect(_layout_phone_controls)
 	_build_career_hud(root)
-	setup_progress.emit("Setting up first-person campus controls", 45.0)
+	setup_progress.emit("Configuring authored player and campus interface", 45.0)
 	await get_tree().process_frame
 
 	movement_joystick = CampusJoystickScene.instantiate() as Control
@@ -2316,13 +2311,13 @@ func _build_overlay_batched() -> void:
 	_build_jump_and_bend_buttons(root)
 	_build_world_interaction_button(root)
 	_build_building_placement_hint(root)
-	setup_progress.emit("Setting up first-person campus controls", 55.0)
+	setup_progress.emit("Configuring authored player and campus interface", 55.0)
 	await get_tree().process_frame
 
 	await _build_phone_controls_batched(root)
 	_layout_phone_controls()
 	call_deferred("_layout_phone_controls")
-	setup_progress.emit("Setting up first-person campus controls", 100.0)
+	setup_progress.emit("Configuring authored player and campus interface", 100.0)
 	await get_tree().process_frame
 
 
@@ -2437,7 +2432,7 @@ func _build_phone_controls_batched(root: Control) -> void:
 	phone_viewport.add_child(phone_model)
 	phone_model.call("build", _create_phone_screen_texture())
 	phone_model.rotation = Vector3.ZERO
-	setup_progress.emit("Setting up first-person campus controls", 62.0)
+	setup_progress.emit("Configuring authored player and campus interface", 62.0)
 	await get_tree().process_frame
 	await _build_phone_screen_ui_batched(root)
 
@@ -2525,13 +2520,13 @@ func _build_phone_screen_ui_batched(root: Control) -> void:
 	_add_phone_home_app(app_grid, "Research", "ResearchAppIcon", "◈", Callable(self, "_launch_research_app"))
 	_add_phone_home_app(app_grid, "Staffs", "StaffsAppIcon", "♙", Callable(self, "_launch_staffs_app"))
 	_add_phone_home_app(app_grid, "Products", "ProductsAppIcon", "▣", Callable(self, "_launch_phone_feature_app").bind("products"))
-	setup_progress.emit("Setting up first-person campus controls", 68.0)
+	setup_progress.emit("Configuring authored player and campus interface", 68.0)
 	await get_tree().process_frame
 	_add_phone_home_app(app_grid, "Marketing", "MarketingAppIcon", "↗", Callable(self, "_launch_phone_feature_app").bind("marketing"))
 	_add_phone_home_app(app_grid, "Media", "MediaAppIcon", "▧", Callable(self, "_launch_phone_feature_app").bind("media"))
 	_add_phone_home_app(app_grid, "Office", "OfficeAppIcon", "⌂", Callable(self, "_launch_office_shortcut"))
 	_add_phone_home_app(app_grid, "Statistics", "StatisticsAppIcon", "▥", Callable(self, "_launch_phone_feature_app").bind("statistics"))
-	setup_progress.emit("Setting up first-person campus controls", 72.0)
+	setup_progress.emit("Configuring authored player and campus interface", 72.0)
 	await get_tree().process_frame
 
 	var home_footer := Label.new()
@@ -2563,7 +2558,7 @@ func _build_phone_screen_ui_batched(root: Control) -> void:
 		explore_section_buttons.append(section_button)
 		_refresh_explore_section_buttons()
 		if (section_index + 1) % 2 == 0 or section_index + 1 == LAND_PARCEL_COUNT:
-			setup_progress.emit("Setting up first-person campus controls", 72.0 + 4.0 * float(section_index + 1) / float(LAND_PARCEL_COUNT))
+			setup_progress.emit("Configuring authored player and campus interface", 72.0 + 4.0 * float(section_index + 1) / float(LAND_PARCEL_COUNT))
 			await get_tree().process_frame
 
 	explore_status_label = Label.new()
@@ -2576,20 +2571,20 @@ func _build_phone_screen_ui_batched(root: Control) -> void:
 	explore_app_view.add_child(explore_status_label)
 
 	# Worksite and Research now open their standalone gateway screens directly.
-	setup_progress.emit("Setting up first-person campus controls", 80.0)
+	setup_progress.emit("Configuring authored player and campus interface", 80.0)
 	await get_tree().process_frame
 
 	# Staffs now opens the standalone Staff gateway instead of an in-phone list.
-	setup_progress.emit("Setting up first-person campus controls", 92.0)
+	setup_progress.emit("Configuring authored player and campus interface", 92.0)
 	await get_tree().process_frame
 
 	_add_phone_feature_page("ProductsAppScreen", "Products", "Company product catalogue", "ProductsBackToHomeButton", "Your product catalogue will appear here.")
 	_add_phone_feature_page("MarketingAppScreen", "Marketing", "Promote your company's products", "MarketingBackToHomeButton", "Marketing tools will appear here.")
-	setup_progress.emit("Setting up first-person campus controls", 96.0)
+	setup_progress.emit("Configuring authored player and campus interface", 96.0)
 	await get_tree().process_frame
 	_add_phone_feature_page("MediaAppScreen", "Media", "Company media and campaigns", "MediaBackToHomeButton", "Media tools will appear here.")
 	_add_phone_feature_page("StatisticsAppScreen", "Statistics", "Company performance overview", "StatisticsBackToHomeButton", "Company statistics will appear here.")
-	setup_progress.emit("Setting up first-person campus controls", 100.0)
+	setup_progress.emit("Configuring authored player and campus interface", 100.0)
 	await get_tree().process_frame
 
 
