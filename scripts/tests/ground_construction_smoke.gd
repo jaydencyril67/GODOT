@@ -196,7 +196,7 @@ func _run_test() -> void:
 	if not campus_script_source.contains("CAMPUS_GROUND_BASE_SCENE_PATH") or not campus_script_source.contains("CAMPUS_LAND_PLOTS_SCENE_PATH") or not campus_script_source.contains("GROUND_CONSTRUCTION_WORKSITE_SCENE_PATH"):
 		_fail("Campus ground geometry and its construction manager must be sourced from authored TSCN paths.")
 		return
-	for forbidden_token in ["GroundPlotSurfaceScene", "GroundConstructionManagerScene", "PackedScene.new(", "ResourceSaver.save(", "save_generated_scene_snapshot"]:
+	for forbidden_token in ["GroundPlotSurfaceScene", "GroundConstructionManagerScene", "PackedScene.new(", "ResourceSaver.save(", "save_generated_scene_snapshot", "func _create_grass_clump_mesh(", "func _create_tree_trunk_mesh(", "func _create_tree_canopy_mesh(", "func _append_tapered_branch(", "func _append_leaf_cluster("]:
 		if campus_script_source.contains(forbidden_token):
 			_fail("Campus ground runtime script contains forbidden scene caching or generation code: " + forbidden_token)
 			return
@@ -211,6 +211,43 @@ func _run_test() -> void:
 	if game_script_source.contains("_campus_snapshot_values") or game_script_source.contains("_save_company_campus_snapshot") or game_script_source.contains("_load_generated_scene_snapshot(\"company-campus\""):
 		_fail("The campus ground must not be included in generated-scene snapshot caching.")
 		return
+
+	# Fixed campus grass, road markings and trees must have serialized MultiMesh data.
+	var authored_grass_scene := load("res://scenes/campus_grass_chunks.tscn") as PackedScene
+	var authored_grass := authored_grass_scene.instantiate() as Node3D if authored_grass_scene != null else null
+	if not is_instance_valid(authored_grass) or authored_grass.get_child_count() != 32:
+		_fail("The authored campus grass scene must contain thirty-two plot chunks.")
+		return
+	var authored_grass_count := 0
+	for grass_value in authored_grass.get_children():
+		var grass_chunk := grass_value as MultiMeshInstance3D
+		if grass_chunk == null or grass_chunk.multimesh == null or grass_chunk.multimesh.mesh == null:
+			_fail("Every plot grass chunk must load its authored clump mesh and MultiMesh.")
+			return
+		authored_grass_count += grass_chunk.multimesh.instance_count
+	if authored_grass_count != 7600:
+		_fail("The authored grass chunks must serialize all 7,600 clump transforms.")
+		return
+	authored_grass.free()
+
+	var authored_tree_scene := load("res://scenes/campus_tree_layout.tscn") as PackedScene
+	var authored_tree_root := authored_tree_scene.instantiate() as Node3D if authored_tree_scene != null else null
+	var authored_tree_visuals := authored_tree_root.get_node_or_null("Campus_Tree_Visual_Chunks") as Node3D if is_instance_valid(authored_tree_root) else null
+	var authored_tree_collisions := authored_tree_root.get_node_or_null("Campus_Tree_Collisions") as StaticBody3D if is_instance_valid(authored_tree_root) else null
+	if not is_instance_valid(authored_tree_visuals) or authored_tree_visuals.get_child_count() != 8 or not is_instance_valid(authored_tree_collisions) or authored_tree_collisions.get_child_count() != 44:
+		_fail("The authored tree scene must contain eight visual batches and forty-four collider shapes.")
+		return
+	var authored_tree_instance_count := 0
+	for tree_chunk_value in authored_tree_visuals.get_children():
+		var tree_chunk := tree_chunk_value as MultiMeshInstance3D
+		if tree_chunk == null or tree_chunk.multimesh == null or tree_chunk.multimesh.mesh == null or tree_chunk.multimesh.instance_count != 11:
+			_fail("Each campus tree edge chunk must serialize eleven visual transforms.")
+			return
+		authored_tree_instance_count += tree_chunk.multimesh.instance_count
+	if authored_tree_instance_count != 88:
+		_fail("The authored campus tree visuals must preserve forty-four trunks and forty-four canopies.")
+		return
+	authored_tree_root.free()
 
 	var profiles := FenceWorkerProfilesScript.get_profiles()
 	var crew_controller := GroundConstructionManagerScript.new()

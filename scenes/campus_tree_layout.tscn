@@ -1,8 +1,86 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=14 format=3]
 
 [sub_resource type="CylinderShape3D" id="Tree_Trunk_Collider"]
 radius = 0.25
 height = 4.35
+
+[ext_resource type="ArrayMesh" path="res://assets/campus_meshes/campus_tree_trunk.obj" id="1_tree_trunk_mesh"]
+[ext_resource type="ArrayMesh" path="res://assets/campus_meshes/campus_tree_canopy.obj" id="2_tree_canopy_mesh"]
+
+[sub_resource type="StandardMaterial3D" id="Tree_Trunk_Material"]
+albedo_color = Color(0.376, 0.263, 0.18, 1)
+roughness = 0.96
+cull_mode = 2
+
+[sub_resource type="StandardMaterial3D" id="Tree_Canopy_Material"]
+albedo_color = Color(1, 1, 1, 1)
+vertex_color_use_as_albedo = true
+roughness = 0.92
+cull_mode = 2
+
+[sub_resource type="MultiMesh" id="MultiMesh_Tree_Trunks_West"]
+transform_format = 1
+mesh = ExtResource("1_tree_trunk_mesh")
+instance_count = 11
+transform_array = PackedVector3Array(Vector3(0.2143, 0.0, -0.9359), Vector3(0.0, 0.9651, 0.0), Vector3(0.9279, 0.0, 0.2125), Vector3(0.0, 0.0, -260), Vector3(-0.9694, 0.0, 0.5777), Vector3(0.0, 0.9245, 0.0), Vector3(-0.5438, 0.0, -0.9126), Vector3(0.0, 0.0, -220), Vector3(-0.7479, 0.0, -0.7314), Vector3(0.0, 1.016, 0.0), Vector3(0.6588, 0.0, -0.6736), Vector3(0.0, 0.0, -185), Vector3(-1.0448, 0.0, -0.0945), Vector3(0.0, 1.0638, 0.0), Vector3(0.1031, 0.0, -1.1393), Vector3(0.0, 0.0, -110), Vector3(0.9626, 0.0, 0.2994), Vector3(0.0, 0.9471, 0.0), Vector3(-0.3183, 0.0, 1.0236), Vector3(0.0, 0.0, -75), Vector3(0.3561, 0.0, 1.0643), Vector3(0.0, 1.1797, 0.0), Vector3(-1.0218, 0.0, 0.3418), Vector3(0.0, 0.0, -35), Vector3(-0.9344, 0.0, -0.0533), Vector3(0.0, 1.2022, 0.0), Vector3(0.0471, 0.0, -0.8242), Vector3(0.0, 0.0, 35), Vector3(0.6714, 0.0, 0.5748), Vector3(0.0, 0.9747, 0.0), Vector3(-0.5513, 0.0, 0.644), Vector3(0.0, 0.0, 75), Vector3(1.1459, 0.0, -0.1124), Vector3(0.0, 0.9884, 0.0), Vector3(0.0879, 0.0, 0.8961), Vector3(0.0, 0.0, 110), Vector3(0.7678, 0.0, 0.5087), Vector3(0.0, 1.0335, 0.0), Vector3(-0.5481, 0.0, 0.8273), Vector3(0.0, 0.0, 185), Vector3(1.0427, 0.0, -0.0278), Vector3(0.0, 1.1181, 0.0), Vector3(0.0285, 0.0, 1.0684), Vector3(0.0, 0.0, 260))
+custom_aabb = AABB(-400, 0, -300, 800, 7, 600)
+
+[sub_resource type="MultiMesh" id="MultiMesh_Tree_Canopies_West"]
+transform_format = 1
+use_colors = true
+mesh = ExtResource("2_tree_canopy_mesh")
+instance_count = 11
+transform_array = PackedVector3Array(Vector3(0.2143, 0.0, -0.9359), Vector3(0.0, 0.9651, 0.0), Vector3(0.9279, 0.0, 0.2125), Vector3(0.0, 0.0, -260), Vector3(-0.9694, 0.0, 0.5777), Vector3(0.0, 0.9245, 0.0), Vector3(-0.5438, 0.0, -0.9126), Vector3(0.0, 0.0, -220), Vector3(-0.7479, 0.0, -0.7314), Vector3(0.0, 1.016, 0.0), Vector3(0.6588, 0.0, -0.6736), Vector3(0.0, 0.0, -185), Vector3(-1.0448, 0.0, -0.0945), Vector3(0.0, 1.0638, 0.0), Vector3(0.1031, 0.0, -1.1393), Vector3(0.0, 0.0, -110), Vector3(0.9626, 0.0, 0.2994), Vector3(0.0, 0.9471, 0.0), Vector3(-0.3183, 0.0, 1.0236), Vector3(0.0, 0.0, -75), Vector3(0.3561, 0.0, 1.0643), Vector3(0.0, 1.1797, 0.0), Vector3(-1.0218, 0.0, 0.3418), Vector3(0.0, 0.0, -35), Vector3(-0.9344, 0.0, -0.0533), Vector3(0.0, 1.2022, 0.0), Vector3(0.0471, 0.0, -0.8242), Vector3(0.0, 0.0, 35), Vector3(0.6714, 0.0, 0.5748), Vector3(0.0, 0.9747, 0.0), Vector3(-0.5513, 0.0, 0.644), Vector3(0.0, 0.0, 75), Vector3(1.1459, 0.0, -0.1124), Vector3(0.0, 0.9884, 0.0), Vector3(0.0879, 0.0, 0.8961), Vector3(0.0, 0.0, 110), Vector3(0.7678, 0.0, 0.5087), Vector3(0.0, 1.0335, 0.0), Vector3(-0.5481, 0.0, 0.8273), Vector3(0.0, 0.0, 185), Vector3(1.0427, 0.0, -0.0278), Vector3(0.0, 1.1181, 0.0), Vector3(0.0285, 0.0, 1.0684), Vector3(0.0, 0.0, 260))
+color_array = PackedColorArray(Color(0.1552, 0.3299, 0.1019, 1), Color(0.1551, 0.3296, 0.1018, 1), Color(0.1553, 0.33, 0.1019, 1), Color(0.1694, 0.36, 0.1112, 1), Color(0.1558, 0.3311, 0.1023, 1), Color(0.1551, 0.3295, 0.1018, 1), Color(0.1533, 0.3257, 0.1006, 1), Color(0.1556, 0.3306, 0.1021, 1), Color(0.1614, 0.3429, 0.1059, 1), Color(0.1569, 0.3334, 0.103, 1), Color(0.1679, 0.3568, 0.1102, 1))
+custom_aabb = AABB(-400, 0, -300, 800, 9, 600)
+
+[sub_resource type="MultiMesh" id="MultiMesh_Tree_Trunks_East"]
+transform_format = 1
+mesh = ExtResource("1_tree_trunk_mesh")
+instance_count = 11
+transform_array = PackedVector3Array(Vector3(-0.1819, 0.0, 1.0719), Vector3(0.0, 1.1832, 0.0), Vector3(-1.0446, 0.0, -0.1773), Vector3(0.0, 0.0, -260), Vector3(0.4146, 0.0, -0.772), Vector3(0.0, 1.0154, 0.0), Vector3(0.8409, 0.0, 0.4515), Vector3(0.0, 0.0, -220), Vector3(-1.1406, 0.0, -0.0503), Vector3(0.0, 1.1563, 0.0), Vector3(0.0471, 0.0, -1.0678), Vector3(0.0, 0.0, -185), Vector3(0.3887, 0.0, -0.8765), Vector3(0.0, 0.9872, 0.0), Vector3(1.013, 0.0, 0.4493), Vector3(0.0, 0.0, -110), Vector3(0.54, 0.0, 1.0174), Vector3(0.0, 1.1536, 0.0), Vector3(-0.8755, 0.0, 0.4647), Vector3(0.0, 0.0, -75), Vector3(-0.7364, 0.0, -0.5809), Vector3(0.0, 1.1573, 0.0), Vector3(0.5851, 0.0, -0.7418), Vector3(0.0, 0.0, -35), Vector3(-1.1034, 0.0, -0.008), Vector3(0.0, 1.1724, 0.0), Vector3(0.0061, 0.0, -0.8494), Vector3(0.0, 0.0, 35), Vector3(-0.5808, 0.0, -0.8588), Vector3(0.0, 0.9336, 0.0), Vector3(0.9353, 0.0, -0.6326), Vector3(0.0, 0.0, 75), Vector3(-0.4515, 0.0, 0.8486), Vector3(0.0, 1.1982, 0.0), Vector3(-0.9406, 0.0, -0.5004), Vector3(0.0, 0.0, 110), Vector3(0.807, 0.0, -0.2394), Vector3(0.0, 1.0874, 0.0), Vector3(0.2729, 0.0, 0.92), Vector3(0.0, 0.0, 185), Vector3(-0.3755, 0.0, 1.0448), Vector3(0.0, 1.0839, 0.0), Vector3(-1.0177, 0.0, -0.3657), Vector3(0.0, 0.0, 260))
+custom_aabb = AABB(-400, 0, -300, 800, 7, 600)
+
+[sub_resource type="MultiMesh" id="MultiMesh_Tree_Canopies_East"]
+transform_format = 1
+use_colors = true
+mesh = ExtResource("2_tree_canopy_mesh")
+instance_count = 11
+transform_array = PackedVector3Array(Vector3(-0.1819, 0.0, 1.0719), Vector3(0.0, 1.1832, 0.0), Vector3(-1.0446, 0.0, -0.1773), Vector3(0.0, 0.0, -260), Vector3(0.4146, 0.0, -0.772), Vector3(0.0, 1.0154, 0.0), Vector3(0.8409, 0.0, 0.4515), Vector3(0.0, 0.0, -220), Vector3(-1.1406, 0.0, -0.0503), Vector3(0.0, 1.1563, 0.0), Vector3(0.0471, 0.0, -1.0678), Vector3(0.0, 0.0, -185), Vector3(0.3887, 0.0, -0.8765), Vector3(0.0, 0.9872, 0.0), Vector3(1.013, 0.0, 0.4493), Vector3(0.0, 0.0, -110), Vector3(0.54, 0.0, 1.0174), Vector3(0.0, 1.1536, 0.0), Vector3(-0.8755, 0.0, 0.4647), Vector3(0.0, 0.0, -75), Vector3(-0.7364, 0.0, -0.5809), Vector3(0.0, 1.1573, 0.0), Vector3(0.5851, 0.0, -0.7418), Vector3(0.0, 0.0, -35), Vector3(-1.1034, 0.0, -0.008), Vector3(0.0, 1.1724, 0.0), Vector3(0.0061, 0.0, -0.8494), Vector3(0.0, 0.0, 35), Vector3(-0.5808, 0.0, -0.8588), Vector3(0.0, 0.9336, 0.0), Vector3(0.9353, 0.0, -0.6326), Vector3(0.0, 0.0, 75), Vector3(-0.4515, 0.0, 0.8486), Vector3(0.0, 1.1982, 0.0), Vector3(-0.9406, 0.0, -0.5004), Vector3(0.0, 0.0, 110), Vector3(0.807, 0.0, -0.2394), Vector3(0.0, 1.0874, 0.0), Vector3(0.2729, 0.0, 0.92), Vector3(0.0, 0.0, 185), Vector3(-0.3755, 0.0, 1.0448), Vector3(0.0, 1.0839, 0.0), Vector3(-1.0177, 0.0, -0.3657), Vector3(0.0, 0.0, 260))
+color_array = PackedColorArray(Color(0.1527, 0.3246, 0.1002, 1), Color(0.1672, 0.3553, 0.1097, 1), Color(0.1484, 0.3154, 0.0974, 1), Color(0.1656, 0.352, 0.1087, 1), Color(0.1472, 0.3129, 0.0966, 1), Color(0.1644, 0.3493, 0.1079, 1), Color(0.1723, 0.3662, 0.1131, 1), Color(0.1706, 0.3626, 0.112, 1), Color(0.1562, 0.332, 0.1025, 1), Color(0.1559, 0.3314, 0.1023, 1), Color(0.1698, 0.3608, 0.1114, 1))
+custom_aabb = AABB(-400, 0, -300, 800, 9, 600)
+
+[sub_resource type="MultiMesh" id="MultiMesh_Tree_Trunks_North"]
+transform_format = 1
+mesh = ExtResource("1_tree_trunk_mesh")
+instance_count = 11
+transform_array = PackedVector3Array(Vector3(0.4989, 0.0, -0.7581), Vector3(0.0, 1.0219, 0.0), Vector3(0.9369, 0.0, 0.6167), Vector3(-380, 0.0, 0.0), Vector3(-0.8003, 0.0, -0.2451), Vector3(0.0, 1.017, 0.0), Vector3(0.2627, 0.0, -0.8578), Vector3(-340, 0.0, 0.0), Vector3(1.0286, 0.0, -0.066), Vector3(0.0, 1.0876, 0.0), Vector3(0.0754, 0.0, 1.1755), Vector3(-280, 0.0, 0.0), Vector3(-0.9185, 0.0, -0.2011), Vector3(0.0, 1.0471, 0.0), Vector3(0.2067, 0.0, -0.9439), Vector3(-240, 0.0, 0.0), Vector3(0.0757, 0.0, 1.0335), Vector3(0.0, 1.1302, 0.0), Vector3(-1.1119, 0.0, 0.0814), Vector3(-120, 0.0, 0.0), Vector3(-0.483, 0.0, 0.82), Vector3(0.0, 0.8902, 0.0), Vector3(-0.7305, 0.0, -0.4303), Vector3(-80, 0.0, 0.0), Vector3(-0.1841, 0.0, 1.1461), Vector3(0.0, 0.9282, 0.0), Vector3(-1.0961, 0.0, -0.1761), Vector3(80, 0.0, 0.0), Vector3(0.7908, 0.0, -0.6149), Vector3(0.0, 0.9101, 0.0), Vector3(0.5909, 0.0, 0.76), Vector3(120, 0.0, 0.0), Vector3(-0.3474, 0.0, 0.793), Vector3(0.0, 1.1299, 0.0), Vector3(-0.7991, 0.0, -0.35), Vector3(240, 0.0, 0.0), Vector3(0.0503, 0.0, 0.8874), Vector3(0.0, 1.2087, 0.0), Vector3(-1.0693, 0.0, 0.0606), Vector3(280, 0.0, 0.0), Vector3(-0.0698, 0.0, 0.8439), Vector3(0.0, 1.2245, 0.0), Vector3(-1.1146, 0.0, -0.0922), Vector3(340, 0.0, 0.0))
+custom_aabb = AABB(-400, 0, -300, 800, 7, 600)
+
+[sub_resource type="MultiMesh" id="MultiMesh_Tree_Canopies_North"]
+transform_format = 1
+use_colors = true
+mesh = ExtResource("2_tree_canopy_mesh")
+instance_count = 11
+transform_array = PackedVector3Array(Vector3(0.4989, 0.0, -0.7581), Vector3(0.0, 1.0219, 0.0), Vector3(0.9369, 0.0, 0.6167), Vector3(-380, 0.0, 0.0), Vector3(-0.8003, 0.0, -0.2451), Vector3(0.0, 1.017, 0.0), Vector3(0.2627, 0.0, -0.8578), Vector3(-340, 0.0, 0.0), Vector3(1.0286, 0.0, -0.066), Vector3(0.0, 1.0876, 0.0), Vector3(0.0754, 0.0, 1.1755), Vector3(-280, 0.0, 0.0), Vector3(-0.9185, 0.0, -0.2011), Vector3(0.0, 1.0471, 0.0), Vector3(0.2067, 0.0, -0.9439), Vector3(-240, 0.0, 0.0), Vector3(0.0757, 0.0, 1.0335), Vector3(0.0, 1.1302, 0.0), Vector3(-1.1119, 0.0, 0.0814), Vector3(-120, 0.0, 0.0), Vector3(-0.483, 0.0, 0.82), Vector3(0.0, 0.8902, 0.0), Vector3(-0.7305, 0.0, -0.4303), Vector3(-80, 0.0, 0.0), Vector3(-0.1841, 0.0, 1.1461), Vector3(0.0, 0.9282, 0.0), Vector3(-1.0961, 0.0, -0.1761), Vector3(80, 0.0, 0.0), Vector3(0.7908, 0.0, -0.6149), Vector3(0.0, 0.9101, 0.0), Vector3(0.5909, 0.0, 0.76), Vector3(120, 0.0, 0.0), Vector3(-0.3474, 0.0, 0.793), Vector3(0.0, 1.1299, 0.0), Vector3(-0.7991, 0.0, -0.35), Vector3(240, 0.0, 0.0), Vector3(0.0503, 0.0, 0.8874), Vector3(0.0, 1.2087, 0.0), Vector3(-1.0693, 0.0, 0.0606), Vector3(280, 0.0, 0.0), Vector3(-0.0698, 0.0, 0.8439), Vector3(0.0, 1.2245, 0.0), Vector3(-1.1146, 0.0, -0.0922), Vector3(340, 0.0, 0.0))
+color_array = PackedColorArray(Color(0.1579, 0.3355, 0.1036, 1), Color(0.1668, 0.3545, 0.1095, 1), Color(0.1516, 0.3221, 0.0995, 1), Color(0.1613, 0.3427, 0.1058, 1), Color(0.1672, 0.3552, 0.1097, 1), Color(0.1558, 0.3311, 0.1023, 1), Color(0.1546, 0.3286, 0.1015, 1), Color(0.1712, 0.3638, 0.1124, 1), Color(0.1701, 0.3615, 0.1116, 1), Color(0.1549, 0.3291, 0.1016, 1), Color(0.1601, 0.3402, 0.1051, 1))
+custom_aabb = AABB(-400, 0, -300, 800, 9, 600)
+
+[sub_resource type="MultiMesh" id="MultiMesh_Tree_Trunks_South"]
+transform_format = 1
+mesh = ExtResource("1_tree_trunk_mesh")
+instance_count = 11
+transform_array = PackedVector3Array(Vector3(-0.1692, 0.0, 0.8935), Vector3(0.0, 0.9814, 0.0), Vector3(-0.9156, 0.0, -0.1734), Vector3(-380, 0.0, 0.0), Vector3(0.7065, 0.0, -0.6006), Vector3(0.0, 1.1721, 0.0), Vector3(0.6193, 0.0, 0.7284), Vector3(-340, 0.0, 0.0), Vector3(0.858, 0.0, 0.5558), Vector3(0.0, 1.061, 0.0), Vector3(-0.5209, 0.0, 0.8042), Vector3(-280, 0.0, 0.0), Vector3(-0.962, 0.0, -0.5181), Vector3(0.0, 1.1351, 0.0), Vector3(0.5445, 0.0, -1.011), Vector3(-240, 0.0, 0.0), Vector3(0.1452, 0.0, 1.1556), Vector3(0.0, 1.2096, 0.0), Vector3(-1.063, 0.0, 0.1335), Vector3(-120, 0.0, 0.0), Vector3(-0.4509, 0.0, 0.8542), Vector3(0.0, 0.9879, 0.0), Vector3(-0.8048, 0.0, -0.4248), Vector3(-80, 0.0, 0.0), Vector3(-0.7616, 0.0, 0.7581), Vector3(0.0, 1.1601, 0.0), Vector3(-0.6796, 0.0, -0.6828), Vector3(80, 0.0, 0.0), Vector3(0.9806, 0.0, 0.1049), Vector3(0.0, 0.9069, 0.0), Vector3(-0.1023, 0.0, 0.9566), Vector3(120, 0.0, 0.0), Vector3(0.2134, 0.0, 0.7942), Vector3(0.0, 1.118, 0.0), Vector3(-0.7937, 0.0, 0.2132), Vector3(240, 0.0, 0.0), Vector3(-0.5358, 0.0, 0.8299), Vector3(0.0, 1.1502, 0.0), Vector3(-0.823, 0.0, -0.5313), Vector3(280, 0.0, 0.0), Vector3(1.0114, 0.0, -0.2121), Vector3(0.0, 1.0214, 0.0), Vector3(0.2223, 0.0, 1.0601), Vector3(340, 0.0, 0.0))
+custom_aabb = AABB(-400, 0, -300, 800, 7, 600)
+
+[sub_resource type="MultiMesh" id="MultiMesh_Tree_Canopies_South"]
+transform_format = 1
+use_colors = true
+mesh = ExtResource("2_tree_canopy_mesh")
+instance_count = 11
+transform_array = PackedVector3Array(Vector3(-0.1692, 0.0, 0.8935), Vector3(0.0, 0.9814, 0.0), Vector3(-0.9156, 0.0, -0.1734), Vector3(-380, 0.0, 0.0), Vector3(0.7065, 0.0, -0.6006), Vector3(0.0, 1.1721, 0.0), Vector3(0.6193, 0.0, 0.7284), Vector3(-340, 0.0, 0.0), Vector3(0.858, 0.0, 0.5558), Vector3(0.0, 1.061, 0.0), Vector3(-0.5209, 0.0, 0.8042), Vector3(-280, 0.0, 0.0), Vector3(-0.962, 0.0, -0.5181), Vector3(0.0, 1.1351, 0.0), Vector3(0.5445, 0.0, -1.011), Vector3(-240, 0.0, 0.0), Vector3(0.1452, 0.0, 1.1556), Vector3(0.0, 1.2096, 0.0), Vector3(-1.063, 0.0, 0.1335), Vector3(-120, 0.0, 0.0), Vector3(-0.4509, 0.0, 0.8542), Vector3(0.0, 0.9879, 0.0), Vector3(-0.8048, 0.0, -0.4248), Vector3(-80, 0.0, 0.0), Vector3(-0.7616, 0.0, 0.7581), Vector3(0.0, 1.1601, 0.0), Vector3(-0.6796, 0.0, -0.6828), Vector3(80, 0.0, 0.0), Vector3(0.9806, 0.0, 0.1049), Vector3(0.0, 0.9069, 0.0), Vector3(-0.1023, 0.0, 0.9566), Vector3(120, 0.0, 0.0), Vector3(0.2134, 0.0, 0.7942), Vector3(0.0, 1.118, 0.0), Vector3(-0.7937, 0.0, 0.2132), Vector3(240, 0.0, 0.0), Vector3(-0.5358, 0.0, 0.8299), Vector3(0.0, 1.1502, 0.0), Vector3(-0.823, 0.0, -0.5313), Vector3(280, 0.0, 0.0), Vector3(1.0114, 0.0, -0.2121), Vector3(0.0, 1.0214, 0.0), Vector3(0.2223, 0.0, 1.0601), Vector3(340, 0.0, 0.0))
+color_array = PackedColorArray(Color(0.1687, 0.3584, 0.1107, 1), Color(0.1569, 0.3334, 0.1029, 1), Color(0.1727, 0.367, 0.1133, 1), Color(0.1613, 0.3427, 0.1058, 1), Color(0.1571, 0.3339, 0.1031, 1), Color(0.1598, 0.3395, 0.1049, 1), Color(0.1678, 0.3566, 0.1101, 1), Color(0.1587, 0.3373, 0.1042, 1), Color(0.1567, 0.3331, 0.1029, 1), Color(0.1511, 0.3211, 0.0992, 1), Color(0.1522, 0.3235, 0.0999, 1))
+custom_aabb = AABB(-400, 0, -300, 800, 9, 600)
 
 [node name="Campus_Tree_Environment" type="Node3D"]
 
@@ -187,19 +265,105 @@ position = Vector3(340, 2.175, 298)
 shape = SubResource("Tree_Trunk_Collider")
 
 [node name="Campus_Tree_Visual_Chunks" type="Node3D" parent="."]
+metadata/chunk_count = 4
+metadata/chunking_strategy = "one_multimesh_per_campus_edge"
+metadata/visibility_range_end_metres = 270.0
+metadata/tree_count = 44
+metadata/authored_multimesh_geometry = true
 
 [node name="Campus_Trees_West_Trunks_Chunk" type="MultiMeshInstance3D" parent="Campus_Tree_Visual_Chunks"]
+position = Vector3(-398, 0, 0)
+multimesh = SubResource("MultiMesh_Tree_Trunks_West")
+material_override = SubResource("Tree_Trunk_Material")
+visibility_range_end = 270.0
+cast_shadow = 0
+gi_mode = 0
+metadata/tree_edge = "west"
+metadata/tree_component = "trunks"
+metadata/tree_count = 11
+metadata/render_chunk = true
 
 [node name="Campus_Trees_West_Canopies_Chunk" type="MultiMeshInstance3D" parent="Campus_Tree_Visual_Chunks"]
+position = Vector3(-398, 0, 0)
+multimesh = SubResource("MultiMesh_Tree_Canopies_West")
+material_override = SubResource("Tree_Canopy_Material")
+visibility_range_end = 270.0
+cast_shadow = 0
+gi_mode = 0
+metadata/tree_edge = "west"
+metadata/tree_component = "canopies"
+metadata/tree_count = 11
+metadata/render_chunk = true
 
 [node name="Campus_Trees_East_Trunks_Chunk" type="MultiMeshInstance3D" parent="Campus_Tree_Visual_Chunks"]
+position = Vector3(398, 0, 0)
+multimesh = SubResource("MultiMesh_Tree_Trunks_East")
+material_override = SubResource("Tree_Trunk_Material")
+visibility_range_end = 270.0
+cast_shadow = 0
+gi_mode = 0
+metadata/tree_edge = "east"
+metadata/tree_component = "trunks"
+metadata/tree_count = 11
+metadata/render_chunk = true
 
 [node name="Campus_Trees_East_Canopies_Chunk" type="MultiMeshInstance3D" parent="Campus_Tree_Visual_Chunks"]
+position = Vector3(398, 0, 0)
+multimesh = SubResource("MultiMesh_Tree_Canopies_East")
+material_override = SubResource("Tree_Canopy_Material")
+visibility_range_end = 270.0
+cast_shadow = 0
+gi_mode = 0
+metadata/tree_edge = "east"
+metadata/tree_component = "canopies"
+metadata/tree_count = 11
+metadata/render_chunk = true
 
 [node name="Campus_Trees_North_Trunks_Chunk" type="MultiMeshInstance3D" parent="Campus_Tree_Visual_Chunks"]
+position = Vector3(0, 0, -298)
+multimesh = SubResource("MultiMesh_Tree_Trunks_North")
+material_override = SubResource("Tree_Trunk_Material")
+visibility_range_end = 270.0
+cast_shadow = 0
+gi_mode = 0
+metadata/tree_edge = "north"
+metadata/tree_component = "trunks"
+metadata/tree_count = 11
+metadata/render_chunk = true
 
 [node name="Campus_Trees_North_Canopies_Chunk" type="MultiMeshInstance3D" parent="Campus_Tree_Visual_Chunks"]
+position = Vector3(0, 0, -298)
+multimesh = SubResource("MultiMesh_Tree_Canopies_North")
+material_override = SubResource("Tree_Canopy_Material")
+visibility_range_end = 270.0
+cast_shadow = 0
+gi_mode = 0
+metadata/tree_edge = "north"
+metadata/tree_component = "canopies"
+metadata/tree_count = 11
+metadata/render_chunk = true
 
 [node name="Campus_Trees_South_Trunks_Chunk" type="MultiMeshInstance3D" parent="Campus_Tree_Visual_Chunks"]
+position = Vector3(0, 0, 298)
+multimesh = SubResource("MultiMesh_Tree_Trunks_South")
+material_override = SubResource("Tree_Trunk_Material")
+visibility_range_end = 270.0
+cast_shadow = 0
+gi_mode = 0
+metadata/tree_edge = "south"
+metadata/tree_component = "trunks"
+metadata/tree_count = 11
+metadata/render_chunk = true
 
 [node name="Campus_Trees_South_Canopies_Chunk" type="MultiMeshInstance3D" parent="Campus_Tree_Visual_Chunks"]
+position = Vector3(0, 0, 298)
+multimesh = SubResource("MultiMesh_Tree_Canopies_South")
+material_override = SubResource("Tree_Canopy_Material")
+visibility_range_end = 270.0
+cast_shadow = 0
+gi_mode = 0
+metadata/tree_edge = "south"
+metadata/tree_component = "canopies"
+metadata/tree_count = 11
+metadata/render_chunk = true
+

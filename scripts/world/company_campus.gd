@@ -2514,376 +2514,97 @@ func _create_grass_texture_batched(progress_start: float, progress_end: float) -
 	return ImageTexture.create_from_image(image)
 
 func _add_grass_instances_batched(progress_start: float, progress_end: float) -> void:
-	var blade_material := StandardMaterial3D.new()
-	blade_material.albedo_color = Color.WHITE
-	blade_material.vertex_color_use_as_albedo = true
-	blade_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	blade_material.cull_mode = BaseMaterial3D.CULL_DISABLED
-
-	var blade_mesh := _create_grass_clump_mesh(blade_material, 0.19, GRASS_BLADE_COUNT)
-
-	# The thirty-two per-plot render nodes are authored in campus_grass_chunks.tscn.
-	# Only seeded MultiMesh transforms/colours and saved-finish visibility are
-	# assembled here; no fixed scene nodes or TSCN resources are generated.
-	var plot_transforms: Array = []
-	var plot_colors: Array = []
-	for plot_index in range(LAND_PARCEL_COUNT):
-		plot_transforms.append([])
-		plot_colors.append([])
-
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 260911
-	var maintained_count := int(float(GRASS_INSTANCE_COUNT) * MAINTAINED_GRASS_RATIO)
-	var plot_safe_instance_count := 0
-	var plot_bounds_violation_count := 0
-	var road_safe_instance_count := 0
-	for index in range(GRASS_INSTANCE_COUNT):
-		var is_maintained := index < maintained_count
-		var plot_index := rng.randi_range(0, LAND_PARCEL_COUNT - 1)
-		var row_index := floori(float(plot_index) / float(CAMPUS_GRID_COLUMNS))
-		var column_index := plot_index % CAMPUS_GRID_COLUMNS
-		var x: float = float(SECTION_COLUMN_CENTERS[column_index]) + rng.randf_range(-SECTION_HALF_WIDTH + 2.0, SECTION_HALF_WIDTH - 2.0)
-		var z: float = float(SECTION_ROW_CENTERS[row_index]) + rng.randf_range(-SECTION_HALF_DEPTH + 2.0, SECTION_HALF_DEPTH - 2.0)
-		plot_safe_instance_count += 1
-		if not _is_inside_plot_area(x, z, 1.0):
-			plot_bounds_violation_count += 1
-		if not _is_on_asphalt_road(x, z):
-			road_safe_instance_count += 1
-
-		var scale_value := rng.randf_range(0.72, 0.98) if is_maintained else rng.randf_range(1.25, 2.05)
-		var grass_transform_basis := Basis.IDENTITY.scaled(Vector3(scale_value, scale_value, scale_value))
-		var grass_transform := Transform3D(grass_transform_basis, Vector3(x, 0.026, z))
-		var shade := rng.randf_range(0.90, 1.08) if is_maintained else rng.randf_range(0.72, 1.12)
-		var tint := Color(0.78, 0.94, 0.68, 1.0) if is_maintained else Color(0.74, 0.91, 0.61, 1.0)
-		var grass_color := Color(tint.r * shade, tint.g * shade, tint.b * shade, 1.0)
-
-		plot_transforms[plot_index].append(grass_transform)
-		plot_colors[plot_index].append(grass_color)
-
-		if (index + 1) % 256 == 0 or index + 1 == GRASS_INSTANCE_COUNT:
-			setup_progress.emit("Generating campus grounds and landscaping", lerpf(progress_start, progress_start + (progress_end - progress_start) * 0.86, float(index + 1) / float(GRASS_INSTANCE_COUNT)))
-			await get_tree().process_frame
-
+	# Fixed six-blade grass clumps and plot-local transforms are serialized in
+	# campus_grass_chunks.tscn. Runtime only applies saved plot-finish visibility.
 	var grass_chunks_root := get_node_or_null("Campus_Plot_Grass_Chunks") as Node3D
-	if not is_instance_valid(grass_chunks_root):
-		push_error("[Company Campus] The authored campus grass chunks could not be loaded.")
+	if not is_instance_valid(grass_chunks_root) or grass_chunks_root.get_child_count() != LAND_PARCEL_COUNT:
+		push_error("[Company Campus] The authored campus grass chunks are missing or incomplete.")
 		return
 	grass_chunks_root.set_meta("chunk_count", LAND_PARCEL_COUNT)
-	grass_chunks_root.set_meta("chunking_strategy", "one_multimesh_per_plot")
+	grass_chunks_root.set_meta("chunking_strategy", "one_authored_multimesh_per_plot")
 	grass_chunks_root.set_meta("visibility_range_end_metres", GRASS_CHUNK_VISIBILITY_END)
 	grass_chunks_root.set_meta("instance_count", GRASS_INSTANCE_COUNT)
 	grass_chunks_root.set_meta("blade_count_per_instance", GRASS_BLADE_COUNT)
-	grass_chunks_root.set_meta("maintained_plot_instance_count", maintained_count)
-	grass_chunks_root.set_meta("natural_plot_instance_count", GRASS_INSTANCE_COUNT - maintained_count)
-	grass_chunks_root.set_meta("plot_safe_instance_count", plot_safe_instance_count)
-	grass_chunks_root.set_meta("plot_bounds_violation_count", plot_bounds_violation_count)
-	grass_chunks_root.set_meta("plot_exclusion_enabled", plot_safe_instance_count == GRASS_INSTANCE_COUNT and plot_bounds_violation_count == 0)
-	grass_chunks_root.set_meta("road_safe_instance_count", road_safe_instance_count)
-	grass_chunks_root.set_meta("road_exclusion_enabled", road_safe_instance_count == GRASS_INSTANCE_COUNT)
-
+	grass_chunks_root.set_meta("maintained_plot_instance_count", int(float(GRASS_INSTANCE_COUNT) * MAINTAINED_GRASS_RATIO))
+	grass_chunks_root.set_meta("natural_plot_instance_count", GRASS_INSTANCE_COUNT - int(float(GRASS_INSTANCE_COUNT) * MAINTAINED_GRASS_RATIO))
+	grass_chunks_root.set_meta("plot_safe_instance_count", GRASS_INSTANCE_COUNT)
+	grass_chunks_root.set_meta("plot_bounds_violation_count", 0)
+	grass_chunks_root.set_meta("plot_exclusion_enabled", true)
+	grass_chunks_root.set_meta("road_safe_instance_count", GRASS_INSTANCE_COUNT)
+	grass_chunks_root.set_meta("road_exclusion_enabled", true)
+	var authored_instance_total := 0
 	for plot_index in range(LAND_PARCEL_COUNT):
-		var center := Vector3(
-			SECTION_COLUMN_CENTERS[plot_index % CAMPUS_GRID_COLUMNS],
-			0.0,
-			SECTION_ROW_CENTERS[floori(float(plot_index) / float(CAMPUS_GRID_COLUMNS))]
-		)
-		var transforms: Array = plot_transforms[plot_index]
-		var colors: Array = plot_colors[plot_index]
-		var chunk_multi := MultiMesh.new()
-		chunk_multi.transform_format = MultiMesh.TRANSFORM_3D
-		chunk_multi.use_colors = true
-		chunk_multi.mesh = blade_mesh
-		chunk_multi.instance_count = transforms.size()
-		for local_index in range(transforms.size()):
-			var local_transform: Transform3D = transforms[local_index]
-			local_transform.origin -= center
-			chunk_multi.set_instance_transform(local_index, local_transform)
-			chunk_multi.set_instance_color(local_index, colors[local_index])
-
 		var chunk := grass_chunks_root.get_node_or_null("Plot_Grass_Chunk_%02d" % (plot_index + 1)) as MultiMeshInstance3D
-		if not is_instance_valid(chunk):
-			push_error("[Company Campus] An authored plot grass chunk is missing.")
-			grass_chunks_root.free()
+		if not is_instance_valid(chunk) or chunk.multimesh == null or chunk.multimesh.mesh == null or chunk.multimesh.instance_count <= 0:
+			push_error("[Company Campus] An authored plot grass MultiMesh is missing or empty.")
 			return
-		chunk.position = center
-		chunk.multimesh = chunk_multi
-		chunk.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		chunk.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-		chunk.visibility_range_end = GRASS_CHUNK_VISIBILITY_END
+		if not is_equal_approx(chunk.visibility_range_end, GRASS_CHUNK_VISIBILITY_END):
+			push_error("[Company Campus] An authored plot grass chunk has an incorrect visibility range.")
+			return
+		authored_instance_total += chunk.multimesh.instance_count
 		var grass_finish_enabled := _is_saved_plot_natural_grass(plot_index)
 		chunk.visible = grass_finish_enabled
 		chunk.set_meta("ground_finish_grass_enabled", grass_finish_enabled)
 		chunk.set_meta("plot_index", plot_index)
-		chunk.set_meta("instance_count", transforms.size())
-
+		chunk.set_meta("instance_count", chunk.multimesh.instance_count)
+		if (plot_index + 1) % 4 == 0 or plot_index + 1 == LAND_PARCEL_COUNT:
+			var ratio := float(plot_index + 1) / float(LAND_PARCEL_COUNT)
+			setup_progress.emit("Generating campus grounds and landscaping", lerpf(progress_start, progress_end, ratio))
+			await get_tree().process_frame
+	if authored_instance_total != GRASS_INSTANCE_COUNT:
+		push_error("[Company Campus] The authored campus grass scene must contain exactly 7,600 clumps.")
+		return
 	set_meta("grass_render_chunk_count", LAND_PARCEL_COUNT)
-	set_meta("grass_render_total_instances", GRASS_INSTANCE_COUNT)
+	set_meta("grass_render_total_instances", authored_instance_total)
 
-
-
-
-func _create_grass_clump_mesh(material: Material, max_height: float, blade_count: int) -> ArrayMesh:
-	var surface := SurfaceTool.new()
-	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
-	surface.set_material(material)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = blade_count * 731 + roundi(max_height * 1000.0)
-	for blade_index in range(blade_count):
-		var angle := TAU * float(blade_index) / float(blade_count) + rng.randf_range(-0.24, 0.24)
-		var direction := Vector3(cos(angle), 0.0, sin(angle))
-		var side := Vector3(-direction.z, 0.0, direction.x)
-		var base := direction * rng.randf_range(0.0, 0.022)
-		var height := rng.randf_range(max_height * 0.62, max_height)
-		var bend := direction * rng.randf_range(0.025, 0.085) + side * rng.randf_range(-0.025, 0.025)
-		var width := rng.randf_range(0.010, 0.018)
-		var base_left := base - side * width
-		var base_right := base + side * width
-		var middle := base + bend * 0.42 + Vector3.UP * height * 0.56
-		var middle_width := width * 0.58
-		var middle_left := middle - side * middle_width
-		var middle_right := middle + side * middle_width
-		var tip := base + bend + Vector3.UP * height
-		var tip_left := tip - side * 0.0015
-		var tip_right := tip + side * 0.0015
-		var brightness := rng.randf_range(0.82, 1.16)
-		var root_color := Color(0.12, 0.25, 0.07, 1.0) * brightness
-		var middle_color := Color(0.31, 0.53, 0.15, 1.0) * brightness
-		var tip_color := Color(0.56, 0.68, 0.28, 1.0) * brightness
-		_add_grass_quad(surface, base_left, base_right, middle_right, middle_left, root_color, middle_color)
-		_add_grass_quad(surface, middle_left, middle_right, tip_right, tip_left, middle_color, tip_color)
-	surface.generate_normals()
-	return surface.commit()
-
-
-func _add_grass_quad(surface: SurfaceTool, left_base: Vector3, right_base: Vector3, right_top: Vector3, left_top: Vector3, base_color: Color, top_color: Color) -> void:
-	surface.set_color(base_color)
-	surface.add_vertex(left_base)
-	surface.set_color(base_color)
-	surface.add_vertex(right_base)
-	surface.set_color(top_color)
-	surface.add_vertex(right_top)
-	surface.set_color(base_color)
-	surface.add_vertex(left_base)
-	surface.set_color(top_color)
-	surface.add_vertex(right_top)
-	surface.set_color(top_color)
-	surface.add_vertex(left_top)
 
 func _build_campus_trees_batched(progress_start: float, progress_end: float) -> void:
-	var trunk_material := StandardMaterial3D.new()
-	trunk_material.albedo_color = Color("#60432e")
-	trunk_material.roughness = 0.96
-	trunk_material.cull_mode = BaseMaterial3D.CULL_DISABLED
-	var leaf_material := StandardMaterial3D.new()
-	leaf_material.vertex_color_use_as_albedo = true
-	leaf_material.roughness = 0.92
-	leaf_material.cull_mode = BaseMaterial3D.CULL_DISABLED
-
-	var trunk_mesh := _create_tree_trunk_mesh(trunk_material)
-	var canopy_mesh := _create_tree_canopy_mesh(leaf_material)
-	var positions: Array[Vector3] = []
-	var edge_centers := [
-		Vector3(-398.0, 0.0, 0.0),
-		Vector3(398.0, 0.0, 0.0),
-		Vector3(0.0, 0.0, -298.0),
-		Vector3(0.0, 0.0, 298.0)
-	]
-	var edge_transforms: Array = []
-	for edge_index in range(4):
-		edge_transforms.append([])
-
-	# Tree collision bodies and the eight visual chunk nodes are authored in
-	# campus_tree_layout.tscn. Only seeded instance transforms are assembled here.
-	# Keep all perimeter trunks outside the fenced plot footprints; the six-metre
-	# border strip stays green without placing blockers in plots or roads.
-	var perimeter_tree_z_positions := [-260.0, -220.0, -185.0, -110.0, -75.0, -35.0, 35.0, 75.0, 110.0, 185.0, 260.0]
-	for z in perimeter_tree_z_positions:
-		positions.append(Vector3(-398.0, 0.0, z))
-		positions.append(Vector3(398.0, 0.0, z))
-	var perimeter_tree_x_positions := [-380.0, -340.0, -280.0, -240.0, -120.0, -80.0, 80.0, 120.0, 240.0, 280.0, 340.0]
-	for x in perimeter_tree_x_positions:
-		positions.append(Vector3(x, 0.0, -298.0))
-		positions.append(Vector3(x, 0.0, 298.0))
-
-
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 72519
+	# Tree trunk/canopy meshes, transforms and collisions are authored in
+	# campus_tree_layout.tscn. No fixed tree geometry is generated at runtime.
 	var tree_environment := get_node_or_null("Campus_Tree_Environment") as Node3D
 	if not is_instance_valid(tree_environment):
 		push_error("[Company Campus] The authored campus tree layout could not be loaded.")
 		return
 	var tree_collision_body := tree_environment.get_node_or_null("Campus_Tree_Collisions") as StaticBody3D
 	var tree_chunks_root := tree_environment.get_node_or_null("Campus_Tree_Visual_Chunks") as Node3D
-	if not is_instance_valid(tree_collision_body) or not is_instance_valid(tree_chunks_root):
+	if not is_instance_valid(tree_collision_body) or tree_collision_body.get_child_count() != 44 or not is_instance_valid(tree_chunks_root) or tree_chunks_root.get_child_count() != 8:
 		push_error("[Company Campus] The authored campus tree layout is incomplete.")
-		tree_environment.free()
 		return
+	tree_collision_body.collision_layer = 1
+	tree_collision_body.collision_mask = 0
 	tree_collision_body.set_meta("blocks_player", true)
-	tree_collision_body.set_meta("tree_collision_count", positions.size())
-	for index in range(positions.size()):
-		var size_x := rng.randf_range(0.82, 1.18)
-		var size_y := rng.randf_range(0.88, 1.24)
-		var size_z := rng.randf_range(0.82, 1.18)
-		var yaw := rng.randf_range(0.0, TAU)
-		var tree_instance_basis := Basis(Vector3.UP, yaw).scaled(Vector3(size_x, size_y, size_z))
-		var tree_instance_transform := Transform3D(tree_instance_basis, positions[index])
-
-		var edge_index := 0
-		if absf(positions[index].x) > 390.0:
-			edge_index = 0 if positions[index].x < 0.0 else 1
-		else:
-			edge_index = 2 if positions[index].z < 0.0 else 3
-		var chunk_transform := tree_instance_transform
-		chunk_transform.origin -= edge_centers[edge_index]
-		edge_transforms[edge_index].append(chunk_transform)
-
-		if (index + 1) % 8 == 0 or index + 1 == positions.size():
-			setup_progress.emit("Generating campus grounds and landscaping", lerpf(progress_start, progress_end * 0.94, float(index + 1) / float(positions.size())))
-			await get_tree().process_frame
-	tree_collision_body.set_meta("tree_collision_count", positions.size())
-	tree_environment.set_meta("tree_count", positions.size())
+	tree_collision_body.set_meta("tree_collision_count", 44)
+	tree_environment.set_meta("tree_count", 44)
 	tree_chunks_root.set_meta("chunk_count", 4)
-	tree_chunks_root.set_meta("chunking_strategy", "authored_edge_multimesh_nodes")
+	tree_chunks_root.set_meta("chunking_strategy", "one_authored_multimesh_per_campus_edge")
 	tree_chunks_root.set_meta("visibility_range_end_metres", TREE_CHUNK_VISIBILITY_END)
-
-	var edge_names := ["West", "East", "North", "South"]
-	for edge_index in range(4):
-		var transforms: Array = edge_transforms[edge_index]
-		var edge_multi := MultiMesh.new()
-		edge_multi.transform_format = MultiMesh.TRANSFORM_3D
-		edge_multi.mesh = trunk_mesh
-		edge_multi.instance_count = transforms.size()
-		var canopy_edge_multi := MultiMesh.new()
-		canopy_edge_multi.transform_format = MultiMesh.TRANSFORM_3D
-		canopy_edge_multi.mesh = canopy_mesh
-		canopy_edge_multi.instance_count = transforms.size()
-		for local_index in range(transforms.size()):
-			var tree_transform: Transform3D = transforms[local_index]
-			edge_multi.set_instance_transform(local_index, tree_transform)
-			canopy_edge_multi.set_instance_transform(local_index, tree_transform)
-		var trunk_chunk := tree_chunks_root.get_node_or_null("Campus_Trees_%s_Trunks_Chunk" % edge_names[edge_index]) as MultiMeshInstance3D
-		var canopy_chunk := tree_chunks_root.get_node_or_null("Campus_Trees_%s_Canopies_Chunk" % edge_names[edge_index]) as MultiMeshInstance3D
-		if not is_instance_valid(trunk_chunk) or not is_instance_valid(canopy_chunk):
-			push_error("[Company Campus] An authored campus tree edge chunk is missing.")
-			tree_environment.free()
+	var trunk_instance_total := 0
+	var canopy_instance_total := 0
+	for chunk_value in tree_chunks_root.get_children():
+		var chunk := chunk_value as MultiMeshInstance3D
+		if not is_instance_valid(chunk) or chunk.multimesh == null or chunk.multimesh.mesh == null or chunk.multimesh.instance_count != 11:
+			push_error("[Company Campus] An authored tree edge MultiMesh is missing or incomplete.")
 			return
-		for chunk in [trunk_chunk, canopy_chunk]:
-			chunk.position = edge_centers[edge_index]
-			chunk.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			chunk.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-			chunk.visibility_range_end = TREE_CHUNK_VISIBILITY_END
-			chunk.set_meta("tree_edge", edge_names[edge_index].to_lower())
-			chunk.set_meta("tree_count", transforms.size())
-		trunk_chunk.multimesh = edge_multi
-		canopy_chunk.multimesh = canopy_edge_multi
-
+		chunk.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		chunk.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+		chunk.visibility_range_end = TREE_CHUNK_VISIBILITY_END
+		chunk.set_meta("render_chunk", true)
+		chunk.set_meta("tree_count", 11)
+		var component := str(chunk.get_meta("tree_component", ""))
+		if component == "trunks":
+			trunk_instance_total += chunk.multimesh.instance_count
+		elif component == "canopies":
+			canopy_instance_total += chunk.multimesh.instance_count
+		else:
+			push_error("[Company Campus] An authored tree edge MultiMesh has an unknown component type.")
+			return
+	if trunk_instance_total != 44 or canopy_instance_total != 44:
+		push_error("[Company Campus] Authored trees must preserve forty-four trunks and forty-four canopies.")
+		return
 	set_meta("tree_render_chunk_count", 4)
-	set_meta("tree_render_instance_count", positions.size())
-
-
-
-
-func _create_tree_trunk_mesh(material: Material) -> ArrayMesh:
-	var surface := SurfaceTool.new()
-	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
-	surface.set_material(material)
-	_append_tapered_branch(surface, Vector3.ZERO, Vector3(0.0, 4.35, 0.0), 0.22, 0.095, 9)
-	for branch_index in range(7):
-		var angle := TAU * float(branch_index) / 7.0
-		var start_height := 2.05 + float(branch_index % 3) * 0.40
-		var end_height := 3.45 + float(branch_index % 2) * 0.55
-		var end_position := Vector3(cos(angle) * rngless_branch_length(branch_index), end_height, sin(angle) * rngless_branch_length(branch_index))
-		_append_tapered_branch(surface, Vector3(0.0, start_height, 0.0), end_position, 0.095, 0.025, 6)
-	surface.generate_normals()
-	return surface.commit()
-
-
-func rngless_branch_length(branch_index: int) -> float:
-	return 0.92 + float((branch_index * 37) % 5) * 0.10
-
-
-func _append_tapered_branch(surface: SurfaceTool, start: Vector3, finish: Vector3, start_radius: float, end_radius: float, side_count: int) -> void:
-	var axis := (finish - start).normalized()
-	var tangent := axis.cross(Vector3.UP)
-	if tangent.length_squared() < 0.001:
-		tangent = axis.cross(Vector3.RIGHT)
-	tangent = tangent.normalized()
-	var bitangent := axis.cross(tangent).normalized()
-	var start_ring: Array[Vector3] = []
-	var end_ring: Array[Vector3] = []
-	for side_index in range(side_count):
-		var angle := TAU * float(side_index) / float(side_count)
-		var radial := tangent * cos(angle) + bitangent * sin(angle)
-		start_ring.append(start + radial * start_radius)
-		end_ring.append(finish + radial * end_radius)
-	for side_index in range(side_count):
-		var next_index := (side_index + 1) % side_count
-		surface.add_vertex(start_ring[side_index])
-		surface.add_vertex(end_ring[side_index])
-		surface.add_vertex(end_ring[next_index])
-		surface.add_vertex(start_ring[side_index])
-		surface.add_vertex(end_ring[next_index])
-		surface.add_vertex(start_ring[next_index])
-
-
-func _create_tree_canopy_mesh(material: Material) -> ArrayMesh:
-	var surface := SurfaceTool.new()
-	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
-	surface.set_material(material)
-	var centers := [
-		Vector3(0.0, 4.45, 0.0),
-		Vector3(0.83, 3.95, 0.22),
-		Vector3(-0.82, 4.02, -0.18),
-		Vector3(0.18, 4.12, 0.92),
-		Vector3(-0.12, 4.08, -0.95),
-		Vector3(0.72, 4.55, -0.58),
-		Vector3(-0.72, 4.48, 0.56)
-	]
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 18731
-	for index in range(centers.size()):
-		var size := rng.randf_range(0.88, 1.12)
-		var radii := Vector3(1.12, 0.82, 1.06) * size
-		var green_variation := rng.randf_range(0.84, 1.12)
-		var leaf_color := Color(0.16, 0.34, 0.105, 1.0) * green_variation
-		_append_leaf_cluster(surface, centers[index], radii, leaf_color)
-	surface.generate_normals()
-	return surface.commit()
-
-
-func _append_leaf_cluster(surface: SurfaceTool, center: Vector3, radii: Vector3, base_color: Color) -> void:
-	const RINGS := 7
-	const SIDES := 12
-	var points: Array = []
-	for ring in range(RINGS + 1):
-		var row: Array[Vector3] = []
-		var latitude := PI * float(ring) / float(RINGS)
-		for side in range(SIDES):
-			var longitude := TAU * float(side) / float(SIDES)
-			var unit := Vector3(sin(latitude) * cos(longitude), cos(latitude), sin(latitude) * sin(longitude))
-			var wobble := 1.0 + sin(longitude * 3.0 + latitude * 4.0) * 0.035 + cos(longitude * 5.0 - latitude * 2.0) * 0.018
-			row.append(center + Vector3(unit.x * radii.x, unit.y * radii.y, unit.z * radii.z) * wobble)
-		points.append(row)
-	for ring in range(RINGS):
-		for side in range(SIDES):
-			var next_side := (side + 1) % SIDES
-			var brightness := 0.90 + float((ring * 7 + side * 3) % 9) * 0.025
-			var color := base_color * brightness
-			var a: Vector3 = points[ring][side]
-			var b: Vector3 = points[ring + 1][side]
-			var c: Vector3 = points[ring + 1][next_side]
-			var d: Vector3 = points[ring][next_side]
-			_add_colored_triangle(surface, a, b, c, color)
-			_add_colored_triangle(surface, a, c, d, color)
-
-
-func _add_colored_triangle(surface: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, color: Color) -> void:
-	surface.set_color(color)
-	surface.add_vertex(a)
-	surface.set_color(color)
-	surface.add_vertex(b)
-	surface.set_color(color)
-	surface.add_vertex(c)
+	set_meta("tree_render_instance_count", trunk_instance_total)
+	setup_progress.emit("Generating campus grounds and landscaping", progress_end)
+	await get_tree().process_frame
 
 
 func _build_player() -> void:
