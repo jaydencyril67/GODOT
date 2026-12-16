@@ -844,6 +844,16 @@ func _run_test_body() -> void:
 			_fail("Upgraded gate level %d is %.2f m high; it must match the %.2f m campus fence." % [gate_level, gate_visual_height, EXPECTED_CAMPUS_FENCE_HEIGHT_METRES])
 			return
 
+		if gate_level == 4:
+			var architectural_glass := gate_style.get_node_or_null("GateArchitecturalGlassPanel") as MeshInstance3D
+			if architectural_glass == null or architectural_glass.mesh == null:
+				_fail("The architectural gate must retain its full-height glass infill.")
+				return
+			var architectural_glass_height := architectural_glass.mesh.get_aabb().size.y
+			if absf(architectural_glass_height - (EXPECTED_CAMPUS_FENCE_HEIGHT_METRES - 0.30)) > 0.02:
+				_fail("The architectural gate glass infill must extend nearly the full 3 m fence height.")
+				return
+
 	if property_gates.get_child_count() != 72 or int(property_gates.get_meta("gate_count", 0)) != 72 or int(property_gates.get_meta("locked_gate_count", 0)) != 70:
 		_fail("The campus must have 72 road-facing plot gates, with only Plot 1's two road entrances open.")
 		return
