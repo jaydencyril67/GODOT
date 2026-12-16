@@ -1,4 +1,4 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=3 format=3]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_identity"]
 bg_color = Color(0.025, 0.035, 0.045, 0.78)
@@ -72,7 +72,7 @@ mouse_filter = 2
 [node name="CampusCompanyIdentityCard" type="PanelContainer" parent="CampusOverlay/CampusCareerStatusBar"]
 custom_minimum_size = Vector2(140, 48)
 layout_mode = 2
-size_flags_horizontal =  shrink_begin
+size_flags_horizontal = 1
 theme_override_styles/panel = SubResource("StyleBoxFlat_identity")
 
 [node name="CampusCompanyIdentity" type="VBoxContainer" parent="CampusOverlay/CampusCareerStatusBar/CampusCompanyIdentityCard"]
