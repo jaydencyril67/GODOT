@@ -418,7 +418,9 @@ func set_land_parcel_access(parcel_id: String, access_granted: bool, tenure_stat
 			land_parcels[index] = updated_parcel
 			break
 
-	var section_root := AuthoredSceneLoader.instantiate_scene(CAMPUS_LAND_PLOTS_SCENE_PATH, "Campus land plots") as Node3D
+	# Update the live campus instance. Loading another PackedScene here would
+	# only mutate a detached copy and leave the visible plot's saved access state stale.
+	var section_root := get_node_or_null("Campus_Sections") as Node3D
 	var section := section_root.get_node_or_null("Section_%02d" % (section_index + 1)) as Node3D if is_instance_valid(section_root) else null
 	if is_instance_valid(section):
 		section.set_meta("access_granted", access_granted)
@@ -1453,10 +1455,10 @@ func _build_environment_batched() -> void:
 
 
 func _build_terrain_batched() -> void:
-	# Campus ground geometry and collision are authored resources. Only the
-	# career-dependent material and rendering metadata are assigned at runtime.
-	# Fixed ground geometry is part of company_campus.tscn. Runtime code only
-	# applies career-independent rendering configuration to the authored node.
+	# Campus ground geometry and collision are authored in campus_ground_base.tscn.
+	# Load it through AuthoredSceneLoader so the PackedScene and dependencies are
+	# not retained in the resource cache. Only materials and live career state
+	# are configured after instantiation.
 	var ground_base := AuthoredSceneLoader.instantiate_scene(CAMPUS_GROUND_BASE_SCENE_PATH, "Campus ground base") as Node3D
 	if not is_instance_valid(ground_base):
 		push_error("[Company Campus] The authored campus ground base is missing from company_campus.tscn.")
@@ -1582,8 +1584,9 @@ func _configure_plot_ground_surface(section: Node3D) -> void:
 
 
 func _build_campus_sections_batched(progress_start: float, progress_end: float) -> void:
-	# All thirty-two fixed plot nodes are authored in company_campus.tscn.
-	# Only ownership, saved finishes, access and construction state are dynamic.
+	# All thirty-two fixed plot nodes are authored in campus_land_plots.tscn.
+	# Load a fresh uncached instance; only ownership, finishes, access and
+	# construction state are supplied from the active career.
 	var section_root := AuthoredSceneLoader.instantiate_scene(CAMPUS_LAND_PLOTS_SCENE_PATH, "Campus land plots") as Node3D
 	if not is_instance_valid(section_root):
 		push_error("[Company Campus] The authored campus land-plots scene is missing from company_campus.tscn.")
@@ -2057,7 +2060,6 @@ func _build_asphalt_road_network() -> void:
 	roads_root.set_meta("asphalt_base_color", "#363A3C")
 	roads_root.set_meta("asphalt_texture_repeat_metres", ASPHALT_TEXTURE_REPEAT_METRES)
 	roads_root.set_meta("asphalt_render_strategy", "authored_tscn_corridors_and_markings")
-	add_child(roads_root)
 	add_child(roads_root)
 
 
