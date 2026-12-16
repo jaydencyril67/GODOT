@@ -22,6 +22,7 @@ const AuthoredSceneLoader = preload("res://scripts/core/authored_scene_loader.gd
 const GROUND_CONSTRUCTION_WORKSITE_SCENE_PATH := "res://scenes/ground_construction_worksite.tscn"
 const CAMPUS_GROUND_BASE_SCENE_PATH := "res://scenes/campus_ground_base.tscn"
 const CAMPUS_LAND_PLOTS_SCENE_PATH := "res://scenes/campus_land_plots.tscn"
+const CAMPUS_ROADS_SCENE_PATH := "res://scenes/campus_roads.tscn"
 const GroundSurfaceLibraryScript = preload("res://scripts/world/ground_surface_library.gd")
 const FenceGeometryScript = preload("res://scripts/world/fence_geometry.gd")
 const TrackedExcavatorScene: PackedScene = preload("res://assets/machinery/tracked_excavator.glb")
@@ -1992,53 +1993,50 @@ func _add_parked_construction_machine(
 
 
 func _build_asphalt_road_network() -> void:
-	var asphalt_material := StandardMaterial3D.new()
-	# A road-grey finish with fine aggregate grain; slightly lighter than the
-	# shared ground so the main traffic corridors remain visually legible.
-	asphalt_material.albedo_color = Color(1.04, 1.04, 1.04, 1.0)
-	asphalt_material.albedo_texture = _asphalt_texture
-	asphalt_material.roughness = 0.99
-	asphalt_material.metallic = 0.0
-	asphalt_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-
-	var road_surface := SurfaceTool.new()
-	road_surface.begin(Mesh.PRIMITIVE_TRIANGLES)
-	road_surface.set_material(asphalt_material)
+	# Fixed road geometry is authored in TSCN. Only the career-independent
+	# asphalt texture/material binding and road markings are configured here.
+	var roads_root := AuthoredSceneLoader.instantiate_scene(
+		CAMPUS_ROADS_SCENE_PATH,
+		"Campus Asphalt Roads"
+	) as Node3D
+	if not is_instance_valid(roads_root):
+		push_error("[Company Campus] The authored campus asphalt roads could not be loaded.")
+		return
+	roads_root.name = "Campus_Asphalt_Roads"
+	roads_root.set_meta("road_corridor_count", 6)
+	roads_root.set_meta("asphalt_surface_quad_count", 6)
+	roads_root.set_meta("road_width_metres", INTERNAL_ROAD_WIDTH)
+	roads_root.set_meta("asphalt_style", "tileable_mineral_aggregate_asphalt")
+	roads_root.set_meta("asphalt_base_color", "#363A3C")
+	roads_root.set_meta("asphalt_texture_repeat_metres", ASPHALT_TEXTURE_REPEAT_METRES)
+	roads_root.set_meta("asphalt_render_strategy", "authored_tscn_corridors_shared_mipmapped_texture")
+	for road in roads_root.get_children():
+		var road_mesh := road as MeshInstance3D
+		if not is_instance_valid(road_mesh) or not (road_mesh.mesh is PlaneMesh):
+			push_error("[Company Campus] An authored road corridor is missing its PlaneMesh.")
+			roads_root.free()
+			return
+		var road_material := StandardMaterial3D.new()
+		road_material.albedo_color = Color(1.04, 1.04, 1.04, 1.0)
+		road_material.albedo_texture = _asphalt_texture
+		road_material.roughness = 0.99
+		road_material.metallic = 0.0
+		road_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		var road_size := (road_mesh.mesh as PlaneMesh).size
+		road_material.uv1_scale = Vector3(
+			road_size.x / ASPHALT_TEXTURE_REPEAT_METRES,
+			road_size.y / ASPHALT_TEXTURE_REPEAT_METRES,
+			1.0
+		)
+		road_mesh.material_override = road_material
+		road_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		road_mesh.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	add_child(roads_root)
 
 	var campus_min_x := -HALF_WIDTH + 6.0
 	var campus_max_x := HALF_WIDTH - 6.0
 	var campus_min_z := -HALF_DEPTH + 6.0
 	var campus_max_z := HALF_DEPTH - 6.0
-
-	for horizontal_z in ROAD_HORIZONTAL_CENTERS:
-		_append_road_quad(road_surface, campus_min_x, campus_max_x, horizontal_z - INTERNAL_ROAD_WIDTH * 0.5, horizontal_z + INTERNAL_ROAD_WIDTH * 0.5)
-
-	for vertical_x in ROAD_VERTICAL_CENTERS:
-		var z_start := campus_min_z
-		for horizontal_z in ROAD_HORIZONTAL_CENTERS:
-			var intersection_min_z: float = float(horizontal_z) - INTERNAL_ROAD_WIDTH * 0.5
-			var intersection_max_z: float = float(horizontal_z) + INTERNAL_ROAD_WIDTH * 0.5
-			if intersection_min_z > z_start:
-				_append_road_quad(road_surface, vertical_x - INTERNAL_ROAD_WIDTH * 0.5, vertical_x + INTERNAL_ROAD_WIDTH * 0.5, z_start, intersection_min_z)
-			z_start = intersection_max_z
-		if z_start < campus_max_z:
-			_append_road_quad(road_surface, vertical_x - INTERNAL_ROAD_WIDTH * 0.5, vertical_x + INTERNAL_ROAD_WIDTH * 0.5, z_start, campus_max_z)
-
-	road_surface.generate_normals()
-	var road_instance := MeshInstance3D.new()
-	road_instance.name = "Campus_Asphalt_Roads"
-	road_instance.mesh = road_surface.commit()
-	road_instance.material_override = asphalt_material
-	road_instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	road_instance.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-	road_instance.set_meta("road_corridor_count", 6)
-	road_instance.set_meta("asphalt_surface_quad_count", 15)
-	road_instance.set_meta("road_width_metres", INTERNAL_ROAD_WIDTH)
-	road_instance.set_meta("asphalt_style", "tileable_mineral_aggregate_asphalt")
-	road_instance.set_meta("asphalt_base_color", "#363A3C")
-	road_instance.set_meta("asphalt_texture_repeat_metres", ASPHALT_TEXTURE_REPEAT_METRES)
-	road_instance.set_meta("asphalt_render_strategy", "single_merged_mesh_shared_mipmapped_texture")
-	add_child(road_instance)
 
 	var marking_material := StandardMaterial3D.new()
 	marking_material.albedo_color = Color("#d5d8d9")
@@ -2089,25 +2087,6 @@ func _build_asphalt_road_network() -> void:
 	markings.set_meta("marking_style", "sparse_dashed_center_lines")
 	markings.set_meta("dash_count", dash_transforms.size())
 	add_child(markings)
-
-
-func _append_road_quad(surface: SurfaceTool, min_x: float, max_x: float, min_z: float, max_z: float) -> void:
-	var a := Vector3(min_x, 0.035, min_z)
-	var b := Vector3(min_x, 0.035, max_z)
-	var c := Vector3(max_x, 0.035, max_z)
-	var d := Vector3(max_x, 0.035, min_z)
-	surface.set_uv(Vector2(min_x / ASPHALT_TEXTURE_REPEAT_METRES, min_z / ASPHALT_TEXTURE_REPEAT_METRES))
-	surface.add_vertex(a)
-	surface.set_uv(Vector2(min_x / ASPHALT_TEXTURE_REPEAT_METRES, max_z / ASPHALT_TEXTURE_REPEAT_METRES))
-	surface.add_vertex(b)
-	surface.set_uv(Vector2(max_x / ASPHALT_TEXTURE_REPEAT_METRES, max_z / ASPHALT_TEXTURE_REPEAT_METRES))
-	surface.add_vertex(c)
-	surface.set_uv(Vector2(min_x / ASPHALT_TEXTURE_REPEAT_METRES, min_z / ASPHALT_TEXTURE_REPEAT_METRES))
-	surface.add_vertex(a)
-	surface.set_uv(Vector2(max_x / ASPHALT_TEXTURE_REPEAT_METRES, max_z / ASPHALT_TEXTURE_REPEAT_METRES))
-	surface.add_vertex(c)
-	surface.set_uv(Vector2(max_x / ASPHALT_TEXTURE_REPEAT_METRES, min_z / ASPHALT_TEXTURE_REPEAT_METRES))
-	surface.add_vertex(d)
 
 
 func _is_on_asphalt_road(x: float, z: float) -> bool:
