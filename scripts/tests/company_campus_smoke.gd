@@ -1862,6 +1862,19 @@ func _test_fence_endpoint_cleanup() -> bool:
 	probe_manager.set("_old_picket_transforms", [picket_transform])
 	probe_manager.set("_old_post_visual_chunks", {0: post_chunk})
 	probe_manager.set("_old_picket_visual_chunks", {0: picket_chunk})
+	var configured_posts: Dictionary = probe_manager.get("_old_post_visual_chunks")
+	var configured_pickets: Dictionary = probe_manager.get("_old_picket_visual_chunks")
+	var configured_post_transforms: Array = probe_manager.get("_old_post_transforms")
+	var configured_picket_transforms: Array = probe_manager.get("_old_picket_transforms")
+	print("[CampusSmoke] endpoint_probe config segments=%d posts=%d pickets=%d post_chunk_match=%s picket_chunk_match=%s post_instances=%d picket_instances=%d" % [
+		(probe_manager.get("_segments") as Array).size(),
+		configured_post_transforms.size(),
+		configured_picket_transforms.size(),
+		str(configured_posts.get(0) == post_chunk),
+		str(configured_pickets.get(0) == picket_chunk),
+		post_chunk.multimesh.instance_count,
+		picket_chunk.multimesh.instance_count
+	])
 	# Wait for the newly parented MultiMesh chunks to inherit their final world transforms.
 	await process_frame
 	probe_manager.force_update_transform()
