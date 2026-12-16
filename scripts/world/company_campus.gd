@@ -2558,7 +2558,7 @@ func _add_grass_instances_batched(progress_start: float, progress_end: float) ->
 	set_meta("grass_render_total_instances", authored_instance_total)
 
 
-func _build_campus_trees_batched(progress_start: float, progress_end: float) -> void:
+func _build_campus_trees_batched(_progress_start: float, progress_end: float) -> void:
 	# Tree trunk/canopy meshes, transforms and collisions are authored in
 	# campus_tree_layout.tscn. No fixed tree geometry is generated at runtime.
 	var tree_environment := get_node_or_null("Campus_Tree_Environment") as Node3D
