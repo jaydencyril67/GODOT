@@ -947,20 +947,6 @@ func _run_test_body() -> void:
 	if grass_chunk_total != 7600:
 		_fail("Spatial grass culling must preserve all 7,600 grass clumps across the thirty-two plot chunks.")
 		return
-	var grass_chunks_root := campus.get_node_or_null("Campus_Plot_Grass_Chunks") as Node3D
-	if grass_chunks_root == null or grass_chunks_root.get_child_count() != 32 or int(grass_chunks_root.get_meta("chunk_count", 0)) != 32:
-		_fail("Grass must be rendered as thirty-two independently culled plot chunks, not one campus-wide visible MultiMesh.")
-		return
-	var grass_chunk_total := 0
-	for chunk_value in grass_chunks_root.get_children():
-		var grass_chunk := chunk_value as MultiMeshInstance3D
-		if grass_chunk == null or grass_chunk.multimesh == null or grass_chunk.multimesh.instance_count <= 0 or not is_equal_approx(grass_chunk.visibility_range_end, 105.0):
-			_fail("A plot grass chunk is missing its local MultiMesh or 105 m visibility limit.")
-			return
-		grass_chunk_total += grass_chunk.multimesh.instance_count
-	if grass_chunk_total != 7600:
-		_fail("Spatial grass culling must preserve all 7,600 grass clumps across the thirty-two plot chunks.")
-		return
 	var tree_chunks_root := campus.get_node_or_null("Campus_Tree_Environment/Campus_Tree_Visual_Chunks") as Node3D
 	if tree_chunks_root == null or tree_chunks_root.get_child_count() != 8 or int(tree_chunks_root.get_meta("chunk_count", 0)) != 4:
 		_fail("The perimeter trees must render as four independently culled campus-edge batches.")
@@ -1017,8 +1003,6 @@ func _run_test_body() -> void:
 		if tree_chunk == null or tree_chunk.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
 			_fail("Authored campus tree chunks must preserve their geometry without real-time shadows.")
 			return
-		_fail("Instanced campus trees must preserve their geometry without rendering real-time shadows.")
-		return
 	var road_surface := campus.get_node_or_null("Campus_Asphalt_Roads/Road_Horizontal_Centre") as MeshInstance3D
 	var road_material := road_surface.material_override as StandardMaterial3D if road_surface != null else null
 	if road_material == null or road_material.albedo_color != Color(1.04, 1.04, 1.04, 1.0) or road_material.albedo_texture == null or road_material.roughness < 0.98 or road_material.shading_mode != BaseMaterial3D.SHADING_MODE_UNSHADED:
