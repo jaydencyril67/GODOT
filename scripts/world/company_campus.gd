@@ -1418,10 +1418,14 @@ func _ensure_building_construction_manager() -> bool:
 	return true
 
 func _build_environment_batched() -> void:
-	# Fixed environment nodes are authored in company_campus.tscn.
-	var environment_root := get_node_or_null("Campus_Environment")
-	if environment_root == null or environment_root.get_node_or_null("Campus_World_Environment") == null or environment_root.get_node_or_null("Soft_Daylight") == null:
-		push_error("[Company Campus] The authored campus environment is incomplete.")
+	# Sky, fog, ambient environment and daylight are permanent authored nodes.
+	# The root campus scene is loaded with CACHE_MODE_IGNORE_DEEP by the game
+	# scene loader; runtime only validates the authored hierarchy.
+	var environment_root := get_node_or_null("Campus_Environment") as Node3D
+	var world_environment := environment_root.get_node_or_null("Campus_World_Environment") as WorldEnvironment if is_instance_valid(environment_root) else null
+	var daylight := environment_root.get_node_or_null("Soft_Daylight") as DirectionalLight3D if is_instance_valid(environment_root) else null
+	if not is_instance_valid(world_environment) or not is_instance_valid(daylight):
+		push_error("[Company Campus] The authored campus environment scene is incomplete.")
 		return
 	setup_progress.emit("Preparing campus environment", 100.0)
 	await get_tree().process_frame
@@ -1558,7 +1562,7 @@ func _build_campus_sections_batched(progress_start: float, progress_end: float) 
 	# All thirty-two fixed plot nodes are authored in campus_land_plots.tscn.
 	# Load a fresh uncached instance; only ownership, finishes, access and
 	# construction state are supplied from the active career.
-	var section_root := AuthoredSceneLoader.instantiate_scene(CAMPUS_LAND_PLOTS_SCENE_PATH, "Campus land plots") as Node3D
+	var section_root := get_node_or_null("Campus_Sections") as Node3D
 	if not is_instance_valid(section_root):
 		push_error("[Company Campus] The authored campus land-plots scene is missing from company_campus.tscn.")
 		return
