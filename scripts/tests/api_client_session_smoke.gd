@@ -32,6 +32,19 @@ func _run_test() -> void:
 	if int(constants.get("CAREER_SAVE_ATTEMPTS", 0)) < 2:
 		_fail("Cloud career saves must retry transient network/server failures.")
 		return
+	var earlier_revision := float(client.call("_parse_cloud_timestamp", "2026-12-16T12:04:52.100Z"))
+	var later_revision := float(client.call("_parse_cloud_timestamp", "2026-12-16T12:04:52.800Z"))
+	if earlier_revision <= 0.0 or later_revision <= earlier_revision:
+		_fail("Cloud revision comparison discarded fractional seconds.")
+		return
+	var pending_snapshot := {"company_name": "Smoke Company", "balance": 500.0, "career_id": "career-1"}
+	var cloud_snapshot := {"company_name": "Smoke Company", "balance": 500.0, "career_id": "career-2", "updated_at": "2026-12-16T12:04:52.800Z"}
+	if not bool(client.call("_career_snapshots_equivalent", pending_snapshot, cloud_snapshot)):
+		_fail("Career reconciliation treated server metadata as gameplay differences.")
+		return
+	if bool(client.call("_career_snapshots_equivalent", pending_snapshot, {"company_name": "Smoke Company", "balance": 501.0})):
+		_fail("Career reconciliation ignored a genuine gameplay data difference.")
+		return
 
 	client.name = "SessionPersistenceSmokeClient"
 	root.add_child(client)
