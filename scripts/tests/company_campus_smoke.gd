@@ -1836,10 +1836,14 @@ func _test_fence_endpoint_cleanup() -> bool:
 	root.add_child(probe_manager)
 	var post_transform := Transform3D(Basis.IDENTITY, Vector3(10.0, 1.0, 0.0))
 	var picket_transform := Transform3D(Basis.IDENTITY, Vector3(10.0, 0.59, 0.0))
+	var probe_fence_root := Node3D.new()
+	probe_fence_root.name = "FenceEndpointCleanupProbeRoot"
+	probe_fence_root.position = Vector3(12.0, 0.0, -8.0)
+	probe_manager.add_child(probe_fence_root)
 	var post_chunk := _make_fence_probe_multimesh("Probe_Post_Chunk", post_transform)
 	var picket_chunk := _make_fence_probe_multimesh("Probe_Picket_Chunk", picket_transform)
-	probe_manager.add_child(post_chunk)
-	probe_manager.add_child(picket_chunk)
+	probe_fence_root.add_child(post_chunk)
+	probe_fence_root.add_child(picket_chunk)
 	var segment: Dictionary = {
 		"section_index": 0,
 		"start": Vector3.ZERO,
@@ -1852,7 +1856,7 @@ func _test_fence_endpoint_cleanup() -> bool:
 		"picket_count": 1,
 		"picket_plot_start": 0
 	}
-	probe_manager.set("_fence_root", probe_manager)
+	probe_manager.set("_fence_root", probe_fence_root)
 	probe_manager.set("_segments", [segment])
 	probe_manager.set("_old_post_transforms", [post_transform])
 	probe_manager.set("_old_picket_transforms", [picket_transform])
@@ -1861,13 +1865,24 @@ func _test_fence_endpoint_cleanup() -> bool:
 	# Wait for the newly parented MultiMesh chunks to inherit their final world transforms.
 	await process_frame
 	probe_manager.force_update_transform()
+	probe_fence_root.force_update_transform()
 	post_chunk.force_update_transform()
 	picket_chunk.force_update_transform()
 	probe_manager.call("_set_old_group_progress", 0, 0.0)
 	var queued_updates: Dictionary = probe_manager.get("_pending_multimesh_transforms")
 	for probe in [post_chunk]:
 		if not _has_collapsed_fence_probe_update(queued_updates, probe, post_transform):
-			_fail("A wooden structural post was not queued for removal at the completed fence edge.")
+			var post_update_summary: Array[String] = []
+			for update_value in queued_updates.values():
+				var update: Dictionary = update_value
+				if update.get("instance") == probe:
+					var target: Transform3D = update.get("transform", Transform3D.IDENTITY)
+					post_update_summary.append("index=%d y=%.3f" % [int(update.get("index", -1)), target.origin.y])
+			_fail(
+					"A wooden structural post was not queued for removal at the completed fence edge "
+					+ "(queued=%d, post_chunk_instances=%d, matching_updates=%s)."
+					% [queued_updates.size(), post_chunk.multimesh.instance_count, str(post_update_summary)]
+			)
 			probe_manager.queue_free()
 			return false
 	for probe in [picket_chunk]:
