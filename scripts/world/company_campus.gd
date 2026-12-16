@@ -475,7 +475,9 @@ func _ready() -> void:
 		CAMPUS_GRASS_CHUNKS_SCENE_PATH,
 		CAMPUS_TREE_LAYOUT_SCENE_PATH,
 		"res://scenes/campus_environment.tscn",
-		"res://scenes/campus_fence.tscn"
+		"res://scenes/campus_fence.tscn",
+		"res://scenes/fence_construction_worksite.tscn",
+		GROUND_CONSTRUCTION_WORKSITE_SCENE_PATH
 	])
 	set_meta("initially_accessible_land_parcel_count", 1)
 	set_meta("active_land_parcel_id", active_land_parcel_id)
@@ -1780,15 +1782,10 @@ func _build_campus_sections_batched(progress_start: float, progress_end: float) 
 	fence_root.set_meta("construction_segment_count", fence_segment_data.size())
 	_refresh_property_gate_counts(gates_root)
 
-	fence_construction_manager = AuthoredSceneLoader.instantiate_scene(
-		"res://scenes/fence_construction_worksite.tscn",
-		"Fence Construction Worksite"
-	) as Node
+	fence_construction_manager = get_node_or_null("Fence_Construction_Manager") as Node
 	if not is_instance_valid(fence_construction_manager):
 		push_error("[Company Campus] The authored Fence Construction Worksite could not be loaded.")
 		return
-	fence_construction_manager.name = "Fence_Construction_Manager"
-	add_child(fence_construction_manager)
 	fence_construction_manager.call(
 		"initialize",
 		fence_root,
@@ -1800,15 +1797,10 @@ func _build_campus_sections_batched(progress_start: float, progress_end: float) 
 	fence_construction_manager.call("set_clock_paused", configured_game_clock_paused)
 	_build_idle_construction_machinery()
 
-	ground_construction_manager = AuthoredSceneLoader.instantiate_scene(
-		GROUND_CONSTRUCTION_WORKSITE_SCENE_PATH,
-		"Ground Construction Worksite"
-	) as Node3D
+	ground_construction_manager = get_node_or_null("Ground_Construction_Manager") as Node3D
 	if not is_instance_valid(ground_construction_manager):
 		push_error("[Company Campus] The authored Ground Construction Worksite could not be loaded.")
 		return
-	ground_construction_manager.name = "Ground_Construction_Manager"
-	add_child(ground_construction_manager)
 	ground_construction_manager.call(
 		"initialize",
 		section_root,
