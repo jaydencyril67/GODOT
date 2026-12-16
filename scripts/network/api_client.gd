@@ -45,6 +45,13 @@ func get_network_debug_report() -> String:
 	lines.append("Saved session: " + str(has_saved_session()))
 	lines.append("User: " + (user_email if not user_email.is_empty() else "(not available)"))
 	lines.append("Career ID: " + (career_id if not career_id.is_empty() else "(not available)"))
+	lines.append("Career cache read-only: " + str(career_cache_read_only))
+	lines.append("Offline session: " + str(offline_session_available))
+	var cache_for_report := get_node_or_null("/root/SmartCache")
+	if cache_for_report != null and not user_id.is_empty() and not career_id.is_empty():
+		var pending_report: Dictionary = cache_for_report.load_pending_career_save(user_id, career_id)
+		lines.append("Pending career outbox: " + str(not pending_report.is_empty()))
+		lines.append("Pending outbox base revision: " + str(pending_report.get("base_remote_updated_at", "(none)")))
 	lines.append("Health check: " + JSON.stringify(last_health_check))
 	lines.append("Auth refresh: " + JSON.stringify(last_auth_refresh))
 	lines.append("Career load: " + JSON.stringify(last_career_load))
@@ -310,27 +317,32 @@ func load_career() -> Dictionary:
 			var remote_updated_unix := _parse_cloud_timestamp(remote_updated_at)
 			var base_updated_unix := _parse_cloud_timestamp(base_updated_at)
 			var pending_value: Variant = pending.get("snapshot", {})
-			if remote_updated_unix > 0 and base_updated_unix > 0 and pending_value is Dictionary:
-				if remote_updated_unix > base_updated_unix:
-					# Cloud changed after this local save was queued: cloud wins.
+			if pending_value is Dictionary and not pending_value.is_empty():
+				if _career_snapshots_equivalent(pending_value, cloud_snapshot):
+					# The server committed this exact career before the previous
+					# process could remove its durable outbox entry.
 					cache.clear_pending_career_save(user_id, career_id)
-				elif remote_updated_unix == base_updated_unix:
-					if pending_value == cloud_snapshot:
-						# The cloud already contains this exact snapshot (for example,
-						# the app closed after the server saved but before outbox cleanup).
-						cache.clear_pending_career_save(user_id, career_id)
-					else:
-						# Second-level timestamps cannot prove ordering. Preserve the
-						# outbox and prevent writes rather than risk a stale overwrite.
-						career_cache_read_only = true
-						chosen_snapshot = pending_value.duplicate(true)
+				elif remote_updated_unix > 0.0 and base_updated_unix > 0.0 and remote_updated_unix == base_updated_unix:
+					# The cloud revision is still the exact base this outbox was
+					# created from. Replaying the pending full snapshot is safe.
+					chosen_snapshot = pending_value.duplicate(true)
+					_pending_career_snapshot = chosen_snapshot.duplicate(true)
+					_save_pending = true
+					if not _save_worker_running:
+						_save_worker_running = true
+						_flush_career_saves()
+				elif remote_updated_unix > base_updated_unix:
+					# A newer cloud revision exists. It is authoritative; discard
+					# this stale outbox rather than misclassifying the online career
+					# as an offline cached career.
+					cache.clear_pending_career_save(user_id, career_id)
 				else:
-					career_cache_read_only = true
-					chosen_snapshot = pending_value.duplicate(true)
+					# Missing/invalid revision metadata must not turn a confirmed
+					# HTTP 200 cloud response into offline/read-only mode. Keep the
+					# cloud snapshot active and retain the outbox for diagnostics.
+					record_network_diagnostic("Pending career outbox retained: cloud revision metadata is missing or older than its base; cloud career remains online.")
 			else:
-				career_cache_read_only = true
-				if pending_value is Dictionary:
-					chosen_snapshot = pending_value.duplicate(true)
+				cache.clear_pending_career_save(user_id, career_id)
 		cache.store_career_snapshot(user_id, career_id, chosen_snapshot, str(row.get("updated_at", "")))
 		row["career_data"] = chosen_snapshot.duplicate(true)
 		rows[0] = row
@@ -362,12 +374,36 @@ func restore_offline_identity() -> bool:
 	return true
 
 
-func _parse_cloud_timestamp(value: String) -> int:
-	# Cloud timestamps are UTC ISO strings (with either Z or +00:00). Parsing
-	# only the date-time portion avoids Godot rejecting the timezone suffix.
+func _parse_cloud_timestamp(value: String) -> float:
+	# Preserve fractional seconds. Truncating to whole seconds caused distinct
+	# Supabase revisions within one second to compare equal.
 	if value.length() < 19:
-		return 0
-	return int(Time.get_unix_time_from_datetime_string(value.substr(0, 19)))
+		return 0.0
+	var seconds := float(Time.get_unix_time_from_datetime_string(value.substr(0, 19)))
+	if seconds <= 0.0:
+		return 0.0
+	var fraction := 0.0
+	var decimal_index := value.find(".", 19)
+	if decimal_index >= 0:
+		var fraction_text := ""
+		for index in range(decimal_index + 1, value.length()):
+			var character := value.substr(index, 1)
+			if not character.is_valid_int():
+				break
+			fraction_text += character
+		if not fraction_text.is_empty():
+			fraction = float("0." + fraction_text)
+	return seconds + fraction
+
+
+func _career_snapshots_equivalent(first: Dictionary, second: Dictionary) -> bool:
+	# These fields are managed by the API/cache envelope, not career gameplay.
+	var first_gameplay := first.duplicate(true)
+	var second_gameplay := second.duplicate(true)
+	for metadata_key in ["career_id", "updated_at", "remote_updated_at", "saved_at"]:
+		first_gameplay.erase(metadata_key)
+		second_gameplay.erase(metadata_key)
+	return first_gameplay == second_gameplay
 
 
 func load_cached_career_snapshot() -> Dictionary:
