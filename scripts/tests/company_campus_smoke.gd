@@ -81,8 +81,19 @@ func _run_test_body() -> void:
 		if matching_root_count != 1:
 			_fail("The campus must instantiate exactly one uncached authored root for " + authored_root_name + ".")
 			return
-	if progress_updates.size() < 100:
-		_fail("Campus initialization did not report progress for every bounded world-generation batch.")
+	if progress_updates.size() > 80:
+		_fail("Campus startup is still reporting excessive per-batch progress for fixed authored landscaping.")
+		return
+	for update in progress_updates:
+		if str(update.get("message", "")).contains("Generating campus grounds and landscaping"):
+			_fail("Campus startup must not report fixed authored ground or landscaping as generated.")
+			return
+	if campus.has_method("_create_grass_texture_batched"):
+		_fail("Campus startup must not expose or invoke the removed per-career procedural grass texture generator.")
+		return
+	var authored_grass_material := ResourceLoader.load("res://scenes/resources/campus_grass_material.tres") as StandardMaterial3D
+	if authored_grass_material == null or authored_grass_material.albedo_texture != null or authored_grass_material.roughness < 0.99:
+		_fail("The reusable authored campus grass material is missing or unexpectedly depends on a runtime-generated texture.")
 		return
 	var last_progress_by_stage: Dictionary = {}
 	for update in progress_updates:
@@ -219,8 +230,8 @@ func _run_test_body() -> void:
 		if plot_ground_mesh == null or plot_ground_mesh.size != Vector2(94.0, 138.0) or plot_ground.position.distance_to(Vector3(0.0, 0.02, 0.0)) > 0.001:
 			_fail("Campus plot %d is missing its correctly sized, independently placed grass surface." % section_index)
 			return
-		if plot_ground_material == null or plot_ground_material.albedo_texture == null or str(plot_ground.get_meta("ground_type", "")) != "natural_grass":
-			_fail("Campus plot %d does not have its own textured grass ground." % section_index)
+		if plot_ground_material == null or plot_ground_material.albedo_texture != null or plot_ground_material.albedo_color != authored_grass_material.albedo_color or str(plot_ground.get_meta("ground_type", "")) != "natural_grass":
+			_fail("Campus plot %d does not use the reusable authored grass ground material." % section_index)
 			return
 		var grass_chunk := campus.find_child("Plot_Grass_Chunk_%02d" % section_index, true, false) as MultiMeshInstance3D
 		if grass_chunk == null or not grass_chunk.visible or not bool(grass_chunk.get_meta("ground_finish_grass_enabled", false)):
