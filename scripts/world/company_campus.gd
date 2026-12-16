@@ -26,8 +26,6 @@ const CAMPUS_GRASS_CHUNKS_SCENE_PATH := "res://scenes/campus_grass_chunks.tscn"
 const CAMPUS_TREE_LAYOUT_SCENE_PATH := "res://scenes/campus_tree_layout.tscn"
 const GroundSurfaceLibraryScript = preload("res://scripts/world/ground_surface_library.gd")
 const FenceGeometryScript = preload("res://scripts/world/fence_geometry.gd")
-const TrackedExcavatorScene: PackedScene = preload("res://assets/machinery/tracked_excavator.glb")
-const TelehandlerScene: PackedScene = preload("res://assets/machinery/telehandler.glb")
 const CampusBuildingConstructionManagerScript = preload("res://scripts/world/campus_building_construction_manager.gd")
 
 const CAMPUS_WIDTH := 800.0
@@ -1861,42 +1859,42 @@ func _build_campus_sections_batched(progress_start: float, progress_end: float) 
 
 
 func _build_idle_construction_machinery() -> void:
-	var machinery_root := Node3D.new()
-	machinery_root.name = "Campus_Construction_Machinery"
+	# The parked vehicles, hulls and collision proxies are permanent authored
+	# nodes in campus_parked_machinery.tscn. Only their live state is configured.
+	var machinery_root := get_node_or_null("Campus_Construction_Machinery") as Node3D
+	if not is_instance_valid(machinery_root):
+		push_error("[Company Campus] The authored parked construction machinery scene is missing.")
+		return
 	machinery_root.set_meta("machinery_state", "parked_idle")
 	machinery_root.set_meta("machinery_count", 2)
 	machinery_root.set_meta("work_enabled", false)
-	machinery_root.set_meta("animation_playback_enabled", false)
 	machinery_root.set_meta("asset_license", "CC0-1.0")
 	machinery_root.set_meta("parking_positions_by_section", _get_machine_parking_positions_by_section())
-	add_child(machinery_root)
-
-	# Both machines are parked just inside the starter plot entrance, with
-	# enough room between their real-world footprints to avoid overlap.
-	# The excavator faces the entrance and the telehandler faces inward.
-	# Park both machines beyond the starter plot's east boundary, clear of the
-	# player entrance. Construction yaw is derived from each live route vector.
-	_add_parked_construction_machine(
-		machinery_root,
-		"Parked_Tracked_Excavator",
-		TrackedExcavatorScene,
-		"tracked_excavator",
-		Vector3(-198.0, 0.0, 215.0),
-		PI * 0.5,
-		0.0
-	)
-	_add_parked_construction_machine(
-		machinery_root,
-		"Parked_Telehandler",
-		TelehandlerScene,
-		"telehandler",
-		Vector3(-198.0, 0.0, 235.0),
-		PI * 0.5,
-		0.0
-	)
+	for machine_name in ["Parked_Tracked_Excavator", "Parked_Telehandler"]:
+		var machine_root := machinery_root.get_node_or_null(machine_name) as Node3D
+		if not is_instance_valid(machine_root):
+			push_error("[Company Campus] Authored parked machine is missing: " + machine_name)
+			continue
+		machine_root.set_meta("construction_state", "idle_parked")
+		machine_root.set_meta("work_enabled", false)
+		machine_root.set_meta("asset_license", "CC0-1.0")
+		machine_root.set_meta("physics_mode", "static_vehicle_hull_with_fence_contact_query")
+		machine_root.set_meta("animation_playback_enabled", false)
+		var imported_model := machine_root.get_node_or_null("Imported_Model")
+		var animation_clip_count := 0
+		if is_instance_valid(imported_model):
+			for player_value in imported_model.find_children("*", "AnimationPlayer", true, false):
+				var animation_player := player_value as AnimationPlayer
+				if animation_player == null:
+					continue
+				animation_clip_count += animation_player.get_animation_list().size()
+				animation_player.autoplay = ""
+				animation_player.stop()
+				animation_player.set_process(false)
+				animation_player.set_physics_process(false)
+		machine_root.set_meta("animation_clip_count", animation_clip_count)
 	if is_instance_valid(fence_construction_manager):
 		fence_construction_manager.call("configure_machinery", machinery_root)
-
 
 func _get_machine_parking_positions_by_section() -> Dictionary:
 	var positions_by_section: Dictionary = {}
@@ -1919,78 +1917,6 @@ func _get_machine_parking_positions_by_section() -> Dictionary:
 			"telehandler": Vector3(selected_road_x, 0.0, center.z + 10.0)
 		}
 	return positions_by_section
-
-func _add_parked_construction_machine(
-	parent_root: Node3D,
-	node_name: String,
-	imported_scene: PackedScene,
-	machine_type: String,
-	local_position: Vector3,
-	yaw_radians: float,
-	route_yaw_offset: float
-) -> void:
-	if imported_scene == null:
-		push_error("[CampusMachinery] Imported scene is missing: " + machine_type)
-		return
-
-	var machine_root := Node3D.new()
-	machine_root.name = node_name
-	machine_root.position = local_position
-	machine_root.rotation.y = yaw_radians
-	machine_root.set_meta("machine_type", machine_type)
-	machine_root.set_meta("construction_state", "idle_parked")
-	machine_root.set_meta("work_enabled", false)
-	machine_root.set_meta("asset_license", "CC0-1.0")
-	machine_root.set_meta("physics_mode", "static_vehicle_hull_with_fence_contact_query")
-	machine_root.set_meta("route_yaw_offset", route_yaw_offset)
-	machine_root.add_to_group("campus_fence_machines")
-
-	var imported_model := imported_scene.instantiate() as Node3D
-	if imported_model == null:
-		push_error("[CampusMachinery] Could not instance imported model: " + machine_type)
-		machine_root.free()
-		return
-	imported_model.name = "Imported_Model"
-
-	# A lightweight solid hull lets the player and workers collide with the
-	# vehicles. The moving boom/forks make fence contact; the chassis stays out.
-	var machine_collision := StaticBody3D.new()
-	machine_collision.name = "Machine_Collision"
-	machine_collision.collision_layer = 1
-	machine_collision.collision_mask = 1
-	var machine_collision_shape := CollisionShape3D.new()
-	machine_collision_shape.name = "CollisionShape3D"
-	var machine_box := BoxShape3D.new()
-	if machine_type == "tracked_excavator":
-		machine_box.size = Vector3(3.4, 2.0, 4.8)
-		machine_collision.position.y = 1.0
-	else:
-		machine_box.size = Vector3(1.9, 2.4, 4.4)
-		machine_collision.position.y = 1.2
-	machine_root.set_meta("machine_half_extents", machine_box.size * 0.5)
-	machine_collision_shape.shape = machine_box
-	machine_collision.add_child(machine_collision_shape)
-	machine_collision.set_meta("vehicle_collision_proxy", true)
-	machine_root.add_child(machine_collision)
-
-	var animation_clip_count := 0
-	for player_value in imported_model.find_children("*", "AnimationPlayer", true, false):
-		var animation_player := player_value as AnimationPlayer
-		if animation_player == null:
-			continue
-		animation_clip_count += animation_player.get_animation_list().size()
-		animation_player.autoplay = ""
-		animation_player.stop()
-		animation_player.set_process(false)
-		animation_player.set_physics_process(false)
-		if animation_player.is_playing():
-			push_error("[CampusMachinery] An imported machine animation did not stop: " + machine_type)
-
-	machine_root.set_meta("animation_clip_count", animation_clip_count)
-	machine_root.set_meta("animation_playback_enabled", false)
-	machine_root.add_child(imported_model)
-	parent_root.add_child(machine_root)
-
 
 func _build_asphalt_road_network() -> void:
 	# Permanent corridor and marking geometry lives in campus_roads.tscn.
@@ -2608,11 +2534,10 @@ func _build_campus_trees_batched(_progress_start: float, progress_end: float) ->
 
 
 func _build_player() -> void:
-	# The fixed player hierarchy and collision rig are authored in campus_player_rig.tscn.
-	# Career startup only binds the existing nodes and applies live movement configuration.
+	# The player body and collision are authored in campus_player_character.tscn.
 	player = get_node_or_null("PlayerCharacter") as CharacterBody3D
 	if not is_instance_valid(player):
-		push_error("[Company Campus] The authored PlayerCharacter rig is missing.")
+		push_error("[Company Campus] The authored campus player character scene is missing.")
 		return
 	player.position = STARTER_PLOT_SPAWN_POSITION
 	player.collision_layer = 1
@@ -2627,31 +2552,29 @@ func _build_player() -> void:
 	player.set_meta("motion_animation_drives_translation", false)
 	player.set_meta("walk_speed_max_metres_per_second", WALK_SPEED_MAX)
 	player.set_meta("run_speed_max_metres_per_second", RUN_SPEED_MAX)
-	player.set_meta("sprint_control", "tap_to_toggle_or_hold_left_shift")
+	player.set_meta("sprint_control", "tap_run_button_to_toggle_or_hold_left_shift")
 	player.set_meta("jump_control", "tap_when_grounded")
 	player.set_meta("bend_control", "tap_to_toggle_lower_stance")
 	player_collision_shape = player.get_node_or_null("Humanoid_Collision") as CollisionShape3D
-	if not is_instance_valid(player_collision_shape):
-		push_error("[Company Campus] The authored player rig is missing Humanoid_Collision.")
+	if not is_instance_valid(player_collision_shape) or not (player_collision_shape.shape is CapsuleShape3D):
+		push_error("[Company Campus] The authored campus player collision capsule is missing.")
 		return
 	var capsule := player_collision_shape.shape as CapsuleShape3D
-	if capsule == null:
-		push_error("[Company Campus] The authored player collision shape must be a CapsuleShape3D.")
-		return
 	capsule.radius = 0.29
 	capsule.height = STANDING_CAPSULE_HEIGHT
 	player_collision_shape.position.y = STANDING_CAPSULE_HEIGHT * 0.5
 	player.get_global_transform_interpolated()
 	player.reset_physics_interpolation()
 
-
 func _build_camera() -> void:
-	# Camera and interaction sensor are authored children of the player rig.
-	player_camera = player.get_node_or_null("PlayerCamera") as Camera3D if is_instance_valid(player) else null
-	if not is_instance_valid(player_camera):
-		push_error("[Company Campus] The authored player rig is missing PlayerCamera.")
+	# Camera and interaction sensor are fixed children of the authored player rig.
+	if not is_instance_valid(player):
 		return
-	player_camera.fov = WALK_CAMERA_FOV
+	player_camera = player.get_node_or_null("PlayerCamera") as Camera3D
+	if not is_instance_valid(player_camera):
+		push_error("[Company Campus] The authored campus player camera is missing.")
+		return
+	player_camera.fov = 78.0
 	player_camera.near = 0.08
 	player_camera.far = CAMPUS_CAMERA_FAR
 	player_camera.cull_mask = 1
@@ -2659,11 +2582,10 @@ func _build_camera() -> void:
 	player_camera.make_current()
 	_build_interaction_proximity_sensor()
 
-
 func _build_interaction_proximity_sensor() -> void:
 	interaction_proximity_sensor = player_camera.get_node_or_null("InteractionProximitySensor") as Area3D if is_instance_valid(player_camera) else null
 	if not is_instance_valid(interaction_proximity_sensor):
-		push_error("[Company Campus] The authored player rig is missing InteractionProximitySensor.")
+		push_error("[Company Campus] The authored player interaction proximity sensor is missing.")
 		return
 	interaction_proximity_sensor.collision_layer = 0
 	interaction_proximity_sensor.collision_mask = WORLD_INTERACTION_COLLISION_LAYER
@@ -2672,11 +2594,10 @@ func _build_interaction_proximity_sensor() -> void:
 	interaction_proximity_sensor.set_meta("sensor_profile", "camera_centered_spherical_world_interaction_range")
 	interaction_proximity_sensor.set_meta("interaction_radius_metres", DOOR_INTERACTION_RADIUS)
 	var sensor_shape := interaction_proximity_sensor.get_node_or_null("InteractionProximityShape") as CollisionShape3D
-	var sensor_sphere := sensor_shape.shape as SphereShape3D if is_instance_valid(sensor_shape) else null
-	if sensor_sphere == null:
-		push_error("[Company Campus] The authored interaction sensor is missing its spherical collision shape.")
+	if not is_instance_valid(sensor_shape) or not (sensor_shape.shape is SphereShape3D):
+		push_error("[Company Campus] The authored interaction sensor collision shape is missing.")
 		return
-	sensor_sphere.radius = DOOR_INTERACTION_RADIUS
+	(sensor_shape.shape as SphereShape3D).radius = DOOR_INTERACTION_RADIUS
 
 func _career_company_identity_width(company_name: String) -> float:
 	var font: Font = ThemeDB.fallback_font
