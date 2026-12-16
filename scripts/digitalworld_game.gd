@@ -3839,6 +3839,499 @@ func _show_create_scene() -> void:
 	entrance.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 	entrance.tween_property(root, "modulate:a", 1.0, 0.38).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 
+
+func _show_research_scene() -> void:
+	current_screen = "research"
+
+	# The campus remains resident and inactive behind the authored Research UI.
+	var root := _new_screen()
+	root.name = "ResearchDevelopmentScreen"
+	root.modulate.a = 0.0
+
+	var landing_scene := _load_feature_scene(PHONE_RESEARCH_LANDING_SCENE_PATH, "Phone Research")
+	if landing_scene == null:
+		_resume_company_campus_after_phone_app()
+		return
+	var landing_screen := landing_scene.instantiate() as Control
+	if not is_instance_valid(landing_screen):
+		push_error("[DigitalWorld] Phone Research landing scene could not be instantiated.")
+		return
+	landing_screen.name = "PhoneResearchLanding"
+	landing_screen.back_requested.connect(_return_home_from_research)
+	landing_screen.category_requested.connect(_on_research_category_pressed)
+	root.add_child(landing_screen)
+
+	var entrance := create_tween()
+	entrance.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	entrance.tween_property(root, "modulate:a", 1.0, 0.38).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+
+func _on_research_category_pressed(category: String) -> void:
+	var selected_category := category.to_upper()
+	if selected_category == "PHONE":
+		_show_research_allocation_dashboard()
+		return
+	if selected_category == "CAMERA":
+		_show_research_allocation_dashboard(true)
+		return
+	if selected_category == "PROCESSOR":
+		_show_research_allocation_dashboard(false, true)
+		return
+	_show_notice("RESEARCH", category.capitalize() + " research will be added here.")
+
+
+func _return_home_from_research() -> void:
+	if _resume_company_campus_after_phone_app():
+		return
+	_restore_home_after_standalone_screen()
+
+
+func _restore_home_after_standalone_screen() -> void:
+	if _resume_company_campus_after_phone_app():
+		return
+	if not is_instance_valid(company_campus):
+		push_error("Cannot return to the career campus because it is not available.")
+		return
+	company_campus.process_mode = Node.PROCESS_MODE_INHERIT
+	company_campus.show()
+	company_campus.call("set_career_home_overlay_visible", true)
+	current_screen = "company_campus"
+	_update_home_status_bar()
+
+
+func _open_research_from_phone_creation_worksite() -> void:
+	if not is_instance_valid(phone_creation_worksite):
+		return
+	if research_dashboard_return_to_worksite:
+		return
+	research_dashboard_return_to_camera_worksite = false
+	research_dashboard_return_to_processor_worksite = false
+	# The worksite runs without the normal screen UI root, so open research in
+	# a dedicated top-layer CanvasLayer and restore the same worksite on return.
+	phone_creation_worksite.process_mode = Node.PROCESS_MODE_DISABLED
+	phone_creation_worksite.hide()
+	for child in phone_creation_worksite.get_children():
+		if child is CanvasLayer:
+			child.hide()
+	worksite_research_overlay_layer = CanvasLayer.new()
+	worksite_research_overlay_layer.name = "WorksiteResearchOverlay"
+	worksite_research_overlay_layer.layer = 100
+	add_child(worksite_research_overlay_layer)
+	var overlay_root := Control.new()
+	overlay_root.name = "WorksiteResearchRoot"
+	overlay_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	overlay_root.mouse_filter = Control.MOUSE_FILTER_STOP
+	worksite_research_overlay_layer.add_child(overlay_root)
+	ui_layer = worksite_research_overlay_layer
+	ui_root = overlay_root
+	research_dashboard_return_to_worksite = true
+	_show_research_allocation_dashboard()
+
+func _open_research_from_processor_creation_worksite() -> void:
+	if not is_instance_valid(processor_creation_worksite):
+		return
+	if research_dashboard_return_to_worksite:
+		return
+	research_dashboard_return_to_camera_worksite = false
+	research_dashboard_return_to_processor_worksite = true
+	processor_creation_worksite.process_mode = Node.PROCESS_MODE_DISABLED
+	processor_creation_worksite.hide()
+	for child in processor_creation_worksite.get_children():
+		if child is CanvasLayer:
+			child.hide()
+	worksite_research_overlay_layer = CanvasLayer.new()
+	worksite_research_overlay_layer.name = "WorksiteResearchOverlay"
+	worksite_research_overlay_layer.layer = 100
+	add_child(worksite_research_overlay_layer)
+	var overlay_root := Control.new()
+	overlay_root.name = "WorksiteResearchRoot"
+	overlay_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	overlay_root.mouse_filter = Control.MOUSE_FILTER_STOP
+	worksite_research_overlay_layer.add_child(overlay_root)
+	ui_layer = worksite_research_overlay_layer
+	ui_root = overlay_root
+	research_dashboard_return_to_worksite = true
+	_show_research_allocation_dashboard(false, true)
+
+
+func _open_research_from_camera_creation_worksite() -> void:
+	if not is_instance_valid(camera_creation_worksite):
+		return
+	if research_dashboard_return_to_worksite:
+		return
+	research_dashboard_return_to_camera_worksite = true
+	research_dashboard_return_to_processor_worksite = false
+	camera_creation_worksite.call("set_preview_active", false)
+	camera_creation_worksite.process_mode = Node.PROCESS_MODE_DISABLED
+	camera_creation_worksite.hide()
+	for child in camera_creation_worksite.get_children():
+		if child is CanvasLayer:
+			child.hide()
+	worksite_research_overlay_layer = CanvasLayer.new()
+	worksite_research_overlay_layer.name = "WorksiteResearchOverlay"
+	worksite_research_overlay_layer.layer = 100
+	add_child(worksite_research_overlay_layer)
+	var overlay_root := Control.new()
+	overlay_root.name = "WorksiteResearchRoot"
+	overlay_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	overlay_root.mouse_filter = Control.MOUSE_FILTER_STOP
+	worksite_research_overlay_layer.add_child(overlay_root)
+	ui_layer = worksite_research_overlay_layer
+	ui_root = overlay_root
+	research_dashboard_return_to_worksite = true
+	_show_research_allocation_dashboard(true)
+
+
+
+func _show_research_allocation_dashboard(camera_research: bool = false, processor_research: bool = false) -> void:
+	if not is_instance_valid(ui_root):
+		push_error("Cannot open Research Allocation: the Research screen root is missing.")
+		return
+	if is_instance_valid(research_allocation_dashboard):
+		research_allocation_dashboard.queue_free()
+	var dashboard_path := PHONE_RESEARCH_DASHBOARD_SCENE_PATH
+	var dashboard_name := "Phone Research Allocation Dashboard"
+	if camera_research:
+		dashboard_path = CAMERA_RESEARCH_DASHBOARD_SCENE_PATH
+		dashboard_name = "Camera Research Allocation Dashboard"
+	elif processor_research:
+		dashboard_path = PROCESSOR_RESEARCH_DASHBOARD_SCENE_PATH
+		dashboard_name = "Processor Research Allocation Dashboard"
+	var dashboard_scene := _load_feature_scene(dashboard_path, dashboard_name)
+	if dashboard_scene == null:
+		return
+	research_allocation_dashboard = dashboard_scene.instantiate() as Control
+	if not is_instance_valid(research_allocation_dashboard):
+		push_error("Could not instantiate the %s Research Allocation Dashboard." % ("Processor" if processor_research else ("Camera" if camera_research else "Phone")))
+		return
+	research_allocation_dashboard.name = "CompanyCameraResearchDashboard" if camera_research else ("CompanyProcessorResearchDashboard" if processor_research else "CompanyResearchAllocationDashboard")
+	var modal := _ensure_confirm_modal()
+	if not is_instance_valid(modal):
+		return
+	research_allocation_dashboard.call("configure", _get_research_dashboard_data(), modal)
+	research_allocation_dashboard.connect("back_requested", Callable(self, "_return_from_research_allocation_dashboard"))
+	research_allocation_dashboard.connect("project_commission_requested", Callable(self, "_on_rd_project_commission_requested"))
+	research_allocation_dashboard.connect("project_approve_requested", Callable(self, "_on_rd_project_approve_requested"))
+	research_allocation_dashboard.connect("project_retry_requested", Callable(self, "_on_rd_project_retry_requested"))
+	research_allocation_dashboard.connect("project_cancel_requested", Callable(self, "_on_rd_project_cancel_requested"))
+	ui_root.add_child(research_allocation_dashboard)
+	current_screen = "camera_research_allocation" if camera_research else ("processor_research_allocation" if processor_research else "research_allocation")
+
+func _get_research_dashboard_data() -> Dictionary:
+	return {
+		"company_name": str(career.get("company_name", "Your Company")),
+		"balance": float(career.get("balance", 0.0)),
+		"staff_employees": career.get("staff_employees", []),
+		"research_projects": career.get("research_projects", []),
+		"research_technologies": career.get("research_technologies", {}),
+		"research_component_levels": career.get("research_component_levels", {}),
+		"research_history": career.get("research_history", []),
+		"game_date_unix": game_date_unix
+	}
+
+
+func _refresh_research_dashboard() -> void:
+	if is_instance_valid(research_allocation_dashboard):
+		research_allocation_dashboard.call("configure", _get_research_dashboard_data(), confirm_modal)
+
+
+func _on_rd_project_commission_requested(request: Dictionary) -> void:
+	var result := commission_research_project(request)
+	if not bool(result.get("ok", false)):
+		_show_notice("PROJECT NOT COMMISSIONED", str(result.get("error", "The project could not be commissioned.")))
+		return
+	if is_instance_valid(research_allocation_dashboard):
+		research_allocation_dashboard.call("complete_creation_flow")
+	_refresh_research_dashboard()
+	_show_notice("PROJECT COMMISSIONED", "Research project %s has been created and assigned to its research team." % str(result.get("project", {}).get("id", "")))
+
+
+func _on_rd_project_approve_requested(project_id: String, results: Array) -> void:
+	var result := approve_research_project(project_id, results)
+	if not bool(result.get("ok", false)):
+		_show_notice("APPROVAL FAILED", str(result.get("error", "The research findings could not be approved.")))
+		return
+	_refresh_research_dashboard()
+	if is_instance_valid(phone_creation_worksite):
+		phone_creation_worksite.call("set_screen_width_research_level", int(career.get("research_component_levels", {}).get("Screen Width", 0)))
+		phone_creation_worksite.call("set_screen_height_research_level", int(career.get("research_component_levels", {}).get("Screen Height", 0)))
+		phone_creation_worksite.call("set_curved_screen_horizontal_research_level", int(career.get("research_component_levels", {}).get("Curved Screen Horizontal", 0)))
+		phone_creation_worksite.call("set_curved_screen_vertical_research_level", int(career.get("research_component_levels", {}).get("Curved Screen Vertical", 0)))
+		phone_creation_worksite.call("set_curved_screen_both_research_level", int(career.get("research_component_levels", {}).get("Curved Screen Both", 0)))
+		phone_creation_worksite.call("set_ram_technology_research_level", int(career.get("research_component_levels", {}).get("RAM Technology", 0)))
+		phone_creation_worksite.call("set_ram_capacity_research_level", int(career.get("research_component_levels", {}).get("RAM", 0)))
+		phone_creation_worksite.call("set_internal_storage_research_level", int(career.get("research_component_levels", {}).get("Internal Storage", 0)))
+		phone_creation_worksite.call("set_mobile_network_research_level", int(career.get("research_component_levels", {}).get("Mobile Network", 0)))
+		phone_creation_worksite.call("set_wifi_research_level", int(career.get("research_component_levels", {}).get("Wi-Fi", 0)))
+		phone_creation_worksite.call("set_bluetooth_research_level", int(career.get("research_component_levels", {}).get("Bluetooth", 0)))
+		phone_creation_worksite.call("set_phone_sensor_research_levels", career.get("research_component_levels", {}))
+		phone_creation_worksite.call("set_side_button_research_levels", career.get("research_component_levels", {}))
+		phone_creation_worksite.call("set_power_volume_button_research_levels", career.get("research_component_levels", {}))
+		phone_creation_worksite.call("set_rear_camera_count_research_level", int(career.get("research_component_levels", {}).get("Rear Camera Count", 0)))
+		phone_creation_worksite.call("set_rear_flash_count_research_level", int(career.get("research_component_levels", {}).get("Rear Flash Count", 0)))
+		phone_creation_worksite.call("set_rear_camera_size_research_level", int(career.get("research_component_levels", {}).get("Rear Camera Size", 0)))
+		phone_creation_worksite.call("set_rear_flash_size_research_level", int(career.get("research_component_levels", {}).get("Rear Flash Size", 0)))
+		phone_creation_worksite.call("set_phone_case_research_level", int(career.get("research_component_levels", {}).get("Phone Case", 0)))
+		phone_creation_worksite.call("set_box_package_research_level", int(career.get("research_component_levels", {}).get("Box Package", 0)))
+		phone_creation_worksite.call("set_protection_glass_research_level", int(career.get("research_component_levels", {}).get("Protection Glass", 0)))
+		phone_creation_worksite.call("set_back_raised_design_research_level", int(career.get("research_component_levels", {}).get("Back Raised Design", 0)))
+		phone_creation_worksite.call("set_device_color_research_level", int(career.get("research_component_levels", {}).get("Device Color", 0)))
+	if is_instance_valid(camera_creation_worksite):
+		camera_creation_worksite.call("set_rear_camera_mp_research_level", int(career.get("research_component_levels", {}).get("Rear Camera MP", 0)))
+		camera_creation_worksite.call("set_rear_camera_count_research_level", int(career.get("research_component_levels", {}).get("Rear Camera Count", 0)))
+		camera_creation_worksite.call("set_rear_flash_count_research_level", int(career.get("research_component_levels", {}).get("Rear Flash Count", 0)))
+		camera_creation_worksite.call("set_front_camera_research_level", int(career.get("research_component_levels", {}).get("Front Camera", 0)))
+		camera_creation_worksite.call("set_front_camera_mp_research_level", int(career.get("research_component_levels", {}).get("Front Camera MP", 0)))
+		camera_creation_worksite.call("set_camera_sensor_research_levels", career.get("research_component_levels", {}))
+	var approved_component := str(result.get("project", {}).get("component", ""))
+	var next_mobile_project: Dictionary = result.get("auto_next_project", {}) if approved_component == "Mobile Network" else {}
+	var next_wifi_project: Dictionary = result.get("auto_next_project", {}) if approved_component == "Wi-Fi" else {}
+	var next_bluetooth_project: Dictionary = result.get("auto_next_project", {}) if approved_component == "Bluetooth" else {}
+	if not next_mobile_project.is_empty():
+		_show_notice("RESEARCH APPROVED", "The findings were validated. Research has automatically started on %s (%s) with the same team." % [
+			str(next_mobile_project.get("research_target", "")),
+			str(next_mobile_project.get("research_generation", ""))
+		])
+	elif not next_wifi_project.is_empty():
+		_show_notice("RESEARCH APPROVED", "The findings were validated. Research has automatically started on Wi-Fi %s (%s) with the same team." % [
+			str(next_wifi_project.get("research_generation", "")).trim_prefix("Wi-Fi "),
+			str(next_wifi_project.get("research_target", ""))
+		])
+	elif not next_bluetooth_project.is_empty():
+		_show_notice("RESEARCH APPROVED", "The findings were validated. Research has automatically started on %s with the same team." % [
+			str(next_bluetooth_project.get("research_target", ""))
+		])
+	elif not str(result.get("auto_next_project_error", "")).is_empty():
+		_show_notice("RESEARCH APPROVED", "The findings were validated, but the next %s project could not start automatically: %s" % [
+			approved_component,
+			str(result.get("auto_next_project_error", ""))
+		])
+	else:
+		_show_notice("RESEARCH APPROVED", "The validated findings have been recorded in the company's technology development history.")
+
+
+func _on_rd_project_retry_requested(project_id: String) -> void:
+	var failed_project: Dictionary = {}
+	for project_value in career.get("research_projects", []):
+		if project_value is Dictionary and str(project_value.get("id", "")) == project_id:
+			failed_project = project_value.duplicate(true)
+			break
+	if failed_project.is_empty() or str(failed_project.get("status", "")) != _get_research_manager_script().STATUS_UNSUCCESSFUL:
+		_show_notice("RETRY UNAVAILABLE", "This research project is no longer eligible for a retry.")
+		return
+	var retry_result := commission_research_project({
+		"component": str(failed_project.get("component", "")),
+		"staff_ids": failed_project.get("staff_ids", []).duplicate()
+	})
+	if not bool(retry_result.get("ok", false)):
+		_show_notice("RESEARCH NOT RETRIED", str(retry_result.get("error", "The research could not be restarted.")))
+		return
+	_refresh_research_dashboard()
+	_show_notice("RESEARCH RETRIED", "A new research project has been commissioned with the previous research team.")
+
+
+func _on_rd_project_cancel_requested(project_id: String) -> void:
+	var result := cancel_research_project(project_id)
+	if not bool(result.get("ok", false)):
+		_show_notice("CANCELLATION FAILED", str(result.get("error", "The research project could not be cancelled.")))
+		return
+	_refresh_research_dashboard()
+	_show_notice("RESEARCH CANCELLED", "Project %s has been cancelled. Its assigned researchers are now available for other work." % project_id)
+
+
+func cancel_research_project(project_id: String) -> Dictionary:
+	var previous_career := career.duplicate(true)
+	var result: Dictionary = _get_research_manager_script().cancel_project(career, project_id, game_date_unix)
+	if not bool(result.get("ok", false)):
+		return result
+	if not _save_career():
+		career = previous_career
+		return {"ok": false, "error": "The cancellation could not be saved. The research project remains active."}
+	return result
+
+
+func get_research_workforce_summary() -> Dictionary:
+	return _get_research_manager_script().get_workforce_summary(career)
+
+
+func commission_research_project(request: Dictionary) -> Dictionary:
+	var previous_career := career.duplicate(true)
+	var result: Dictionary = _get_research_manager_script().commission_project(career, request, game_date_unix)
+	if not bool(result.get("ok", false)):
+		return result
+	if not _save_career():
+		career = previous_career
+		return {"ok": false, "error": "The project could not be saved. No funds were deducted."}
+	_update_home_status_bar()
+	return result
+
+
+func approve_research_project(project_id: String, results: Array) -> Dictionary:
+	var previous_career := career.duplicate(true)
+	var result: Dictionary = _get_research_manager_script().approve_project(career, project_id, results, game_date_unix)
+	if not bool(result.get("ok", false)):
+		return result
+
+	var approved_project: Dictionary = result.get("project", {})
+	if str(approved_project.get("component", "")) in ["Mobile Network", "Wi-Fi", "Bluetooth"]:
+		var sequence_component := str(approved_project.get("component", ""))
+		var previous_team: Array = approved_project.get("staff_ids", []).duplicate()
+		var next_target: Dictionary = {}
+		var component_levels: Dictionary = career.get("research_component_levels", {})
+		match sequence_component:
+			"Mobile Network":
+				next_target = _get_research_manager_script().get_mobile_network_research_target(component_levels)
+			"Wi-Fi":
+				next_target = _get_research_manager_script().get_wifi_research_target(component_levels)
+			"Bluetooth":
+				next_target = _get_research_manager_script().get_bluetooth_research_target(component_levels)
+		if not previous_team.is_empty() and not next_target.is_empty():
+			var next_project_result: Dictionary = _get_research_manager_script().commission_project(career, {
+				"component": sequence_component,
+				"staff_ids": previous_team
+			}, game_date_unix)
+			if bool(next_project_result.get("ok", false)):
+				result["auto_next_project"] = next_project_result.get("project", {})
+			else:
+				result["auto_next_project_error"] = str(next_project_result.get("error", "The next technology could not be started automatically."))
+
+	if not _save_career():
+		career = previous_career
+		return {"ok": false, "error": "The approval could not be saved. The project remains awaiting validation."}
+	if is_instance_valid(processor_creation_worksite):
+		processor_creation_worksite.call("set_processor_technology_research_levels", career.get("research_component_levels", {}))
+		processor_creation_worksite.call("set_cpu_core_research_level", int(career.get("research_component_levels", {}).get("CPU Cores", 0)))
+		processor_creation_worksite.call("set_instruction_scheduler_research_level", int(career.get("research_component_levels", {}).get("Instruction Scheduler", 0)))
+		processor_creation_worksite.call("set_l1_cache_research_level", int(career.get("research_component_levels", {}).get("L1 Cache", 0)))
+		processor_creation_worksite.call("set_l2_cache_research_level", int(career.get("research_component_levels", {}).get("L2 Cache", 0)))
+		processor_creation_worksite.call("set_l3_cache_research_level", int(career.get("research_component_levels", {}).get("L3 Cache", 0)))
+		processor_creation_worksite.call("set_processor_design_research_level", int(career.get("research_component_levels", {}).get("Processor Design", 0)))
+	if is_instance_valid(phone_creation_worksite):
+		phone_creation_worksite.call("set_screen_technology_research_level", int(career.get("research_component_levels", {}).get("Screen Technology", 0)))
+		phone_creation_worksite.call("set_charge_port_research_level", int(career.get("research_component_levels", {}).get("Charge Port", 0)))
+		phone_creation_worksite.call("set_home_button_research_level", int(career.get("research_component_levels", {}).get("Home Button", 0)))
+		phone_creation_worksite.call("set_front_camera_research_level", int(career.get("research_component_levels", {}).get("Front Camera", 0)))
+		phone_creation_worksite.call("set_speaker_research_level", int(career.get("research_component_levels", {}).get("Speakers", 0)))
+		phone_creation_worksite.call("set_speaker_quality_research_level", int(career.get("research_component_levels", {}).get("Speaker Quality", 0)))
+		phone_creation_worksite.call("set_battery_capacity_research_level", int(career.get("research_component_levels", {}).get("Battery Capacity", 0)))
+		phone_creation_worksite.call("set_power_bank_research_level", int(career.get("research_component_levels", {}).get("Power Bank", 0)))
+		phone_creation_worksite.call("set_wireless_earbuds_research_level", int(career.get("research_component_levels", {}).get("Wireless Earbuds", 0)))
+		phone_creation_worksite.call("set_charger_research_level", int(career.get("research_component_levels", {}).get("Charger", 0)))
+		phone_creation_worksite.call("set_phone_thickness_research_level", int(career.get("research_component_levels", {}).get("Phone Thickness", 0)))
+		phone_creation_worksite.call("set_border_radius_research_level", int(career.get("research_component_levels", {}).get("Border Radius", 0)))
+		phone_creation_worksite.call("set_refresh_rate_research_level", int(career.get("research_component_levels", {}).get("Refresh Rate", 0)))
+		phone_creation_worksite.call("set_memory_clock_research_level", int(career.get("research_component_levels", {}).get("Memory Clock", 0)))
+		phone_creation_worksite.call("set_cooling_system_research_level", int(career.get("research_component_levels", {}).get("Cooling System Design", 0)))
+		phone_creation_worksite.call("set_phone_type_research_level", int(career.get("research_component_levels", {}).get("Phone Type", 0)))
+		phone_creation_worksite.call("set_charging_speed_research_level", int(career.get("research_component_levels", {}).get("Charging Speed", 0)))
+		phone_creation_worksite.call("set_wireless_charging_research_level", int(career.get("research_component_levels", {}).get("Wireless Charging", 0)))
+		phone_creation_worksite.call("set_front_camera_mp_research_level", int(career.get("research_component_levels", {}).get("Front Camera MP", 0)))
+		phone_creation_worksite.call("set_rear_camera_mp_research_level", int(career.get("research_component_levels", {}).get("Rear Camera MP", 0)))
+		phone_creation_worksite.call("set_rear_camera_count_research_level", int(career.get("research_component_levels", {}).get("Rear Camera Count", 0)))
+		phone_creation_worksite.call("set_rear_flash_count_research_level", int(career.get("research_component_levels", {}).get("Rear Flash Count", 0)))
+		phone_creation_worksite.call("set_rear_camera_size_research_level", int(career.get("research_component_levels", {}).get("Rear Camera Size", 0)))
+		phone_creation_worksite.call("set_rear_flash_size_research_level", int(career.get("research_component_levels", {}).get("Rear Flash Size", 0)))
+		phone_creation_worksite.call("set_phone_case_research_level", int(career.get("research_component_levels", {}).get("Phone Case", 0)))
+		phone_creation_worksite.call("set_box_package_research_level", int(career.get("research_component_levels", {}).get("Box Package", 0)))
+		phone_creation_worksite.call("set_protection_glass_research_level", int(career.get("research_component_levels", {}).get("Protection Glass", 0)))
+	phone_creation_worksite.call("set_back_raised_design_research_level", int(career.get("research_component_levels", {}).get("Back Raised Design", 0)))
+	phone_creation_worksite.call("set_device_color_research_level", int(career.get("research_component_levels", {}).get("Device Color", 0)))
+	return result
+
+
+func reject_research_project(project_id: String, review_note: String) -> Dictionary:
+	var previous_career := career.duplicate(true)
+	var result: Dictionary = _get_research_manager_script().reject_project(career, project_id, review_note)
+	if not bool(result.get("ok", false)):
+		return result
+	if not _save_career():
+		career = previous_career
+		return {"ok": false, "error": "The review could not be saved. The project remains awaiting validation."}
+	return result
+
+
+func _return_from_research_allocation_dashboard() -> void:
+	if is_instance_valid(research_allocation_dashboard):
+		research_allocation_dashboard.queue_free()
+	research_allocation_dashboard = null
+	if research_dashboard_return_to_worksite:
+		research_dashboard_return_to_worksite = false
+		if is_instance_valid(worksite_research_overlay_layer):
+			worksite_research_overlay_layer.queue_free()
+		worksite_research_overlay_layer = null
+		ui_layer = null
+		ui_root = null
+		if research_dashboard_return_to_camera_worksite:
+			research_dashboard_return_to_camera_worksite = false
+			if is_instance_valid(camera_creation_worksite):
+				camera_creation_worksite.process_mode = Node.PROCESS_MODE_INHERIT
+				camera_creation_worksite.call("set_back_raised_design_research_level", int(career.get("research_component_levels", {}).get("Back Raised Design", 0)))
+				camera_creation_worksite.call("set_rear_camera_mp_research_level", int(career.get("research_component_levels", {}).get("Rear Camera MP", 0)))
+				camera_creation_worksite.call("set_rear_camera_count_research_level", int(career.get("research_component_levels", {}).get("Rear Camera Count", 0)))
+				camera_creation_worksite.call("set_rear_flash_count_research_level", int(career.get("research_component_levels", {}).get("Rear Flash Count", 0)))
+				camera_creation_worksite.call("set_front_camera_research_level", int(career.get("research_component_levels", {}).get("Front Camera", 0)))
+				camera_creation_worksite.call("set_front_camera_mp_research_level", int(career.get("research_component_levels", {}).get("Front Camera MP", 0)))
+				camera_creation_worksite.call("set_camera_sensor_research_levels", career.get("research_component_levels", {}))
+				camera_creation_worksite.show()
+				camera_creation_worksite.call("set_preview_active", true)
+				for child in camera_creation_worksite.get_children():
+					if child is CanvasLayer:
+						child.show()
+			current_screen = "camera_creation_worksite"
+		elif research_dashboard_return_to_processor_worksite:
+			research_dashboard_return_to_processor_worksite = false
+			if is_instance_valid(processor_creation_worksite):
+				processor_creation_worksite.process_mode = Node.PROCESS_MODE_INHERIT
+				processor_creation_worksite.call("set_processor_technology_research_levels", career.get("research_component_levels", {}))
+				processor_creation_worksite.call("set_cpu_core_research_level", int(career.get("research_component_levels", {}).get("CPU Cores", 0)))
+				processor_creation_worksite.call("set_instruction_scheduler_research_level", int(career.get("research_component_levels", {}).get("Instruction Scheduler", 0)))
+				processor_creation_worksite.call("set_l1_cache_research_level", int(career.get("research_component_levels", {}).get("L1 Cache", 0)))
+				processor_creation_worksite.call("set_l2_cache_research_level", int(career.get("research_component_levels", {}).get("L2 Cache", 0)))
+				processor_creation_worksite.call("set_l3_cache_research_level", int(career.get("research_component_levels", {}).get("L3 Cache", 0)))
+				processor_creation_worksite.call("set_processor_design_research_level", int(career.get("research_component_levels", {}).get("Processor Design", 0)))
+				processor_creation_worksite.show()
+				for child in processor_creation_worksite.get_children():
+					if child is CanvasLayer:
+						child.show()
+			current_screen = "processor_creation_worksite"
+		else:
+			if is_instance_valid(phone_creation_worksite):
+				phone_creation_worksite.process_mode = Node.PROCESS_MODE_INHERIT
+				phone_creation_worksite.show()
+				for child in phone_creation_worksite.get_children():
+					if child is CanvasLayer:
+						child.show()
+			current_screen = "phone_creation_worksite"
+		return
+	# The Research dashboard is opened on top of the Research access page.
+	# Leave the campus suspended; the parent page owns the next BACK action.
+	current_screen = "research"
+
+
+func _return_to_home() -> void:
+	_restore_home_after_standalone_screen()
+
+
+func _style_create_glass_button(button: Button, primary: bool) -> void:
+	for state in ["normal", "hover", "pressed", "focus"]:
+		var style := StyleBoxFlat.new()
+		style.bg_color = Color("#805821") if primary else Color("#292D2F")
+		if state == "hover":
+			style.bg_color = Color("#956A2E") if primary else Color("#373B3D")
+		elif state == "pressed":
+			style.bg_color = Color("#61431C") if primary else Color("#202325")
+		style.border_color = Color("#A17A42") if primary else Color("#55524A")
+		style.set_border_width_all(1)
+		style.set_corner_radius_all(11)
+		style.shadow_color = Color(0.0, 0.0, 0.0, 0.30)
+		style.shadow_size = 7
+		style.shadow_offset = Vector2(0, 2)
+		style.anti_aliasing = true
+		button.add_theme_stylebox_override(state, style)
+	button.add_theme_color_override("font_color", Color("#EEE9DF"))
+	button.add_theme_color_override("font_hover_color", Color("#F2EDE4"))
+	button.add_theme_color_override("font_pressed_color", Color("#F2EDE4"))
+	button.add_theme_color_override("font_focus_color", Color("#F2EDE4"))
+
 func _on_create_category_pressed(category: String) -> void:
 	# Ignore stale taps from the previous page after a worksite transition starts.
 	if current_screen != "create":

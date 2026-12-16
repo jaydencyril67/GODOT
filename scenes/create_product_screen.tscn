@@ -556,14 +556,14 @@ theme_override_constants/separation = 4
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="CameraIndex" type="Label" parent="CreateProductScreen/CreateProductFrame/CreateProductContent/CreateCategoryGrid/CameraCategoryCard/CameraTopLine"]
+[node name="CameraIndex" type="Label" parent="CreateProductScreen/CreateProductFrame/CreateProductContent/CreateCategoryGrid/CameraCategoryCard/CameraCategoryContent/CameraTopLine"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 8
 theme_override_colors/font_color = Color("#D2A15C")
 text = "04  /  PRODUCT TYPE"
 
-[node name="CameraStar" type="Label" parent="CreateProductScreen/CreateProductFrame/CreateProductContent/CreateCategoryGrid/CameraCategoryCard/CameraTopLine"]
+[node name="CameraStar" type="Label" parent="CreateProductScreen/CreateProductFrame/CreateProductContent/CreateCategoryGrid/CameraCategoryCard/CameraCategoryContent/CameraTopLine"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 12
 theme_override_colors/font_color = Color("#D2A15C")
