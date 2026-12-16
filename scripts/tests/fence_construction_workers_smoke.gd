@@ -1022,11 +1022,6 @@ func _test_worker_glb_integrity() -> bool:
 		worker.free()
 		_fail("Worker.glb has no AnimationPlayer.")
 		return false
-	var animation_player := _find_worker_animation_player(worker)
-	if animation_player == null:
-		worker.free()
-		_fail("Worker.glb has no humanoid rig AnimationPlayer node to disable.")
-		return false
 	animation_player.stop()
 	animation_player.active = false
 	animation_player.process_mode = Node.PROCESS_MODE_DISABLED
