@@ -196,8 +196,6 @@ func _ready() -> void:
 		_style_marketplace_action_button(category_button, true, 12)
 	_style_marketplace_action_button(back_button, false, 14)
 	_style_marketplace_action_button(marketplace_action_button, true, 11)
-	_style_marketplace_action_button(marketplace_previous_button, false, 18)
-	_style_marketplace_action_button(marketplace_next_button, false, 18)
 	marketplace_details_panel.add_theme_stylebox_override("panel", _make_panel_style())
 	var progress_fill := StyleBoxFlat.new()
 	progress_fill.bg_color = ACCENT
