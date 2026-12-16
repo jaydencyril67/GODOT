@@ -20,11 +20,6 @@ const OSPhoneModelScript = preload("res://scripts/os_worksite_phone_model.gd")
 const OwnedPlotGateConstructionManagerScript = preload("res://scripts/world/owned_plot_gate_construction_manager.gd")
 const AuthoredSceneLoader = preload("res://scripts/core/authored_scene_loader.gd")
 const GROUND_CONSTRUCTION_WORKSITE_SCENE_PATH := "res://scenes/ground_construction_worksite.tscn"
-const CAMPUS_GROUND_BASE_SCENE_PATH := "res://scenes/campus_ground_base.tscn"
-const CAMPUS_LAND_PLOTS_SCENE_PATH := "res://scenes/campus_land_plots.tscn"
-const CAMPUS_ROADS_SCENE_PATH := "res://scenes/campus_roads.tscn"
-const CAMPUS_GRASS_CHUNKS_SCENE_PATH := "res://scenes/campus_grass_chunks.tscn"
-const CAMPUS_TREE_LAYOUT_SCENE_PATH := "res://scenes/campus_tree_layout.tscn"
 const GroundSurfaceLibraryScript = preload("res://scripts/world/ground_surface_library.gd")
 const FenceGeometryScript = preload("res://scripts/world/fence_geometry.gd")
 const TrackedExcavatorScene: PackedScene = preload("res://assets/machinery/tracked_excavator.glb")
@@ -1410,7 +1405,8 @@ func _ensure_building_construction_manager() -> bool:
 
 func _build_environment_batched() -> void:
 	# Fixed environment nodes are authored in company_campus.tscn.
-	if get_node_or_null("Campus_World_Environment") == null or get_node_or_null("Soft_Daylight") == null:
+	var environment_root := get_node_or_null("Campus_Environment")
+	if environment_root == null or environment_root.get_node_or_null("Campus_World_Environment") == null or environment_root.get_node_or_null("Soft_Daylight") == null:
 		push_error("[Company Campus] The authored campus environment is incomplete.")
 		return
 	setup_progress.emit("Preparing campus environment", 100.0)
