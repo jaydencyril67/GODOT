@@ -1,0 +1,42 @@
+[gd_scene load_steps=3 format=3]
+
+[sub_resource type="CapsuleShape3D" id="Player_Capsule"]
+radius = 0.29
+height = 1.84
+
+[sub_resource type="SphereShape3D" id="Interaction_Range"]
+radius = 2.8
+
+[node name="PlayerCharacter" type="CharacterBody3D"]
+collision_layer = 1
+collision_mask = 1
+floor_snap_length = 0.42
+safe_margin = 0.06
+physics_interpolation_mode = 1
+metadata/automatic_step_up_enabled = true
+metadata/automatic_step_up_max_height_metres = 0.35
+metadata/automatic_step_up_profile = "grounded_wall_clearance_and_walkable_landing_probe"
+metadata/motion_model = "continuous_velocity"
+metadata/motion_animation_drives_translation = false
+
+[node name="Humanoid_Collision" type="CollisionShape3D" parent="."]
+position = Vector3(0, 0.92, 0)
+shape = SubResource("Player_Capsule")
+
+[node name="PlayerCamera" type="Camera3D" parent="."]
+fov = 78.0
+near = 0.08
+far = 300.0
+cull_mask = 1
+physics_interpolation_mode = 0
+
+[node name="InteractionProximitySensor" type="Area3D" parent="PlayerCamera"]
+collision_layer = 0
+collision_mask = 8
+monitoring = true
+monitorable = false
+metadata/sensor_profile = "camera_centered_spherical_world_interaction_range"
+metadata/interaction_radius_metres = 2.8
+
+[node name="InteractionProximityShape" type="CollisionShape3D" parent="PlayerCamera/InteractionProximitySensor"]
+shape = SubResource("Interaction_Range")
