@@ -1,0 +1,78 @@
+extends SceneTree
+
+const ProductStudioScene: PackedScene = preload("res://scenes/create_product_screen.tscn")
+
+const EXPECTED_CATEGORIES := [
+	{"node": "PhoneCategoryCard", "button": "ExplorePhoneButton", "category": "PHONE"},
+	{"node": "ProcessorCategoryCard", "button": "ExploreProcessorButton", "category": "PROCESSOR"},
+	{"node": "OSCategoryCard", "button": "ExploreOSButton", "category": "OPERATING SYSTEM"},
+	{"node": "CameraCategoryCard", "button": "ExploreCameraButton", "category": "CAMERA"}
+]
+
+
+func _initialize() -> void:
+	call_deferred("_run_test")
+
+
+func _run_test() -> void:
+	var product_studio := ProductStudioScene.instantiate() as CanvasLayer
+	if product_studio == null:
+		_fail("The Product Studio CanvasLayer could not be instantiated.")
+		return
+	root.add_child(product_studio)
+	await process_frame
+
+	var screen := product_studio.get_node_or_null("CreateProductScreen") as Control
+	var grid := product_studio.get_node_or_null("CreateProductScreen/CreateProductFrame/CreateProductContent/CreateCategoryGrid") as GridContainer
+	var back_button := product_studio.get_node_or_null("CreateProductScreen/CreateProductFrame/CreateProductContent/CreateProductTopBar/BackButton") as Button
+	if screen == null or grid == null or back_button == null:
+		_fail("The authored Product Studio screen, category grid or Back button is missing.")
+		return
+	if grid.get_child_count() != 4 or grid.columns != 2:
+		_fail("Product Studio must contain exactly four authored cards in a two-column grid.")
+		return
+	if product_studio.layer != 20 or screen.anchor_right != 1.0 or screen.anchor_bottom != 1.0:
+		_fail("The Product Studio scene must remain a full-screen CanvasLayer.")
+		return
+	if screen.get_node_or_null("CreateProductVignette") == null:
+		_fail("The authored Product Studio vignette is missing.")
+		return
+
+	var signals := {"back": 0, "categories": []}
+	product_studio.back_requested.connect(func() -> void:
+		signals["back"] = int(signals["back"]) + 1
+	)
+	product_studio.category_requested.connect(func(category: String) -> void:
+		(signals["categories"] as Array).append(category)
+	)
+	back_button.emit_signal("pressed")
+	if int(signals["back"]) != 1:
+		_fail("The authored Back button does not emit its navigation signal.")
+		return
+
+	for expected in EXPECTED_CATEGORIES:
+		var card := grid.get_node_or_null(str(expected["node"])) as PanelContainer
+		var button := product_studio.find_child(str(expected["button"]), true, false) as Button
+		if card == null or button == null:
+			_fail("The authored " + str(expected["category"]) + " card or button is missing.")
+			return
+		if button.focus_mode != Control.FOCUS_NONE or button.get_theme_stylebox("normal") == null:
+			_fail("The " + str(expected["category"]) + " action is missing its authored styling or focus suppression.")
+			return
+		button.emit_signal("pressed")
+		if (signals["categories"] as Array).size() != EXPECTED_CATEGORIES.find(expected) + 1:
+			_fail("The " + str(expected["category"]) + " button did not emit its category navigation signal.")
+			return
+		if str((signals["categories"] as Array)[EXPECTED_CATEGORIES.find(expected)]) != str(expected["category"]):
+			_fail("The " + str(expected["category"]) + " button emitted the wrong category.")
+			return
+
+	product_studio.queue_free()
+	print("PRODUCT_STUDIO_SCENE_SMOKE_TEST: PASS")
+	quit(0)
+
+
+func _fail(message: String) -> void:
+	push_error(message)
+	print("PRODUCT_STUDIO_SCENE_SMOKE_TEST: FAIL")
+	quit(1)

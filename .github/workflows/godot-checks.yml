@@ -305,6 +305,21 @@ jobs:
           script_path: scripts/tests/project_dashboard_smoke.gd
           pass_marker: "PROJECT_DASHBOARD_SMOKE_TEST: PASS"
           log_name: project-dashboard-smoke.log
+  product-studio-smoke:
+    needs: test-selection
+    if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'product-studio-smoke') }}
+    name: Authored Product Studio parent page and navigation
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+      - name: Run reusable Godot smoke test
+        uses: ./.github/actions/godot-smoke-test
+        with:
+          test_name: Authored Product Studio page and all four category routes
+          script_path: scripts/tests/create_product_screen_smoke.gd
+          pass_marker: "PRODUCT_STUDIO_SCENE_SMOKE_TEST: PASS"
+          log_name: product-studio-scene-smoke.log
   ground-construction-smoke:
     needs: test-selection
     if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'ground-construction-smoke') }}

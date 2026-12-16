@@ -1,0 +1,627 @@
+[gd_scene load_steps=17 format=3]
+
+[ext_resource type="Script" path="res://scripts/create_product_screen.gd" id="1_controller"]
+[ext_resource type="FontFile" path="res://assets/fonts/STIXTwoText[wght].ttf" id="2_stix_font"]
+
+[sub_resource type="Shader" id="Shader_ProductStudioVignette"]
+code = "shader_type canvas_item;\nvoid fragment() {\n\tvec2 p = SCREEN_UV - vec2(0.5);\n\tfloat edge = smoothstep(0.22, 0.88, length(p));\n\tfloat top_shade = smoothstep(0.0, 0.75, SCREEN_UV.y) * 0.12;\n\tCOLOR = vec4(vec3(0.0), edge * 0.42 + top_shade);\n}"
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_ProductStudioVignette"]
+shader = SubResource("Shader_ProductStudioVignette")
+
+[sub_resource type="FontVariation" id="FontVariation_ProductStudio"]
+base_font = ExtResource("2_stix_font")
+variation_embolden = 0.7
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_ProductCard"]
+bg_color = Color(0.018, 0.065, 0.039, 0.84)
+border_color = Color(0.58, 0.46, 0.29, 0.62)
+border_width_left = 1
+border_width_top = 2
+border_width_right = 1
+border_width_bottom = 1
+corner_radius_top_left = 18
+corner_radius_top_right = 18
+corner_radius_bottom_right = 18
+corner_radius_bottom_left = 18
+shadow_color = Color(0, 0.025, 0.008, 0.48)
+shadow_size = 14
+shadow_offset = Vector2(0, 5)
+anti_aliasing = true
+content_margin_left = 12.0
+content_margin_top = 10.0
+content_margin_right = 12.0
+content_margin_bottom = 10.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_PrimaryNormal"]
+bg_color = Color("#805821")
+border_color = Color("#C99347")
+border_width_left = 1
+border_width_top = 2
+border_width_right = 1
+border_width_bottom = 1
+corner_radius_top_left = 11
+corner_radius_top_right = 11
+corner_radius_bottom_right = 11
+corner_radius_bottom_left = 11
+shadow_color = Color(0, 0, 0, 0.38)
+shadow_size = 8
+shadow_offset = Vector2(0, 3)
+anti_aliasing = true
+content_margin_left = 16.0
+content_margin_top = 10.0
+content_margin_right = 16.0
+content_margin_bottom = 10.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_PrimaryHover"]
+bg_color = Color("#956A2E")
+border_color = Color("#C99347")
+border_width_left = 1
+border_width_top = 2
+border_width_right = 1
+border_width_bottom = 1
+corner_radius_top_left = 11
+corner_radius_top_right = 11
+corner_radius_bottom_right = 11
+corner_radius_bottom_left = 11
+shadow_color = Color(0, 0, 0, 0.38)
+shadow_size = 8
+shadow_offset = Vector2(0, 3)
+anti_aliasing = true
+content_margin_left = 16.0
+content_margin_top = 10.0
+content_margin_right = 16.0
+content_margin_bottom = 10.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_PrimaryPressed"]
+bg_color = Color("#61431C")
+border_color = Color("#C99347")
+border_width_left = 1
+border_width_top = 2
+border_width_right = 1
+border_width_bottom = 1
+corner_radius_top_left = 11
+corner_radius_top_right = 11
+corner_radius_bottom_right = 11
+corner_radius_bottom_left = 11
+shadow_color = Color(0, 0, 0, 0.38)
+shadow_size = 4
+shadow_offset = Vector2(0, 2)
+anti_aliasing = true
+content_margin_left = 16.0
+content_margin_top = 10.0
+content_margin_right = 16.0
+content_margin_bottom = 10.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_PrimaryFocus"]
+bg_color = Color("#805821")
+border_color = Color("#C99347")
+border_width_left = 1
+border_width_top = 2
+border_width_right = 1
+border_width_bottom = 1
+corner_radius_top_left = 11
+corner_radius_top_right = 11
+corner_radius_bottom_right = 11
+corner_radius_bottom_left = 11
+shadow_color = Color(0, 0, 0, 0.38)
+shadow_size = 8
+shadow_offset = Vector2(0, 3)
+anti_aliasing = true
+content_margin_left = 16.0
+content_margin_top = 10.0
+content_margin_right = 16.0
+content_margin_bottom = 10.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_PrimaryDisabled"]
+bg_color = Color("#34302A")
+border_color = Color("#8A754F")
+border_width_left = 1
+border_width_top = 2
+border_width_right = 1
+border_width_bottom = 1
+corner_radius_top_left = 11
+corner_radius_top_right = 11
+corner_radius_bottom_right = 11
+corner_radius_bottom_left = 11
+content_margin_left = 16.0
+content_margin_top = 10.0
+content_margin_right = 16.0
+content_margin_bottom = 10.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_SecondaryNormal"]
+bg_color = Color("#202326")
+border_color = Color("#45484A")
+border_width_left = 1
+border_width_top = 2
+border_width_right = 1
+border_width_bottom = 1
+corner_radius_top_left = 11
+corner_radius_top_right = 11
+corner_radius_bottom_right = 11
+corner_radius_bottom_left = 11
+shadow_color = Color(0, 0, 0, 0.3)
+shadow_size = 4
+shadow_offset = Vector2(0, 2)
+anti_aliasing = true
+content_margin_left = 16.0
+content_margin_top = 10.0
+content_margin_right = 16.0
+content_margin_bottom = 10.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_SecondaryHover"]
+bg_color = Color("#2A2E30")
+border_color = Color("#45484A")
+border_width_left = 1
+border_width_top = 2
+border_width_right = 1
+border_width_bottom = 1
+corner_radius_top_left = 11
+corner_radius_top_right = 11
+corner_radius_bottom_right = 11
+corner_radius_bottom_left = 11
+shadow_color = Color(0, 0, 0, 0.3)
+shadow_size = 4
+shadow_offset = Vector2(0, 2)
+anti_aliasing = true
+content_margin_left = 16.0
+content_margin_top = 10.0
+content_margin_right = 16.0
+content_margin_bottom = 10.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_SecondaryPressed"]
+bg_color = Color("#181A1C")
+border_color = Color("#45484A")
+border_width_left = 1
+border_width_top = 2
+border_width_right = 1
+border_width_bottom = 1
+corner_radius_top_left = 11
+corner_radius_top_right = 11
+corner_radius_bottom_right = 11
+corner_radius_bottom_left = 11
+shadow_color = Color(0, 0, 0, 0.3)
+shadow_size = 3
+shadow_offset = Vector2(0, 1)
+anti_aliasing = true
+content_margin_left = 16.0
+content_margin_top = 10.0
+content_margin_right = 16.0
+content_margin_bottom = 10.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_SecondaryFocus"]
+bg_color = Color("#202326")
+border_color = Color("#45484A")
+border_width_left = 1
+border_width_top = 2
+border_width_right = 1
+border_width_bottom = 1
+corner_radius_top_left = 11
+corner_radius_top_right = 11
+corner_radius_bottom_right = 11
+corner_radius_bottom_left = 11
+shadow_color = Color(0, 0, 0, 0.3)
+shadow_size = 4
+shadow_offset = Vector2(0, 2)
+anti_aliasing = true
+content_margin_left = 16.0
+content_margin_top = 10.0
+content_margin_right = 16.0
+content_margin_bottom = 10.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_SecondaryDisabled"]
+bg_color = Color("#34302A")
+border_color = Color("#5B5142")
+border_width_left = 1
+border_width_top = 2
+border_width_right = 1
+border_width_bottom = 1
+corner_radius_top_left = 11
+corner_radius_top_right = 11
+corner_radius_bottom_right = 11
+corner_radius_bottom_left = 11
+content_margin_left = 16.0
+content_margin_top = 10.0
+content_margin_right = 16.0
+content_margin_bottom = 10.0
+
+[node name="CreateProductCanvasLayer" type="CanvasLayer"]
+layer = 20
+script = ExtResource("1_controller")
+
+[node name="CreateProductScreen" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 0
+theme_override_fonts/font = SubResource("FontVariation_ProductStudio")
+
+[node name="CreateProductVignette" type="ColorRect" parent="CreateProductScreen"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+material = SubResource("ShaderMaterial_ProductStudioVignette")
+
+[node name="CreateProductFrame" type="MarginContainer" parent="CreateProductScreen"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 14
+theme_override_constants/margin_right = 14
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_bottom = 12
+
+[node name="CreateProductContent" type="VBoxContainer" parent="CreateProductScreen/CreateProductFrame"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 10
+
+[node name="CreateProductTopBar" type="HBoxContainer" parent="CreateProductScreen/CreateProductFrame/CreateProductContent"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 40)
+size_flags_horizontal = 3
+alignment = 2
+
+[node name="BackButton" type="Button" parent="CreateProductScreen/CreateProductFrame/CreateProductContent/CreateProductTopBar"]
+layout_mode = 2
+custom_minimum_size = Vector2(94, 40)
+size_flags_horizontal = 2
+focus_mode = 0
+text = "BACK  ‹"
+theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color("#F2EDE4")
+theme_override_colors/font_hover_color = Color("#F2EDE4")
+theme_override_colors/font_pressed_color = Color("#F2EDE4")
+theme_override_colors/font_focus_color = Color("#F2EDE4")
+theme_override_styles/normal = SubResource("StyleBox_SecondaryNormal")
+theme_override_styles/hover = SubResource("StyleBox_SecondaryHover")
+theme_override_styles/pressed = SubResource("StyleBox_SecondaryPressed")
+theme_override_styles/focus = SubResource("StyleBox_SecondaryFocus")
+theme_override_styles/disabled = SubResource("StyleBox_SecondaryDisabled")
+
+[node name="CreateCategoryGrid" type="GridContainer" parent="CreateProductScreen/CreateProductFrame/CreateProductContent"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+columns = 2
+theme_override_constants/h_separation = 10
+theme_override_constants/v_separation = 10
+
+[node name="PhoneCategoryCard" type="PanelContainer" parent="CreateProductScreen/CreateProductFrame/CreateProductContent/CreateCategoryGrid"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+custom_minimum_size = Vector2(0, 108)
+theme_override_styles/panel = SubResource("StyleBox_ProductCard")
+
+[node name="PhoneCategoryContent" type="VBoxContainer" parent="CreateProductScreen/CreateProductFrame/CreateProductContent/CreateCategoryGrid/PhoneCategoryCard"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 4
+
+[node name="PhoneTopLine" type="HBoxContainer" parent="CreateProductScreen/CreateProductFrame/CreateProductContent/CreateCategoryGrid/PhoneCategoryCard/PhoneCategoryContent"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="PhoneIndex" type="Label" parent="CreateProductScreen/CreateProductFrame/CreateProductContent/CreateCategoryGrid/PhoneCategoryCard/PhoneCategoryContent/PhoneTopLine"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 8
+theme_override_colors/font_color = Color("#D2A15C")
+text = "01  /  PRODUCT TYPE"
+
+[node name="PhoneStar" type="Label" parent="CreateProductScreen/CreateProductFrame/CreateProductContent/CreateCategoryGrid/PhoneCategoryCard/PhoneCategoryContent/PhoneTopLine"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color("#D2A15C")
+horizontal_alignment = 2
+text = "✦"
+
+[node name="PhoneTitle" type="Label" parent="CreateProductScreen/CreateProductFrame/CreateProductContent/CreateCategoryGrid/PhoneCategoryCard/PhoneCategoryContent"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+theme_override_colors/font_color = Color("#F4F6FA")
+theme_override_colors/font_outline_color = Color("#2D261C")
+theme_override_constants/outline_size = 2
+theme_override_colors/font_shadow_color = Color(0, 0.025, 0.012, 0.92)
+theme_override_constants/shadow_offset_x = 1
+theme_override_constants/shadow_offset_y = 3
+text = "PHONE"
+
+[node name="PhoneDescriptor" type="Label" parent="CreateProductScreen/CreateProductFrame/CreateProductContent/CreateCategoryGrid/PhoneCategoryCard/PhoneCategoryContent"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 8
+theme_override_colors/font_color = Color("#BFA579")
+text = "THE FLAGSHIP"
+
+[node name="PhoneDivider" type="ColorRect" parent="CreateProductScreen/CreateProductFrame/CreateProductContent/CreateCategoryGrid/PhoneCategoryCard/PhoneCategoryContent"]
+custom_minimum_size = Vector2(0, 1)
+layout_mode = 2
+mouse_filter = 2
+color = Color(0.58, 0.46, 0.29, 0.3)
+
+[node name="PhoneDescription" type="Label" parent="CreateProductScreen/CreateProductFrame/CreateProductContent/CreateCategoryGrid/PhoneCategoryCard/PhoneCategoryContent"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_font_sizes/font_size = 9
+theme_override_colors/font_color = Color("#CFC7BA")
+autowrap_mode = 3
+text = "Shape every detail of your smartphone, from its physical design to the experience inside."
+
+[node name="ExplorePhoneButton" type="Button" parent="CreateProductScreen/CreateProductFrame/CreateProductContent/CreateCategoryGrid/PhoneCategoryCard/PhoneCategoryContent"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 34)
+size_flags_horizontal = 3
+focus_mode = 0
+text = "EXPLORE CATEGORY  ›"
+theme_override_font_sizes/font_size = 10
+theme_override_colors/font_color = Color("#F2EDE4")
+theme_override_colors/font_hover_color = Color("#F2EDE4")
+theme_override_colors/font_pressed_color = Color("#F2EDE4")
+theme_override_colors/font_focus_color = Color("#F2EDE4")
+theme_override_colors/font_outline_color = Color("#090A0B")
+theme_override_constants/outline_size = 1
+theme_override_styles/normal = SubResource("StyleBox_PrimaryNormal")
+theme_override_styles/hover = SubResource("StyleBox_PrimaryHover")
+theme_override_styles/pressed = SubResource("StyleBox_PrimaryPressed")
+theme_override_styles/focus = SubResource("StyleBox_PrimaryFocus")
+theme_override_styles/disabled = SubResource("StyleBox_PrimaryDisabled")
+
+[node name="ProcessorCategoryCard" type="PanelContainer" parent="CreateProductScreen/CreateProductFrame/CreateProductContent/CreateCategoryGrid"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+custom_minimum_size = Vector2(0, 108)
+theme_override_styles/panel = SubResource("StyleBox_ProductCard")
+
+[node name="ProcessorCategoryContent" type="VBoxContainer" parent="CreateProductScreen/CreateProductFrame/CreateProductContent/CreateCategoryGrid/ProcessorCategoryCard"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 4
+
+[node name="ProcessorTopLine" type="HBoxContainer" parent="CreateProductScreen/CreateProductFrame/CreateProductContent/CreateCategoryGrid/ProcessorCategoryCard/ProcessorCategoryContent"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="ProcessorIndex" type="Label" parent="CreateProductScreen/CreateProductFrame/CreateProductContent/CreateCategoryGrid/ProcessorCategoryCard/ProcessorCategoryContent/ProcessorTopLine"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 8
+theme_override_colors/font_color = Color("#D2A15C")
+text = "02  /  PRODUCT TYPE"
+
+[node name="ProcessorStar" type="Label" parent="CreateProductScreen/CreateProductFrame/CreateProductContent/CreateCategoryGrid/ProcessorCategoryCard/ProcessorCategoryContent/ProcessorTopLine"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color("#D2A15C")
+horizontal_alignment = 2
+text = "✦"
+
+[node name="ProcessorTitle" type="Label" parent="CreateProductScreen/CreateProductFrame/CreateProductContent/CreateCategoryGrid/ProcessorCategoryCard/ProcessorCategoryContent"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+theme_override_colors/font_color = Color("#F4F6FA")
+theme_override_colors/font_outline_color = Color("#2D261C")
+theme_override_constants/outline_size = 2
+theme_override_colors/font_shadow_color = Color(0, 0.025, 0.012, 0.92)
+theme_override_constants/shadow_offset_x = 1
+theme_override_constants/shadow_offset_y = 3
+text = "PROCESSOR"
+
+[node name="ProcessorDescriptor" type="Label" parent="CreateProductScreen/CreateProductFrame/CreateProductContent/CreateCategoryGrid/ProcessorCategoryCard/ProcessorCategoryContent"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 8
+theme_override_colors/font_color = Color("#BFA579")
+text = "THE PERFORMANCE"
+
+[node name="ProcessorDivider" type="ColorRect" parent="CreateProductScreen/CreateProductFrame/CreateProductContent/CreateCategoryGrid/ProcessorCategoryCard/ProcessorCategoryContent"]
+custom_minimum_size = Vector2(0, 1)
+layout_mode = 2
+mouse_filter = 2
+color = Color(0.58, 0.46, 0.29, 0.3)
+
+[node name="ProcessorDescription" type="Label" parent="CreateProductScreen/CreateProductFrame/CreateProductContent/CreateCategoryGrid/ProcessorCategoryCard/ProcessorCategoryContent"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_font_sizes/font_size = 9
+theme_override_colors/font_color = Color("#CFC7BA")
+autowrap_mode = 3
+text = "Create the silicon that drives speed, efficiency and the next generation of mobile power."
+
+[node name="ExploreProcessorButton" type="Button" parent="CreateProductScreen/CreateProductFrame/CreateProductContent/CreateCategoryGrid/ProcessorCategoryCard/ProcessorCategoryContent"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 34)
+size_flags_horizontal = 3
+focus_mode = 0
+text = "EXPLORE CATEGORY  ›"
+theme_override_font_sizes/font_size = 10
+theme_override_colors/font_color = Color("#F2EDE4")
+theme_override_colors/font_hover_color = Color("#F2EDE4")
+theme_override_colors/font_pressed_color = Color("#F2EDE4")
+theme_override_colors/font_focus_color = Color("#F2EDE4")
+theme_override_colors/font_outline_color = Color("#090A0B")
+theme_override_constants/outline_size = 1
+theme_override_styles/normal = SubResource("StyleBox_PrimaryNormal")
+theme_override_styles/hover = SubResource("StyleBox_PrimaryHover")
+theme_override_styles/pressed = SubResource("StyleBox_PrimaryPressed")
+theme_override_styles/focus = SubResource("StyleBox_PrimaryFocus")
+theme_override_styles/disabled = SubResource("StyleBox_PrimaryDisabled")
+
+[node name="OSCategoryCard" type="PanelContainer" parent="CreateProductScreen/CreateProductFrame/CreateProductContent/CreateCategoryGrid"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+custom_minimum_size = Vector2(0, 108)
+theme_override_styles/panel = SubResource("StyleBox_ProductCard")
+
+[node name="OSCategoryContent" type="VBoxContainer" parent="CreateProductScreen/CreateProductFrame/CreateProductContent/CreateCategoryGrid/OSCategoryCard"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 4
+
+[node name="OSTopLine" type="HBoxContainer" parent="CreateProductScreen/CreateProductFrame/CreateProductContent/CreateCategoryGrid/OSCategoryCard/OSCategoryContent"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="OSIndex" type="Label" parent="CreateProductScreen/CreateProductFrame/CreateProductContent/CreateCategoryGrid/OSCategoryCard/OSCategoryContent/OSTopLine"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 8
+theme_override_colors/font_color = Color("#D2A15C")
+text = "03  /  PRODUCT TYPE"
+
+[node name="OSStar" type="Label" parent="CreateProductScreen/CreateProductFrame/CreateProductContent/CreateCategoryGrid/OSCategoryCard/OSCategoryContent/OSTopLine"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color("#D2A15C")
+horizontal_alignment = 2
+text = "✦"
+
+[node name="OSTitle" type="Label" parent="CreateProductScreen/CreateProductFrame/CreateProductContent/CreateCategoryGrid/OSCategoryCard/OSCategoryContent"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+theme_override_colors/font_color = Color("#F4F6FA")
+theme_override_colors/font_outline_color = Color("#2D261C")
+theme_override_constants/outline_size = 2
+theme_override_colors/font_shadow_color = Color(0, 0.025, 0.012, 0.92)
+theme_override_constants/shadow_offset_x = 1
+theme_override_constants/shadow_offset_y = 3
+text = "OPERATING SYSTEM"
+
+[node name="OSDescriptor" type="Label" parent="CreateProductScreen/CreateProductFrame/CreateProductContent/CreateCategoryGrid/OSCategoryCard/OSCategoryContent"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 8
+theme_override_colors/font_color = Color("#BFA579")
+text = "THE EXPERIENCE"
+
+[node name="OSDivider" type="ColorRect" parent="CreateProductScreen/CreateProductFrame/CreateProductContent/CreateCategoryGrid/OSCategoryCard/OSCategoryContent"]
+custom_minimum_size = Vector2(0, 1)
+layout_mode = 2
+mouse_filter = 2
+color = Color(0.58, 0.46, 0.29, 0.3)
+
+[node name="OSDescription" type="Label" parent="CreateProductScreen/CreateProductFrame/CreateProductContent/CreateCategoryGrid/OSCategoryCard/OSCategoryContent"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_font_sizes/font_size = 9
+theme_override_colors/font_color = Color("#CFC7BA")
+autowrap_mode = 3
+text = "Build the software interface and system components behind your devices."
+
+[node name="ExploreOSButton" type="Button" parent="CreateProductScreen/CreateProductFrame/CreateProductContent/CreateCategoryGrid/OSCategoryCard/OSCategoryContent"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 34)
+size_flags_horizontal = 3
+focus_mode = 0
+text = "EXPLORE CATEGORY  ›"
+theme_override_font_sizes/font_size = 10
+theme_override_colors/font_color = Color("#F2EDE4")
+theme_override_colors/font_hover_color = Color("#F2EDE4")
+theme_override_colors/font_pressed_color = Color("#F2EDE4")
+theme_override_colors/font_focus_color = Color("#F2EDE4")
+theme_override_colors/font_outline_color = Color("#090A0B")
+theme_override_constants/outline_size = 1
+theme_override_styles/normal = SubResource("StyleBox_PrimaryNormal")
+theme_override_styles/hover = SubResource("StyleBox_PrimaryHover")
+theme_override_styles/pressed = SubResource("StyleBox_PrimaryPressed")
+theme_override_styles/focus = SubResource("StyleBox_PrimaryFocus")
+theme_override_styles/disabled = SubResource("StyleBox_PrimaryDisabled")
+
+[node name="CameraCategoryCard" type="PanelContainer" parent="CreateProductScreen/CreateProductFrame/CreateProductContent/CreateCategoryGrid"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+custom_minimum_size = Vector2(0, 108)
+theme_override_styles/panel = SubResource("StyleBox_ProductCard")
+
+[node name="CameraCategoryContent" type="VBoxContainer" parent="CreateProductScreen/CreateProductFrame/CreateProductContent/CreateCategoryGrid/CameraCategoryCard"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 4
+
+[node name="CameraTopLine" type="HBoxContainer" parent="CreateProductScreen/CreateProductFrame/CreateProductContent/CreateCategoryGrid/CameraCategoryCard/CameraCategoryContent"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="CameraIndex" type="Label" parent="CreateProductScreen/CreateProductFrame/CreateProductContent/CreateCategoryGrid/CameraCategoryCard/CameraTopLine"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 8
+theme_override_colors/font_color = Color("#D2A15C")
+text = "04  /  PRODUCT TYPE"
+
+[node name="CameraStar" type="Label" parent="CreateProductScreen/CreateProductFrame/CreateProductContent/CreateCategoryGrid/CameraCategoryCard/CameraTopLine"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color("#D2A15C")
+horizontal_alignment = 2
+text = "✦"
+
+[node name="CameraTitle" type="Label" parent="CreateProductScreen/CreateProductFrame/CreateProductContent/CreateCategoryGrid/CameraCategoryCard/CameraCategoryContent"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+theme_override_colors/font_color = Color("#F4F6FA")
+theme_override_colors/font_outline_color = Color("#2D261C")
+theme_override_constants/outline_size = 2
+theme_override_colors/font_shadow_color = Color(0, 0.025, 0.012, 0.92)
+theme_override_constants/shadow_offset_x = 1
+theme_override_constants/shadow_offset_y = 3
+text = "CAMERA"
+
+[node name="CameraDescriptor" type="Label" parent="CreateProductScreen/CreateProductFrame/CreateProductContent/CreateCategoryGrid/CameraCategoryCard/CameraCategoryContent"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 8
+theme_override_colors/font_color = Color("#BFA579")
+text = "THE IMAGING"
+
+[node name="CameraDivider" type="ColorRect" parent="CreateProductScreen/CreateProductFrame/CreateProductContent/CreateCategoryGrid/CameraCategoryCard/CameraCategoryContent"]
+custom_minimum_size = Vector2(0, 1)
+layout_mode = 2
+mouse_filter = 2
+color = Color(0.58, 0.46, 0.29, 0.3)
+
+[node name="CameraDescription" type="Label" parent="CreateProductScreen/CreateProductFrame/CreateProductContent/CreateCategoryGrid/CameraCategoryCard/CameraCategoryContent"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_font_sizes/font_size = 9
+theme_override_colors/font_color = Color("#CFC7BA")
+autowrap_mode = 3
+text = "Develop camera systems and imaging technology that capture every detail."
+
+[node name="ExploreCameraButton" type="Button" parent="CreateProductScreen/CreateProductFrame/CreateProductContent/CreateCategoryGrid/CameraCategoryCard/CameraCategoryContent"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 34)
+size_flags_horizontal = 3
+focus_mode = 0
+text = "EXPLORE CATEGORY  ›"
+theme_override_font_sizes/font_size = 10
+theme_override_colors/font_color = Color("#F2EDE4")
+theme_override_colors/font_hover_color = Color("#F2EDE4")
+theme_override_colors/font_pressed_color = Color("#F2EDE4")
+theme_override_colors/font_focus_color = Color("#F2EDE4")
+theme_override_colors/font_outline_color = Color("#090A0B")
+theme_override_constants/outline_size = 1
+theme_override_styles/normal = SubResource("StyleBox_PrimaryNormal")
+theme_override_styles/hover = SubResource("StyleBox_PrimaryHover")
+theme_override_styles/pressed = SubResource("StyleBox_PrimaryPressed")
+theme_override_styles/focus = SubResource("StyleBox_PrimaryFocus")
+theme_override_styles/disabled = SubResource("StyleBox_PrimaryDisabled")
+
+[connection signal="pressed" from="CreateProductScreen/CreateProductFrame/CreateProductContent/CreateProductTopBar/BackButton" to="." method="_on_back_button_pressed"]
+[connection signal="pressed" from="CreateProductScreen/CreateProductFrame/CreateProductContent/CreateCategoryGrid/PhoneCategoryCard/PhoneCategoryContent/ExplorePhoneButton" to="." method="_on_phone_category_pressed"]
+[connection signal="pressed" from="CreateProductScreen/CreateProductFrame/CreateProductContent/CreateCategoryGrid/ProcessorCategoryCard/ProcessorCategoryContent/ExploreProcessorButton" to="." method="_on_processor_category_pressed"]
+[connection signal="pressed" from="CreateProductScreen/CreateProductFrame/CreateProductContent/CreateCategoryGrid/OSCategoryCard/OSCategoryContent/ExploreOSButton" to="." method="_on_os_category_pressed"]
+[connection signal="pressed" from="CreateProductScreen/CreateProductFrame/CreateProductContent/CreateCategoryGrid/CameraCategoryCard/CameraCategoryContent/ExploreCameraButton" to="." method="_on_camera_category_pressed"]

@@ -18,6 +18,7 @@ ALL_TEST_JOBS = (
     "skyscraper-blue-glass-smoke",
     "research-dashboard-smoke",
     "project-dashboard-smoke",
+    "product-studio-smoke",
     "ground-construction-smoke",
     "owned-plot-gates-smoke",
     "processor-worksite-smoke",
@@ -91,6 +92,12 @@ RULES: dict[str, tuple[str, ...]] = {
         "scripts/tests/phone_research_landing_smoke.gd",
         "scripts/digitalworld_game.gd",
         "scripts/core/authored_scene_loader.gd",
+    ),
+    "product-studio-smoke": (
+        "scripts/digitalworld_game.gd",
+        "scripts/create_product_screen.gd",
+        "scenes/create_product_screen.tscn",
+        "scripts/tests/create_product_screen_smoke.gd",
     ),
     "project-dashboard-smoke": (
         "scripts/project_dashboard.gd",
