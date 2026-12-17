@@ -193,7 +193,7 @@ func _ready() -> void:
 	_style_category_cards()
 	for category_button_value in category_open_buttons.values():
 		var category_button: Button = category_button_value
-		_style_marketplace_action_button(category_button, true, 12)
+		_style_marketplace_action_button(category_button, true, 15)
 	_style_marketplace_action_button(back_button, false, 14)
 	_style_marketplace_action_button(marketplace_action_button, true, 11)
 	marketplace_details_panel.add_theme_stylebox_override("panel", _make_panel_style())
