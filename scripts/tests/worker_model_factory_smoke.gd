@@ -209,6 +209,13 @@ func _run_test() -> void:
 	if planted_foot_frames < 8:
 		_fail("The two-bone IK system did not maintain a planted-foot stance across enough physics frames.")
 		return
+	print("WORKER_FOOT_IK_DIAGNOSTICS: max=%.4f left=%.4f right=%.4f left_reach=%.4f right_reach=%.4f" % [
+		maximum_planted_foot_error,
+		float(worker_actor.get_meta("worker_motion_left_foot_target_error_m", INF)),
+		float(worker_actor.get_meta("worker_motion_right_foot_target_error_m", INF)),
+		float(worker_actor.get_meta("worker_motion_left_reach_overflow_m", INF)),
+		float(worker_actor.get_meta("worker_motion_right_reach_overflow_m", INF))
+	])
 	if maximum_planted_foot_error > 0.08:
 		_fail("The stance foot drifted from its world-space plant anchor by more than 8 cm.")
 		return
