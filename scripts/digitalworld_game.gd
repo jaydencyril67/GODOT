@@ -58,6 +58,7 @@ const LANDING_CAMPUS_SCENE_PATH := "res://scenes/landing_campus.tscn"
 const COMPANY_CAMPUS_SCENE_PATH := "res://scenes/company_campus.tscn"
 const WORLD_GLOBE_SCENE_PATH := "res://scenes/world_globe.tscn"
 const WORKER_MODEL_FACTORY_SCENE_PATH := "res://scenes/worker_model_factory.tscn"
+const UNIVERSAL_WORKSITE_LAB_SCENE_PATH := "res://scenes/universal_worksite_lab.tscn"
 const CONFIRM_MODAL_SCRIPT_PATH := "res://scripts/ui/digitalworld_confirm_modal.gd"
 const APIClientScript = preload("res://scripts/network/api_client.gd")
 const BuildingCostEngineScript = preload("res://scripts/world/building_cost_engine.gd")
@@ -109,6 +110,7 @@ var company_campus: Node3D
 var campus_phone_return_active := false
 var world_globe: Node3D
 var worker_model_factory: Node3D
+var universal_worksite_lab: Control
 var research_allocation_dashboard: Control
 var project_dashboard: Control
 var phone_creation_worksite: Node3D
@@ -708,6 +710,9 @@ func _clear_world() -> void:
 	if is_instance_valid(worker_model_factory):
 		worker_model_factory.queue_free()
 	worker_model_factory = null
+	if is_instance_valid(universal_worksite_lab):
+		universal_worksite_lab.queue_free()
+	universal_worksite_lab = null
 	# The generated campus snapshot is already on disk. Release only the live
 	# Node tree for Android memory; the next Continue restores the packed copy and
 	# reconciles current career state without repacking or regenerating the world.
@@ -775,7 +780,7 @@ func _show_menu() -> void:
 	var showcase := Control.new()
 	showcase.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	showcase.size_flags_stretch_ratio = 1.25
-	showcase.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	showcase.mouse_filter = Control.MOUSE_FILTER_PASS
 	layout.add_child(showcase)
 
 	var welcome := VBoxContainer.new()
@@ -783,7 +788,7 @@ func _show_menu() -> void:
 	welcome.position = Vector2(34.0 if compact else 58.0, 26.0 if compact else 30.0)
 	welcome.custom_minimum_size = Vector2(300.0 if compact else 430.0, 160.0)
 	welcome.add_theme_constant_override("separation", 10)
-	welcome.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	welcome.mouse_filter = Control.MOUSE_FILTER_PASS
 	showcase.add_child(welcome)
 
 	var eyebrow := _label("DIGITAL WORLD MOBILES", 9 if compact else 11, Color("#D2A15C"))
@@ -808,6 +813,10 @@ func _show_menu() -> void:
 	var caption_line_two := _label("Lead the next generation of mobile technology.", 12 if compact else 15, Color("#D6D0C5"))
 	caption_line_two.name = "Landing_Caption_Line_Two"
 	welcome.add_child(caption_line_two)
+
+	# Direct access to the standalone Universal Worksite Lab; no account is required.
+	var universal_worksite_lab_button := _add_action_button(welcome, "UNIVERSAL WORKSITE LAB", false, _open_universal_worksite_lab)
+	universal_worksite_lab_button.set_meta("requires_account", false)
 
 	var command_area := CenterContainer.new()
 	command_area.name = "Landing_Command_Area"
@@ -866,7 +875,7 @@ func _show_menu() -> void:
 	settings.set_meta("requires_account", false)
 	var exit_game := _add_action_button(menu, "EXIT", false, _confirm_exit)
 	exit_game.set_meta("requires_account", false)
-	landing_menu_buttons = [worker_factory, new_game, continue_game, account, settings, exit_game]
+	landing_menu_buttons = [worker_factory, new_game, continue_game, account, settings, exit_game, universal_worksite_lab_button]
 	for button in landing_menu_buttons:
 		button.custom_minimum_size = Vector2(0, 38 if compact else 54)
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -914,6 +923,36 @@ func _open_worker_model_factory() -> void:
 	if not worker_model_factory.is_connected("back_requested", back_callback):
 		worker_model_factory.connect("back_requested", back_callback)
 	add_child(worker_model_factory)
+
+
+func _open_universal_worksite_lab() -> void:
+	# Independent development tool: no login, career or online-service dependency.
+	pending_authenticated_action = ""
+	current_screen = "universal_worksite_lab"
+	if is_instance_valid(confirm_modal):
+		confirm_modal.dismiss()
+	_clear_world()
+	if is_instance_valid(ui_layer):
+		ui_layer.hide()
+		if ui_layer != create_ui_layer:
+			ui_layer.queue_free()
+	ui_layer = null
+	ui_root = null
+
+	var lab_scene := _load_feature_scene(UNIVERSAL_WORKSITE_LAB_SCENE_PATH, "Universal Worksite Lab")
+	if lab_scene == null:
+		_show_menu()
+		return
+	universal_worksite_lab = lab_scene.instantiate() as Control
+	if not is_instance_valid(universal_worksite_lab):
+		push_error("[DigitalWorld] Universal Worksite Lab could not be instantiated.")
+		_show_menu()
+		return
+	universal_worksite_lab.name = "Universal_Worksite_Lab"
+	var back_callback := Callable(self, "_show_menu")
+	if not universal_worksite_lab.is_connected("back_requested", back_callback):
+		universal_worksite_lab.connect("back_requested", back_callback)
+	add_child(universal_worksite_lab)
 
 
 func _suspend_company_campus_for_phone_app() -> void:
