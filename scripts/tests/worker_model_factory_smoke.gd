@@ -96,8 +96,11 @@ func _run_test() -> void:
 	if not bool(worker_actor.get_meta("worker_factory_force_60hz_motion", false)):
 		_fail("The close-range factory gait must run on a 60 Hz pose budget.")
 		return
-	if str(worker_actor.get_meta("worker_factory_locomotion_source", "")) != "measured_physics_displacement":
-		_fail("The walk cycle must be driven by measured physical movement, not a free-running visual loop.")
+	if str(worker_actor.get_meta("worker_factory_locomotion_source", "")) != "phase_locked_footfall":
+		_fail("The worker root must move from the same gait phase that drives its leg steps.")
+		return
+	if str(worker_actor.get_meta("worker_factory_root_motion_policy", "")) != "gait_phase_locked_footfall" or not bool(worker_actor.get_meta("worker_factory_root_motion_phase_locked", false)):
+		_fail("Worker root motion must remain locked to the active footfall phase.")
 		return
 	if not bool(factory.get_meta("worker_model_factory_worker_uses_procedural_motion", false)):
 		_fail("The factory must publish the active procedural worker-motion state.")
@@ -139,6 +142,7 @@ func _run_test() -> void:
 	]
 	var original_limb_poses: Dictionary = {}
 	var limb_motion_observed: Dictionary = {}
+	var arm_down_observed := {"l": false, "r": false}
 	for bone_name in required_limb_bones:
 		var bone_index := _find_bone_index(skeleton, str(bone_name))
 		if bone_index < 0:
@@ -156,6 +160,15 @@ func _run_test() -> void:
 			var bone_index := _find_bone_index(skeleton, str(bone_name))
 			if not bool(limb_motion_observed[bone_name]) and not original_limb_poses[bone_name].is_equal_approx(skeleton.get_bone_pose(bone_index)):
 				limb_motion_observed[bone_name] = true
+		for side in ["l", "r"]:
+			var upper_index := _find_bone_index(skeleton, "upperarm_" + side)
+			var lower_index := _find_bone_index(skeleton, "lowerarm_" + side)
+			var hand_index := _find_bone_index(skeleton, "hand_" + side)
+			if upper_index >= 0 and lower_index >= 0 and hand_index >= 0:
+				var upper_direction := (skeleton.get_bone_global_pose(lower_index).origin - skeleton.get_bone_global_pose(upper_index).origin).normalized()
+				var forearm_direction := (skeleton.get_bone_global_pose(hand_index).origin - skeleton.get_bone_global_pose(lower_index).origin).normalized()
+				if upper_direction.dot(Vector3.DOWN) > 0.55 and forearm_direction.dot(Vector3.DOWN) > 0.35:
+					arm_down_observed[side] = true
 	joystick.call("reset_input")
 	if player.global_position.distance_to(player_start) < 0.2:
 		_fail("The restored joystick did not move the first-person player.")
@@ -183,8 +196,18 @@ func _run_test() -> void:
 		_fail("The worker did not physically travel far enough to validate the walk cycle.")
 		return
 	if float(worker_actor.get_meta("worker_factory_walk_phase", 0.0)) <= 0.0:
-		_fail("The gait phase did not advance with measured ground displacement.")
+		_fail("The gait phase did not advance with the worker's walking steps.")
 		return
+	if not bool(worker_actor.get_meta("worker_factory_initial_step_gate_open", false)) or not bool(worker_actor.get_meta("worker_factory_root_motion_started_after_initial_step", false)):
+		_fail("The worker must finish the initial leg step before horizontal root movement begins.")
+		return
+	if float(worker_actor.get_meta("worker_factory_initial_step_hold_metres", 0.0)) > 0.001:
+		_fail("The worker root moved before its first leg step was completed.")
+		return
+	for side in ["l", "r"]:
+		if not bool(arm_down_observed[side]):
+			_fail("The worker's " + side + " upper arm and forearm must hang down during the walk, not remain raised.")
+			return
 	if not worker_actor.is_on_floor() or absf(worker_actor.global_position.y) > 0.08:
 		_fail("The worker's CharacterBody must remain grounded on the studio floor.")
 		return
