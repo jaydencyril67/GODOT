@@ -590,6 +590,21 @@ jobs:
           script_path: scripts/tests/worker_model_factory_smoke.gd
           pass_marker: "WORKER_MODEL_FACTORY_SMOKE_TEST: PASS"
           log_name: worker-model-factory-smoke.log
+  multicolor-studio-smoke:
+    needs: test-selection
+    if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'multicolor-studio-smoke') }}
+    name: Standalone Multicolor Studio and campus player controls
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+      - name: Run reusable Godot smoke test
+        uses: ./.github/actions/godot-smoke-test
+        with:
+          test_name: Standalone Multicolor Studio, furniture, collision and campus-style player controls
+          script_path: scripts/tests/multicolor_studio_smoke.gd
+          pass_marker: "MULTICOLOR_STUDIO_SMOKE_TEST: PASS"
+          log_name: multicolor-studio-smoke.log
   universal-worksite-component-smoke:
     needs: test-selection
     if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'universal-worksite-component-smoke') }}
