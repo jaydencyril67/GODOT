@@ -991,16 +991,16 @@ func _run_test_body() -> void:
 					expected_gate_position += Vector3(0.0, 0.0, -69.0)
 					expected_gate_yaw = PI
 				"east":
-					expected_gate_position += Vector3(47.0, 0.0, 0.0)
+					expected_gate_position += Vector3(44.0, 0.0, 0.0)
 					expected_gate_yaw = PI * 0.5
 				"west":
-					expected_gate_position += Vector3(-47.0, 0.0, 0.0)
+					expected_gate_position += Vector3(-44.0, 0.0, 0.0)
 					expected_gate_yaw = -PI * 0.5
 			if property_gate.position.distance_to(expected_gate_position) > 0.001 or not is_equal_approx(property_gate.rotation.y, expected_gate_yaw):
 				_fail("Plot %02d's %s gate is not mounted on its own inward-facing plot boundary." % [parcel_number, side])
 				return
-	if expected_gate_total != 72:
-		_fail("The internal plot gate count does not total 48, or an outer-perimeter gate was added.")
+	if expected_gate_total != 104:
+		_fail("The internal plot gate count must total 104, with no outer-perimeter gates.")
 		return
 
 	if campus.get_node_or_null("Campus_Clouds") != null:
