@@ -33,6 +33,14 @@ const WORK_ACTIONS := [
 	"work_finish", "work_survey"
 ]
 const LOCOMOTION_ACTIONS := ["walking", "carrying_walk"]
+const REQUIRED_WALK_BONES := [
+	"hips", "spine", "spine_mid", "chest", "neck", "head",
+	"thigh_left", "thigh_right", "calf_left", "calf_right",
+	"foot_left", "foot_right", "toe_left", "toe_right",
+	"shoulder_left", "shoulder_right",
+	"upperarm_left", "upperarm_right", "lowerarm_left", "lowerarm_right",
+	"hand_left", "hand_right"
+]
 
 var _skeleton: Skeleton3D
 var _actor: CharacterBody3D
@@ -74,6 +82,12 @@ func bind(skeleton: Skeleton3D, worker_index: int) -> void:
 		_skeleton.reset_bone_poses()
 		_cache_bones()
 	set_process(is_instance_valid(_skeleton) and is_instance_valid(_actor))
+	var missing_walk_bones := PackedStringArray()
+	for required_bone in REQUIRED_WALK_BONES:
+		if not _bones.has(str(required_bone)):
+			missing_walk_bones.append(str(required_bone))
+	set_meta("motion_layer_required_locomotion_bones_available", missing_walk_bones.is_empty())
+	set_meta("motion_layer_missing_locomotion_bones", missing_walk_bones)
 	set_meta("motion_layer_bone_count", _bones.size())
 	set_meta("motion_layer_individual_seed", _rng.seed)
 	set_meta("motion_layer_action_catalog_size", get_action_catalog().size())
@@ -377,8 +391,8 @@ func _apply_locomotion(overlays: Dictionary, offsets: Dictionary) -> void:
 	var speed_ratio := clampf(actual_speed / REFERENCE_WALK_SPEED, 0.0, 1.65)
 	var left_stride := sin(_walking_phase)
 	var right_stride := sin(_walking_phase + PI)
-	var left_lift := maxf(0.0, -left_stride)
-	var right_lift := maxf(0.0, -right_stride)
+	var left_lift := maxf(0.0, left_stride)
+	var right_lift := maxf(0.0, right_stride)
 	var vertical_bob := absf(sin(_walking_phase * 2.0)) * 0.028 * clampf(speed_ratio, 0.25, 1.3)
 
 	# Pelvis leads the stride while the upper torso and head counter-rotate.
@@ -390,26 +404,31 @@ func _apply_locomotion(overlays: Dictionary, offsets: Dictionary) -> void:
 	_add(overlays, "head", Vector3(0.012 * speed_ratio, 0.022 * left_stride, -0.008 * left_stride))
 	_add_position(offsets, "hips", Vector3(0.0, vertical_bob, 0.0))
 
-	# Full leg cycle: hip swing, knee flex, ankle recovery and toe-off.
-	_add(overlays, "thigh_left", Vector3(left_stride * 0.46, 0.0, 0.0))
-	_add(overlays, "thigh_right", Vector3(right_stride * 0.46, 0.0, 0.0))
-	_add(overlays, "calf_left", Vector3(0.04 + left_lift * 0.62, 0.0, 0.0))
-	_add(overlays, "calf_right", Vector3(0.04 + right_lift * 0.62, 0.0, 0.0))
-	_add(overlays, "foot_left", Vector3(-left_lift * 0.27 - left_stride * 0.09, 0.0, 0.0))
-	_add(overlays, "foot_right", Vector3(-right_lift * 0.27 - right_stride * 0.09, 0.0, 0.0))
-	_add(overlays, "toe_left", Vector3(left_lift * 0.13, 0.0, 0.0))
-	_add(overlays, "toe_right", Vector3(right_lift * 0.13, 0.0, 0.0))
+	# Full leg cycle: hip swing, visible swing-phase knee flex, ankle
+	# recovery and toe-off. The knee stays softly unlocked in stance.
+	var left_knee_flex := 0.055 + pow(left_lift, 0.82) * 0.86
+	var right_knee_flex := 0.055 + pow(right_lift, 0.82) * 0.86
+	_add(overlays, "thigh_left", Vector3(left_stride * 0.48, 0.0, 0.0))
+	_add(overlays, "thigh_right", Vector3(right_stride * 0.48, 0.0, 0.0))
+	_add(overlays, "calf_left", Vector3(left_knee_flex, 0.0, 0.0))
+	_add(overlays, "calf_right", Vector3(right_knee_flex, 0.0, 0.0))
+	_add(overlays, "foot_left", Vector3(-left_lift * 0.32 - left_stride * 0.10, 0.0, 0.0))
+	_add(overlays, "foot_right", Vector3(-right_lift * 0.32 - right_stride * 0.10, 0.0, 0.0))
+	_add(overlays, "toe_left", Vector3(left_lift * 0.15, 0.0, 0.0))
+	_add(overlays, "toe_right", Vector3(right_lift * 0.15, 0.0, 0.0))
 
-	# Reciprocal arm swing with relaxed elbows, hands and shoulder lag.
-	_add(overlays, "shoulder_left", Vector3(0.0, 0.0, 0.025 * right_stride))
-	_add(overlays, "shoulder_right", Vector3(0.0, 0.0, -0.025 * left_stride))
-	_add(overlays, "upperarm_left", Vector3(-right_stride * 0.30, 0.0, 0.025 * right_stride))
-	_add(overlays, "upperarm_right", Vector3(-left_stride * 0.30, 0.0, -0.025 * left_stride))
-	_add(overlays, "lowerarm_left", Vector3(0.10 + absf(right_stride) * 0.07, 0.0, 0.0))
-	_add(overlays, "lowerarm_right", Vector3(0.10 + absf(left_stride) * 0.07, 0.0, 0.0))
-	# Wrist motion follows the opposite leg with a small relaxed-hand lag.
-	_add(overlays, "hand_left", Vector3(0.018 * right_stride, 0.0, 0.055 * right_stride))
-	_add(overlays, "hand_right", Vector3(-0.018 * left_stride, 0.0, -0.055 * left_stride))
+	# The imported upper-arm bones are rotated in their rest pose: local Z
+	# is the shoulder swing axis. Local X mainly twists the arm, which made
+	# the old gait read as a rigid T-pose instead of a forward/back swing.
+	_add(overlays, "shoulder_left", Vector3(0.0, 0.0, 0.04 * right_stride))
+	_add(overlays, "shoulder_right", Vector3(0.0, 0.0, -0.04 * left_stride))
+	_add(overlays, "upperarm_left", Vector3(-right_stride * 0.035, 0.0, right_stride * 0.42))
+	_add(overlays, "upperarm_right", Vector3(-left_stride * 0.035, 0.0, -left_stride * 0.42))
+	# Elbows remain softly flexed while the forearms follow the stride.
+	_add(overlays, "lowerarm_left", Vector3(0.13 + absf(right_stride) * 0.09, 0.0, 0.0))
+	_add(overlays, "lowerarm_right", Vector3(0.13 + absf(left_stride) * 0.09, 0.0, 0.0))
+	_add(overlays, "hand_left", Vector3(0.022 * right_stride, 0.0, 0.065 * right_stride))
+	_add(overlays, "hand_right", Vector3(-0.022 * left_stride, 0.0, -0.065 * left_stride))
 
 	if _action_name == "carrying_walk":
 		_apply_carry_hold(overlays)
