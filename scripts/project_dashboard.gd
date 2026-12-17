@@ -36,10 +36,10 @@ const FENCE_DESIGNS := [
 	{
 		"id": "concrete_block",
 		"level": "LEVEL 02",
-		"name": "Concrete Block Wall",
-		"descriptor": "SOLID MASONRY",
+		"name": "Plastered Concrete Wall",
+		"descriptor": "SMOOTH PLASTER FINISH",
 		"upgrade_cost": 2000000,
-		"description": "Layered concrete masonry with reinforced piers, a solid base and a protective top cap."
+		"description": "A continuous reinforced concrete wall with a smooth exterior plaster finish and protective coping."
 	},
 	{
 		"id": "modern_steel",
@@ -669,7 +669,7 @@ func _populate_marketplace_preview(selected_design: Dictionary) -> void:
 			"wooden":
 				_build_wooden_fence_preview(preview_model_root)
 			"concrete_block":
-				_build_concrete_block_fence_preview(preview_model_root)
+				_build_plastered_concrete_fence_preview(preview_model_root)
 			"modern_steel":
 				_build_modern_steel_fence_preview(preview_model_root)
 			"premium_architectural":
@@ -839,39 +839,13 @@ func _build_wooden_fence_preview(parent: Node3D) -> void:
 		_add_preview_box(parent, "WoodBoard_%02d" % board_index, Vector3(0.105, 1.16, 0.075), Vector3(x, 0.86, 0.105), board_surface)
 
 
-func _build_concrete_block_fence_preview(parent: Node3D) -> void:
-	var block_material := _preview_fence_material(2, "panels", Color("#B6B6AE"))
-	var alternate_block_material := _preview_fence_material(2, "panels", Color("#999F99"))
-	var pier_material := _preview_fence_material(2, "posts", Color("#777A75"))
-	var cap_material := _preview_fence_material(2, "details", Color("#B8B7AE"))
+func _build_plastered_concrete_fence_preview(parent: Node3D) -> void:
+	var plaster_material := _preview_fence_material(2, "panels", Color("#C9C8C0"))
+	var coping_material := _preview_fence_material(2, "details", Color("#C9C8C0"))
 
-	_add_preview_box(parent, "MasonryWallBase", Vector3(4.28, 0.18, 0.38), Vector3(0.0, 0.13, 0.0), pier_material)
-	for course in range(6):
-		var block_width := 0.55
-		var gap := 0.025
-		var total_width := 7.0 * block_width + 6.0 * gap
-		for block_index in range(7):
-			var offset := 0.0
-			if course % 2 == 1:
-				offset = 0.27
-			var x := -total_width * 0.5 + block_width * 0.5 + float(block_index) * (block_width + gap) + offset
-			if x > 1.92:
-				continue
-			var block_surface := block_material if (block_index + course) % 2 == 0 else alternate_block_material
-			_add_preview_box(
-				parent,
-				"MasonryBlock_%02d_%02d" % [course, block_index],
-				Vector3(block_width, 0.245, 0.32),
-				Vector3(x, 0.34 + float(course) * 0.25, 0.0),
-				block_surface
-			)
-
-	for pier_index in range(3):
-		var x := -2.0 + float(pier_index) * 2.0
-		_add_preview_box(parent, "MasonryPier_%02d" % pier_index, Vector3(0.29, 1.62, 0.40), Vector3(x, 0.92, 0.0), pier_material)
-
-	_add_preview_box(parent, "MasonryTopCap", Vector3(4.35, 0.12, 0.44), Vector3(0.0, 1.77, 0.0), cap_material)
-
+	_add_preview_box(parent, "PlasteredWallBase", Vector3(4.28, 0.18, 0.38), Vector3(0.0, 0.13, 0.0), plaster_material)
+	_add_preview_box(parent, "ContinuousPlasteredWall", Vector3(4.10, 1.62, 0.36), Vector3(0.0, 1.03, 0.0), plaster_material)
+	_add_preview_box(parent, "PlasteredWallTopCoping", Vector3(4.35, 0.12, 0.42), Vector3(0.0, 1.90, 0.0), coping_material)
 
 func _build_modern_steel_fence_preview(parent: Node3D) -> void:
 	var steel_material := _preview_fence_material(3, "panels", Color("#35474F"))
