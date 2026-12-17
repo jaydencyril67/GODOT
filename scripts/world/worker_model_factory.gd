@@ -91,7 +91,7 @@ func _on_worker_load_completed() -> void:
 		return
 	var profile := {
 		"id": "worker_model_factory_preview",
-		"node_name": "WorkerFactoryPreviewWorker",
+		"node_name": "WorkerFactoryPreviewActor",
 		"label": "CONSTRUCTION WORKER",
 		"height_scale": 1.0,
 		"width_scale": 1.0
