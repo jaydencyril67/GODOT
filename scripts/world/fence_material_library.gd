@@ -183,8 +183,10 @@ static func _sample_texture(profile: String, x: int, y: int) -> float:
 		"subtle_concrete_masonry":
 			var row := floori(float(y) / 32.0)
 			var stagger := 16 if row % 2 == 1 else 0
-			var vertical_joint := posmod(x + stagger, 32) <= 1
-			var horizontal_joint := posmod(y, 32) <= 1
+			var vertical_offset := posmod(x + stagger, 32)
+			var horizontal_offset := posmod(y, 32)
+			var vertical_joint := vertical_offset <= 1 or vertical_offset >= 31
+			var horizontal_joint := horizontal_offset <= 1 or horizontal_offset >= 31
 			if vertical_joint or horizontal_joint:
 				return 0.61 + fine_noise * 0.018
 			var mottling := sin(x_phase * 11.0 + y_phase * 7.0) * 0.5
