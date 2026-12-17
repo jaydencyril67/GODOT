@@ -25,10 +25,18 @@ func _run_universal_worksite_component_test() -> void:
 	})
 	await process_frame
 
+	var worksite_main := component.get_node_or_null("WorksiteRoot/WorksiteMainContent") as HBoxContainer
+	var backdrop := component.get_node_or_null("WorksiteRoot/WorksiteBackdrop") as ColorRect
 	var display_host := component.get_node_or_null("WorksiteRoot/WorksiteMainContent/DisplayRegion/DisplayContentHost") as Control
 	var controls_host := component.get_node_or_null("WorksiteRoot/WorksiteMainContent/ControlsRegion/ControlsScroll/ControlsContentHost") as VBoxContainer
-	if display_host == null or controls_host == null:
-		_fail("The component must expose only its left display host and right controls host.")
+	if worksite_main == null or display_host == null or controls_host == null:
+		_fail("The component must expose its left display region and right controls region.")
+		return
+	if worksite_main.get_child_count() != 2:
+		_fail("The main worksite row must contain exactly two regions: Display and Controls.")
+		return
+	if backdrop == null or backdrop.color != Color(0.160784, 0.168627, 0.176471, 1):
+		_fail("The component must use the same single grey backdrop as Phone Creation Worksite.")
 		return
 	if component.get_node_or_null("WorksiteRoot/WorksiteMainContent/SectionsPanel") != null or component.get_node_or_null("WorksiteRoot/WorksiteMainContent/InspectorPanel") != null:
 		_fail("The old navigation rail or separate inspector panel is still present.")
