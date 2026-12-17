@@ -842,7 +842,7 @@ func _show_menu() -> void:
 	command_panel.scale = Vector2.ONE
 
 	var menu := VBoxContainer.new()
-	menu.add_theme_constant_override("separation", 11 if compact else 14)
+	menu.add_theme_constant_override("separation", 8 if compact else 14)
 	command_panel.add_child(menu)
 	var menu_heading := _label("DIGITAL WORLD MOBILES", 9 if compact else 10, Color("#D2A15C"), HORIZONTAL_ALIGNMENT_CENTER)
 	menu.add_child(menu_heading)
@@ -868,7 +868,7 @@ func _show_menu() -> void:
 	exit_game.set_meta("requires_account", false)
 	landing_menu_buttons = [worker_factory, new_game, continue_game, account, settings, exit_game]
 	for button in landing_menu_buttons:
-		button.custom_minimum_size = Vector2(0, 42 if compact else 54)
+		button.custom_minimum_size = Vector2(0, 38 if compact else 54)
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		button.disabled = true
 		_style_landing_command_button(button, button == new_game)
