@@ -1686,18 +1686,25 @@ func _append_visual_box(surface: SurfaceTool, size: Vector3, center: Vector3, co
 
 
 func _append_visual_face(surface: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3, color: Color) -> void:
-	surface.set_color(color)
-	surface.add_vertex(a)
-	surface.set_color(color)
-	surface.add_vertex(b)
-	surface.set_color(color)
-	surface.add_vertex(c)
-	surface.set_color(color)
-	surface.add_vertex(a)
-	surface.set_color(color)
-	surface.add_vertex(c)
-	surface.set_color(color)
-	surface.add_vertex(d)
+	var face_normal := (b - a).cross(c - a).normalized()
+	var uv_u_axis := Vector3.RIGHT
+	var uv_v_axis := Vector3.UP
+	if absf(face_normal.y) > 0.9:
+		uv_v_axis = Vector3.FORWARD
+	elif absf(face_normal.x) > 0.9:
+		uv_u_axis = Vector3.FORWARD
+	_append_visual_vertex(surface, a, color, uv_u_axis, uv_v_axis)
+	_append_visual_vertex(surface, b, color, uv_u_axis, uv_v_axis)
+	_append_visual_vertex(surface, c, color, uv_u_axis, uv_v_axis)
+	_append_visual_vertex(surface, a, color, uv_u_axis, uv_v_axis)
+	_append_visual_vertex(surface, c, color, uv_u_axis, uv_v_axis)
+	_append_visual_vertex(surface, d, color, uv_u_axis, uv_v_axis)
+
+
+func _append_visual_vertex(surface: SurfaceTool, point: Vector3, surface_color: Color, uv_u_axis: Vector3, uv_v_axis: Vector3) -> void:
+	surface.set_color(surface_color)
+	surface.set_uv(Vector2(point.dot(uv_u_axis), point.dot(uv_v_axis)))
+	surface.add_vertex(point)
 
 
 func _update_gate_for_segment(segment_index: int, old_level: int, old_progress: float, new_level: int, new_progress: float) -> void:
