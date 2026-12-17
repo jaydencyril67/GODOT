@@ -2023,7 +2023,8 @@ func _build_asphalt_road_network() -> void:
 	asphalt_material.roughness = 0.99
 	asphalt_material.metallic = 0.0
 	asphalt_material.metallic_specular = 0.10
-	asphalt_material.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
+	# Keep the asphalt grain visible at a stable road-grey value across lighting.
+	asphalt_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 
 	var road_surface := SurfaceTool.new()
 	road_surface.begin(Mesh.PRIMITIVE_TRIANGLES)
