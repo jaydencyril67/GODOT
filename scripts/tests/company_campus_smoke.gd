@@ -1127,7 +1127,7 @@ func _run_test_body() -> void:
 		return
 	var terrain_surface := campus.get_node_or_null("Campus_Ground_Base/Terrain") as MeshInstance3D
 	var terrain_material := terrain_surface.material_override as StandardMaterial3D if terrain_surface != null else null
-	if terrain_material == null or terrain_material.albedo_color != Color.WHITE or terrain_material.albedo_texture == null or terrain_material.shading_mode != BaseMaterial3D.SHADING_MODE_UNSHADED or terrain_material.uv1_scale != Vector3(800.0 / 3.0, 600.0 / 3.0, 1.0):
+	if terrain_material == null or terrain_material.albedo_color != Color.WHITE or terrain_material.albedo_texture == null or terrain_material.shading_mode != BaseMaterial3D.SHADING_MODE_PER_PIXEL or terrain_material.uv1_scale != Vector3(800.0 / 3.0, 600.0 / 3.0, 1.0):
 		_fail("The shared campus ground must use a textured dark asphalt-grey surface, not black charcoal.")
 		return
 	if road_surface_material.albedo_texture != terrain_material.albedo_texture:
