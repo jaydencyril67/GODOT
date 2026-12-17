@@ -15,6 +15,8 @@ const CAREER_SAVE_TIMEOUT_SECONDS := 120.0
 const CAREER_SAVE_ATTEMPTS := 4
 const CAREER_SAVE_RETRY_DELAYS_SECONDS: Array[float] = [5.0, 15.0, 30.0]
 const CAREER_SAVE_OFFLINE_RETRY_SECONDS := 30.0
+const PUBLIC_INTERNET_CHECK_URL := "https://www.google.com/generate_204"
+const NETWORK_DIAGNOSTIC_HISTORY_LIMIT := 12
 
 var access_token := ""
 var refresh_token := ""
@@ -25,6 +27,11 @@ var session_started_at := 0
 var last_restore_transient_failure := false
 var career_cache_read_only := false
 var offline_session_available := false
+var last_public_internet_check: Dictionary = {"state": "NOT TESTED", "ok": false}
+var last_service_connection_check: Dictionary = {"state": "NOT TESTED", "ok": false}
+var last_session_refresh_diagnostic: Dictionary = {"state": "NOT TESTED", "ok": false}
+var last_career_fetch_diagnostic: Dictionary = {"state": "NOT TESTED", "ok": false}
+var recent_network_diagnostics: Array[Dictionary] = []
 
 var _save_worker_running := false
 var _save_pending := false
@@ -47,8 +54,9 @@ func has_saved_session() -> bool:
 
 
 func check_service_connection(timeout_seconds: float = 60.0) -> Dictionary:
-	# Render may need time to wake a sleeping service. Do not classify a healthy
-	# device connection as offline after the old 8-second startup window.
+	# This checks the Digital World API specifically, not whether the device
+	# can reach the wider Internet. The separate public probe makes that clear.
+	var started_at_ms := Time.get_ticks_msec()
 	var request := HTTPRequest.new()
 	request.timeout = clampf(timeout_seconds, 1.0, 75.0)
 	request.body_size_limit = 32 * 1024
@@ -61,40 +69,137 @@ func check_service_connection(timeout_seconds: float = 60.0) -> Dictionary:
 	if request_error != OK:
 		request.queue_free()
 		var start_failure := {
+			"state": "FAILED",
 			"ok": false,
 			"status": 0,
 			"network_result": -1,
 			"request_start_error": request_error,
-			"error": "The Digital World server health check could not be started."
+			"duration_ms": maxi(0, Time.get_ticks_msec() - started_at_ms),
+			"error": "The Digital World server health check could not be started (Godot error %d)." % request_error
 		}
+		last_service_connection_check = start_failure
+		_record_network_diagnostic("/health", "GET", false, 0, -1, int(start_failure["duration_ms"]), str(start_failure["error"]))
 		push_warning("[DigitalWorld] Health check could not start (Godot error %d)." % request_error)
-		return start_failure
+		return last_service_connection_check.duplicate(true)
+
 	var completed: Array = await request.request_completed
 	request.queue_free()
 	var result_code := int(completed[0])
 	var response_code := int(completed[1])
-	if result_code != HTTPRequest.RESULT_SUCCESS or response_code < 200 or response_code >= 300:
-		var failure := {
-			"ok": false,
-			"status": response_code,
-			"network_result": result_code,
-			"error": "The Digital World server did not respond successfully."
-		}
+	var duration_ms := maxi(0, Time.get_ticks_msec() - started_at_ms)
+	var is_ok := result_code == HTTPRequest.RESULT_SUCCESS and response_code >= 200 and response_code < 300
+	last_service_connection_check = {
+		"state": "PASS" if is_ok else "FAILED",
+		"ok": is_ok,
+		"status": response_code,
+		"network_result": result_code,
+		"duration_ms": duration_ms,
+		"error": "" if is_ok else "The Digital World health endpoint did not respond successfully."
+	}
+	_record_network_diagnostic("/health", "GET", is_ok, response_code, result_code, duration_ms, str(last_service_connection_check["error"]))
+	if not is_ok:
 		push_warning("[DigitalWorld] Health check failed (network result %d, HTTP %d)." % [result_code, response_code])
-		return failure
+		return last_service_connection_check.duplicate(true)
 	print("[DigitalWorld] Health check succeeded (HTTP %d)." % response_code)
-	return {"ok": true, "status": response_code}
+	return last_service_connection_check.duplicate(true)
 
 
+func check_public_internet_connection(timeout_seconds: float = 10.0) -> Dictionary:
+	# This independent HTTPS probe helps distinguish general Internet access
+	# from an unavailable Digital World API. It never changes account state.
+	var started_at_ms := Time.get_ticks_msec()
+	var request := HTTPRequest.new()
+	request.timeout = clampf(timeout_seconds, 1.0, 20.0)
+	request.body_size_limit = 1024
+	add_child(request)
+	var request_error := request.request(
+		PUBLIC_INTERNET_CHECK_URL,
+		PackedStringArray(["Accept: */*"]),
+		HTTPClient.METHOD_GET
+	)
+	if request_error != OK:
+		request.queue_free()
+		last_public_internet_check = {
+			"state": "FAILED",
+			"ok": false,
+			"status": 0,
+			"network_result": -1,
+			"duration_ms": maxi(0, Time.get_ticks_msec() - started_at_ms),
+			"error": "The public Internet probe could not start (Godot error %d)." % request_error
+		}
+		_record_network_diagnostic("google.com/generate_204", "GET", false, 0, -1, int(last_public_internet_check["duration_ms"]), str(last_public_internet_check["error"]))
+		return last_public_internet_check.duplicate(true)
+
+	var completed: Array = await request.request_completed
+	request.queue_free()
+	var result_code := int(completed[0])
+	var response_code := int(completed[1])
+	var duration_ms := maxi(0, Time.get_ticks_msec() - started_at_ms)
+	var is_ok := result_code == HTTPRequest.RESULT_SUCCESS and response_code >= 200 and response_code < 300
+	last_public_internet_check = {
+		"state": "PASS" if is_ok else "FAILED",
+		"ok": is_ok,
+		"status": response_code,
+		"network_result": result_code,
+		"duration_ms": duration_ms,
+		"error": "" if is_ok else "The independent public HTTPS probe did not complete successfully."
+	}
+	_record_network_diagnostic("google.com/generate_204", "GET", is_ok, response_code, result_code, duration_ms, str(last_public_internet_check["error"]))
+	return last_public_internet_check.duplicate(true)
+
+
+func get_network_diagnostics() -> Dictionary:
+	return {
+		"public_internet": last_public_internet_check.duplicate(true),
+		"digital_world_api": last_service_connection_check.duplicate(true),
+		"session_refresh": last_session_refresh_diagnostic.duplicate(true),
+		"career_fetch": last_career_fetch_diagnostic.duplicate(true),
+		"recent_requests": recent_network_diagnostics.duplicate(true),
+		"api_host": "api-godot.onrender.com"
+	}
+
+
+func _record_network_diagnostic(
+	endpoint: String,
+	method: String,
+	ok: bool,
+	http_status: int,
+	network_result: int,
+	duration_ms: int,
+	error_text: String
+) -> void:
+	var record := {
+		"time": Time.get_datetime_string_from_system(),
+		"endpoint": endpoint,
+		"method": method,
+		"ok": ok,
+		"http_status": http_status,
+		"network_result": network_result,
+		"duration_ms": duration_ms,
+		"error": error_text.substr(0, 360)
+	}
+	recent_network_diagnostics.append(record)
+	while recent_network_diagnostics.size() > NETWORK_DIAGNOSTIC_HISTORY_LIMIT:
+		recent_network_diagnostics.pop_front()
+	print("[DigitalWorld][Network] %s %s | HTTP %d | network %d | %d ms%s" % [
+		method, endpoint, http_status, network_result, duration_ms,
+		(" | " + error_text.substr(0, 180)) if not error_text.is_empty() else ""
+	])
+
+
+func restore_session()
 func restore_session() -> bool:
 	last_restore_transient_failure = false
 	offline_session_available = false
 	career_cache_read_only = false
+	last_session_refresh_diagnostic = {"state": "CHECKING SAVED SESSION", "ok": false, "status": 0, "error": ""}
 	var config := ConfigFile.new()
 	if config.load(AUTH_SESSION_PATH) != OK:
+		last_session_refresh_diagnostic = {"state": "NO SAVED SESSION FILE", "ok": false, "status": 0, "error": "No saved authentication session file was found."}
 		return false
 	refresh_token = str(config.get_value("auth", "refresh_token", ""))
 	if refresh_token.is_empty():
+		last_session_refresh_diagnostic = {"state": "NO SAVED REFRESH TOKEN", "ok": false, "status": 0, "error": "The local session file contains no refresh token."}
 		return false
 	session_started_at = int(config.get_value("auth", "session_started_at", 0))
 	if session_started_at <= 0:
@@ -105,6 +210,7 @@ func restore_session() -> bool:
 		if migration_save_error != OK:
 			push_warning("The existing saved login expiry could not be updated on this device.")
 	if int(Time.get_unix_time_from_system()) - session_started_at >= SESSION_MAX_AGE_SECONDS:
+		last_session_refresh_diagnostic = {"state": "SESSION EXPIRED LOCALLY", "ok": false, "status": 0, "error": "This saved device session exceeded its seven-day lifetime."}
 		_clear_session()
 		return false
 
@@ -119,14 +225,31 @@ func restore_session() -> bool:
 			false,
 			SESSION_RESTORE_TIMEOUT_SECONDS
 		)
-		if bool(response.get("ok", false)):
+		var refresh_ok := bool(response.get("ok", false))
+		last_session_refresh_diagnostic = {
+			"state": "REFRESH RESPONSE RECEIVED" if refresh_ok else "REFRESH FAILED",
+			"ok": refresh_ok,
+			"status": int(response.get("status", 0)),
+			"network_result": int(response.get("network_result", -1)),
+			"attempt": attempt + 1,
+			"error": str(response.get("error", ""))
+		}
+		if refresh_ok:
 			_store_session(response.get("data", {}))
-			return is_authenticated()
+			if is_authenticated():
+				last_session_refresh_diagnostic["state"] = "AUTHENTICATED"
+				last_session_refresh_diagnostic["ok"] = true
+				return true
+			last_session_refresh_diagnostic["state"] = "INVALID SESSION RESPONSE"
+			last_session_refresh_diagnostic["ok"] = false
+			last_session_refresh_diagnostic["error"] = "The API responded, but did not provide a complete authenticated session."
+			return false
 
 		var status := int(response.get("status", 0))
 		if _is_transient_api_failure(response):
 			last_restore_transient_failure = true
 		if status == 400 or status == 401 or status == 403:
+			last_session_refresh_diagnostic["state"] = "SESSION REJECTED"
 			_clear_session()
 			return false
 		if attempt + 1 < SESSION_RESTORE_ATTEMPTS and (status == 0 or status == 408 or status == 429 or status >= 500):
@@ -136,6 +259,7 @@ func restore_session() -> bool:
 		return false
 	push_warning("Saved login could not be refreshed after the retry limit. It remains stored on this device.")
 	return false
+
 
 
 func sign_up(email: String, password: String, full_name: String) -> Dictionary:
@@ -226,14 +350,39 @@ func google_authenticate(link_existing_account: bool = false) -> Dictionary:
 
 func load_career() -> Dictionary:
 	if not is_authenticated():
+		last_career_fetch_diagnostic = {"state": "NOT AUTHENTICATED", "ok": false, "source": "none", "status": 0, "error": "Sign in before loading a career."}
 		return {"ok": false, "error": "Sign in before loading a career."}
 	career_cache_read_only = false
+	last_career_fetch_diagnostic = {"state": "FETCHING CLOUD CAREER", "ok": false, "source": "cloud", "status": 0, "error": ""}
 	var cache := get_node_or_null("/root/SmartCache")
 	var response: Dictionary = await _request_json("/careers/me", HTTPClient.METHOD_GET, {}, true)
 	if not bool(response.get("ok", false)):
+		var cloud_failure := {
+			"state": "CLOUD CAREER REQUEST FAILED",
+			"ok": false,
+			"source": "cloud",
+			"status": int(response.get("status", 0)),
+			"network_result": int(response.get("network_result", -1)),
+			"error": str(response.get("error", "The cloud career request failed."))
+		}
+		last_career_fetch_diagnostic = cloud_failure.duplicate(true)
 		if cache != null and _is_transient_api_failure(response):
 			var cached_response := load_cached_career_snapshot()
 			if bool(cached_response.get("ok", false)):
+				# Preserve the original cloud error in the cache response. Without
+				# this, the UI only says "read-only" and hides the actual failure.
+				cached_response["cloud_fallback_reason"] = str(response.get("error", ""))
+				cached_response["cloud_http_status"] = int(response.get("status", 0))
+				cached_response["cloud_network_result"] = int(response.get("network_result", -1))
+				last_career_fetch_diagnostic = {
+					"state": "DEVICE CACHE FALLBACK",
+					"ok": false,
+					"source": "device cache",
+					"read_only": true,
+					"status": int(response.get("status", 0)),
+					"network_result": int(response.get("network_result", -1)),
+					"error": str(response.get("error", "Cloud career request failed; a saved device copy was opened."))
+				}
 				return cached_response
 		return response
 	var wrapper: Dictionary = response.get("data", {})
@@ -242,10 +391,18 @@ func load_career() -> Dictionary:
 		career_id = ""
 		if cache != null:
 			cache.clear_account_cache(user_id)
+		last_career_fetch_diagnostic = {
+			"state": "CLOUD REACHABLE — NO CAREER RECORD",
+			"ok": true,
+			"source": "cloud",
+			"status": int(response.get("status", 0)),
+			"error": "The API responded successfully but returned no career row for this account."
+		}
 		return response
 	var row: Dictionary = rows[0]
 	career_id = str(row.get("id", ""))
 	var remote_value: Variant = row.get("career_data", {})
+	var read_only_reason := ""
 	if cache != null and remote_value is Dictionary and not career_id.is_empty():
 		var cloud_snapshot: Dictionary = remote_value.duplicate(true)
 		cloud_snapshot["full_name"] = str(row.get("founder_name", cloud_snapshot.get("full_name", "")))
@@ -273,12 +430,15 @@ func load_career() -> Dictionary:
 						# Second-level timestamps cannot prove ordering. Preserve the
 						# outbox and prevent writes rather than risk a stale overwrite.
 						career_cache_read_only = true
+						read_only_reason = "Cloud and queued local saves share a timestamp but contain different data; safe ordering cannot be proven."
 						chosen_snapshot = pending_value.duplicate(true)
 				else:
 					career_cache_read_only = true
+					read_only_reason = "The cloud record is older than the queued local save; safe synchronization is not yet confirmed."
 					chosen_snapshot = pending_value.duplicate(true)
 			else:
 				career_cache_read_only = true
+				read_only_reason = "Cloud timestamp comparison was unavailable for a queued local save."
 				if pending_value is Dictionary:
 					chosen_snapshot = pending_value.duplicate(true)
 		cache.store_career_snapshot(user_id, career_id, chosen_snapshot, str(row.get("updated_at", "")))
@@ -286,7 +446,16 @@ func load_career() -> Dictionary:
 		rows[0] = row
 		wrapper["data"] = rows
 		response["data"] = wrapper
+	last_career_fetch_diagnostic = {
+		"state": "CLOUD CAREER LOADED READ-ONLY" if career_cache_read_only else "CLOUD CAREER VERIFIED",
+		"ok": true,
+		"source": "cloud",
+		"read_only": career_cache_read_only,
+		"status": int(response.get("status", 0)),
+		"error": read_only_reason
+	}
 	return response
+
 
 
 func restore_offline_identity() -> bool:
@@ -540,6 +709,7 @@ func _request_json(
 	authenticated: bool = true,
 	timeout_seconds: float = REQUEST_TIMEOUT_SECONDS
 ) -> Dictionary:
+	var started_at_ms := Time.get_ticks_msec()
 	var request := HTTPRequest.new()
 	request.timeout = maxf(timeout_seconds, 1.0)
 	request.body_size_limit = 8 * 1024 * 1024
@@ -549,20 +719,24 @@ func _request_json(
 	if authenticated:
 		if access_token.is_empty():
 			request.queue_free()
-			return {"ok": false, "status": 0, "error": "Your session has expired. Please sign in again."}
+			var missing_token := {"ok": false, "status": 0, "error": "Your session has expired. Please sign in again."}
+			_record_network_diagnostic(path, str(method), false, 0, -1, maxi(0, Time.get_ticks_msec() - started_at_ms), str(missing_token["error"]))
+			return missing_token
 		headers.append("Authorization: Bearer " + access_token)
 
 	var body := "" if method == HTTPClient.METHOD_GET or method == HTTPClient.METHOD_DELETE else JSON.stringify(payload)
 	var request_error := request.request(API_BASE_URL + path, headers, method, body)
 	if request_error != OK:
 		request.queue_free()
-		return {
+		var start_failure := {
 			"ok": false,
 			"status": 0,
 			"network_result": -1,
 			"request_start_error": request_error,
 			"error": "The request could not be started (Godot error %d). Check your internet connection." % request_error
 		}
+		_record_network_diagnostic(path, str(method), false, 0, -1, maxi(0, Time.get_ticks_msec() - started_at_ms), str(start_failure["error"]))
+		return start_failure
 
 	var completed: Array = await request.request_completed
 	request.queue_free()
@@ -572,16 +746,23 @@ func _request_json(
 	var response_text := response_body.get_string_from_utf8()
 	var parsed: Variant = JSON.parse_string(response_text) if not response_text.is_empty() else {}
 	var data: Dictionary = parsed if parsed is Dictionary else {"raw": response_text}
+	var duration_ms := maxi(0, Time.get_ticks_msec() - started_at_ms)
 	if result_code != HTTPRequest.RESULT_SUCCESS:
-		return {
+		var network_failure := {
 			"ok": false,
 			"status": response_code,
 			"network_result": result_code,
 			"error": "Could not reach the Digital World server (network result %d, HTTP %d). Check your connection and try again." % [result_code, response_code]
 		}
+		_record_network_diagnostic(path, str(method), false, response_code, result_code, duration_ms, str(network_failure["error"]))
+		return network_failure
 	if response_code < 200 or response_code >= 300:
 		var message := str(data.get("message", data.get("error_description", "The server rejected the request.")))
 		if data.get("message") is Array:
 			message = "; ".join(PackedStringArray(data.get("message")))
-		return {"ok": false, "status": response_code, "error": message, "data": data}
+		var http_failure := {"ok": false, "status": response_code, "error": message, "data": data}
+		_record_network_diagnostic(path, str(method), false, response_code, result_code, duration_ms, message)
+		return http_failure
+	_record_network_diagnostic(path, str(method), true, response_code, result_code, duration_ms, "")
 	return {"ok": true, "status": response_code, "data": data}
+
