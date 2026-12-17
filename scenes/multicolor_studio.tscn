@@ -1,48 +1,45 @@
-[gd_scene load_steps=17 format=3]
+[gd_scene load_steps=16 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/multicolor_studio.gd" id="1_studio"]
 
+[sub_resource type="ProceduralSkyMaterial" id="StudioSkyMaterial"]
+sky_top_color = Color(0.18, 0.37, 0.61, 1)
+sky_horizon_color = Color(0.69, 0.81, 0.87, 1)
+sky_curve = 0.18
+ground_bottom_color = Color(0.1, 0.15, 0.1, 1)
+ground_horizon_color = Color(0.43, 0.52, 0.38, 1)
+ground_curve = 0.15
+energy_multiplier = 1.0
+
+[sub_resource type="Sky" id="StudioSky"]
+sky_material = SubResource("StudioSkyMaterial")
+
 [sub_resource type="Environment" id="StudioEnvironment"]
-background_mode = 1
-background_color = Color(0.105, 0.12, 0.125, 1)
+background_mode = 2
+background_sky = SubResource("StudioSky")
 ambient_light_source = 2
-ambient_light_color = Color(0.82, 0.86, 0.87, 1)
+ambient_light_color = Color(0.82, 0.87, 0.92, 1)
 ambient_light_energy = 0.82
 tonemap_mode = 2
 
-[sub_resource type="StandardMaterial3D" id="StudioFloorMaterial"]
-albedo_color = Color(0.32, 0.35, 0.36, 1)
-roughness = 0.94
-
-[sub_resource type="StandardMaterial3D" id="StudioWallMaterial"]
-albedo_color = Color(0.62, 0.65, 0.66, 1)
-roughness = 0.96
-
 [sub_resource type="StandardMaterial3D" id="StudioTableMaterial"]
-albedo_color = Color(0.24, 0.27, 0.28, 1)
-roughness = 0.74
+albedo_color = Color(0.16, 0.18, 0.19, 1)
+roughness = 0.72
 metallic = 0.04
 
 [sub_resource type="StandardMaterial3D" id="StudioChairFrameMaterial"]
 albedo_color = Color(0.12, 0.15, 0.16, 1)
-roughness = 0.62
-metallic = 0.28
+roughness = 0.76
+metallic = 0.16
 
 [sub_resource type="StandardMaterial3D" id="StudioChairSeatMaterial"]
-albedo_color = Color(0.34, 0.38, 0.39, 1)
-roughness = 0.88
+albedo_color = Color(0.55, 0.35, 0.27, 1)
+roughness = 0.96
 
-[sub_resource type="BoxMesh" id="StudioFloorMesh"]
-size = Vector3(9, 0.2, 7.4)
-material = SubResource("StudioFloorMaterial")
-
-[sub_resource type="BoxMesh" id="StudioBackWallMesh"]
-size = Vector3(9, 3.5, 0.16)
-material = SubResource("StudioWallMaterial")
-
-[sub_resource type="BoxMesh" id="StudioSideWallMesh"]
-size = Vector3(0.16, 3.5, 7.4)
-material = SubResource("StudioWallMaterial")
+[sub_resource type="PlaneMesh" id="StudioFieldMesh"]
+size = Vector2(94, 138)
+subdivide_width = 1
+subdivide_depth = 1
 
 [sub_resource type="BoxMesh" id="StudioDeskTopMesh"]
 size = Vector3(2.1, 0.12, 0.9)
@@ -75,31 +72,14 @@ script = ExtResource("1_studio")
 environment = SubResource("StudioEnvironment")
 
 [node name="StudioKeyLight" type="DirectionalLight3D" parent="."]
-rotation_degrees = Vector3(-42, -24, 0)
-light_color = Color(0.98, 0.99, 0.98, 1)
-light_energy = 1.05
+rotation_degrees = Vector3(-47, -32, 0)
+light_color = Color(1, 0.98, 0.92, 1)
+light_energy = 1.28
 shadow_enabled = true
-directional_shadow_max_distance = 24.0
+directional_shadow_max_distance = 48.0
 
-[node name="StudioFloor" type="MeshInstance3D" parent="."]
-position = Vector3(0, -0.1, 0)
-mesh = SubResource("StudioFloorMesh")
-
-[node name="StudioBackWall" type="MeshInstance3D" parent="."]
-position = Vector3(0, 1.75, -3.62)
-mesh = SubResource("StudioBackWallMesh")
-
-[node name="StudioFrontWall" type="MeshInstance3D" parent="."]
-position = Vector3(0, 1.75, 3.62)
-mesh = SubResource("StudioBackWallMesh")
-
-[node name="StudioLeftWall" type="MeshInstance3D" parent="."]
-position = Vector3(-4.42, 1.75, 0)
-mesh = SubResource("StudioSideWallMesh")
-
-[node name="StudioRightWall" type="MeshInstance3D" parent="."]
-position = Vector3(4.42, 1.75, 0)
-mesh = SubResource("StudioSideWallMesh")
+[node name="StudioField" type="MeshInstance3D" parent="."]
+mesh = SubResource("StudioFieldMesh")
 
 [node name="StudioTable" type="Node3D" parent="."]
 position = Vector3(-0.75, 0, -0.8)
@@ -152,7 +132,7 @@ position = Vector3(0.24, 0.23, 0.21)
 mesh = SubResource("StudioChairLegMesh")
 
 [node name="PlayerCharacter" type="CharacterBody3D" parent="."]
-position = Vector3(1.85, 0, 2.35)
+position = Vector3(1.85, 0, 3.05)
 collision_layer = 1
 collision_mask = 1
 floor_snap_length = 0.3
@@ -167,4 +147,4 @@ position = Vector3(0, 1.62, 0)
 current = true
 fov = 78.0
 near = 0.08
-far = 80.0
+far = 240.0
