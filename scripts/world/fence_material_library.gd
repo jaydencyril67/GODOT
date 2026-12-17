@@ -53,7 +53,7 @@ static func _texture_profile(level: int) -> String:
 		1:
 			return "treated_timber_grain"
 		2:
-			return "subtle_concrete_masonry"
+			return "smooth_plastered_concrete"
 		3:
 			return "powder_coated_brushed_steel"
 		_:
@@ -77,7 +77,7 @@ static func _roughness(level: int, component: String) -> float:
 		1:
 			return 0.91
 		2:
-			return 0.88 if component != "details" else 0.78
+			return 0.94
 		3:
 			return 0.43 if component != "details" else 0.36
 		_:
@@ -107,20 +107,9 @@ static func _get_palette(level: int, component: String) -> Array[Color]:
 				Color("#87603F"), Color("#C09261"), Color("#A87549")
 			]
 		2:
-			if component == "posts":
-				return [
-					Color("#747A77"), Color("#8C918B"), Color("#A2A49A"),
-					Color("#7D8580"), Color("#96988F")
-				]
-			if component == "details":
-				return [
-					Color("#686F6C"), Color("#858981"), Color("#A4A69D"),
-					Color("#777E79")
-				]
-			return [
-				Color("#B6B6AE"), Color("#C3C2B8"), Color("#A8ADA7"),
-				Color("#D0CABD"), Color("#A9AAA1"), Color("#BDBCB2")
-			]
+			# One consistent warm-grey render colour keeps piers, wall faces and
+			# coping visually continuous after the plaster finish is applied.
+			return [Color("#C9C8C0")]
 		3:
 			if component == "posts":
 				return [
@@ -180,17 +169,12 @@ static func _sample_texture(profile: String, x: int, y: int) -> float:
 			var long_grain := sin(grain_phase)
 			var fine_grain := sin(grain_phase * 4.0 + y_phase * 2.0)
 			return clampf(0.88 + long_grain * 0.038 + fine_grain * 0.009 + fine_noise * 0.018, 0.78, 0.98)
-		"subtle_concrete_masonry":
-			var row := floori(float(y) / 32.0)
-			var stagger := 16 if row % 2 == 1 else 0
-			var vertical_offset := posmod(x + stagger, 32)
-			var horizontal_offset := posmod(y, 32)
-			var vertical_joint := vertical_offset <= 1 or vertical_offset >= 31
-			var horizontal_joint := horizontal_offset <= 1 or horizontal_offset >= 31
-			if vertical_joint or horizontal_joint:
-				return 0.61 + fine_noise * 0.018
-			var mottling := sin(x_phase * 11.0 + y_phase * 7.0) * 0.5
-			return clampf(0.87 + mottling * 0.025 + fine_noise * 0.035, 0.78, 0.96)
+		"smooth_plastered_concrete":
+			# Fine, low-contrast surface grain suggests exterior plaster without
+			# drawing masonry courses, mortar lines or individual block edges.
+			var finish_wave := sin(x_phase * 3.0 + y_phase * 2.0) * 0.35 + cos(x_phase * 5.0 - y_phase * 3.0) * 0.25
+			return clampf(0.975 + fine_noise * 0.009 + finish_wave * 0.004, 0.955, 0.992)
+
 		"powder_coated_brushed_steel":
 			var brush := sin(y_phase * 9.0 + sin(x_phase * 3.0) * 0.7)
 			var micro := sin(y_phase * 27.0 + x_phase * 5.0)
