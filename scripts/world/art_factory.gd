@@ -107,7 +107,7 @@ func _get_model_bounds() -> AABB:
 	return combined
 
 
-func _transform_bounds(source: AABB, transform: Transform3D) -> AABB:
+func _transform_bounds(source: AABB, relative_transform: Transform3D) -> AABB:
 	var result := AABB()
 	var has_point := false
 	for corner_index in range(8):
@@ -116,7 +116,7 @@ func _transform_bounds(source: AABB, transform: Transform3D) -> AABB:
 			source.position.y + (source.size.y if (corner_index & 2) != 0 else 0.0),
 			source.position.z + (source.size.z if (corner_index & 4) != 0 else 0.0)
 		)
-		var point: Vector3 = transform * corner
+		var point: Vector3 = relative_transform * corner
 		if not has_point:
 			result = AABB(point, Vector3.ZERO)
 			has_point = true

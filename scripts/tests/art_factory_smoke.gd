@@ -3,6 +3,8 @@ const ArtFactoryScene: PackedScene = preload("res://scenes/art_factory.tscn")
 const GAME_SCRIPT_PATH := "res://scripts/digitalworld_game.gd"
 const MODEL_PATH := "res://assets/test.glb"
 
+var back_signal_received := false
+
 func _initialize() -> void:
 	call_deferred("_run_test")
 
@@ -83,12 +85,10 @@ func _run_test() -> void:
 	if back == null:
 		_fail("The Back button is missing.")
 		return
-	var returned := false
-	factory.back_requested.connect(func() -> void:
-		returned = true
-	)
+	back_signal_received = false
+	factory.back_requested.connect(_on_factory_back_requested)
 	back.pressed.emit()
-	if not returned:
+	if not back_signal_received:
 		_fail("Back did not request landing-page navigation.")
 		return
 
@@ -104,6 +104,10 @@ func _run_test() -> void:
 		return
 	print("ART_FACTORY_SMOKE_TEST: PASS | geometry_only_chair=verified | direct_landing_entry=verified | no_auth=verified | six_paint_palettes=verified | procedural_multicolor_shader=verified | live_controls=verified | touch_orbit=verified")
 	quit(0)
+
+func _on_factory_back_requested() -> void:
+	back_signal_received = true
+
 
 func _find_mesh_instance(node: Node) -> MeshInstance3D:
 	if node is MeshInstance3D:
