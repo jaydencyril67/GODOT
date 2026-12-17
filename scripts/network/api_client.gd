@@ -548,6 +548,8 @@ func _replay_pending_career_save(expected_user_id: String, expected_career_id: S
 	var verify_response: Dictionary = await _request_json("/careers/me", HTTPClient.METHOD_GET, {}, true)
 	if not bool(verify_response.get("ok", false)):
 		return {"ok": false, "error": "The queued save was sent, but its cloud result could not be verified yet."}
+	if not is_authenticated() or user_id != expected_user_id:
+		return {"ok": false, "error": "The authenticated session changed while the queued save was being verified."}
 	var verify_wrapper_value: Variant = verify_response.get("data", {})
 	if not (verify_wrapper_value is Dictionary):
 		return {"ok": false, "error": "The queued save verification returned an invalid response."}
