@@ -117,7 +117,7 @@ func _apply_furniture_materials() -> void:
 		var upholstered_part := get_node("StudioChair/" + chair_part) as MeshInstance3D
 		if is_instance_valid(upholstered_part):
 			upholstered_part.material_override = upholstery_material
-			upholstered_part.set_meta("multicolor_surface", "warm_sage_upholstery_weave_32px")
+			upholstered_part.set_meta("multicolor_surface", "warm_terracotta_upholstery_weave_32px")
 	for leg_name in ["ChairLegFrontLeft", "ChairLegFrontRight", "ChairLegBackLeft", "ChairLegBackRight"]:
 		var chair_leg := get_node("StudioChair/" + leg_name) as MeshInstance3D
 		if is_instance_valid(chair_leg):
@@ -308,7 +308,7 @@ func _build_controls() -> void:
 
 	status_label = Label.new()
 	status_label.name = "StudioStatus"
-	status_label.text = "MATERIAL EXPERIMENT ROOM  ·  READY"
+	status_label.text = "OPEN PLOT MATERIAL EXPERIMENT  ·  READY"
 	status_label.add_theme_font_size_override("font_size", 9)
 	status_label.add_theme_color_override("font_color", Color("#AEB9B8"))
 	heading_stack.add_child(status_label)
