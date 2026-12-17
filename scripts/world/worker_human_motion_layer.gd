@@ -145,23 +145,40 @@ func _cache_foot_anchor_height_offsets() -> void:
 	_foot_lateral_offsets.clear()
 	if not is_instance_valid(_skeleton) or not is_instance_valid(_actor):
 		return
-	var actor_right := _actor.global_basis.x.normalized()
 	for side_value in ["left", "right"]:
 		var side: String = str(side_value)
 		var foot_key: String = "foot_" + side
 		if not _bones.has(foot_key):
 			continue
-		var foot_world := _get_bone_world_position(foot_key)
-		var foot_from_actor := foot_world - _actor.global_position
-		_foot_anchor_height_offsets[side] = foot_from_actor.y
-		_foot_lateral_offsets[side] = foot_from_actor.dot(actor_right)
+		# Binding also happens for construction workers before their actor enters
+		# the SceneTree. Cache foot offsets in actor space without global queries.
+		var foot_actor_space := _get_bone_position_in_actor_space(foot_key)
+		_foot_anchor_height_offsets[side] = foot_actor_space.y
+		_foot_lateral_offsets[side] = foot_actor_space.x
 
 
-func _get_bone_world_position(bone_key: String) -> Vector3:
+func _get_skeleton_transform_in_actor_space() -> Transform3D:
+	var transform_in_actor := Transform3D.IDENTITY
+	var cursor: Node = _skeleton
+	while is_instance_valid(cursor) and cursor != _actor:
+		if cursor is Node3D:
+			transform_in_actor = (cursor as Node3D).transform * transform_in_actor
+		cursor = cursor.get_parent()
+	return transform_in_actor if cursor == _actor else Transform3D.IDENTITY
+
+
+func _get_bone_position_in_actor_space(bone_key: String) -> Vector3:
 	if not _bones.has(bone_key) or not is_instance_valid(_skeleton):
 		return Vector3.ZERO
 	var bone_pose := _skeleton.get_bone_global_pose(int(_bones[bone_key]))
-	return _skeleton.global_transform * bone_pose.origin
+	return _get_skeleton_transform_in_actor_space() * bone_pose.origin
+
+
+func _get_bone_world_position(bone_key: String) -> Vector3:
+	var actor_space_position := _get_bone_position_in_actor_space(bone_key)
+	if is_instance_valid(_actor) and _actor.is_inside_tree():
+		return _actor.global_transform * actor_space_position
+	return actor_space_position
 
 
 func _get_side_cycle_phase(side: String, phase: float) -> float:
