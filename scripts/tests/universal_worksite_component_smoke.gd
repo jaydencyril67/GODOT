@@ -2,6 +2,7 @@ extends SceneTree
 
 const COMPONENT_SCENE: PackedScene = preload("res://scenes/universal_worksite_component.tscn")
 const LAB_SCENE: PackedScene = preload("res://scenes/universal_worksite_lab.tscn")
+const SLIDER_SCENE: PackedScene = preload("res://scenes/universal_worksite_slider.tscn")
 
 
 func _initialize() -> void:
@@ -103,6 +104,66 @@ func _run_universal_worksite_component_test() -> void:
 	component.queue_free()
 	await process_frame
 
+	var slider_component := SLIDER_SCENE.instantiate() as Control
+	if slider_component == null:
+		_fail("The reusable slider scene could not be instantiated independently.")
+		return
+	root.add_child(slider_component)
+	await process_frame
+	slider_component.call("configure", {
+		"label_text": "TEST RANGE",
+		"minimum": 0.0,
+		"maximum": 100.0,
+		"increment": 5.0,
+		"value": 50.0,
+		"value_prefix": "$",
+		"decimal_places": 0,
+		"adjustment_step": 5.0
+	})
+	await process_frame
+
+	var slider_track := slider_component.get_node("SliderLayout/SliderRow/TrackSlider") as HSlider
+	var decrease_button := slider_component.get_node("SliderLayout/SliderRow/DecreaseButton") as Button
+	var increase_button := slider_component.get_node("SliderLayout/SliderRow/IncreaseButton") as Button
+	var slider_value_label := slider_component.get_node("SliderLayout/HeaderRow/ValueLabel") as Label
+	if slider_track == null or decrease_button == null or increase_button == null or slider_value_label == null:
+		_fail("The reusable slider must expose its range, live value and glass adjustment controls.")
+		return
+	if not is_equal_approx(slider_track.min_value, 0.0) or not is_equal_approx(slider_track.max_value, 100.0) or not is_equal_approx(slider_track.step, 5.0):
+		_fail("The reusable slider did not apply its configurable range and increment.")
+		return
+	if slider_value_label.text != "$50":
+		_fail("The reusable slider's value display did not apply its prefix and initial value.")
+		return
+
+	var slider_events := {"count": 0, "value": 0.0}
+	slider_component.connect("value_changed", func(next_value: float) -> void:
+		slider_events["count"] += 1
+		slider_events["value"] = next_value
+	)
+	slider_track.value = 65.0
+	if int(slider_events["count"]) != 1 or not is_equal_approx(float(slider_events["value"]), 65.0) or slider_value_label.text != "$65":
+		_fail("Dragging the reusable slider must emit its live value and update the display label.")
+		return
+	increase_button.emit_signal("pressed")
+	if not is_equal_approx(slider_track.value, 70.0):
+		_fail("The reusable glass plus button did not adjust by the configured amount.")
+		return
+	decrease_button.emit_signal("pressed")
+	if not is_equal_approx(slider_track.value, 65.0):
+		_fail("The reusable glass minus button did not adjust by the configured amount.")
+		return
+	var decrease_style := decrease_button.get_theme_stylebox("normal") as StyleBoxFlat
+	var increase_style := increase_button.get_theme_stylebox("normal") as StyleBoxFlat
+	if decrease_style == null or increase_style == null or decrease_style.bg_color.a >= 0.3 or increase_style.border_color.a < 0.5:
+		_fail("The slider's own adjustment buttons must use the same transparent glass finish when used independently.")
+		return
+	if decrease_button.focus_mode != Control.FOCUS_NONE or increase_button.focus_mode != Control.FOCUS_NONE:
+		_fail("Reusable slider buttons must not show focus highlights.")
+		return
+	slider_component.queue_free()
+	await process_frame
+
 	var lab := LAB_SCENE.instantiate() as Control
 	if lab == null:
 		_fail("The standalone Universal Worksite Lab could not be instantiated.")
@@ -125,7 +186,8 @@ func _run_universal_worksite_component_test() -> void:
 	var neutral_button := lab.find_child("NeutralButton", true, false) as Button
 	var mint_button := lab.find_child("MintButton", true, false) as Button
 	var amber_button := lab.find_child("AmberButton", true, false) as Button
-	if sample_display == null or neutral_button == null or mint_button == null or amber_button == null:
+	var tint_slider := lab.find_child("SurfaceTintSlider", true, false) as Control
+	if sample_display == null or neutral_button == null or mint_button == null or amber_button == null or tint_slider == null:
 		_fail("The Lab's display preview or fixed glass sample buttons are missing.")
 		return
 	if lab.find_child("ButtonCountInput", true, false) != null or lab.find_child("ButtonCountRow", true, false) != null:
@@ -151,6 +213,20 @@ func _run_universal_worksite_component_test() -> void:
 	mint_button.emit_signal("pressed")
 	if sample_display.color != Color("#8FC6A8"):
 		_fail("The right-side glass controls did not update the left-side display.")
+		return
+
+	var lab_slider_track := tint_slider.get_node("SliderLayout/SliderRow/TrackSlider") as HSlider
+	if lab_slider_track == null or not is_equal_approx(lab_slider_track.value, 100.0):
+		_fail("The Lab must mount the reusable slider with its configured initial setting.")
+		return
+	lab_slider_track.value = 50.0
+	var expected_tint := Color("#D7D2C8").lerp(Color("#8FC6A8"), 0.5)
+	if not sample_display.color.is_equal_approx(expected_tint):
+		_fail("The Lab's reusable slider must update the left-side preview continuously.")
+		return
+	lab_slider_track.value = 100.0
+	if sample_display.color != Color("#8FC6A8"):
+		_fail("The Lab's preview should return to the selected surface tone at full intensity.")
 		return
 
 	var late_button := Button.new()
