@@ -24,6 +24,7 @@ const CAMPUS_GROUND_BASE_SCENE_PATH := "res://scenes/campus_ground_base.tscn"
 const CAMPUS_LAND_PLOTS_SCENE_PATH := "res://scenes/campus_land_plots.tscn"
 const GroundSurfaceLibraryScript = preload("res://scripts/world/ground_surface_library.gd")
 const FenceGeometryScript = preload("res://scripts/world/fence_geometry.gd")
+const FenceMaterialLibraryScript = preload("res://scripts/world/fence_material_library.gd")
 const TrackedExcavatorScene: PackedScene = preload("res://assets/machinery/tracked_excavator.glb")
 const TelehandlerScene: PackedScene = preload("res://assets/machinery/telehandler.glb")
 const CampusBuildingConstructionManagerScript = preload("res://scripts/world/campus_building_construction_manager.gd")
@@ -1628,12 +1629,12 @@ func _build_campus_sections_batched(progress_start: float, progress_end: float) 
 	gates_root.set_meta("gate_system", "individual_plot_internal_perimeter_entrances")
 	_ensure_property_gate_resources()
 
-	var post_material := StandardMaterial3D.new()
-	post_material.albedo_color = Color("#67452e")
-	post_material.roughness = 0.94
-	var picket_material := StandardMaterial3D.new()
-	picket_material.albedo_color = Color("#a87549")
-	picket_material.roughness = 0.93
+	var post_material := FenceMaterialLibraryScript.create_material(1, "posts")
+	var picket_material := FenceMaterialLibraryScript.create_material(1, "pickets")
+	fence_root.set_meta("fence_material_pipeline", "shared_tileable_128px_mipmapped_textures_with_per_instance_palette")
+	fence_root.set_meta("fence_material_texture_resolution", FenceMaterialLibraryScript.get_texture_resolution())
+	fence_root.set_meta("fence_material_texture_profile_count", 4)
+	fence_root.set_meta("fence_materials_cast_shadows", false)
 	var post_mesh := BoxMesh.new()
 	post_mesh.size = Vector3.ONE
 	var picket_mesh := BoxMesh.new()
@@ -1759,8 +1760,8 @@ func _build_campus_sections_batched(progress_start: float, progress_end: float) 
 			locked_gate_count += internal_sides.size()
 		await get_tree().process_frame
 
-	var posts: MultiMeshInstance3D = await _add_fence_multimesh_batched(fence_root, "Fence_Posts", post_mesh, post_material, post_transforms, progress_start + (progress_end - progress_start) * 0.55, progress_start + (progress_end - progress_start) * 0.68)
-	var pickets: MultiMeshInstance3D = await _add_fence_multimesh_batched(fence_root, "Fence_Vertical_Pickets", picket_mesh, picket_material, picket_transforms, progress_start + (progress_end - progress_start) * 0.80, progress_start + (progress_end - progress_start) * 0.99)
+	var posts: MultiMeshInstance3D = await _add_fence_multimesh_batched(fence_root, "Fence_Posts", post_mesh, post_material, post_transforms, progress_start + (progress_end - progress_start) * 0.55, progress_start + (progress_end - progress_start) * 0.68, 1, "posts")
+	var pickets: MultiMeshInstance3D = await _add_fence_multimesh_batched(fence_root, "Fence_Vertical_Pickets", picket_mesh, picket_material, picket_transforms, progress_start + (progress_end - progress_start) * 0.80, progress_start + (progress_end - progress_start) * 0.99, 1, "pickets")
 	posts.set_meta("fence_component", "structural_posts")
 	pickets.set_meta("fence_component", "vertical_pickets")
 	# These whole-campus buffers remain available to the construction controller,
@@ -2298,12 +2299,17 @@ func _add_fence_plot_visual_chunk(
 ) -> MultiMeshInstance3D:
 	var multi := MultiMesh.new()
 	multi.transform_format = MultiMesh.TRANSFORM_3D
+	var supports_instance_colors := material is StandardMaterial3D and (material as StandardMaterial3D).vertex_color_use_as_albedo
+	multi.use_colors = supports_instance_colors
 	multi.mesh = mesh
 	multi.instance_count = world_transforms.size()
 	for index in range(world_transforms.size()):
 		var local_transform: Transform3D = world_transforms[index]
+		var world_position := local_transform.origin
 		local_transform.origin -= plot_center
 		multi.set_instance_transform(index, local_transform)
+		if supports_instance_colors:
+			multi.set_instance_color(index, FenceMaterialLibraryScript.get_instance_tint(1, component_name, world_position))
 
 	var instance := MultiMeshInstance3D.new()
 	instance.name = node_name
@@ -2327,14 +2333,21 @@ func _add_fence_multimesh_batched(
 	material: Material,
 	transforms: Array[Transform3D],
 	progress_start: float,
-	progress_end: float
+	progress_end: float,
+	level: int,
+	component_name: String
 ) -> MultiMeshInstance3D:
 	var multi := MultiMesh.new()
 	multi.transform_format = MultiMesh.TRANSFORM_3D
+	var supports_instance_colors := material is StandardMaterial3D and (material as StandardMaterial3D).vertex_color_use_as_albedo
+	multi.use_colors = supports_instance_colors
 	multi.mesh = mesh
 	multi.instance_count = transforms.size()
 	for index in range(transforms.size()):
-		multi.set_instance_transform(index, transforms[index])
+		var transform: Transform3D = transforms[index]
+		multi.set_instance_transform(index, transform)
+		if supports_instance_colors:
+			multi.set_instance_color(index, FenceMaterialLibraryScript.get_instance_tint(level, component_name, transform.origin))
 		if (index + 1) % 256 == 0 or index + 1 == transforms.size():
 			var ratio := float(index + 1) / maxf(float(transforms.size()), 1.0)
 			setup_progress.emit("Generating campus grounds and landscaping", lerpf(progress_start, progress_end, ratio))
@@ -2379,9 +2392,7 @@ func _ensure_property_gate_resources() -> void:
 	if _property_gate_mesh != null and _property_gate_material != null:
 		return
 
-	_property_gate_material = StandardMaterial3D.new()
-	_property_gate_material.vertex_color_use_as_albedo = true
-	_property_gate_material.roughness = 0.94
+	_property_gate_material = FenceMaterialLibraryScript.create_material(1, "pickets", true)
 	_property_gate_material.cull_mode = BaseMaterial3D.CULL_DISABLED
 
 	var surface := SurfaceTool.new()
