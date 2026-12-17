@@ -193,5 +193,5 @@ func _on_track_drag_started() -> void:
 	drag_started.emit()
 
 
-func _on_track_drag_ended(changed: bool) -> void:
+func _on_track_drag_ended(_changed: bool) -> void:
 	drag_ended.emit(_track.value)
