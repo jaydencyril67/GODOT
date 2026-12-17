@@ -188,6 +188,8 @@ func restore_persistent_state() -> void:
 	_old_posts = _fence_root.get_node_or_null("Fence_Posts") as MultiMeshInstance3D
 	_old_pickets = _fence_root.get_node_or_null("Fence_Vertical_Pickets") as MultiMeshInstance3D
 	_old_collisions = _fence_root.get_node_or_null("Fence_Collisions") as StaticBody3D
+	_refresh_restored_fence_multimesh(_old_posts, 1, "posts", Vector3.ZERO)
+	_refresh_restored_fence_multimesh(_old_pickets, 1, "pickets", Vector3.ZERO)
 	_old_post_transforms = _capture_transforms(_old_posts)
 	_old_picket_transforms = _capture_transforms(_old_pickets)
 	_old_post_visual_chunks.clear()
@@ -196,8 +198,10 @@ func restore_persistent_state() -> void:
 		var post_chunk := _fence_root.get_node_or_null("Fence_Visual_Chunks/Plot_%02d_Posts" % (section_index + 1)) as MultiMeshInstance3D
 		var picket_chunk := _fence_root.get_node_or_null("Fence_Visual_Chunks/Plot_%02d_Pickets" % (section_index + 1)) as MultiMeshInstance3D
 		if is_instance_valid(post_chunk):
+			_refresh_restored_fence_multimesh(post_chunk, 1, "posts", post_chunk.position)
 			_old_post_visual_chunks[section_index] = post_chunk
 		if is_instance_valid(picket_chunk):
+			_refresh_restored_fence_multimesh(picket_chunk, 1, "pickets", picket_chunk.position)
 			_old_picket_visual_chunks[section_index] = picket_chunk
 
 	_gate_visual_roots.clear()
@@ -213,6 +217,7 @@ func restore_persistent_state() -> void:
 				if is_instance_valid(style_root):
 					gate_styles[level] = style_root
 			_gate_visual_roots[str(gate.name)] = gate_styles
+		_refresh_restored_gate_materials(gates_root)
 
 	_level_sets.clear()
 	for level in [2, 3, 4]:
@@ -221,6 +226,9 @@ func restore_persistent_state() -> void:
 		var details_node := _fence_root.get_node_or_null("Fence_Level_%02d_Details" % level) as MultiMeshInstance3D
 		if not is_instance_valid(posts_node) or not is_instance_valid(panels_node) or not is_instance_valid(details_node):
 			continue
+		_refresh_restored_fence_multimesh(posts_node, level, "posts", Vector3.ZERO)
+		_refresh_restored_fence_multimesh(panels_node, level, "panels", Vector3.ZERO)
+		_refresh_restored_fence_multimesh(details_node, level, "details", Vector3.ZERO)
 		var visual_chunks := {"posts": {}, "panels": {}, "details": {}}
 		var plot_posts: Array = []
 		var plot_panels: Array = []
@@ -229,6 +237,12 @@ func restore_persistent_state() -> void:
 			var posts_chunk := _fence_root.get_node_or_null("Fence_Visual_Chunks/Fence_Level_%02d_Plot_%02d_Posts" % [level, section_index + 1]) as MultiMeshInstance3D
 			var panels_chunk := _fence_root.get_node_or_null("Fence_Visual_Chunks/Fence_Level_%02d_Plot_%02d_Panels" % [level, section_index + 1]) as MultiMeshInstance3D
 			var details_chunk := _fence_root.get_node_or_null("Fence_Visual_Chunks/Fence_Level_%02d_Plot_%02d_Details" % [level, section_index + 1]) as MultiMeshInstance3D
+			if is_instance_valid(posts_chunk):
+				_refresh_restored_fence_multimesh(posts_chunk, level, "posts", posts_chunk.position)
+			if is_instance_valid(panels_chunk):
+				_refresh_restored_fence_multimesh(panels_chunk, level, "panels", panels_chunk.position)
+			if is_instance_valid(details_chunk):
+				_refresh_restored_fence_multimesh(details_chunk, level, "details", details_chunk.position)
 			visual_chunks["posts"][section_index] = posts_chunk
 			visual_chunks["panels"][section_index] = panels_chunk
 			visual_chunks["details"][section_index] = details_chunk
@@ -1526,6 +1540,60 @@ func _sync_construction_presence() -> void:
 func _set_old_group_progress_for_all(visible_ratio: float) -> void:
 	for index in _get_active_segment_indices():
 		_set_old_group_progress(index, visible_ratio)
+
+func _get_fence_surface_material(level: int, component: String) -> Material:
+	if level == 4 and component == "panels":
+		return ArchitecturalGlassLibrary.create_material()
+	return FenceMaterialLibraryScript.create_material(level, component, true)
+
+
+func _refresh_restored_fence_multimesh(
+	instance: MultiMeshInstance3D,
+	level: int,
+	component: String,
+	world_offset: Vector3
+) -> void:
+	if not is_instance_valid(instance) or instance.multimesh == null:
+		return
+	var previous := instance.multimesh
+	if previous.mesh == null:
+		return
+	var surface_material := _get_fence_surface_material(level, component)
+	var supports_instance_colors := surface_material is StandardMaterial3D and (surface_material as StandardMaterial3D).vertex_color_use_as_albedo
+	var refreshed := MultiMesh.new()
+	refreshed.transform_format = MultiMesh.TRANSFORM_3D
+	refreshed.use_colors = supports_instance_colors
+	refreshed.mesh = previous.mesh
+	refreshed.instance_count = previous.instance_count
+	for index in range(previous.instance_count):
+		var transform: Transform3D = previous.get_instance_transform(index)
+		refreshed.set_instance_transform(index, transform)
+		if supports_instance_colors:
+			refreshed.set_instance_color(index, FenceMaterialLibraryScript.get_instance_tint(level, component, transform.origin + world_offset))
+	instance.multimesh = refreshed
+	instance.material_override = surface_material
+
+
+func _refresh_restored_gate_materials(gates_root: Node3D) -> void:
+	if not is_instance_valid(gates_root):
+		return
+	for gate_value in gates_root.get_children():
+		var gate := gate_value as StaticBody3D
+		if not is_instance_valid(gate):
+			continue
+		var base_gate_mesh := gate.get_node_or_null("GateMesh") as MeshInstance3D
+		if is_instance_valid(base_gate_mesh):
+			base_gate_mesh.material_override = FenceMaterialLibraryScript.create_material(1, "pickets", true)
+		for level in [2, 3, 4]:
+			var style_root := gate.get_node_or_null("Upgraded_Gate_Level_%02d" % level) as Node3D
+			if not is_instance_valid(style_root):
+				continue
+			var style_mesh := style_root.get_node_or_null("GateStyleMesh") as MeshInstance3D
+			if is_instance_valid(style_mesh):
+				style_mesh.material_override = FenceMaterialLibraryScript.create_material(level, "posts", true)
+			var glass_mesh := style_root.get_node_or_null("GateArchitecturalGlassPanel") as MeshInstance3D
+			if is_instance_valid(glass_mesh):
+				glass_mesh.material_override = ArchitecturalGlassLibrary.create_material()
 
 
 func _build_gate_visual_sets() -> void:
