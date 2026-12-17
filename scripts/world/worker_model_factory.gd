@@ -121,11 +121,11 @@ func _add_box_collision(parent: StaticBody3D, shape_name: String, dimensions: Ve
 
 func _build_movement_controls() -> void:
 	movement_joystick.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
-	movement_joystick.offset_left = 18.0
-	movement_joystick.offset_top = -222.0
-	movement_joystick.offset_right = 226.0
-	movement_joystick.offset_bottom = -14.0
-	movement_joystick.custom_minimum_size = Vector2(208.0, 208.0)
+	movement_joystick.offset_left = 22.0
+	movement_joystick.offset_top = -257.2
+	movement_joystick.offset_right = 257.2
+	movement_joystick.offset_bottom = -22.0
+	movement_joystick.custom_minimum_size = Vector2(235.2, 235.2)
 
 	sprint_button = _make_player_action_button("RUN", "SprintButton", -222.0, "Tap to toggle running")
 	sprint_button.toggle_mode = true
