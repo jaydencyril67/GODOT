@@ -2810,9 +2810,34 @@ func _ensure_account_for_landing_action(action: String) -> bool:
 	# independently from the startup/account modal.
 	if account_detection_in_flight:
 		await account_detection_completed
-	if action == "continue" and api_client.career_cache_read_only and not career.is_empty():
-		return true
+
+	# A cached career is a fallback, not a reason to skip a cloud retry. When a
+	# valid access session exists, Continue revalidates the career before entry.
 	if api_client.is_authenticated():
+		if action == "continue" and api_client.career_cache_read_only:
+			var sync_response: Dictionary = await api_client.load_career()
+			if not bool(sync_response.get("ok", false)):
+				_show_notice(
+					"CLOUD CAREER UNAVAILABLE",
+					"Your saved company is preserved, but the cloud career could not be verified. " + str(sync_response.get("error", ""))
+				)
+				return false
+			_hydrate_career_from_response(sync_response)
+			if bool(sync_response.get("from_cache", false)):
+				account_connection_online = false
+				_set_account_detection_state("offline_authenticated")
+			else:
+				account_connection_online = true
+				_set_account_detection_state("authenticated")
+			if career.is_empty() or str(career.get("company_name", "")).is_empty():
+				_show_notice("NO CLOUD COMPANY", "No company career is saved to your account yet. Choose NEW GAME to create one.")
+				return false
+			return true
+		return true
+
+	# Without an access token, an already restored device career remains usable
+	# as a read-only offline fallback. It is never promoted to writable mode.
+	if action == "continue" and api_client.career_cache_read_only and not career.is_empty():
 		return true
 	if account_detection_state in ["offline", "offline_authenticated", "checking", "restored"] or not account_connection_online:
 		_show_notice(
