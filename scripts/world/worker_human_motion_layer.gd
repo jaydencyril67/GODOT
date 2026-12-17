@@ -7,6 +7,7 @@ const ENGINE_VERSION := "procedural_human_motion_3"
 const STRIDE_LENGTH_METRES := 1.32
 const REFERENCE_WALK_SPEED := 1.08
 const NEAR_STEP := 1.0 / 30.0
+const FACTORY_STEP := 1.0 / 60.0
 const MID_STEP := 1.0 / 20.0
 const FAR_STEP := 1.0 / 12.0
 const DISTANT_STEP := 1.0 / 6.0
@@ -161,6 +162,8 @@ func _process(delta: float) -> void:
 
 
 func _get_step() -> float:
+	if bool(_actor.get_meta("worker_factory_force_60hz_motion", false)):
+		return FACTORY_STEP
 	match str(_actor.get_meta("worker_lod_tier", "near")):
 		"mid":
 			return MID_STEP
@@ -221,7 +224,7 @@ func _update_action(delta: float) -> void:
 		_was_talking = false
 		_action_name = "carrying_walk" if state == "carrying_material_to_site" else "walking"
 		_action_time = 0.0
-		_walking_phase = float(_actor.get("_walk_phase"))
+		_walking_phase = _get_actor_numeric_state("_walk_phase", "worker_factory_walk_phase", 0.0)
 		return
 	if _was_walking:
 		_was_walking = false
@@ -261,7 +264,20 @@ func _update_action(delta: float) -> void:
 func _get_actor_state() -> String:
 	if is_instance_valid(_actor) and _actor.has_method("get_action_state"):
 		return str(_actor.call("get_action_state"))
+	if is_instance_valid(_actor):
+		return str(_actor.get_meta("worker_action_state", "idle"))
 	return "idle"
+
+
+func _get_actor_numeric_state(property_name: String, metadata_name: String, fallback: float) -> float:
+	if not is_instance_valid(_actor):
+		return fallback
+	if _actor.has_meta(metadata_name):
+		return float(_actor.get_meta(metadata_name, fallback))
+	for property_info in _actor.get_property_list():
+		if str(property_info.get("name", "")) == property_name:
+			return float(_actor.get(property_name))
+	return fallback
 
 
 func _get_work_action(state: String) -> String:
@@ -357,7 +373,7 @@ func _is_task_state(state: String) -> bool:
 
 
 func _apply_locomotion(overlays: Dictionary, offsets: Dictionary) -> void:
-	var actual_speed := maxf(float(_actor.get("_measured_walk_speed")), 0.0)
+	var actual_speed := maxf(_get_actor_numeric_state("_measured_walk_speed", "worker_factory_measured_walk_speed_mps", 0.0), 0.0)
 	var speed_ratio := clampf(actual_speed / REFERENCE_WALK_SPEED, 0.0, 1.65)
 	var left_stride := sin(_walking_phase)
 	var right_stride := sin(_walking_phase + PI)
@@ -389,10 +405,11 @@ func _apply_locomotion(overlays: Dictionary, offsets: Dictionary) -> void:
 	_add(overlays, "shoulder_right", Vector3(0.0, 0.0, -0.025 * left_stride))
 	_add(overlays, "upperarm_left", Vector3(-right_stride * 0.30, 0.0, 0.025 * right_stride))
 	_add(overlays, "upperarm_right", Vector3(-left_stride * 0.30, 0.0, -0.025 * left_stride))
-	_add(overlays, "lowerarm_left", Vector3(0.10 + absf(right_stride) * 0.05, 0.0, 0.0))
-	_add(overlays, "lowerarm_right", Vector3(0.10 + absf(left_stride) * 0.05, 0.0, 0.0))
-	_add(overlays, "hand_left", Vector3(0.0, 0.0, 0.025 * right_stride))
-	_add(overlays, "hand_right", Vector3(0.0, 0.0, -0.025 * left_stride))
+	_add(overlays, "lowerarm_left", Vector3(0.10 + absf(right_stride) * 0.07, 0.0, 0.0))
+	_add(overlays, "lowerarm_right", Vector3(0.10 + absf(left_stride) * 0.07, 0.0, 0.0))
+	# Wrist motion follows the opposite leg with a small relaxed-hand lag.
+	_add(overlays, "hand_left", Vector3(0.018 * right_stride, 0.0, 0.055 * right_stride))
+	_add(overlays, "hand_right", Vector3(-0.018 * left_stride, 0.0, -0.055 * left_stride))
 
 	if _action_name == "carrying_walk":
 		_apply_carry_hold(overlays)
