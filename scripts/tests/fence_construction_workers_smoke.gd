@@ -295,7 +295,7 @@ func _run_test() -> void:
 		_fail("The human motion layer did not bind the rig head, neck, torso and arm bones.")
 		return
 	human_motion_layer.set("_action_time", 3.0)
-	human_motion_layer.call("_process", 0.20)
+	human_motion_layer.call("_physics_process", 0.20)
 	if str(human_motion_layer.get("_action_name")) == "none":
 		_fail("The human motion layer did not select an independent idle micro-action.")
 		return
@@ -957,8 +957,8 @@ func _test_worker_runtime_setup() -> bool:
 		actor.queue_free()
 		loader.queue_free()
 		return false
-	live_worker_motion_layer.call("_process", 1.0 / 6.0)
-	if not bool(live_worker_motion_layer.is_processing()) or not is_equal_approx(float(live_worker_motion_layer.get("_step")), 1.0 / 6.0):
+	live_worker_motion_layer.call("_physics_process", 1.0 / 6.0)
+	if not bool(live_worker_motion_layer.is_physics_processing()) or not is_equal_approx(float(live_worker_motion_layer.get("_step")), 1.0 / 6.0):
 		_fail("Visible distant workers must keep procedural movement with the six-hertz distance budget.")
 		actor.queue_free()
 		loader.queue_free()
