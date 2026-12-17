@@ -3,7 +3,7 @@ extends Node
 ## Imported GLB clips are never sampled or played. Poses are composed from the
 ## humanoid rest pose and the actor's measured physical state.
 
-const ENGINE_VERSION := "procedural_human_motion_5_foot_plant_ik"
+const ENGINE_VERSION := "procedural_human_motion_6_global_pose_foot_ik"
 const STRIDE_LENGTH_METRES := 1.32
 const WALK_STANCE_RATIO := 0.52
 const SWING_FOOT_LIFT_METRES := 0.14
@@ -974,23 +974,25 @@ func _aim_bone_segment_to_direction(bone_key: String, child_key: String, desired
 		return false
 	var bone_index := int(_bones[bone_key])
 	var child_index := int(_bones[child_key])
-	if _skeleton.get_bone_parent(child_index) != bone_index:
+	if _skeleton.get_bone_parent(child_index) != bone_index or desired_skeleton_direction.length_squared() <= 0.000001:
 		return false
+
+	# Re-aim from the live posed segment, not guessed rest-space axes. This
+	# keeps the result correct for imported rigs whose bones have rotated rests.
 	var parent_index := _skeleton.get_bone_parent(bone_index)
 	var parent_basis := Basis.IDENTITY
 	if parent_index >= 0:
 		_skeleton.force_update_bone_child_transform(parent_index)
-		parent_basis = _skeleton.get_bone_global_pose(parent_index).basis
-	var rest_transform := _skeleton.get_bone_rest(bone_index)
-	var posed_rest_basis := parent_basis * rest_transform.basis
-	var source_segment := _skeleton.get_bone_rest(child_index).origin
-	if source_segment.length_squared() <= 0.000001 or desired_skeleton_direction.length_squared() <= 0.000001:
+		parent_basis = _skeleton.get_bone_global_pose(parent_index).basis.orthonormalized()
+	var bone_pose := _skeleton.get_bone_global_pose(bone_index)
+	var child_pose := _skeleton.get_bone_global_pose(child_index)
+	var current_segment := child_pose.origin - bone_pose.origin
+	if current_segment.length_squared() <= 0.000001:
 		return false
-	var desired_local_direction := posed_rest_basis.inverse() * desired_skeleton_direction
-	if desired_local_direction.length_squared() <= 0.000001:
-		return false
-	var alignment := Quaternion(source_segment.normalized(), desired_local_direction.normalized())
-	var rest_rotation := rest_transform.basis.get_rotation_quaternion()
-	_skeleton.set_bone_pose_rotation(bone_index, rest_rotation * alignment)
+
+	var correction := Quaternion(current_segment.normalized(), desired_skeleton_direction.normalized())
+	var corrected_global_basis := Basis(correction) * bone_pose.basis.orthonormalized()
+	var corrected_local_basis := parent_basis.inverse() * corrected_global_basis
+	_skeleton.set_bone_pose_rotation(bone_index, corrected_local_basis.orthonormalized().get_rotation_quaternion())
 	_skeleton.force_update_bone_child_transform(bone_index)
 	return true
