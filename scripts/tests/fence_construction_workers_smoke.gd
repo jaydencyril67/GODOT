@@ -299,7 +299,7 @@ func _run_test() -> void:
 	if str(human_motion_layer.get("_action_name")) == "none":
 		_fail("The human motion layer did not select an independent idle micro-action.")
 		return
-	if human_motion_layer.physics_process_priority <= worker.physics_process_priority:
+	if human_motion_layer.process_physics_priority <= worker.process_physics_priority:
 		_fail("The full-body procedural pose owner must process after the actor updates its movement state.")
 		return
 	var recent_action_history: Array[String] = []
