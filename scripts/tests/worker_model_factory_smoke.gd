@@ -90,6 +90,9 @@ func _run_test() -> void:
 	if motion_layer == null or not bool(motion_layer.get_meta("motion_layer_enabled", false)):
 		_fail("The worker actor must own an active project procedural HumanMotionLayer.")
 		return
+	if not bool(motion_layer.get_meta("motion_layer_required_locomotion_bones_available", false)):
+		_fail("The project-owned walk layer must map both arms, both knees, hips and feet on the real Worker.glb rig.")
+		return
 	if not bool(worker_actor.get_meta("worker_factory_force_60hz_motion", false)):
 		_fail("The close-range factory gait must run on a 60 Hz pose budget.")
 		return
@@ -116,11 +119,29 @@ func _run_test() -> void:
 	for bone_index in range(skeleton.get_bone_count()):
 		original_bone_poses.append(skeleton.get_bone_pose(bone_index))
 
+	var required_limb_bones := [
+		"upperarm_l", "upperarm_r", "lowerarm_l", "lowerarm_r",
+		"calf_l", "calf_r"
+	]
+	var original_limb_poses: Dictionary = {}
+	var limb_motion_observed: Dictionary = {}
+	for bone_name in required_limb_bones:
+		var bone_index := _find_bone_index(skeleton, str(bone_name))
+		if bone_index < 0:
+			_fail("The Worker.glb rig is missing required articulated joint: " + str(bone_name))
+			return
+		original_limb_poses[bone_name] = skeleton.get_bone_pose(bone_index)
+		limb_motion_observed[bone_name] = false
+
 	var player_start := player.global_position
 	joystick.call("_update_from_point", joystick.size * 0.5 + Vector2(0.0, -72.0))
 	for _frame in range(48):
 		await physics_frame
 		await process_frame
+		for bone_name in required_limb_bones:
+			var bone_index := _find_bone_index(skeleton, str(bone_name))
+			if not bool(limb_motion_observed[bone_name]) and not original_limb_poses[bone_name].is_equal_approx(skeleton.get_bone_pose(bone_index)):
+				limb_motion_observed[bone_name] = true
 	joystick.call("reset_input")
 	if player.global_position.distance_to(player_start) < 0.2:
 		_fail("The restored joystick did not move the first-person player.")
@@ -136,6 +157,14 @@ func _run_test() -> void:
 	if not pose_changed:
 		_fail("The procedural gait did not change any humanoid bone poses.")
 		return
+	for bone_name in ["upperarm_l", "upperarm_r"]:
+		if not bool(limb_motion_observed[bone_name]):
+			_fail("The worker's " + str(bone_name) + " must swing during the walk, not stay in a T-pose.")
+			return
+	for bone_name in ["calf_l", "calf_r"]:
+		if not bool(limb_motion_observed[bone_name]):
+			_fail("The worker's " + str(bone_name) + " knee joint must visibly flex during the walk.")
+			return
 	if float(worker_actor.get_meta("worker_factory_walk_distance_metres", 0.0)) < 0.5:
 		_fail("The worker did not physically travel far enough to validate the walk cycle.")
 		return
@@ -179,6 +208,13 @@ func _collect_animation_players(node: Node, output: Array[AnimationPlayer]) -> v
 		output.append(node as AnimationPlayer)
 	for child in node.get_children():
 		_collect_animation_players(child, output)
+
+
+func _find_bone_index(skeleton: Skeleton3D, target_name: String) -> int:
+	for bone_index in range(skeleton.get_bone_count()):
+		if str(skeleton.get_bone_name(bone_index)).to_lower() == target_name:
+			return bone_index
+	return -1
 
 
 func _fail(message: String) -> void:
