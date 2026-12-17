@@ -49,7 +49,7 @@ const PHONE_RESEARCH_LANDING_SCENE_PATH := "res://scenes/phone_research.tscn"
 const CAMERA_RESEARCH_DASHBOARD_SCENE_PATH := "res://scenes/camera_research_dashboard.tscn"
 const PROCESSOR_RESEARCH_DASHBOARD_SCENE_PATH := "res://scenes/processor_research_dashboard.tscn"
 const PROJECT_DASHBOARD_SCENE_PATH := "res://scenes/project_dashboard.tscn"
-const CreateProductScreenScene: PackedScene = preload("res://scenes/create_product_screen.tscn")
+const CREATE_PRODUCT_SCREEN_SCENE_PATH := "res://scenes/create_product_screen.tscn"
 const RESEARCH_MANAGER_SCRIPT_PATH := "res://scripts/digitalworld_research_manager.gd"
 const GATE_ASSET_LIBRARY_SCRIPT_PATH := "res://scripts/world/owned_plot_gate_assets.gd"
 const GROUND_SURFACE_LIBRARY_SCRIPT_PATH := "res://scripts/world/ground_surface_library.gd"
@@ -3934,7 +3934,10 @@ func _show_create_scene() -> void:
 		if ui_layer != create_ui_layer:
 			ui_layer.queue_free()
 
-	var product_studio := CreateProductScreenScene.instantiate() as CanvasLayer
+	var product_studio_scene := _load_feature_scene(CREATE_PRODUCT_SCREEN_SCENE_PATH, "Product Studio")
+	if product_studio_scene == null:
+		return
+	var product_studio := product_studio_scene.instantiate() as CanvasLayer
 	if not is_instance_valid(product_studio):
 		push_error("The authored Product Studio scene could not be instantiated.")
 		return
