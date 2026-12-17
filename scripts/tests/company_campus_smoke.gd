@@ -1119,7 +1119,7 @@ func _run_test_body() -> void:
 		return
 	var road_surface := campus.get_node_or_null("Campus_Asphalt_Roads") as MeshInstance3D
 	var road_surface_material := road_surface.material_override as StandardMaterial3D if road_surface != null else null
-	if road_surface_material == null or road_surface_material.albedo_color != Color(1.04, 1.04, 1.04, 1.0) or road_surface_material.albedo_texture == null or road_surface_material.roughness < 0.98 or road_surface_material.shading_mode != BaseMaterial3D.SHADING_MODE_UNSHADED:
+	if road_surface_material == null or road_surface_material.albedo_color != Color(1.04, 1.04, 1.04, 1.0) or road_surface_material.albedo_texture == null or road_surface_material.roughness < 0.98 or road_surface_material.shading_mode != BaseMaterial3D.SHADING_MODE_PER_PIXEL:
 		_fail("Campus roads must use a textured, matte road-grey asphalt finish rather than pure black.")
 		return
 	if str(road_surface.get_meta("asphalt_style", "")) != "tileable_mineral_aggregate_asphalt" or str(road_surface.get_meta("asphalt_base_color", "")) != "#363A3C" or float(road_surface.get_meta("asphalt_texture_repeat_metres", 0.0)) != 3.0 or str(road_surface.get_meta("asphalt_render_strategy", "")) != "single_merged_mesh_shared_mipmapped_texture":
