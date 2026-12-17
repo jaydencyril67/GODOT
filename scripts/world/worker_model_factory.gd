@@ -19,7 +19,7 @@ const CAMERA_SENSITIVITY := 0.0042
 const CAMERA_DRAG_THRESHOLD_PIXELS := 8.0
 const WorkerHumanMotionLayerScript := preload("res://scripts/world/worker_human_motion_layer.gd")
 const WORKER_PREVIEW_WALK_SPEED := 0.94
-const WORKER_PREVIEW_WALK_ACCELERATION := 6.0
+const WORKER_PREVIEW_STARTUP_STEP_RADIANS := 0.42
 const WORKER_PREVIEW_TURN_SPEED := 6.4
 const WORKER_PREVIEW_TURN_MINIMUM_SECONDS := 0.52
 const WORKER_PREVIEW_STRIDE_LENGTH := 1.32
@@ -47,6 +47,7 @@ var _worker_preview_turning := false
 var _worker_preview_turn_elapsed := 0.0
 var _worker_preview_turn_target_yaw := PI
 var _worker_preview_walk_phase := 0.0
+var _worker_preview_initial_step_complete := false
 var _worker_preview_measured_walk_speed := 0.0
 var _worker_preview_walk_distance := 0.0
 var sprint_button: Button
@@ -263,8 +264,12 @@ func _on_worker_load_completed() -> void:
 	worker_preview_actor.floor_max_angle = deg_to_rad(48.0)
 	worker_preview_actor.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON
 	worker_preview_actor.set_meta("worker_factory_force_60hz_motion", true)
-	worker_preview_actor.set_meta("worker_factory_locomotion_source", "measured_physics_displacement")
-	worker_preview_actor.set_meta("worker_factory_root_motion_policy", "characterbody3d_physics_only")
+	worker_preview_actor.set_meta("worker_factory_locomotion_source", "phase_locked_footfall")
+	worker_preview_actor.set_meta("worker_factory_root_motion_policy", "gait_phase_locked_footfall")
+	worker_preview_actor.set_meta("worker_factory_initial_step_gate_open", false)
+	worker_preview_actor.set_meta("worker_factory_initial_step_hold_metres", 0.0)
+	worker_preview_actor.set_meta("worker_factory_root_motion_started_after_initial_step", false)
+	worker_preview_actor.set_meta("worker_factory_root_motion_phase_locked", true)
 	worker_preview_actor.set_meta("worker_native_animation_playback_enabled", false)
 	worker_preview_actor.set_meta("worker_factory_floor_contact_mode", "character_body_ground_collision")
 	worker_preview_actor.set_meta("worker_factory_walk_phase", 0.0)
@@ -317,6 +322,7 @@ func _on_worker_load_completed() -> void:
 	_worker_preview_turn_elapsed = 0.0
 	_worker_preview_turn_target_yaw = PI
 	_worker_preview_walk_phase = 0.0
+	_worker_preview_initial_step_complete = false
 	_worker_preview_measured_walk_speed = 0.0
 	_worker_preview_walk_distance = 0.0
 	worker_spawned = true
@@ -363,14 +369,17 @@ func _count_animation_players(node: Node) -> int:
 
 
 func _physics_process_worker_preview(delta: float) -> void:
-	if not worker_spawned or not is_instance_valid(worker_preview_actor):
+	if not worker_spawned or not is_instance_valid(worker_preview_actor) or delta <= 0.0:
 		return
 	var actor := worker_preview_actor
+	var walk_direction_z := 0.0
+	var desired_speed := 0.0
+	var should_walk := false
 
 	if _worker_preview_turning:
 		_worker_preview_turn_elapsed += delta
-		actor.velocity.x = move_toward(actor.velocity.x, 0.0, WORKER_PREVIEW_WALK_ACCELERATION * delta)
-		actor.velocity.z = move_toward(actor.velocity.z, 0.0, WORKER_PREVIEW_WALK_ACCELERATION * delta)
+		actor.velocity.x = 0.0
+		actor.velocity.z = 0.0
 		actor.rotation.y = rotate_toward(actor.rotation.y, _worker_preview_turn_target_yaw, WORKER_PREVIEW_TURN_SPEED * delta)
 		actor.set_meta("worker_action_state", "factory_turning")
 	else:
@@ -379,16 +388,45 @@ func _physics_process_worker_preview(delta: float) -> void:
 			_worker_preview_turning = true
 			_worker_preview_turn_elapsed = 0.0
 			_worker_preview_turn_target_yaw = PI if _worker_preview_target_z < 0.0 else 0.0
-			actor.velocity.x = move_toward(actor.velocity.x, 0.0, WORKER_PREVIEW_WALK_ACCELERATION * delta)
-			actor.velocity.z = move_toward(actor.velocity.z, 0.0, WORKER_PREVIEW_WALK_ACCELERATION * delta)
+			actor.velocity.x = 0.0
+			actor.velocity.z = 0.0
 			actor.set_meta("worker_action_state", "factory_turning")
 		else:
-			var direction_z := signf(distance_to_target)
-			var desired_yaw := 0.0 if direction_z < 0.0 else PI
-			actor.velocity.x = move_toward(actor.velocity.x, 0.0, WORKER_PREVIEW_WALK_ACCELERATION * delta)
-			actor.velocity.z = move_toward(actor.velocity.z, direction_z * WORKER_PREVIEW_WALK_SPEED, WORKER_PREVIEW_WALK_ACCELERATION * delta)
+			walk_direction_z = signf(distance_to_target)
+			var desired_yaw := 0.0 if walk_direction_z < 0.0 else PI
 			actor.rotation.y = rotate_toward(actor.rotation.y, desired_yaw, WORKER_PREVIEW_TURN_SPEED * delta)
-			actor.set_meta("worker_action_state", "walking_factory")
+			var facing_error := absf(angle_difference(actor.rotation.y, desired_yaw))
+			if facing_error <= 0.12:
+				var distance_speed_factor := clampf(absf(distance_to_target) / 0.48, 0.0, 1.0)
+				desired_speed = WORKER_PREVIEW_WALK_SPEED * distance_speed_factor
+				should_walk = desired_speed > 0.02
+				actor.set_meta("worker_action_state", "walking_factory" if should_walk else "factory_turning")
+			else:
+				actor.velocity.x = 0.0
+				actor.velocity.z = 0.0
+				actor.set_meta("worker_action_state", "factory_turning")
+
+	var startup_phase_advance := 0.0
+	var translation_phase_advance := 0.0
+	var initial_gate_was_open := _worker_preview_initial_step_complete
+	if should_walk:
+		var requested_phase_delta := desired_speed * delta * TAU / WORKER_PREVIEW_STRIDE_LENGTH
+		if not _worker_preview_initial_step_complete:
+			var remaining_startup_phase := maxf(WORKER_PREVIEW_STARTUP_STEP_RADIANS - _worker_preview_walk_phase, 0.0)
+			startup_phase_advance = minf(requested_phase_delta, remaining_startup_phase)
+			if _worker_preview_walk_phase + startup_phase_advance >= WORKER_PREVIEW_STARTUP_STEP_RADIANS - 0.0001:
+				_worker_preview_initial_step_complete = true
+				actor.set_meta("worker_factory_initial_step_gate_open", true)
+			# The first root-motion tick is deliberately held until the next
+			# physics frame, after the first leg has completed its preparatory step.
+		else:
+			translation_phase_advance = requested_phase_delta
+			var requested_root_distance := translation_phase_advance * WORKER_PREVIEW_STRIDE_LENGTH / TAU
+			actor.velocity.x = 0.0
+			actor.velocity.z = walk_direction_z * requested_root_distance / delta
+	else:
+		actor.velocity.x = 0.0
+		actor.velocity.z = 0.0
 
 	if not actor.is_on_floor():
 		actor.velocity.y -= GRAVITY * delta
@@ -401,12 +439,25 @@ func _physics_process_worker_preview(delta: float) -> void:
 	actual_step.y = 0.0
 	var actual_distance := actual_step.length()
 	_worker_preview_walk_distance += actual_distance
+
+	var accepted_translation_phase := 0.0
+	if translation_phase_advance > 0.0:
+		var requested_root_distance := translation_phase_advance * WORKER_PREVIEW_STRIDE_LENGTH / TAU
+		var accepted_distance_ratio := clampf(actual_distance / maxf(requested_root_distance, 0.0001), 0.0, 1.0)
+		accepted_translation_phase = translation_phase_advance * accepted_distance_ratio
+
+	var accepted_phase_advance := startup_phase_advance + accepted_translation_phase
+	if accepted_phase_advance > 0.0:
+		_worker_preview_walk_phase = fposmod(_worker_preview_walk_phase + accepted_phase_advance, TAU)
+
+	if not initial_gate_was_open:
+		var held_distance := float(actor.get_meta("worker_factory_initial_step_hold_metres", 0.0))
+		actor.set_meta("worker_factory_initial_step_hold_metres", held_distance + actual_distance)
+
 	if actual_distance > 0.0001:
-		_worker_preview_walk_phase = fposmod(
-			_worker_preview_walk_phase + actual_distance * TAU / WORKER_PREVIEW_STRIDE_LENGTH,
-			TAU
-		)
 		_worker_preview_measured_walk_speed = actual_distance / maxf(delta, 0.0001)
+		if _worker_preview_initial_step_complete:
+			actor.set_meta("worker_factory_root_motion_started_after_initial_step", true)
 	else:
 		_worker_preview_measured_walk_speed = 0.0
 
@@ -414,6 +465,8 @@ func _physics_process_worker_preview(delta: float) -> void:
 	actor.set_meta("worker_factory_measured_walk_speed_mps", _worker_preview_measured_walk_speed)
 	actor.set_meta("worker_factory_walk_distance_metres", _worker_preview_walk_distance)
 	actor.set_meta("worker_factory_last_ground_step_metres", actual_distance)
+	actor.set_meta("worker_factory_last_gait_phase_delta", accepted_phase_advance)
+	actor.set_meta("worker_factory_root_motion_phase_locked", true)
 
 	if _worker_preview_turning:
 		var turn_error := absf(angle_difference(actor.rotation.y, _worker_preview_turn_target_yaw))
@@ -422,7 +475,6 @@ func _physics_process_worker_preview(delta: float) -> void:
 			_worker_preview_target_z = WORKER_PREVIEW_MAX_Z if _worker_preview_target_z < 0.0 else WORKER_PREVIEW_MIN_Z
 			_worker_preview_turning = false
 			actor.set_meta("worker_action_state", "walking_factory")
-
 
 func _on_worker_load_failed(message: String) -> void:
 	status_label.text = "WORKER MODEL UNAVAILABLE  ·  " + message
