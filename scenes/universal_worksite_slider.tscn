@@ -1,0 +1,58 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/worksites/universal_worksite_slider.gd" id="1_slider"]
+
+[node name="UniversalWorksiteSlider" type="Control"]
+custom_minimum_size = Vector2(0, 64)
+layout_mode = 3
+anchors_preset = 0
+script = ExtResource("1_slider")
+
+[node name="SliderLayout" type="VBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 7
+
+[node name="HeaderRow" type="HBoxContainer" parent="SliderLayout"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="TitleLabel" type="Label" parent="SliderLayout/HeaderRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "VALUE"
+vertical_alignment = 1
+
+[node name="ValueLabel" type="Label" parent="SliderLayout/HeaderRow"]
+layout_mode = 2
+text = "50"
+horizontal_alignment = 2
+vertical_alignment = 1
+
+[node name="SliderRow" type="HBoxContainer" parent="SliderLayout"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="DecreaseButton" type="Button" parent="SliderLayout/SliderRow"]
+custom_minimum_size = Vector2(42, 40)
+layout_mode = 2
+focus_mode = 0
+text = "−"
+
+[node name="TrackSlider" type="HSlider" parent="SliderLayout/SliderRow"]
+custom_minimum_size = Vector2(0, 32)
+layout_mode = 2
+size_flags_horizontal = 3
+min_value = 0.0
+max_value = 100.0
+value = 50.0
+
+[node name="IncreaseButton" type="Button" parent="SliderLayout/SliderRow"]
+custom_minimum_size = Vector2(42, 40)
+layout_mode = 2
+focus_mode = 0
+text = "+"
