@@ -1110,8 +1110,8 @@ func _run_test_body() -> void:
 		_fail("Instanced campus trees must preserve their geometry without rendering real-time shadows.")
 		return
 	var road_surface := campus.get_node_or_null("Campus_Asphalt_Roads") as MeshInstance3D
-	var road_material := road_surface.material_override as StandardMaterial3D if road_surface != null else null
-	if road_material == null or road_material.albedo_color != Color(1.04, 1.04, 1.04, 1.0) or road_material.albedo_texture == null or road_material.roughness < 0.98 or road_material.shading_mode != BaseMaterial3D.SHADING_MODE_UNSHADED:
+	var road_surface_material := road_surface.material_override as StandardMaterial3D if road_surface != null else null
+	if road_surface_material == null or road_surface_material.albedo_color != Color(1.04, 1.04, 1.04, 1.0) or road_surface_material.albedo_texture == null or road_surface_material.roughness < 0.98 or road_surface_material.shading_mode != BaseMaterial3D.SHADING_MODE_UNSHADED:
 		_fail("Campus roads must use a textured, matte road-grey asphalt finish rather than pure black.")
 		return
 	if str(road_surface.get_meta("asphalt_style", "")) != "tileable_mineral_aggregate_asphalt" or str(road_surface.get_meta("asphalt_base_color", "")) != "#363A3C" or float(road_surface.get_meta("asphalt_texture_repeat_metres", 0.0)) != 3.0 or str(road_surface.get_meta("asphalt_render_strategy", "")) != "single_merged_mesh_shared_mipmapped_texture":
@@ -1122,7 +1122,7 @@ func _run_test_body() -> void:
 	if terrain_material == null or terrain_material.albedo_color != Color.WHITE or terrain_material.albedo_texture == null or terrain_material.shading_mode != BaseMaterial3D.SHADING_MODE_UNSHADED or terrain_material.uv1_scale != Vector3(800.0 / 3.0, 600.0 / 3.0, 1.0):
 		_fail("The shared campus ground must use a textured dark asphalt-grey surface, not black charcoal.")
 		return
-	if road_material.albedo_texture != terrain_material.albedo_texture:
+	if road_surface_material.albedo_texture != terrain_material.albedo_texture:
 		_fail("Campus roads and the shared terrain must reuse one asphalt texture resource to avoid duplicate texture memory.")
 		return
 	if str(terrain_surface.get_meta("ground_surface_style", "")) != "dense_tileable_bitumen_mineral_aggregate" or str(terrain_surface.get_meta("ground_base_color", "")) != "#34383A" or float(terrain_surface.get_meta("ground_texture_repeat_metres", 0.0)) != 3.0 or str(terrain_surface.get_meta("ground_render_strategy", "")) != "single_plane_shared_256px_mipmapped_texture":
