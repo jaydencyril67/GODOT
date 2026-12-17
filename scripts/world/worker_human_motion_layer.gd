@@ -391,8 +391,8 @@ func _apply_locomotion(overlays: Dictionary, offsets: Dictionary) -> void:
 	var speed_ratio := clampf(actual_speed / REFERENCE_WALK_SPEED, 0.0, 1.65)
 	var left_stride := sin(_walking_phase)
 	var right_stride := sin(_walking_phase + PI)
-	var left_lift := maxf(0.0, left_stride)
-	var right_lift := maxf(0.0, right_stride)
+	var left_lift := maxf(0.0, -left_stride)
+	var right_lift := maxf(0.0, -right_stride)
 	var vertical_bob := absf(sin(_walking_phase * 2.0)) * 0.028 * clampf(speed_ratio, 0.25, 1.3)
 
 	# Pelvis leads the stride while the upper torso and head counter-rotate.
@@ -422,8 +422,8 @@ func _apply_locomotion(overlays: Dictionary, offsets: Dictionary) -> void:
 	# the old gait read as a rigid T-pose instead of a forward/back swing.
 	_add(overlays, "shoulder_left", Vector3(0.0, 0.0, 0.04 * right_stride))
 	_add(overlays, "shoulder_right", Vector3(0.0, 0.0, -0.04 * left_stride))
-	_add(overlays, "upperarm_left", Vector3(-right_stride * 0.035, 0.0, right_stride * 0.42))
-	_add(overlays, "upperarm_right", Vector3(-left_stride * 0.035, 0.0, -left_stride * 0.42))
+	_add(overlays, "upperarm_left", Vector3(-right_stride * 0.035, 0.0, -right_stride * 0.42))
+	_add(overlays, "upperarm_right", Vector3(-left_stride * 0.035, 0.0, left_stride * 0.42))
 	# Elbows remain softly flexed while the forearms follow the stride.
 	_add(overlays, "lowerarm_left", Vector3(0.13 + absf(right_stride) * 0.09, 0.0, 0.0))
 	_add(overlays, "lowerarm_right", Vector3(0.13 + absf(left_stride) * 0.09, 0.0, 0.0))
