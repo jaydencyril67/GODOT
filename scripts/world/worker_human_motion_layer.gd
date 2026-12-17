@@ -125,10 +125,13 @@ func _cache_bones() -> void:
 		elif side != "":
 			if bone_name.contains("clavicle") or bone_name.contains("shoulder"):
 				_store_bone("shoulder_" + side, bone_index)
-			elif bone_name.contains("upperarm") or bone_name.ends_with("leftarm") or bone_name.ends_with("rightarm") or bone_name.ends_with("arml") or bone_name.ends_with("armr"):
-				_store_bone("upperarm_" + side, bone_index)
+			# Match forearms before the short "arml"/"armr" aliases.
+			# Names such as lowerarm_l also end in "arml", so checking the
+			# broad upper-arm aliases first silently consumes both elbow joints.
 			elif bone_name.contains("lowerarm") or bone_name.contains("forearm"):
 				_store_bone("lowerarm_" + side, bone_index)
+			elif bone_name.contains("upperarm") or bone_name.ends_with("leftarm") or bone_name.ends_with("rightarm") or bone_name.ends_with("arml") or bone_name.ends_with("armr"):
+				_store_bone("upperarm_" + side, bone_index)
 			elif bone_name.contains("hand") or bone_name.contains("wrist"):
 				_store_bone("hand_" + side, bone_index)
 			elif bone_name.contains("thigh") or bone_name.contains("upleg"):
