@@ -68,7 +68,7 @@ var mouse_look_dragging := false
 
 func _ready() -> void:
 	set_meta("worker_model_factory_requires_account", false)
-	set_meta("worker_model_factory_training_stage", "project_owned_walk_cycle_first_pass")
+	set_meta("worker_model_factory_training_stage", "human_locomotion_foot_contact_refactor")
 	set_meta("worker_model_factory_view", "first_person_procedural_walk_studio")
 	set_meta("worker_model_factory_movement", "joystick_run_jump_bend_touch_look_and_live_worker_walk")
 	set_meta("worker_model_factory_animated", true)
@@ -264,14 +264,14 @@ func _on_worker_load_completed() -> void:
 	worker_preview_actor.floor_max_angle = deg_to_rad(48.0)
 	worker_preview_actor.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON
 	worker_preview_actor.set_meta("worker_factory_force_60hz_motion", true)
-	worker_preview_actor.set_meta("worker_factory_locomotion_source", "phase_locked_footfall")
-	worker_preview_actor.set_meta("worker_factory_root_motion_policy", "gait_phase_locked_footfall")
+	worker_preview_actor.set_meta("worker_factory_locomotion_source", "distance_phase_with_planted_foot_ik")
+	worker_preview_actor.set_meta("worker_factory_root_motion_policy", "phase_locked_root_motion_with_planted_foot_ik")
 	worker_preview_actor.set_meta("worker_factory_initial_step_gate_open", false)
 	worker_preview_actor.set_meta("worker_factory_initial_step_hold_metres", 0.0)
 	worker_preview_actor.set_meta("worker_factory_root_motion_started_after_initial_step", false)
 	worker_preview_actor.set_meta("worker_factory_root_motion_phase_locked", true)
 	worker_preview_actor.set_meta("worker_native_animation_playback_enabled", false)
-	worker_preview_actor.set_meta("worker_factory_floor_contact_mode", "character_body_ground_collision")
+	worker_preview_actor.set_meta("worker_factory_floor_contact_mode", "character_body_ground_collision_with_world_space_foot_anchors")
 	worker_preview_actor.set_meta("worker_factory_walk_phase", 0.0)
 	worker_preview_actor.set_meta("worker_factory_measured_walk_speed_mps", 0.0)
 	worker_preview_actor.set_meta("worker_factory_walk_distance_metres", 0.0)
