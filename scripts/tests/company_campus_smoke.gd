@@ -266,8 +266,28 @@ func _run_test_body() -> void:
 	if asphalt_roads == null or asphalt_roads.mesh == null or int(asphalt_roads.get_meta("road_corridor_count", 0)) != 10 or int(asphalt_roads.get_meta("asphalt_surface_quad_count", 0)) != 31:
 		_fail("The ten-corridor asphalt network must separate every adjacent pair of plots.")
 		return
-	if road_markings == null or road_markings.multimesh == null or int(road_markings.get_meta("dash_count", 0)) < 100 or int(road_markings.get_meta("dash_count", 0)) > 500:
+	if road_markings == null or road_markings.multimesh == null or int(road_markings.get_meta("dash_count", 0)) < 100 or int(road_markings.get_meta("dash_count", 0)) > 1200:
 		_fail("The lightweight instanced asphalt road markings are missing or exceed their intended budget.")
+		return
+	var road_material := asphalt_roads.material_override as StandardMaterial3D
+	if road_material == null or road_material.albedo_texture == null or road_material.shading_mode != BaseMaterial3D.SHADING_MODE_PER_PIXEL or road_material.roughness < 0.96:
+		_fail("Campus asphalt must use a matte, textured, properly lit road material.")
+		return
+	if int(road_markings.get_meta("crosswalk_stripe_count", 0)) != 504 or str(road_markings.get_meta("marking_style", "")) != "dashed_center_lines_with_instanced_zebra_crossings":
+		_fail("All twenty-one road junctions must receive instanced pedestrian crossings.")
+		return
+	var tree_canopy_chunk := campus.get_node_or_null("Campus_Tree_Visual_Chunks/Campus_Trees_West_Canopies_Chunk") as MultiMeshInstance3D
+	if tree_canopy_chunk == null or tree_canopy_chunk.multimesh == null or not tree_canopy_chunk.multimesh.use_colors or tree_canopy_chunk.multimesh.instance_count < 2:
+		_fail("Campus foliage must retain spatially culled MultiMesh batches with per-tree shade variation.")
+		return
+	if tree_canopy_chunk.multimesh.get_instance_color(0).is_equal_approx(tree_canopy_chunk.multimesh.get_instance_color(1)):
+		_fail("Adjacent campus trees must be able to render different natural foliage shades.")
+		return
+	var tree_trunk_chunk := campus.get_node_or_null("Campus_Tree_Visual_Chunks/Campus_Trees_West_Trunks_Chunk") as MultiMeshInstance3D
+	var trunk_surface_material := tree_trunk_chunk.multimesh.mesh.surface_get_material(0) as StandardMaterial3D if tree_trunk_chunk != null and tree_trunk_chunk.multimesh != null else null
+	var bark_texture := trunk_surface_material.albedo_texture as ImageTexture if trunk_surface_material != null else null
+	if bark_texture == null or bark_texture.get_image().get_size() != Vector2i(128, 128) or not bark_texture.get_image().has_mipmaps():
+		_fail("Campus tree trunks must use one shared mipmapped bark texture with authored trunk UVs.")
 		return
 
 	var fences := campus.get_node_or_null("Campus_Wooden_Fences") as Node3D

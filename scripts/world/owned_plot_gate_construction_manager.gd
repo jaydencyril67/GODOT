@@ -6,6 +6,7 @@ const AuthoredSceneLoader = preload("res://scripts/core/authored_scene_loader.gd
 ## It never edits the campus's locked/unowned property gates and has no machinery.
 
 const GateAssetsScript = preload("res://scripts/world/owned_plot_gate_assets.gd")
+const GateMaterialLibraryScript = preload("res://scripts/world/gate_material_library.gd")
 const GATE_WORKSITE_SCENE_PATH := "res://scenes/gate_installation_worksite.tscn"
 const REALISTIC_HUMAN_SCENE_PATH := "res://scenes/realistic_human_character.tscn"
 const FenceWorkerActorScript = preload("res://scripts/world/fence_worker_actor.gd")
@@ -299,6 +300,7 @@ func _create_gate_body(plot_id: String, frame: Dictionary, design_id: String, un
 		push_error("[OwnedPlotGate] Authored gate scene is missing its named model root.")
 		gate_body.free()
 		return null
+	GateMaterialLibraryScript.apply_to_gate_model(model)
 	for side in ["Left", "Right"]:
 		var pivot := model.get_node_or_null("GateLeafPivot_" + side) as Node3D
 		var collision := gate_body.get_node_or_null("GateLeafCollision_" + side) as CollisionShape3D

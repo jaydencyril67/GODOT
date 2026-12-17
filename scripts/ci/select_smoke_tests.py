@@ -137,6 +137,7 @@ RULES: dict[str, tuple[str, ...]] = {
     ),
     "owned-plot-gates-smoke": (
         "scripts/world/owned_plot_gate_assets.gd",
+        "scripts/world/gate_material_library.gd",
         "scripts/world/owned_plot_gate_construction_manager.gd",
         "scripts/realistic_human_character.gd",
         "scripts/world/fence_worker_actor.gd",
@@ -278,6 +279,7 @@ RULES: dict[str, tuple[str, ...]] = {
         "scripts/world/ground_construction_manager.gd",
         "scripts/world/ground_surface_library.gd",
         "scripts/world/owned_plot_gate_assets.gd",
+        "scripts/world/gate_material_library.gd",
         "scripts/world/owned_plot_gate_construction_manager.gd",
     ),
     "fence-construction-workers-smoke": (

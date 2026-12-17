@@ -3,6 +3,7 @@ extends SceneTree
 const GateAssetsScript = preload("res://scripts/world/owned_plot_gate_assets.gd")
 const AuthoredSceneLoader = preload("res://scripts/core/authored_scene_loader.gd")
 const GateConstructionManagerScript = preload("res://scripts/world/owned_plot_gate_construction_manager.gd")
+const GateMaterialLibraryScript = preload("res://scripts/world/gate_material_library.gd")
 const FenceWorkerProfilesScript = preload("res://scripts/world/fence_worker_profiles.gd")
 
 const EXPECTED_GATES := [
@@ -18,6 +19,9 @@ func _initialize() -> void:
 
 
 func _run_test() -> void:
+	if GateMaterialLibraryScript.get_profile_count() != 4 or GateMaterialLibraryScript.get_texture_resolution() != Vector2i(128, 128):
+		_fail("The shared gate material library must expose its four compact mipmapped surface profiles.")
+		return
 	var designs: Array[Dictionary] = GateAssetsScript.get_designs()
 	if designs.size() != EXPECTED_GATES.size():
 		_fail("The owned plot gate library must contain exactly four designs.")
@@ -53,6 +57,23 @@ func _run_test() -> void:
 		var closed_model := GateAssetsScript.create_gate_model(str(expected["id"]), false)
 		if closed_model == null or closed_model.get_child_count() < 4:
 			_fail("The " + str(expected["id"]) + " gate did not build its original 3D geometry.")
+			return
+		if str(closed_model.get_meta("gate_material_pipeline", "")) != "shared_128px_multi_profile_mipmapped_surface_materials":
+			_fail("The " + str(expected["id"]) + " gate did not receive the shared material-library finish.")
+			return
+		var textured_surface_count := 0
+		for mesh_value in closed_model.find_children("*", "MeshInstance3D", true, false):
+			var gate_mesh := mesh_value as MeshInstance3D
+			var gate_material := gate_mesh.material_override as StandardMaterial3D
+			if gate_material == null or not bool(gate_material.get_meta("gate_shared_material", false)):
+				continue
+			var gate_texture := gate_material.albedo_texture as ImageTexture
+			if gate_texture == null or gate_texture.get_image().get_size() != Vector2i(128, 128) or not gate_texture.get_image().has_mipmaps():
+				_fail("The " + str(expected["id"]) + " gate contains a non-mipmapped or oversized material texture.")
+				return
+			textured_surface_count += 1
+		if textured_surface_count < 15:
+			_fail("The " + str(expected["id"]) + " gate must use textured shared finishes on its main opaque surfaces.")
 			return
 		var meshes := closed_model.find_children("*", "MeshInstance3D", true, false)
 		if meshes.size() < 20:
@@ -118,6 +139,10 @@ func _run_test() -> void:
 	var installed_gate := asset_root.get_node_or_null("OwnedPlotGate_LAND-01") as StaticBody3D if asset_root != null else null
 	if asset_root == null or installed_gate == null:
 		_fail("An installed player-owned gate must appear beneath its own dedicated campus asset root.")
+		return
+	var installed_gate_model := installed_gate.get_node_or_null("GateModel_standard") as Node3D
+	if installed_gate_model == null or str(installed_gate_model.get_meta("gate_material_pipeline", "")) != "shared_128px_multi_profile_mipmapped_surface_materials":
+		_fail("Installed gates must use the same shared textured finish as catalogue previews.")
 		return
 	if installed_gate.global_position.distance_to(Vector3(-206.0, 0.0, 225.0)) > 0.01:
 		_fail("LAND-01's gate must align with the actual east-side player entrance.")

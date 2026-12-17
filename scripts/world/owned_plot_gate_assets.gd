@@ -2,6 +2,7 @@ extends RefCounted
 
 ## Gate catalogue and construction-stage data. All gate geometry is authored in TSCN.
 const AuthoredSceneLoader = preload("res://scripts/core/authored_scene_loader.gd")
+const GateMaterialLibraryScript = preload("res://scripts/world/gate_material_library.gd")
 const DESIGNS := [
 	{"id":"standard","name":"Standard Gate","descriptor":"COMMERCIAL STEEL ENTRANCE","description":"A practical double-leaf commercial entrance with powder-coated steel framing and close-spaced pickets.","price":5000,"duration_days":15,"scene_path":"res://scenes/gates/standard_gate.tscn"},
 	{"id":"modern","name":"Modern Gate","descriptor":"CONTEMPORARY SLATTED ENTRANCE","description":"A contemporary steel entrance with horizontal blades and architectural accents.","price":8000,"duration_days":20,"scene_path":"res://scenes/gates/modern_gate.tscn"},
@@ -34,6 +35,7 @@ static func create_gate_model(design_id: String, leaves_open: bool = false) -> N
 		return null
 	gate_body.remove_child(model)
 	gate_body.free()
+	GateMaterialLibraryScript.apply_to_gate_model(model)
 	model.set_meta("gate_passage_clear_when_open", leaves_open)
 	model.set_meta("gate_design_id", design_id)
 	model.set_meta("gate_leaf_count", 2)

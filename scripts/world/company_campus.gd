@@ -1429,13 +1429,13 @@ func _build_environment_batched() -> void:
 	environment.background_mode = Environment.BG_SKY
 	environment.sky = sky
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	environment.ambient_light_energy = 0.72
+	environment.ambient_light_energy = 0.82
 	environment.reflected_light_source = Environment.REFLECTION_SOURCE_BG
 	# A light distance fog blends the campus into the sky before the camera's
 	# far plane, avoiding hard horizon cut-offs on the large 800 x 600 m map.
 	environment.fog_enabled = true
-	environment.fog_light_color = Color("#B9D7ED")
-	environment.fog_light_energy = 0.70
+	environment.fog_light_color = Color("#AEC4D1")
+	environment.fog_light_energy = 0.74
 	environment.fog_sun_scatter = 0.0
 	environment.fog_depth_begin = CAMPUS_FOG_START
 	environment.fog_depth_end = CAMPUS_FOG_END
@@ -1448,8 +1448,9 @@ func _build_environment_batched() -> void:
 	var sun := DirectionalLight3D.new()
 	sun.name = "Soft_Daylight"
 	sun.rotation_degrees = Vector3(-43.0, -32.0, 0.0)
-	sun.light_color = Color("#fff1dc")
-	sun.light_energy = 1.24
+	sun.light_color = Color("#FFF0D8")
+	sun.light_energy = 1.18
+	sun.light_indirect_energy = 0.62
 	# Real-time directional shadows are expensive on lower-end Android GPUs.
 	# Keep direct lighting, but avoid the extra shadow-map rendering pass.
 	sun.shadow_enabled = false
@@ -1492,7 +1493,8 @@ func _build_terrain_batched() -> void:
 	base_ground_material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	base_ground_material.roughness = 0.99
 	base_ground_material.metallic = 0.0
-	base_ground_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	base_ground_material.metallic_specular = 0.10
+	base_ground_material.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
 	terrain.material_override = base_ground_material
 	terrain.set_meta("ground_surface_style", "dense_tileable_bitumen_mineral_aggregate")
 	terrain.set_meta("ground_base_color", "#34383A")
@@ -2020,7 +2022,8 @@ func _build_asphalt_road_network() -> void:
 	asphalt_material.albedo_texture = _asphalt_texture
 	asphalt_material.roughness = 0.99
 	asphalt_material.metallic = 0.0
-	asphalt_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	asphalt_material.metallic_specular = 0.10
+	asphalt_material.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
 
 	var road_surface := SurfaceTool.new()
 	road_surface.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -2062,9 +2065,10 @@ func _build_asphalt_road_network() -> void:
 	add_child(road_instance)
 
 	var marking_material := StandardMaterial3D.new()
-	marking_material.albedo_color = Color("#d5d8d9")
-	marking_material.roughness = 0.96
-	marking_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	marking_material.albedo_color = Color("#E1E2DC")
+	marking_material.roughness = 0.84
+	marking_material.metallic_specular = 0.12
+	marking_material.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
 	var dash_mesh := BoxMesh.new()
 	dash_mesh.size = Vector3.ONE
 	var dash_transforms: Array[Transform3D] = []
@@ -2095,6 +2099,23 @@ func _build_asphalt_road_network() -> void:
 				dash_transforms.append(Transform3D(dash_basis, Vector3(vertical_x, 0.041, z_position)))
 			z_position += 14.0
 
+	# Zebra crossings share the existing center-line MultiMesh: 4 approaches per road
+	# junction, with no extra nodes, materials, or independent draw calls.
+	var crosswalk_stripe_count := 0
+	var crosswalk_stripes_per_approach := 6
+	var crosswalk_stripe_spacing := 0.68
+	var crosswalk_approach_offset := 7.2
+	for vertical_x in ROAD_VERTICAL_CENTERS:
+		for horizontal_z in ROAD_HORIZONTAL_CENTERS:
+			for approach_sign in [-1.0, 1.0]:
+				for stripe_index in range(crosswalk_stripes_per_approach):
+					var approach_offset := crosswalk_approach_offset + float(stripe_index) * crosswalk_stripe_spacing
+					var horizontal_crossing := Basis.IDENTITY.scaled(Vector3(0.34, 0.012, INTERNAL_ROAD_WIDTH - 1.2))
+					dash_transforms.append(Transform3D(horizontal_crossing, Vector3(float(vertical_x) + approach_sign * approach_offset, 0.043, float(horizontal_z))))
+					var vertical_crossing := Basis.IDENTITY.scaled(Vector3(INTERNAL_ROAD_WIDTH - 1.2, 0.012, 0.34))
+					dash_transforms.append(Transform3D(vertical_crossing, Vector3(float(vertical_x), 0.043, float(horizontal_z) + approach_sign * approach_offset)))
+					crosswalk_stripe_count += 2
+
 	var dash_multi := MultiMesh.new()
 	dash_multi.transform_format = MultiMesh.TRANSFORM_3D
 	dash_multi.mesh = dash_mesh
@@ -2107,8 +2128,10 @@ func _build_asphalt_road_network() -> void:
 	markings.material_override = marking_material
 	markings.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	markings.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-	markings.set_meta("marking_style", "sparse_dashed_center_lines")
+	markings.set_meta("marking_style", "dashed_center_lines_with_instanced_zebra_crossings")
 	markings.set_meta("dash_count", dash_transforms.size())
+	markings.set_meta("crosswalk_stripe_count", crosswalk_stripe_count)
+	markings.set_meta("marking_instance_budget", 1200)
 	add_child(markings)
 
 
@@ -2620,7 +2643,8 @@ func _add_grass_instances_batched(progress_start: float, progress_end: float) ->
 	var blade_material := StandardMaterial3D.new()
 	blade_material.albedo_color = Color.WHITE
 	blade_material.vertex_color_use_as_albedo = true
-	blade_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	blade_material.roughness = 0.96
+	blade_material.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
 	blade_material.cull_mode = BaseMaterial3D.CULL_DISABLED
 
 	var blade_mesh := _create_grass_clump_mesh(blade_material, 0.19, GRASS_BLADE_COUNT)
@@ -2790,8 +2814,11 @@ func _add_grass_quad(surface: SurfaceTool, left_base: Vector3, right_base: Vecto
 
 func _build_campus_trees_batched(progress_start: float, progress_end: float) -> void:
 	var trunk_material := StandardMaterial3D.new()
-	trunk_material.albedo_color = Color("#60432e")
-	trunk_material.roughness = 0.96
+	trunk_material.albedo_color = Color.WHITE
+	trunk_material.albedo_texture = _create_tree_bark_texture()
+	trunk_material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	trunk_material.uv1_scale = Vector3.ONE
+	trunk_material.roughness = 0.98
 	trunk_material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	var leaf_material := StandardMaterial3D.new()
 	leaf_material.vertex_color_use_as_albedo = true
@@ -2808,8 +2835,10 @@ func _build_campus_trees_batched(progress_start: float, progress_end: float) -> 
 		Vector3(0.0, 0.0, 298.0)
 	]
 	var edge_transforms: Array = []
+	var edge_foliage_colors: Array = []
 	for edge_index in range(4):
 		edge_transforms.append([])
+		edge_foliage_colors.append([])
 
 	# Keep all perimeter tree trunks outside the fenced plot footprints. The
 	# six-metre border strip remains green without placing blockers in plots or roads.
@@ -2828,8 +2857,13 @@ func _build_campus_trees_batched(progress_start: float, progress_end: float) -> 
 	trunk_multi.instance_count = positions.size()
 	var canopy_multi := MultiMesh.new()
 	canopy_multi.transform_format = MultiMesh.TRANSFORM_3D
+	canopy_multi.use_colors = true
 	canopy_multi.mesh = canopy_mesh
 	canopy_multi.instance_count = positions.size()
+	var foliage_palette: Array[Color] = [
+		Color("#477B3D"), Color("#548448"), Color("#688F4E"),
+		Color("#3F6F3C"), Color("#78915A"), Color("#4A7545")
+	]
 
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 72519
@@ -2857,6 +2891,10 @@ func _build_campus_trees_batched(progress_start: float, progress_end: float) -> 
 		var chunk_transform := tree_instance_transform
 		chunk_transform.origin -= edge_centers[edge_index]
 		edge_transforms[edge_index].append(chunk_transform)
+		var foliage_color_index := posmod(index * 5 + edge_index * 2, foliage_palette.size())
+		var foliage_tint: Color = foliage_palette[foliage_color_index] * rng.randf_range(0.94, 1.06)
+		canopy_multi.set_instance_color(index, foliage_tint)
+		edge_foliage_colors[edge_index].append(foliage_tint)
 
 		var trunk_collision := CollisionShape3D.new()
 		trunk_collision.name = "TreeTrunkCollision_%02d" % (index + 1)
@@ -2909,12 +2947,14 @@ func _build_campus_trees_batched(progress_start: float, progress_end: float) -> 
 		edge_multi.instance_count = transforms.size()
 		var canopy_edge_multi := MultiMesh.new()
 		canopy_edge_multi.transform_format = MultiMesh.TRANSFORM_3D
+		canopy_edge_multi.use_colors = true
 		canopy_edge_multi.mesh = canopy_mesh
 		canopy_edge_multi.instance_count = transforms.size()
 		for local_index in range(transforms.size()):
 			var tree_transform: Transform3D = transforms[local_index]
 			edge_multi.set_instance_transform(local_index, tree_transform)
 			canopy_edge_multi.set_instance_transform(local_index, tree_transform)
+			canopy_edge_multi.set_instance_color(local_index, edge_foliage_colors[edge_index][local_index])
 		for component in [
 			{"suffix": "Trunks", "multi": edge_multi},
 			{"suffix": "Canopies", "multi": canopy_edge_multi}
@@ -2932,8 +2972,28 @@ func _build_campus_trees_batched(progress_start: float, progress_end: float) -> 
 
 	set_meta("tree_render_chunk_count", 4)
 	set_meta("tree_render_instance_count", positions.size())
+	set_meta("tree_foliage_palette_count", foliage_palette.size())
+	set_meta("tree_foliage_rendering", "shared_leaf_mesh_with_per_instance_shade_palette")
 
 
+
+func _create_tree_bark_texture() -> Texture2D:
+	var bark_texture_size := 128
+	var image := Image.create(bark_texture_size, bark_texture_size, false, Image.FORMAT_RGBA8)
+	var base := Color("#60432E")
+	for y in range(bark_texture_size):
+		var v := float(y) / float(bark_texture_size)
+		for x in range(bark_texture_size):
+			var u := float(x) / float(bark_texture_size)
+			var grain := sin(TAU * u * 19.0 + sin(TAU * v * 3.0) * 0.55)
+			var fibre := sin(TAU * u * 43.0 + TAU * v * 2.0) * 0.32
+			var bark_fleck := cos(TAU * (u * 11.0 + v * 7.0)) * 0.28
+			var tone := clampf(0.78 + grain * 0.075 + fibre * 0.026 + bark_fleck * 0.022, 0.60, 0.94)
+			image.set_pixel(x, y, Color(base.r * tone, base.g * tone, base.b * tone, 1.0))
+	image.generate_mipmaps()
+	var texture := ImageTexture.create_from_image(image)
+	texture.resource_name = "Campus_Shared_Bark_Grain_128"
+	return texture
 
 
 func _create_tree_trunk_mesh(material: Material) -> ArrayMesh:
@@ -2971,11 +3031,19 @@ func _append_tapered_branch(surface: SurfaceTool, start: Vector3, finish: Vector
 		end_ring.append(finish + radial * end_radius)
 	for side_index in range(side_count):
 		var next_index := (side_index + 1) % side_count
+		var u0 := float(side_index) / float(side_count)
+		var u1 := float(side_index + 1) / float(side_count)
+		surface.set_uv(Vector2(u0, 0.0))
 		surface.add_vertex(start_ring[side_index])
+		surface.set_uv(Vector2(u0, 1.0))
 		surface.add_vertex(end_ring[side_index])
+		surface.set_uv(Vector2(u1, 1.0))
 		surface.add_vertex(end_ring[next_index])
+		surface.set_uv(Vector2(u0, 0.0))
 		surface.add_vertex(start_ring[side_index])
+		surface.set_uv(Vector2(u1, 1.0))
 		surface.add_vertex(end_ring[next_index])
+		surface.set_uv(Vector2(u1, 0.0))
 		surface.add_vertex(start_ring[next_index])
 
 
