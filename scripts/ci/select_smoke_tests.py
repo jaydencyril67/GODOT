@@ -555,7 +555,10 @@ def run_self_tests() -> None:
         ),
         (
             ["assets/characters/Security.glb"],
-            {"worker-character-assets-animation-smoke"},
+            {
+                "construction-skeleton-engine-smoke",
+                "worker-character-assets-animation-smoke",
+            },
         ),
         (
             ["scripts/realistic_human_character.gd"],
