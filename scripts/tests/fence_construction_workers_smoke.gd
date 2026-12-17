@@ -799,7 +799,7 @@ func _test_worker_runtime_setup() -> bool:
 		actor.queue_free()
 		loader.queue_free()
 		return false
-	actor_motion_layer.call("_process", 0.20)
+	actor_motion_layer.call("_physics_process", 0.20)
 	if str(actor_motion_layer.call("get_current_action")) != "inspect_ground":
 		_fail("The normalized worker did not enter its project-authored inspection action.")
 		actor.queue_free()
