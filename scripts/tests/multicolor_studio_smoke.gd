@@ -103,6 +103,26 @@ func _run_test() -> void:
 	if frame_material == null or frame_material.albedo_texture == null:
 		_fail("The table and chair frames must use the generated powder-coat texture.")
 		return
+	if not tabletop.mesh is ArrayMesh:
+		_fail("The table top must use the rounded, softened geometry rather than a sharp box.")
+		return
+	if not chair_seat.mesh is ArrayMesh:
+		_fail("The chair seat must use rounded cushion geometry rather than a sharp box.")
+		return
+	if wood_material.roughness < 0.78 or frame_material.roughness < 0.85 or frame_material.metallic > 0.08:
+		_fail("Furniture materials must remain matte with restrained reflections.")
+		return
+	var world := studio.get_node("StudioWorldEnvironment") as WorldEnvironment
+	var key_light := studio.get_node("StudioKeyLight") as DirectionalLight3D
+	if world == null or world.environment == null or key_light == null:
+		_fail("The studio is missing its controlled soft-lighting setup.")
+		return
+	if world.environment.ambient_light_energy > 0.55 or key_light.light_energy > 0.65:
+		_fail("The studio lighting is still too intense.")
+		return
+	if world.environment.ssr_enabled or world.environment.glow_enabled or world.environment.volumetric_fog_enabled:
+		_fail("Strong reflections, glow or volumetric light rays must remain disabled.")
+		return
 	if wood_material.albedo_texture.get_image().get_size() != Vector2i(64, 64):
 		_fail("The table wood texture must be 64 by 64 pixels.")
 		return
