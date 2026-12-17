@@ -1,6 +1,6 @@
 extends Node3D
-## Lightweight first-person studio for inspecting the local worker asset.
-## The player can move and look around; the worker preview remains fully static.
+## First-person studio for developing the project-owned human locomotion system.
+## The worker gait follows measured CharacterBody3D displacement; imported clips stay disabled.
 
 signal back_requested
 
@@ -17,6 +17,14 @@ const BENT_CAPSULE_HEIGHT := 1.10
 const JUMP_VELOCITY := 4.8
 const CAMERA_SENSITIVITY := 0.0042
 const CAMERA_DRAG_THRESHOLD_PIXELS := 8.0
+const WorkerHumanMotionLayerScript := preload("res://scripts/world/worker_human_motion_layer.gd")
+const WORKER_PREVIEW_WALK_SPEED := 0.94
+const WORKER_PREVIEW_WALK_ACCELERATION := 6.0
+const WORKER_PREVIEW_TURN_SPEED := 6.4
+const WORKER_PREVIEW_TURN_MINIMUM_SECONDS := 0.52
+const WORKER_PREVIEW_STRIDE_LENGTH := 1.32
+const WORKER_PREVIEW_MIN_Z := -1.15
+const WORKER_PREVIEW_MAX_Z := 1.15
 const PLAYER_X_LIMIT := 4.0
 const PLAYER_Z_MIN := -3.12
 const PLAYER_Z_MAX := 3.18
@@ -32,7 +40,15 @@ const PLAYER_Z_MAX := 3.18
 @onready var status_label: Label = $FactoryControlsLayer/WorkerFactoryHUD/HeaderPanel/HeaderRow/FactoryHeadingStack/FactoryStatus
 
 var worker_model: Node3D
+var worker_preview_actor: CharacterBody3D
 var worker_spawned := false
+var _worker_preview_target_z := WORKER_PREVIEW_MIN_Z
+var _worker_preview_turning := false
+var _worker_preview_turn_elapsed := 0.0
+var _worker_preview_turn_target_yaw := PI
+var _worker_preview_walk_phase := 0.0
+var _worker_preview_measured_walk_speed := 0.0
+var _worker_preview_walk_distance := 0.0
 var sprint_button: Button
 var jump_button: Button
 var bend_button: Button
@@ -51,15 +67,17 @@ var mouse_look_dragging := false
 
 func _ready() -> void:
 	set_meta("worker_model_factory_requires_account", false)
-	set_meta("worker_model_factory_training_stage", "static_preview_only_training_not_started")
-	set_meta("worker_model_factory_view", "first_person_static_studio")
-	set_meta("worker_model_factory_movement", "joystick_run_jump_bend_and_touch_look")
-	set_meta("worker_model_factory_animated", false)
-	set_meta("worker_model_factory_procedural_motion_disabled", true)
+	set_meta("worker_model_factory_training_stage", "project_owned_walk_cycle_first_pass")
+	set_meta("worker_model_factory_view", "first_person_procedural_walk_studio")
+	set_meta("worker_model_factory_movement", "joystick_run_jump_bend_touch_look_and_live_worker_walk")
+	set_meta("worker_model_factory_animated", true)
+	set_meta("worker_model_factory_procedural_motion_disabled", false)
+	set_meta("worker_model_factory_procedural_motion_enabled", true)
 	set_meta("worker_model_factory_physics_interpolation", true)
 	set_meta("worker_model_source", "res://assets/characters/realistic/Worker.glb")
-	set_meta("worker_animation_source", "disabled_for_static_factory_preview")
-	set_meta("studio_performance_profile", "single_shadow_light_static_worker_60hz_physics")
+	set_meta("worker_animation_source", "res://scripts/world/worker_human_motion_layer.gd")
+	set_meta("worker_factory_imported_animation_playback", false)
+	set_meta("studio_performance_profile", "campus_daylight_single_light_60hz_physics_driven_worker_gait")
 
 	player.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON
 	player_camera.make_current()
@@ -215,9 +233,9 @@ func _on_worker_load_completed() -> void:
 	if worker_spawned or not is_instance_valid(worker_asset_loader):
 		return
 	var profile := {
-		"id": "worker_model_factory_static_preview",
-		"node_name": "StaticWorkerPreview",
-		"label": "WORKER MODEL PREVIEW",
+		"id": "worker_model_factory_procedural_walk",
+		"node_name": "ProceduralWorkerRig",
+		"label": "WORKER WALK-CYCLE DEVELOPMENT",
 		"height_scale": 1.0,
 		"width_scale": 1.0
 	}
@@ -225,24 +243,95 @@ func _on_worker_load_completed() -> void:
 	if not is_instance_valid(worker_model):
 		_on_worker_load_failed("The local worker model could not create an independent rig instance.")
 		return
-	worker_model.name = "StaticWorkerPreview"
+
+	worker_model.name = "ProceduralWorkerRig"
+	worker_model.process_mode = Node.PROCESS_MODE_INHERIT
 	_disable_animation_nodes(worker_model)
-	worker_model.process_mode = Node.PROCESS_MODE_DISABLED
-	worker_model.set_meta("worker_factory_static_preview", true)
+	worker_model.set_meta("worker_factory_procedural_preview", true)
+	worker_model.set_meta("worker_factory_static_preview", false)
 	worker_model.set_meta("worker_animation_playback_enabled", false)
-	worker_model.set_meta("worker_procedural_motion_disabled", true)
+	worker_model.set_meta("worker_procedural_motion_disabled", false)
+	worker_model.set_meta("worker_procedural_motion_enabled", true)
 	worker_model.set_meta("worker_builtin_animation_playback_enabled", false)
-	worker_display.add_child(worker_model)
-	worker_model.position = Vector3.ZERO
-	worker_model.rotation = Vector3.ZERO
+
+	worker_preview_actor = CharacterBody3D.new()
+	worker_preview_actor.name = "WorkerFactoryPreviewActor"
+	worker_preview_actor.position = Vector3(0.0, 0.0, WORKER_PREVIEW_MAX_Z)
+	worker_preview_actor.collision_layer = 4
+	worker_preview_actor.collision_mask = 1
+	worker_preview_actor.floor_snap_length = 0.30
+	worker_preview_actor.floor_max_angle = deg_to_rad(48.0)
+	worker_preview_actor.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON
+	worker_preview_actor.set_meta("worker_factory_force_60hz_motion", true)
+	worker_preview_actor.set_meta("worker_factory_locomotion_source", "measured_physics_displacement")
+	worker_preview_actor.set_meta("worker_factory_root_motion_policy", "characterbody3d_physics_only")
+	worker_preview_actor.set_meta("worker_native_animation_playback_enabled", false)
+	worker_preview_actor.set_meta("worker_factory_floor_contact_mode", "character_body_ground_collision")
+	worker_preview_actor.set_meta("worker_factory_walk_phase", 0.0)
+	worker_preview_actor.set_meta("worker_factory_measured_walk_speed_mps", 0.0)
+	worker_preview_actor.set_meta("worker_factory_walk_distance_metres", 0.0)
+	worker_preview_actor.set_meta("worker_action_state", "walking_factory")
+	worker_display.add_child(worker_preview_actor)
+	if is_instance_valid(player):
+		worker_preview_actor.add_collision_exception_with(player)
+
+	var worker_collision := CollisionShape3D.new()
+	worker_collision.name = "WorkerFactoryHumanoidCollision"
+	var worker_capsule := CapsuleShape3D.new()
+	worker_capsule.radius = 0.27
+	worker_capsule.height = 1.84
+	worker_collision.shape = worker_capsule
+	worker_collision.position.y = 0.92
+	worker_preview_actor.add_child(worker_collision)
+
+	var visual_root := Node3D.new()
+	visual_root.name = "VisualRoot"
+	# Worker.glb faces +Z; the actor's forward direction is -Z.
+	visual_root.rotation.y = PI
+	worker_preview_actor.add_child(visual_root)
+	visual_root.add_child(worker_model)
+
+	var worker_skeleton := _find_skeleton(worker_model)
+	if worker_skeleton == null or worker_skeleton.get_bone_count() != 71:
+		worker_preview_actor.queue_free()
+		worker_preview_actor = null
+		worker_model = null
+		_on_worker_load_failed("The worker rig must expose the shared 71-bone humanoid skeleton.")
+		return
+
+	var human_motion_layer := Node.new()
+	human_motion_layer.name = "HumanMotionLayer"
+	human_motion_layer.set_script(WorkerHumanMotionLayerScript)
+	worker_preview_actor.add_child(human_motion_layer)
+	human_motion_layer.call("bind", worker_skeleton, 0)
+
+	_worker_preview_target_z = WORKER_PREVIEW_MIN_Z
+	_worker_preview_turning = false
+	_worker_preview_turn_elapsed = 0.0
+	_worker_preview_turn_target_yaw = PI
+	_worker_preview_walk_phase = 0.0
+	_worker_preview_measured_walk_speed = 0.0
+	_worker_preview_walk_distance = 0.0
 	worker_spawned = true
+
 	set_meta("worker_model_factory_worker_spawned", true)
 	set_meta("worker_model_factory_worker_count", 1)
 	set_meta("worker_model_factory_worker_uses_imported_animation_clips", false)
-	set_meta("worker_model_factory_worker_uses_procedural_motion", false)
+	set_meta("worker_model_factory_worker_uses_procedural_motion", true)
 	set_meta("worker_model_factory_animation_player_count", _count_animation_players(worker_model))
+	set_meta("worker_model_factory_motion_layer_enabled", bool(human_motion_layer.get_meta("motion_layer_enabled", false)))
 	set_meta("worker_model_factory_worker_process_mode", worker_model.process_mode)
-	status_label.text = "WORKER READY  ·  STATIC MODEL  ·  MOVE AROUND THE STUDIO"
+	set_meta("worker_model_factory_worker_rig_bone_count", worker_skeleton.get_bone_count())
+	status_label.text = "WALK CYCLE ACTIVE  ·  PROJECT-OWNED MOTION  ·  IMPORTED CLIPS OFF"
+
+func _find_skeleton(node: Node) -> Skeleton3D:
+	if node is Skeleton3D:
+		return node as Skeleton3D
+	for child in node.get_children():
+		var found := _find_skeleton(child)
+		if found != null:
+			return found
+	return null
 
 
 func _disable_animation_nodes(node: Node) -> void:
@@ -264,6 +353,68 @@ func _count_animation_players(node: Node) -> int:
 	for child in node.get_children():
 		count += _count_animation_players(child)
 	return count
+
+
+func _physics_process_worker_preview(delta: float) -> void:
+	if not worker_spawned or not is_instance_valid(worker_preview_actor):
+		return
+	var actor := worker_preview_actor
+
+	if _worker_preview_turning:
+		_worker_preview_turn_elapsed += delta
+		actor.velocity.x = move_toward(actor.velocity.x, 0.0, WORKER_PREVIEW_WALK_ACCELERATION * delta)
+		actor.velocity.z = move_toward(actor.velocity.z, 0.0, WORKER_PREVIEW_WALK_ACCELERATION * delta)
+		actor.rotation.y = rotate_toward(actor.rotation.y, _worker_preview_turn_target_yaw, WORKER_PREVIEW_TURN_SPEED * delta)
+		actor.set_meta("worker_action_state", "factory_turning")
+	else:
+		var distance_to_target := _worker_preview_target_z - actor.global_position.z
+		if absf(distance_to_target) <= 0.18:
+			_worker_preview_turning = true
+			_worker_preview_turn_elapsed = 0.0
+			_worker_preview_turn_target_yaw = PI if _worker_preview_target_z < 0.0 else 0.0
+			actor.velocity.x = move_toward(actor.velocity.x, 0.0, WORKER_PREVIEW_WALK_ACCELERATION * delta)
+			actor.velocity.z = move_toward(actor.velocity.z, 0.0, WORKER_PREVIEW_WALK_ACCELERATION * delta)
+			actor.set_meta("worker_action_state", "factory_turning")
+		else:
+			var direction_z := signf(distance_to_target)
+			var desired_yaw := 0.0 if direction_z < 0.0 else PI
+			actor.velocity.x = move_toward(actor.velocity.x, 0.0, WORKER_PREVIEW_WALK_ACCELERATION * delta)
+			actor.velocity.z = move_toward(actor.velocity.z, direction_z * WORKER_PREVIEW_WALK_SPEED, WORKER_PREVIEW_WALK_ACCELERATION * delta)
+			actor.rotation.y = rotate_toward(actor.rotation.y, desired_yaw, WORKER_PREVIEW_TURN_SPEED * delta)
+			actor.set_meta("worker_action_state", "walking_factory")
+
+	if not actor.is_on_floor():
+		actor.velocity.y -= GRAVITY * delta
+	elif actor.velocity.y < 0.0:
+		actor.velocity.y = -0.12
+
+	var previous_position := actor.global_position
+	actor.move_and_slide()
+	var actual_step := actor.global_position - previous_position
+	actual_step.y = 0.0
+	var actual_distance := actual_step.length()
+	_worker_preview_walk_distance += actual_distance
+	if actual_distance > 0.0001:
+		_worker_preview_walk_phase = fposmod(
+			_worker_preview_walk_phase + actual_distance * TAU / WORKER_PREVIEW_STRIDE_LENGTH,
+			TAU
+		)
+		_worker_preview_measured_walk_speed = actual_distance / maxf(delta, 0.0001)
+	else:
+		_worker_preview_measured_walk_speed = 0.0
+
+	actor.set_meta("worker_factory_walk_phase", _worker_preview_walk_phase)
+	actor.set_meta("worker_factory_measured_walk_speed_mps", _worker_preview_measured_walk_speed)
+	actor.set_meta("worker_factory_walk_distance_metres", _worker_preview_walk_distance)
+	actor.set_meta("worker_factory_last_ground_step_metres", actual_distance)
+
+	if _worker_preview_turning:
+		var turn_error := absf(angle_difference(actor.rotation.y, _worker_preview_turn_target_yaw))
+		if _worker_preview_turn_elapsed >= WORKER_PREVIEW_TURN_MINIMUM_SECONDS and turn_error <= 0.04 and Vector2(actor.velocity.x, actor.velocity.z).length() <= 0.05:
+			actor.rotation.y = _worker_preview_turn_target_yaw
+			_worker_preview_target_z = WORKER_PREVIEW_MAX_Z if _worker_preview_target_z < 0.0 else WORKER_PREVIEW_MIN_Z
+			_worker_preview_turning = false
+			actor.set_meta("worker_action_state", "walking_factory")
 
 
 func _on_worker_load_failed(message: String) -> void:
@@ -313,6 +464,7 @@ func _physics_process(delta: float) -> void:
 	player.global_position.x = clampf(player.global_position.x, -PLAYER_X_LIMIT, PLAYER_X_LIMIT)
 	player.global_position.z = clampf(player.global_position.z, PLAYER_Z_MIN, PLAYER_Z_MAX)
 	player.rotation.y = -camera_yaw
+	_physics_process_worker_preview(delta)
 
 
 func _process(_delta: float) -> void:
