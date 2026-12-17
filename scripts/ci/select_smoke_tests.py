@@ -580,6 +580,8 @@ def run_self_tests() -> None:
                 "owned-plot-gates-smoke",
                 "fence-construction-workers-smoke",
                 "construction-skeleton-engine-smoke",
+                "worker-character-assets-animation-smoke",
+                "worker-model-factory-smoke",
             },
         ),
         (
