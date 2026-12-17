@@ -442,8 +442,8 @@ func _physics_process_worker_preview(delta: float) -> void:
 
 	var accepted_translation_phase := 0.0
 	if translation_phase_advance > 0.0:
-		var requested_root_distance := translation_phase_advance * WORKER_PREVIEW_STRIDE_LENGTH / TAU
-		var accepted_distance_ratio := clampf(actual_distance / maxf(requested_root_distance, 0.0001), 0.0, 1.0)
+		var measured_request_distance := translation_phase_advance * WORKER_PREVIEW_STRIDE_LENGTH / TAU
+		var accepted_distance_ratio := clampf(actual_distance / maxf(measured_request_distance, 0.0001), 0.0, 1.0)
 		accepted_translation_phase = translation_phase_advance * accepted_distance_ratio
 
 	var accepted_phase_advance := startup_phase_advance + accepted_translation_phase
