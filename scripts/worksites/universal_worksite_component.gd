@@ -77,7 +77,7 @@ func build_centered_button_layout(
 		if not is_instance_valid(button):
 			continue
 
-		var row_index := int(visible_button_count / safe_row_capacity)
+		var row_index := floori(float(visible_button_count) / float(safe_row_capacity))
 		if row_index >= layout.get_child_count():
 			var row := HBoxContainer.new()
 			row.name = "CenteredButtonRow%d" % (row_index + 1)
