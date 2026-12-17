@@ -36,6 +36,7 @@ ALL_TEST_JOBS = (
     "api-client-session-smoke",
     "worker-character-assets-animation-smoke",
     "worker-model-factory-smoke",
+    "universal-worksite-component-smoke",
     "construction-skeleton-engine-smoke",
     "building-construction-integration-smoke",
     "smart-cache-manager-smoke",
@@ -46,6 +47,13 @@ ALL_TEST_JOBS = (
 # Keep these rules conservative: unknown game-code paths fall back to the
 # complete suite rather than silently skipping a potentially relevant test.
 RULES: dict[str, tuple[str, ...]] = {
+    "universal-worksite-component-smoke": (
+        "scripts/worksites/universal_worksite_component.gd",
+        "scenes/universal_worksite_component.tscn",
+        "scripts/worksites/universal_worksite_lab.gd",
+        "scenes/universal_worksite_lab.tscn",
+        "scripts/tests/universal_worksite_component_smoke.gd",
+    ),
     "worker-model-factory-smoke": (
         "scripts/world/worker_model_factory.gd",
         "scenes/worker_model_factory.tscn",
@@ -530,6 +538,10 @@ def run_self_tests() -> None:
                 "scripts/tests/worker_character_assets_animation_smoke.gd",
             ],
             {"worker-character-assets-animation-smoke"},
+        ),
+        (
+            ["scripts/worksites/universal_worksite_component.gd", "scenes/universal_worksite_component.tscn"],
+            {"universal-worksite-component-smoke"},
         ),
         (
             [
