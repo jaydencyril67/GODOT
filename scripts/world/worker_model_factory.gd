@@ -1,6 +1,6 @@
 extends Node3D
 ## First-person studio for developing the project-owned human locomotion system.
-## The worker gait follows measured CharacterBody3D displacement; imported clips stay disabled.
+## Root travel is locked to the procedural footfall phase; imported clips stay disabled.
 
 signal back_requested
 
@@ -78,7 +78,7 @@ func _ready() -> void:
 	set_meta("worker_model_source", "res://assets/characters/realistic/Worker.glb")
 	set_meta("worker_animation_source", "res://scripts/world/worker_human_motion_layer.gd")
 	set_meta("worker_factory_imported_animation_playback", false)
-	set_meta("studio_performance_profile", "campus_daylight_single_light_60hz_physics_driven_worker_gait")
+	set_meta("studio_performance_profile", "campus_daylight_single_light_60hz_phase_locked_footfall_worker_gait")
 
 	player.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON
 	player_camera.make_current()
