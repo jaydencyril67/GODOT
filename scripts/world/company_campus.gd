@@ -394,7 +394,7 @@ func _get_internal_plot_sides(row_index: int, column_index: int) -> Array[String
 	var sides: Array[String] = []
 	var center_x := float(SECTION_COLUMN_CENTERS[column_index])
 	var center_z := float(SECTION_ROW_CENTERS[row_index])
-	# Determine road-facing edges from world coordinates, not plot-ID order.
+	# Plot IDs retain legacy east/west pair order, so use world-space edges rather than array indices.
 	if center_x - SECTION_HALF_WIDTH > -HALF_WIDTH + 6.0:
 		sides.append("west")
 	if center_x + SECTION_HALF_WIDTH < HALF_WIDTH - 6.0:
