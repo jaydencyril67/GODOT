@@ -1,4 +1,4 @@
-[gd_scene load_steps=14 format=3]
+[gd_scene load_steps=17 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/worker_model_factory.gd" id="1_factory"]
 [ext_resource type="Script" path="res://scripts/world/campus_joystick.gd" id="2_joystick"]
@@ -63,6 +63,11 @@ inner_radius = 0.035
 outer_radius = 2.55
 rings = 96
 ring_segments = 12
+
+[sub_resource type="CapsuleShape3D" id="PlayerCapsuleShape"]
+radius = 0.29
+height = 1.84
+
 
 [node name="WorkerModelFactory" type="Node3D"]
 script = ExtResource("1_factory")
@@ -161,11 +166,7 @@ floor_max_angle = 0.837758
 
 [node name="HumanoidCollision" type="CollisionShape3D" parent="PlayerCharacter"]
 position = Vector3(0, 0.92, 0)
-shape = CapsuleShape3D
-
-[sub_resource type="CapsuleShape3D" id="PlayerCapsuleShape"]
-radius = 0.29
-height = 1.84
+shape = SubResource("PlayerCapsuleShape")
 
 [node name="PlayerCamera" type="Camera3D" parent="PlayerCharacter"]
 position = Vector3(0, 1.62, 0)
@@ -233,4 +234,3 @@ offset_right = 257.2
 offset_bottom = -22.0
 script = ExtResource("2_joystick")
 
-[node name="WorkerAssetLoader" parent="." instance=ExtResource("3_worker_loader")]
