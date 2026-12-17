@@ -116,7 +116,7 @@ func _on_worker_load_completed() -> void:
 		1.85,
 		1.50,
 		0.65,
-		Vector3(0.0, 0.0, -2.5),
+		Vector3(0.0, 0.0, 5.8),
 		"factory_preview_worker",
 		"worker_model_factory_preview"
 	)
