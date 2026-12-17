@@ -352,6 +352,7 @@ func _start_random_action(talking: bool) -> void:
 func _apply_motion(_delta: float) -> void:
 	var overlays: Dictionary = {}
 	var offsets: Dictionary = {}
+	var segment_targets: Dictionary = {}
 	var state := _get_actor_state()
 	var walking := _action_name in LOCOMOTION_ACTIONS
 	var talking := state == "discussing" or str(_actor.get_meta("worker_social_state", "")) == "discussing_with_colleague"
@@ -368,7 +369,7 @@ func _apply_motion(_delta: float) -> void:
 	_add(overlays, "neck", Vector3(-0.008 * breath, 0.0, 0.0))
 
 	if walking:
-		_apply_locomotion(overlays, offsets)
+		_apply_locomotion(overlays, offsets, segment_targets)
 	else:
 		_apply_standing_balance(overlays, offsets)
 
@@ -379,7 +380,7 @@ func _apply_motion(_delta: float) -> void:
 	elif not walking:
 		_apply_idle_action(_action_name, action_envelope, overlays, offsets)
 
-	_apply_overlays(overlays, offsets)
+	_apply_overlays(overlays, offsets, segment_targets)
 
 
 func _is_task_state(state: String) -> bool:
@@ -389,7 +390,7 @@ func _is_task_state(state: String) -> bool:
 	]
 
 
-func _apply_locomotion(overlays: Dictionary, offsets: Dictionary) -> void:
+func _apply_locomotion(overlays: Dictionary, offsets: Dictionary, segment_targets: Dictionary) -> void:
 	var actual_speed := maxf(_get_actor_numeric_state("_measured_walk_speed", "worker_factory_measured_walk_speed_mps", 0.0), 0.0)
 	var speed_ratio := clampf(actual_speed / REFERENCE_WALK_SPEED, 0.0, 1.65)
 	var left_stride := sin(_walking_phase)
@@ -420,18 +421,20 @@ func _apply_locomotion(overlays: Dictionary, offsets: Dictionary) -> void:
 	_add(overlays, "toe_left", Vector3(left_lift * 0.15, 0.0, 0.0))
 	_add(overlays, "toe_right", Vector3(right_lift * 0.15, 0.0, 0.0))
 
-	# The full clavicle + upper-arm rest chain puts local X on the
-	# forward/back swing axis. Local Z lowers each arm from the source T-pose;
-	# the mirrored offsets bring both upper arms down toward a relaxed stance.
+	# Keep the clavicles quiet while the upper arms hang down from the shoulders.
+	# The arm targets are skeleton-space directions; _apply_overlays converts
+	# them through each real parent/rest transform instead of guessing axes.
 	_add(overlays, "shoulder_left", Vector3(0.0, 0.0, 0.035 * right_stride))
 	_add(overlays, "shoulder_right", Vector3(0.0, 0.0, -0.035 * left_stride))
-	_add(overlays, "upperarm_left", Vector3(-right_stride * 0.52, 0.0, -0.38 + 0.025 * right_stride))
-	_add(overlays, "upperarm_right", Vector3(-left_stride * 0.52, 0.0, 0.38 - 0.025 * left_stride))
-	# Elbows stay naturally flexed as the forearms follow the opposite leg.
-	_add(overlays, "lowerarm_left", Vector3(0.16 + absf(right_stride) * 0.12, 0.0, 0.0))
-	_add(overlays, "lowerarm_right", Vector3(0.16 + absf(left_stride) * 0.12, 0.0, 0.0))
-	_add(overlays, "hand_left", Vector3(0.025 * right_stride, 0.0, 0.065 * right_stride))
-	_add(overlays, "hand_right", Vector3(-0.025 * left_stride, 0.0, -0.065 * left_stride))
+	var left_arm_swing := -left_stride * 0.30 * speed_ratio
+	var right_arm_swing := -right_stride * 0.30 * speed_ratio
+	segment_targets["upperarm_left"] = Vector3(-0.075, -1.0, left_arm_swing)
+	segment_targets["upperarm_right"] = Vector3(0.075, -1.0, right_arm_swing)
+	# A small elbow bend keeps the forearms relaxed; swing lags the upper arms.
+	segment_targets["lowerarm_left"] = Vector3(-0.035, -1.0, left_arm_swing * 0.72 + 0.10)
+	segment_targets["lowerarm_right"] = Vector3(0.035, -1.0, right_arm_swing * 0.72 + 0.10)
+	_add(overlays, "hand_left", Vector3(0.025 * right_stride, 0.0, 0.045 * right_stride))
+	_add(overlays, "hand_right", Vector3(-0.025 * left_stride, 0.0, -0.045 * left_stride))
 
 	if _action_name == "carrying_walk":
 		_apply_carry_hold(overlays)
@@ -704,7 +707,7 @@ func _add_position(offsets: Dictionary, key: String, offset: Vector3) -> void:
 	offsets[key] = current + offset
 
 
-func _apply_overlays(overlays: Dictionary, offsets: Dictionary) -> void:
+func _apply_overlays(overlays: Dictionary, offsets: Dictionary, segment_targets: Dictionary) -> void:
 	if not is_instance_valid(_skeleton):
 		return
 	for key in _bones.keys():
@@ -715,3 +718,48 @@ func _apply_overlays(overlays: Dictionary, offsets: Dictionary) -> void:
 		var rest_position: Vector3 = _rest_positions.get(key, Vector3.ZERO)
 		var position_offset: Vector3 = offsets.get(key, Vector3.ZERO)
 		_skeleton.set_bone_pose_position(bone_index, rest_position + position_offset)
+
+	if segment_targets.is_empty():
+		return
+	# Aim the upper arms first, then refresh the skeleton so the forearms use
+	# their already-posed upper-arm parent transforms.
+	for side in ["left", "right"]:
+		var upper_key := "upperarm_" + side
+		if segment_targets.has(upper_key):
+			_apply_directed_segment_pose(upper_key, segment_targets[upper_key])
+	_skeleton.force_update_all_bone_transforms()
+	for side in ["left", "right"]:
+		var lower_key := "lowerarm_" + side
+		if segment_targets.has(lower_key):
+			_apply_directed_segment_pose(lower_key, segment_targets[lower_key])
+	_skeleton.force_update_all_bone_transforms()
+
+
+func _apply_directed_segment_pose(bone_key: String, desired_skeleton_direction: Vector3) -> void:
+	if not _bones.has(bone_key):
+		return
+	var child_key := ""
+	if bone_key.begins_with("upperarm_"):
+		child_key = bone_key.replace("upperarm_", "lowerarm_")
+	elif bone_key.begins_with("lowerarm_"):
+		child_key = bone_key.replace("lowerarm_", "hand_")
+	if child_key.is_empty() or not _bones.has(child_key):
+		return
+
+	var bone_index := int(_bones[bone_key])
+	var child_index := int(_bones[child_key])
+	var parent_index := _skeleton.get_bone_parent(bone_index)
+	var parent_basis := Basis.IDENTITY
+	if parent_index >= 0:
+		parent_basis = _skeleton.get_bone_global_pose(parent_index).basis
+	var rest_transform := _skeleton.get_bone_rest(bone_index)
+	var posed_rest_basis := parent_basis * rest_transform.basis
+	var source_segment := _skeleton.get_bone_rest(child_index).origin
+	if source_segment.length_squared() <= 0.000001:
+		return
+	var desired_local_direction := posed_rest_basis.inverse() * desired_skeleton_direction
+	if desired_local_direction.length_squared() <= 0.000001:
+		return
+	var alignment := Quaternion(source_segment.normalized(), desired_local_direction.normalized())
+	var rest_rotation := rest_transform.basis.get_rotation_quaternion()
+	_skeleton.set_bone_pose_rotation(bone_index, rest_rotation * alignment)
