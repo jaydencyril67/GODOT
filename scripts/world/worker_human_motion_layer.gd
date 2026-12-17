@@ -417,18 +417,18 @@ func _apply_locomotion(overlays: Dictionary, offsets: Dictionary) -> void:
 	_add(overlays, "toe_left", Vector3(left_lift * 0.15, 0.0, 0.0))
 	_add(overlays, "toe_right", Vector3(right_lift * 0.15, 0.0, 0.0))
 
-	# The imported upper-arm bones are rotated in their rest pose: local Z
-	# is the shoulder swing axis. Local X mainly twists the arm, which made
-	# the old gait read as a rigid T-pose instead of a forward/back swing.
-	_add(overlays, "shoulder_left", Vector3(0.0, 0.0, 0.04 * right_stride))
-	_add(overlays, "shoulder_right", Vector3(0.0, 0.0, -0.04 * left_stride))
-	_add(overlays, "upperarm_left", Vector3(-right_stride * 0.035, 0.0, -right_stride * 0.42))
-	_add(overlays, "upperarm_right", Vector3(-left_stride * 0.035, 0.0, left_stride * 0.42))
-	# Elbows remain softly flexed while the forearms follow the stride.
-	_add(overlays, "lowerarm_left", Vector3(0.13 + absf(right_stride) * 0.09, 0.0, 0.0))
-	_add(overlays, "lowerarm_right", Vector3(0.13 + absf(left_stride) * 0.09, 0.0, 0.0))
-	_add(overlays, "hand_left", Vector3(0.022 * right_stride, 0.0, 0.065 * right_stride))
-	_add(overlays, "hand_right", Vector3(-0.022 * left_stride, 0.0, -0.065 * left_stride))
+	# The full clavicle + upper-arm rest chain puts local X on the
+	# forward/back swing axis. Local Z lowers each arm from the source T-pose;
+	# the mirrored offsets bring both upper arms down toward a relaxed stance.
+	_add(overlays, "shoulder_left", Vector3(0.0, 0.0, 0.035 * right_stride))
+	_add(overlays, "shoulder_right", Vector3(0.0, 0.0, -0.035 * left_stride))
+	_add(overlays, "upperarm_left", Vector3(-right_stride * 0.52, 0.0, -0.38 + 0.025 * right_stride))
+	_add(overlays, "upperarm_right", Vector3(-left_stride * 0.52, 0.0, 0.38 - 0.025 * left_stride))
+	# Elbows stay naturally flexed as the forearms follow the opposite leg.
+	_add(overlays, "lowerarm_left", Vector3(0.16 + absf(right_stride) * 0.12, 0.0, 0.0))
+	_add(overlays, "lowerarm_right", Vector3(0.16 + absf(left_stride) * 0.12, 0.0, 0.0))
+	_add(overlays, "hand_left", Vector3(0.025 * right_stride, 0.0, 0.065 * right_stride))
+	_add(overlays, "hand_right", Vector3(-0.025 * left_stride, 0.0, -0.065 * left_stride))
 
 	if _action_name == "carrying_walk":
 		_apply_carry_hold(overlays)
