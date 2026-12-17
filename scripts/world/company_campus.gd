@@ -2344,10 +2344,10 @@ func _add_fence_multimesh_batched(
 	multi.mesh = mesh
 	multi.instance_count = transforms.size()
 	for index in range(transforms.size()):
-		var transform: Transform3D = transforms[index]
-		multi.set_instance_transform(index, transform)
+		var instance_transform: Transform3D = transforms[index]
+		multi.set_instance_transform(index, instance_transform)
 		if supports_instance_colors:
-			multi.set_instance_color(index, FenceMaterialLibraryScript.get_instance_tint(level, component_name, transform.origin))
+			multi.set_instance_color(index, FenceMaterialLibraryScript.get_instance_tint(level, component_name, instance_transform.origin))
 		if (index + 1) % 256 == 0 or index + 1 == transforms.size():
 			var ratio := float(index + 1) / maxf(float(transforms.size()), 1.0)
 			setup_progress.emit("Generating campus grounds and landscaping", lerpf(progress_start, progress_end, ratio))
