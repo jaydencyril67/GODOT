@@ -142,7 +142,7 @@ size_flags_horizontal = 3
 [node name="BuildingIndex" type="Label" parent="ProjectDevelopmentFrame/ProjectDevelopmentPage/ProjectContentBody/ProjectCategoryGrid/ProjectCategoryBuilding/CategoryBuildingContent/BuildingTopLine"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 8
+theme_override_font_sizes/font_size = 11
 theme_override_colors/font_color = Color(0.824, 0.631, 0.361, 1)
 text = "01  /  CAMPUS MARKETPLACE"
 
@@ -155,13 +155,13 @@ text = "✦"
 
 [node name="BuildingTitle" type="Label" parent="ProjectDevelopmentFrame/ProjectDevelopmentPage/ProjectContentBody/ProjectCategoryGrid/ProjectCategoryBuilding/CategoryBuildingContent"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 17
+theme_override_font_sizes/font_size = 20
 theme_override_colors/font_color = Color(0.933, 0.914, 0.875, 1)
 text = "BUILDING"
 
 [node name="BuildingDescriptor" type="Label" parent="ProjectDevelopmentFrame/ProjectDevelopmentPage/ProjectContentBody/ProjectCategoryGrid/ProjectCategoryBuilding/CategoryBuildingContent"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 9
+theme_override_font_sizes/font_size = 12
 theme_override_colors/font_color = Color(0.749, 0.647, 0.475, 1)
 text = "BUILDING DESIGN  /  WORKSITE"
 
@@ -174,14 +174,14 @@ mouse_filter = 2
 [node name="BuildingDescription" type="Label" parent="ProjectDevelopmentFrame/ProjectDevelopmentPage/ProjectContentBody/ProjectCategoryGrid/ProjectCategoryBuilding/CategoryBuildingContent"]
 layout_mode = 2
 size_flags_vertical = 3
-theme_override_font_sizes/font_size = 9
+theme_override_font_sizes/font_size = 12
 theme_override_colors/font_color = Color(0.812, 0.78, 0.729, 1)
 autowrap_mode = 3
 text = "Open the shared Building Worksite to configure a new campus building."
 
 [node name="OpenBuildingWorksiteButton" type="Button" parent="ProjectDevelopmentFrame/ProjectDevelopmentPage/ProjectContentBody/ProjectCategoryGrid/ProjectCategoryBuilding/CategoryBuildingContent"]
 layout_mode = 2
-custom_minimum_size = Vector2(0, 34)
+custom_minimum_size = Vector2(0, 40)
 size_flags_horizontal = 3
 focus_mode = 0
 text = "OPEN BUILDING WORKSITE  ›"
@@ -206,7 +206,7 @@ size_flags_horizontal = 3
 [node name="GatesIndex" type="Label" parent="ProjectDevelopmentFrame/ProjectDevelopmentPage/ProjectContentBody/ProjectCategoryGrid/ProjectCategoryGates/CategoryGatesContent/GatesTopLine"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 8
+theme_override_font_sizes/font_size = 11
 theme_override_colors/font_color = Color(0.824, 0.631, 0.361, 1)
 text = "02  /  CAMPUS MARKETPLACE"
 
@@ -219,13 +219,13 @@ text = "✦"
 
 [node name="GatesTitle" type="Label" parent="ProjectDevelopmentFrame/ProjectDevelopmentPage/ProjectContentBody/ProjectCategoryGrid/ProjectCategoryGates/CategoryGatesContent"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 17
+theme_override_font_sizes/font_size = 20
 theme_override_colors/font_color = Color(0.933, 0.914, 0.875, 1)
 text = "GATES"
 
 [node name="GatesDescriptor" type="Label" parent="ProjectDevelopmentFrame/ProjectDevelopmentPage/ProjectContentBody/ProjectCategoryGrid/ProjectCategoryGates/CategoryGatesContent"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 9
+theme_override_font_sizes/font_size = 12
 theme_override_colors/font_color = Color(0.749, 0.647, 0.475, 1)
 text = "PLOT ENTRANCES  /  ACCESS"
 
@@ -238,14 +238,14 @@ mouse_filter = 2
 [node name="GatesDescription" type="Label" parent="ProjectDevelopmentFrame/ProjectDevelopmentPage/ProjectContentBody/ProjectCategoryGrid/ProjectCategoryGates/CategoryGatesContent"]
 layout_mode = 2
 size_flags_vertical = 3
-theme_override_font_sizes/font_size = 9
+theme_override_font_sizes/font_size = 12
 theme_override_colors/font_color = Color(0.812, 0.78, 0.729, 1)
 autowrap_mode = 3
 text = "Browse and commission entrance-gate designs for the selected owned plot."
 
 [node name="OpenGatesWorksiteButton" type="Button" parent="ProjectDevelopmentFrame/ProjectDevelopmentPage/ProjectContentBody/ProjectCategoryGrid/ProjectCategoryGates/CategoryGatesContent"]
 layout_mode = 2
-custom_minimum_size = Vector2(0, 34)
+custom_minimum_size = Vector2(0, 40)
 size_flags_horizontal = 3
 focus_mode = 0
 text = "OPEN GATES WORKSITE  ›"
@@ -270,7 +270,7 @@ size_flags_horizontal = 3
 [node name="FenceIndex" type="Label" parent="ProjectDevelopmentFrame/ProjectDevelopmentPage/ProjectContentBody/ProjectCategoryGrid/ProjectCategoryFence/CategoryFenceContent/FenceTopLine"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 8
+theme_override_font_sizes/font_size = 11
 theme_override_colors/font_color = Color(0.824, 0.631, 0.361, 1)
 text = "03  /  CAMPUS MARKETPLACE"
 
@@ -283,13 +283,13 @@ text = "✦"
 
 [node name="FenceTitle" type="Label" parent="ProjectDevelopmentFrame/ProjectDevelopmentPage/ProjectContentBody/ProjectCategoryGrid/ProjectCategoryFence/CategoryFenceContent"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 17
+theme_override_font_sizes/font_size = 20
 theme_override_colors/font_color = Color(0.933, 0.914, 0.875, 1)
 text = "FENCE"
 
 [node name="FenceDescriptor" type="Label" parent="ProjectDevelopmentFrame/ProjectDevelopmentPage/ProjectContentBody/ProjectCategoryGrid/ProjectCategoryFence/CategoryFenceContent"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 9
+theme_override_font_sizes/font_size = 12
 theme_override_colors/font_color = Color(0.749, 0.647, 0.475, 1)
 text = "CAMPUS BOUNDARY  /  PERIMETER"
 
@@ -302,14 +302,14 @@ mouse_filter = 2
 [node name="FenceDescription" type="Label" parent="ProjectDevelopmentFrame/ProjectDevelopmentPage/ProjectContentBody/ProjectCategoryGrid/ProjectCategoryFence/CategoryFenceContent"]
 layout_mode = 2
 size_flags_vertical = 3
-theme_override_font_sizes/font_size = 9
+theme_override_font_sizes/font_size = 12
 theme_override_colors/font_color = Color(0.812, 0.78, 0.729, 1)
 autowrap_mode = 3
 text = "Browse the campus fence collection and manage the next perimeter upgrade."
 
 [node name="OpenFenceWorksiteButton" type="Button" parent="ProjectDevelopmentFrame/ProjectDevelopmentPage/ProjectContentBody/ProjectCategoryGrid/ProjectCategoryFence/CategoryFenceContent"]
 layout_mode = 2
-custom_minimum_size = Vector2(0, 34)
+custom_minimum_size = Vector2(0, 40)
 size_flags_horizontal = 3
 focus_mode = 0
 text = "OPEN FENCE WORKSITE  ›"
@@ -334,7 +334,7 @@ size_flags_horizontal = 3
 [node name="GroundIndex" type="Label" parent="ProjectDevelopmentFrame/ProjectDevelopmentPage/ProjectContentBody/ProjectCategoryGrid/ProjectCategoryGround/CategoryGroundContent/GroundTopLine"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 8
+theme_override_font_sizes/font_size = 11
 theme_override_colors/font_color = Color(0.824, 0.631, 0.361, 1)
 text = "04  /  CAMPUS MARKETPLACE"
 
@@ -347,13 +347,13 @@ text = "✦"
 
 [node name="GroundTitle" type="Label" parent="ProjectDevelopmentFrame/ProjectDevelopmentPage/ProjectContentBody/ProjectCategoryGrid/ProjectCategoryGround/CategoryGroundContent"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 17
+theme_override_font_sizes/font_size = 20
 theme_override_colors/font_color = Color(0.933, 0.914, 0.875, 1)
 text = "GROUND"
 
 [node name="GroundDescriptor" type="Label" parent="ProjectDevelopmentFrame/ProjectDevelopmentPage/ProjectContentBody/ProjectCategoryGrid/ProjectCategoryGround/CategoryGroundContent"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 9
+theme_override_font_sizes/font_size = 12
 theme_override_colors/font_color = Color(0.749, 0.647, 0.475, 1)
 text = "PLOT SURFACE  /  FINISH"
 
@@ -366,14 +366,14 @@ mouse_filter = 2
 [node name="GroundDescription" type="Label" parent="ProjectDevelopmentFrame/ProjectDevelopmentPage/ProjectContentBody/ProjectCategoryGrid/ProjectCategoryGround/CategoryGroundContent"]
 layout_mode = 2
 size_flags_vertical = 3
-theme_override_font_sizes/font_size = 9
+theme_override_font_sizes/font_size = 12
 theme_override_colors/font_color = Color(0.812, 0.78, 0.729, 1)
 autowrap_mode = 3
 text = "Choose a surface finish for the selected plot, restore natural grass, or commission a ground installation."
 
 [node name="OpenGroundWorksiteButton" type="Button" parent="ProjectDevelopmentFrame/ProjectDevelopmentPage/ProjectContentBody/ProjectCategoryGrid/ProjectCategoryGround/CategoryGroundContent"]
 layout_mode = 2
-custom_minimum_size = Vector2(0, 34)
+custom_minimum_size = Vector2(0, 40)
 size_flags_horizontal = 3
 focus_mode = 0
 text = "OPEN GROUND WORKSITE  ›"
