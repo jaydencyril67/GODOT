@@ -3,6 +3,8 @@ const ArtFactoryScene: PackedScene = preload("res://scenes/art_factory.tscn")
 const GAME_SCRIPT_PATH := "res://scripts/digitalworld_game.gd"
 const MODEL_PATH := "res://assets/test.glb"
 
+# Keep this smoke test coupled to the geometry-only model's single-surface paint workflow.
+
 var back_signal_received := false
 
 func _initialize() -> void:
