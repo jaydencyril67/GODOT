@@ -347,7 +347,7 @@ func _run_test() -> void:
 		var ground_surface := ground_preview.find_child("GroundPreviewSurface_" + ground_id, true, false) as MeshInstance3D
 		var ground_surface_mesh := ground_surface.mesh as PlaneMesh if is_instance_valid(ground_surface) else null
 		var ground_surface_material := ground_surface.material_override as StandardMaterial3D if is_instance_valid(ground_surface) else null
-		if ground_surface_mesh == null or ground_surface_mesh.size != Vector2(8.0, 11.75):
+		if ground_surface_mesh == null or ground_surface_mesh.size != Vector2(8.0, 12.5454545):
 			_fail("Ground previews must use the slightly enlarged campus plot proportions.")
 			return
 		if ground_surface_material == null or not bool(ground_surface_material.get_meta("ground_preview_texture_scale_matches_campus", false)):

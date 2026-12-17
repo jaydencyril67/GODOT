@@ -315,11 +315,12 @@ func _run_test() -> void:
 		manager.call("_create_worker_actor", mock_human, profile, worker_index)
 	manager.call("_assign_workers_to_gate")
 	manager.call("_sync_worker_presence")
-	if not bool(manager.get_meta("gate_worksite_enabled", false)) or int(manager.get_meta("gate_worksite_station_count", 0)) != 6 or int(manager.get_meta("gate_worksite_entrance_count", 0)) != 2:
+	if not bool(manager.get_meta("gate_worksite_enabled", false)) or int(manager.get_meta("gate_worksite_station_count", 0)) != 9 or int(manager.get_meta("gate_worksite_entrance_count", 0)) != 3:
 		_fail("Every entrance must receive its own construction site and supply stations.")
 		return
-	for entrance_side in ["East", "South"]:
-		var authored_worksite := asset_root.get_node_or_null("Gate_Installation_Worksite" if entrance_side == "East" else "Gate_Installation_Worksite_" + entrance_side) as Node3D
+	for entrance_side in ["East", "West", "South"]:
+		var worksite_name := "Gate_Installation_Worksite" if entrance_side == "East" else "Gate_Installation_Worksite_" + entrance_side
+		var authored_worksite := asset_root.get_node_or_null(worksite_name) as Node3D
 		if authored_worksite == null or str(authored_worksite.get_meta("scene_role", "")) != "authored_gate_installation_worksite" or not bool(authored_worksite.get_meta("dynamic_data_only", false)):
 			_fail("Each gate worksite must be instantiated from its authored TSCN scene.")
 			return
