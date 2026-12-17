@@ -2245,7 +2245,7 @@ func _on_account_retry_pressed() -> void:
 	await _run_account_detection()
 
 
-func _show_network_diagnostics_panel() -> void:
+func _show_network_diagnostics_panel(run_live_checks: bool = true) -> void:
 	var modal := _ensure_confirm_modal()
 	if not is_instance_valid(modal):
 		return
@@ -2290,7 +2290,8 @@ func _show_network_diagnostics_panel() -> void:
 		Callable(self, "_on_network_diagnostics_retest_pressed")
 	)
 	_refresh_network_diagnostics_panel()
-	_run_network_diagnostic_probes()
+	if run_live_checks:
+		_run_network_diagnostic_probes()
 
 
 func _add_network_debug_line(parent: Node, key: String, initial_text: String) -> void:
@@ -2380,7 +2381,7 @@ func _run_network_diagnostic_probes() -> void:
 
 func _on_network_diagnostics_retest_pressed() -> void:
 	await _run_network_diagnostic_probes()
-	_show_network_diagnostics_panel()
+	_show_network_diagnostics_panel(false)
 
 
 func _on_account_connection_timer_timeout() -> void:
