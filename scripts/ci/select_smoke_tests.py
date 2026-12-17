@@ -584,7 +584,10 @@ def run_self_tests() -> None:
         ),
         (
             ["assets/characters/Security.glb"],
-            set(ALL_TEST_JOBS),
+            {
+                "construction-skeleton-engine-smoke",
+                "worker-character-assets-animation-smoke",
+            },
         ),
         (
             ["project.godot"],
