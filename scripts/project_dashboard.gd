@@ -934,10 +934,10 @@ func _add_preview_box(
 
 
 func _preview_fence_material(level: int, component: String, tint: Color) -> StandardMaterial3D:
-	var material := FenceMaterialLibraryScript.create_material(level, component, false)
-	material.albedo_color = tint
-	material.set_meta("fence_catalogue_preview_material", true)
-	return material
+	var preview_surface := FenceMaterialLibraryScript.create_material(level, component, false)
+	preview_surface.albedo_color = tint
+	preview_surface.set_meta("fence_catalogue_preview_material", true)
+	return preview_surface
 
 
 func _preview_material(color: Color, roughness: float = 0.82, metallic: float = 0.0) -> StandardMaterial3D:
