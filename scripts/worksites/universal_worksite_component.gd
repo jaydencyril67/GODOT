@@ -9,8 +9,6 @@ signal next_requested
 const COLOR_TEXT := Color("#F1EEE8")
 const COLOR_MUTED := Color("#C2BDB3")
 const COLOR_ACCENT := Color("#C58A3A")
-const COLOR_GLASS_EDGE := Color(0.93, 0.96, 1.0, 0.68)
-const COLOR_GLASS_FILL := Color(0.86, 0.91, 0.96, 0.085)
 
 @onready var _back_button: Button = $WorksiteRoot/WorksiteBackButton
 @onready var _previous_button: Button = $WorksiteRoot/PreviousStepButton
