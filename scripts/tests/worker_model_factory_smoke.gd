@@ -107,6 +107,20 @@ func _run_test() -> void:
 	if skeleton == null or skeleton.get_bone_count() != 71:
 		_fail("The moving worker must retain the imported 71-bone humanoid rig.")
 		return
+	# Confirm the motion layer maps each forearm to its own real elbow joint.
+	# This catches suffix-matching regressions where lowerarm_l/r are consumed
+	# by the broad upper-arm alias before the forearm matcher can see them.
+	var mapped_bones: Dictionary = motion_layer.get("_bones")
+	for mapping in [
+		{"slot": "upperarm_left", "source": "upperarm_l"},
+		{"slot": "upperarm_right", "source": "upperarm_r"},
+		{"slot": "lowerarm_left", "source": "lowerarm_l"},
+		{"slot": "lowerarm_right", "source": "lowerarm_r"}
+	]:
+		var expected_bone_index := _find_bone_index(skeleton, str(mapping["source"]))
+		if expected_bone_index < 0 or int(mapped_bones.get(str(mapping["slot"]), -1)) != expected_bone_index:
+			_fail("The procedural motion layer mapped %s to the wrong source joint." % str(mapping["slot"]))
+			return
 	var animation_players: Array[AnimationPlayer] = []
 	_collect_animation_players(worker_model, animation_players)
 	for animation_player in animation_players:
