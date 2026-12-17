@@ -1,15 +1,26 @@
-[gd_scene load_steps=24 format=3]
+[gd_scene load_steps=26 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/worker_model_factory.gd" id="1_factory"]
 [ext_resource type="PackedScene" path="res://scenes/realistic_human_character.tscn" id="2_worker_loader"]
 [ext_resource type="Script" path="res://scripts/world/campus_joystick.gd" id="3_joystick"]
 
+[sub_resource type="ProceduralSkyMaterial" id="StudioSkyMaterial"]
+sky_top_color = Color(0.243137, 0.509804, 0.741176, 1)
+sky_horizon_color = Color(0.72549, 0.843137, 0.929412, 1)
+ground_bottom_color = Color(0.203922, 0.282353, 0.231373, 1)
+ground_horizon_color = Color(0.662745, 0.72549, 0.666667, 1)
+sky_curve = 0.16
+sky_energy_multiplier = 1.08
+
+[sub_resource type="Sky" id="StudioSky"]
+sky_material = SubResource("StudioSkyMaterial")
+
 [sub_resource type="Environment" id="StudioEnvironment"]
-background_mode = 1
-background_color = Color(0.12, 0.135, 0.145, 1)
-ambient_light_source = 2
-ambient_light_color = Color(0.82, 0.85, 0.87, 1)
-ambient_light_energy = 0.9
+background_mode = 2
+sky = SubResource("StudioSky")
+ambient_light_source = 3
+ambient_light_energy = 0.72
+reflected_light_source = 1
 tonemap_mode = 2
 
 [sub_resource type="StandardMaterial3D" id="StudioFloorMaterial"]
@@ -104,16 +115,9 @@ script = ExtResource("1_factory")
 environment = SubResource("StudioEnvironment")
 
 [node name="StudioKeyLight" type="DirectionalLight3D" parent="."]
-rotation_degrees = Vector3(-43, -24, 0)
-light_color = Color(0.98, 0.98, 0.96, 1)
-light_energy = 1.15
-shadow_enabled = true
-
-[node name="StudioFillLight" type="OmniLight3D" parent="."]
-position = Vector3(3.4, 3.2, 3.8)
-light_color = Color(0.83, 0.88, 0.92, 1)
-light_energy = 1.1
-omni_range = 10.0
+rotation_degrees = Vector3(-43, -32, 0)
+light_color = Color(1, 0.945098, 0.862745, 1)
+light_energy = 1.24
 shadow_enabled = false
 
 [node name="StudioFloor" type="MeshInstance3D" parent="."]
