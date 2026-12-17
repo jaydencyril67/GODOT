@@ -316,20 +316,20 @@ size_flags_horizontal = 3
 [node name="PhoneIndex" type="Label" parent="CreateProductScreen/CreateProductFrame/CreateProductContent/CreateCategoryGrid/PhoneCategoryCard/PhoneCategoryContent/PhoneTopLine"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 8
+theme_override_font_sizes/font_size = 11
 theme_override_colors/font_color = Color(0.823529, 0.631373, 0.360784, 1.0)
 text = "01  /  PRODUCT TYPE"
 
 [node name="PhoneStar" type="Label" parent="CreateProductScreen/CreateProductFrame/CreateProductContent/CreateCategoryGrid/PhoneCategoryCard/PhoneCategoryContent/PhoneTopLine"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 12
+theme_override_font_sizes/font_size = 14
 theme_override_colors/font_color = Color(0.823529, 0.631373, 0.360784, 1.0)
 horizontal_alignment = 2
 text = "✦"
 
 [node name="PhoneTitle" type="Label" parent="CreateProductScreen/CreateProductFrame/CreateProductContent/CreateCategoryGrid/PhoneCategoryCard/PhoneCategoryContent"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 15
+theme_override_font_sizes/font_size = 20
 theme_override_colors/font_color = Color(0.956863, 0.964706, 0.980392, 1.0)
 theme_override_colors/font_outline_color = Color(0.176471, 0.149020, 0.109804, 1.0)
 theme_override_constants/outline_size = 2
@@ -340,7 +340,7 @@ text = "PHONE"
 
 [node name="PhoneDescriptor" type="Label" parent="CreateProductScreen/CreateProductFrame/CreateProductContent/CreateCategoryGrid/PhoneCategoryCard/PhoneCategoryContent"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 8
+theme_override_font_sizes/font_size = 12
 theme_override_colors/font_color = Color(0.749020, 0.647059, 0.474510, 1.0)
 text = "THE FLAGSHIP"
 
@@ -353,14 +353,14 @@ color = Color(0.58, 0.46, 0.29, 0.3)
 [node name="PhoneDescription" type="Label" parent="CreateProductScreen/CreateProductFrame/CreateProductContent/CreateCategoryGrid/PhoneCategoryCard/PhoneCategoryContent"]
 layout_mode = 2
 size_flags_vertical = 3
-theme_override_font_sizes/font_size = 9
+theme_override_font_sizes/font_size = 12
 theme_override_colors/font_color = Color(0.811765, 0.780392, 0.729412, 1.0)
 autowrap_mode = 3
 text = "Shape every detail of your smartphone, from its physical design to the experience inside."
 
 [node name="ExplorePhoneButton" type="Button" parent="CreateProductScreen/CreateProductFrame/CreateProductContent/CreateCategoryGrid/PhoneCategoryCard/PhoneCategoryContent"]
 layout_mode = 2
-custom_minimum_size = Vector2(0, 34)
+custom_minimum_size = Vector2(0, 40)
 size_flags_horizontal = 3
 focus_mode = 0
 text = "EXPLORE CATEGORY  ›"
@@ -397,20 +397,20 @@ size_flags_horizontal = 3
 [node name="ProcessorIndex" type="Label" parent="CreateProductScreen/CreateProductFrame/CreateProductContent/CreateCategoryGrid/ProcessorCategoryCard/ProcessorCategoryContent/ProcessorTopLine"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 8
+theme_override_font_sizes/font_size = 11
 theme_override_colors/font_color = Color(0.823529, 0.631373, 0.360784, 1.0)
 text = "02  /  PRODUCT TYPE"
 
 [node name="ProcessorStar" type="Label" parent="CreateProductScreen/CreateProductFrame/CreateProductContent/CreateCategoryGrid/ProcessorCategoryCard/ProcessorCategoryContent/ProcessorTopLine"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 12
+theme_override_font_sizes/font_size = 14
 theme_override_colors/font_color = Color(0.823529, 0.631373, 0.360784, 1.0)
 horizontal_alignment = 2
 text = "✦"
 
 [node name="ProcessorTitle" type="Label" parent="CreateProductScreen/CreateProductFrame/CreateProductContent/CreateCategoryGrid/ProcessorCategoryCard/ProcessorCategoryContent"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 15
+theme_override_font_sizes/font_size = 20
 theme_override_colors/font_color = Color(0.956863, 0.964706, 0.980392, 1.0)
 theme_override_colors/font_outline_color = Color(0.176471, 0.149020, 0.109804, 1.0)
 theme_override_constants/outline_size = 2
@@ -421,7 +421,7 @@ text = "PROCESSOR"
 
 [node name="ProcessorDescriptor" type="Label" parent="CreateProductScreen/CreateProductFrame/CreateProductContent/CreateCategoryGrid/ProcessorCategoryCard/ProcessorCategoryContent"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 8
+theme_override_font_sizes/font_size = 12
 theme_override_colors/font_color = Color(0.749020, 0.647059, 0.474510, 1.0)
 text = "THE PERFORMANCE"
 
@@ -434,14 +434,14 @@ color = Color(0.58, 0.46, 0.29, 0.3)
 [node name="ProcessorDescription" type="Label" parent="CreateProductScreen/CreateProductFrame/CreateProductContent/CreateCategoryGrid/ProcessorCategoryCard/ProcessorCategoryContent"]
 layout_mode = 2
 size_flags_vertical = 3
-theme_override_font_sizes/font_size = 9
+theme_override_font_sizes/font_size = 12
 theme_override_colors/font_color = Color(0.811765, 0.780392, 0.729412, 1.0)
 autowrap_mode = 3
 text = "Create the silicon that drives speed, efficiency and the next generation of mobile power."
 
 [node name="ExploreProcessorButton" type="Button" parent="CreateProductScreen/CreateProductFrame/CreateProductContent/CreateCategoryGrid/ProcessorCategoryCard/ProcessorCategoryContent"]
 layout_mode = 2
-custom_minimum_size = Vector2(0, 34)
+custom_minimum_size = Vector2(0, 40)
 size_flags_horizontal = 3
 focus_mode = 0
 text = "EXPLORE CATEGORY  ›"
@@ -478,20 +478,20 @@ size_flags_horizontal = 3
 [node name="OSIndex" type="Label" parent="CreateProductScreen/CreateProductFrame/CreateProductContent/CreateCategoryGrid/OSCategoryCard/OSCategoryContent/OSTopLine"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 8
+theme_override_font_sizes/font_size = 11
 theme_override_colors/font_color = Color(0.823529, 0.631373, 0.360784, 1.0)
 text = "03  /  PRODUCT TYPE"
 
 [node name="OSStar" type="Label" parent="CreateProductScreen/CreateProductFrame/CreateProductContent/CreateCategoryGrid/OSCategoryCard/OSCategoryContent/OSTopLine"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 12
+theme_override_font_sizes/font_size = 14
 theme_override_colors/font_color = Color(0.823529, 0.631373, 0.360784, 1.0)
 horizontal_alignment = 2
 text = "✦"
 
 [node name="OSTitle" type="Label" parent="CreateProductScreen/CreateProductFrame/CreateProductContent/CreateCategoryGrid/OSCategoryCard/OSCategoryContent"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 15
+theme_override_font_sizes/font_size = 20
 theme_override_colors/font_color = Color(0.956863, 0.964706, 0.980392, 1.0)
 theme_override_colors/font_outline_color = Color(0.176471, 0.149020, 0.109804, 1.0)
 theme_override_constants/outline_size = 2
@@ -502,7 +502,7 @@ text = "OPERATING SYSTEM"
 
 [node name="OSDescriptor" type="Label" parent="CreateProductScreen/CreateProductFrame/CreateProductContent/CreateCategoryGrid/OSCategoryCard/OSCategoryContent"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 8
+theme_override_font_sizes/font_size = 12
 theme_override_colors/font_color = Color(0.749020, 0.647059, 0.474510, 1.0)
 text = "THE EXPERIENCE"
 
@@ -515,14 +515,14 @@ color = Color(0.58, 0.46, 0.29, 0.3)
 [node name="OSDescription" type="Label" parent="CreateProductScreen/CreateProductFrame/CreateProductContent/CreateCategoryGrid/OSCategoryCard/OSCategoryContent"]
 layout_mode = 2
 size_flags_vertical = 3
-theme_override_font_sizes/font_size = 9
+theme_override_font_sizes/font_size = 12
 theme_override_colors/font_color = Color(0.811765, 0.780392, 0.729412, 1.0)
 autowrap_mode = 3
 text = "Build the software interface and system components behind your devices."
 
 [node name="ExploreOSButton" type="Button" parent="CreateProductScreen/CreateProductFrame/CreateProductContent/CreateCategoryGrid/OSCategoryCard/OSCategoryContent"]
 layout_mode = 2
-custom_minimum_size = Vector2(0, 34)
+custom_minimum_size = Vector2(0, 40)
 size_flags_horizontal = 3
 focus_mode = 0
 text = "EXPLORE CATEGORY  ›"
@@ -559,20 +559,20 @@ size_flags_horizontal = 3
 [node name="CameraIndex" type="Label" parent="CreateProductScreen/CreateProductFrame/CreateProductContent/CreateCategoryGrid/CameraCategoryCard/CameraCategoryContent/CameraTopLine"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 8
+theme_override_font_sizes/font_size = 11
 theme_override_colors/font_color = Color(0.823529, 0.631373, 0.360784, 1.0)
 text = "04  /  PRODUCT TYPE"
 
 [node name="CameraStar" type="Label" parent="CreateProductScreen/CreateProductFrame/CreateProductContent/CreateCategoryGrid/CameraCategoryCard/CameraCategoryContent/CameraTopLine"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 12
+theme_override_font_sizes/font_size = 14
 theme_override_colors/font_color = Color(0.823529, 0.631373, 0.360784, 1.0)
 horizontal_alignment = 2
 text = "✦"
 
 [node name="CameraTitle" type="Label" parent="CreateProductScreen/CreateProductFrame/CreateProductContent/CreateCategoryGrid/CameraCategoryCard/CameraCategoryContent"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 15
+theme_override_font_sizes/font_size = 20
 theme_override_colors/font_color = Color(0.956863, 0.964706, 0.980392, 1.0)
 theme_override_colors/font_outline_color = Color(0.176471, 0.149020, 0.109804, 1.0)
 theme_override_constants/outline_size = 2
@@ -583,7 +583,7 @@ text = "CAMERA"
 
 [node name="CameraDescriptor" type="Label" parent="CreateProductScreen/CreateProductFrame/CreateProductContent/CreateCategoryGrid/CameraCategoryCard/CameraCategoryContent"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 8
+theme_override_font_sizes/font_size = 12
 theme_override_colors/font_color = Color(0.749020, 0.647059, 0.474510, 1.0)
 text = "THE IMAGING"
 
@@ -596,14 +596,14 @@ color = Color(0.58, 0.46, 0.29, 0.3)
 [node name="CameraDescription" type="Label" parent="CreateProductScreen/CreateProductFrame/CreateProductContent/CreateCategoryGrid/CameraCategoryCard/CameraCategoryContent"]
 layout_mode = 2
 size_flags_vertical = 3
-theme_override_font_sizes/font_size = 9
+theme_override_font_sizes/font_size = 12
 theme_override_colors/font_color = Color(0.811765, 0.780392, 0.729412, 1.0)
 autowrap_mode = 3
 text = "Develop camera systems and imaging technology that capture every detail."
 
 [node name="ExploreCameraButton" type="Button" parent="CreateProductScreen/CreateProductFrame/CreateProductContent/CreateCategoryGrid/CameraCategoryCard/CameraCategoryContent"]
 layout_mode = 2
-custom_minimum_size = Vector2(0, 34)
+custom_minimum_size = Vector2(0, 40)
 size_flags_horizontal = 3
 focus_mode = 0
 text = "EXPLORE CATEGORY  ›"
