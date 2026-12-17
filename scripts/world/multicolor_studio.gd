@@ -94,7 +94,7 @@ func _apply_field_material() -> void:
 	studio_field.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	studio_field.set_meta("ground_surface_style", "multicolor_campus_grass_with_soft_olive_sage_and_sunlit_blade_variation")
 	studio_field.set_meta("ground_texture_resolution", Vector2i(128, 128))
-	studio_field.set_meta("multicolor_surface", "natural_grass_blend_128px")
+	studio_field.set_meta("multicolor_surface", "multicolor_natural_grass_blend_128px")
 
 
 func _apply_multicolor_grass_variation(image: Image) -> void:
