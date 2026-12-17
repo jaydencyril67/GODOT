@@ -55,7 +55,7 @@ func begin_loading() -> void:
 	_worker_animation_count = 0
 	worker_scene.set_meta("worker_builtin_animation_playback_enabled", false)
 	worker_scene.set_meta("worker_procedural_motion_library", "res://scripts/world/worker_human_motion_layer.gd")
-	worker_scene.set_meta("worker_procedural_motion_version", "procedural_human_motion_3")
+	worker_scene.set_meta("worker_procedural_motion_version", "procedural_human_motion_5_foot_plant_ik")
 
 	if _count_renderable_meshes(worker_scene) == 0:
 		worker_scene.free()
@@ -90,7 +90,7 @@ func begin_loading() -> void:
 	set_meta("worker_builtin_animation_count_used", 0)
 	set_meta("worker_builtin_animation_playback_enabled", false)
 	set_meta("worker_procedural_motion_library", "res://scripts/world/worker_human_motion_layer.gd")
-	set_meta("worker_procedural_motion_version", "procedural_human_motion_3")
+	set_meta("worker_procedural_motion_version", "procedural_human_motion_5_foot_plant_ik")
 	set_meta("worker_procedural_locomotion_ready", true)
 	set_meta("worker_root_motion_policy", "characterbody3d_physics_displacement_only")
 	set_meta("worker_source_height_metres", _source_worker_height_metres)
@@ -131,7 +131,7 @@ func create_variant(profile: Dictionary) -> Node3D:
 	variant.set_meta("worker_animation_count", 0)
 	variant.set_meta("worker_builtin_animation_playback_enabled", false)
 	variant.set_meta("worker_procedural_motion_library", "res://scripts/world/worker_human_motion_layer.gd")
-	variant.set_meta("worker_procedural_motion_version", "procedural_human_motion_3")
+	variant.set_meta("worker_procedural_motion_version", "procedural_human_motion_5_foot_plant_ik")
 	var variant_animation_player := _find_animation_player(variant)
 	if is_instance_valid(variant_animation_player):
 		variant_animation_player.stop()
