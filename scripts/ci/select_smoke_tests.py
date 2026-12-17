@@ -552,8 +552,7 @@ def run_self_tests() -> None:
             {"universal-worksite-component-smoke"},
         ),
         (
-            [
-            ],
+            ["assets/characters/Security.glb"],
             {"worker-character-assets-animation-smoke"},
         ),
         (
