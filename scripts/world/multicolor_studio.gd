@@ -48,6 +48,22 @@ var mouse_look_start_position := Vector2.ZERO
 var mouse_look_dragging := false
 
 
+func _apply_soft_lighting_profile() -> void:
+	var world := get_node_or_null("StudioWorldEnvironment") as WorldEnvironment
+	if is_instance_valid(world) and world.environment != null:
+		world.environment.ambient_light_color = Color("#B0BAB6")
+		world.environment.ambient_light_energy = 0.48
+		world.environment.tonemap_mode = Environment.TONE_MAPPER_REINHARDT
+		world.environment.ssr_enabled = false
+		world.environment.glow_enabled = false
+		world.environment.volumetric_fog_enabled = false
+	var key_light := get_node_or_null("StudioKeyLight") as DirectionalLight3D
+	if is_instance_valid(key_light):
+		key_light.light_energy = 0.52
+		key_light.shadow_enabled = true
+		key_light.directional_shadow_max_distance = 34.0
+	set_meta("multicolor_studio_lighting_profile", "soft_daylight_no_screen_space_reflections_no_glow_no_volumetric_rays")
+
 func _ready() -> void:
 	set_meta("multicolor_studio_requires_account", false)
 	set_meta("multicolor_studio_view", "open_campus_plot_field")
@@ -60,6 +76,7 @@ func _ready() -> void:
 	set_meta("studio_material_profile", "multicolor_natural_grass_honey_oak_powder_coat_and_terracotta_weave")
 	set_meta("studio_performance_profile", "single_field_plane_one_directional_light_four_small_generated_textures_physics_interpolation")
 
+	_apply_soft_lighting_profile()
 	player.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON
 	player_camera.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	player_camera.far = 240.0
@@ -117,28 +134,30 @@ func _apply_multicolor_grass_variation(image: Image) -> void:
 
 
 func _apply_furniture_materials() -> void:
+	_apply_furniture_geometry()
+
 	var wood_texture := _create_wood_grain_texture()
 	var metal_texture := _create_powder_coat_texture()
 	var fabric_texture := _create_upholstery_texture()
 
-	var wood_material := _make_textured_material(wood_texture, Color.WHITE, 0.60, Vector3(2.4, 2.4, 1.0))
-	var frame_material := _make_textured_material(metal_texture, Color.WHITE, 0.70, Vector3(1.6, 1.6, 1.0))
-	frame_material.metallic = 0.22
-	var upholstery_seat_material := _make_textured_material(fabric_texture, Color.WHITE, 0.94, Vector3(2.2, 2.2, 1.0))
-	var upholstery_back_material := _make_textured_material(fabric_texture, Color("#EAD4C5"), 0.95, Vector3(2.2, 2.2, 1.0))
+	var wood_material := _make_textured_material(wood_texture, Color.WHITE, 0.82, Vector3(2.1, 2.1, 1.0))
+	var frame_material := _make_textured_material(metal_texture, Color.WHITE, 0.90, Vector3(1.6, 1.6, 1.0))
+	frame_material.metallic = 0.035
+	var upholstery_seat_material := _make_textured_material(fabric_texture, Color.WHITE, 0.97, Vector3(2.2, 2.2, 1.0))
+	var upholstery_back_material := _make_textured_material(fabric_texture, Color("#E5D1C0"), 0.98, Vector3(2.2, 2.2, 1.0))
 
 	var accent_material := StandardMaterial3D.new()
-	accent_material.albedo_color = Color("#D3A36F")
-	accent_material.roughness = 0.66
-	accent_material.metallic = 0.12
+	accent_material.albedo_color = Color("#B18C65")
+	accent_material.roughness = 0.90
+	accent_material.metallic = 0.0
 	var rubber_material := StandardMaterial3D.new()
-	rubber_material.albedo_color = Color("#202B2A")
-	rubber_material.roughness = 0.97
+	rubber_material.albedo_color = Color("#292F2D")
+	rubber_material.roughness = 0.99
 
 	var tabletop := get_node("StudioTable/TableTop") as MeshInstance3D
 	if is_instance_valid(tabletop):
 		tabletop.material_override = wood_material
-		tabletop.set_meta("multicolor_surface", "layered_honey_oak_grain_64px")
+		tabletop.set_meta("multicolor_surface", "layered_honey_oak_grain_64px_low_sheen")
 	for leg_name in ["TableLegFrontLeft", "TableLegFrontRight", "TableLegBackLeft", "TableLegBackRight"]:
 		var table_leg := get_node("StudioTable/" + leg_name) as MeshInstance3D
 		if is_instance_valid(table_leg):
@@ -147,7 +166,7 @@ func _apply_furniture_materials() -> void:
 		var upholstered_part := get_node("StudioChair/" + chair_part) as MeshInstance3D
 		if is_instance_valid(upholstered_part):
 			upholstered_part.material_override = upholstery_seat_material if chair_part == "ChairSeat" else upholstery_back_material
-			upholstered_part.set_meta("multicolor_surface", "terracotta_woven_upholstery_32px")
+			upholstered_part.set_meta("multicolor_surface", "soft_terracotta_woven_upholstery_32px")
 	for leg_name in ["ChairLegFrontLeft", "ChairLegFrontRight", "ChairLegBackLeft", "ChairLegBackRight"]:
 		var chair_leg := get_node("StudioChair/" + leg_name) as MeshInstance3D
 		if is_instance_valid(chair_leg):
@@ -161,7 +180,107 @@ func _apply_furniture_materials() -> void:
 	set_meta("multicolor_studio_upholstery_texture_resolution", Vector2i(32, 32))
 	set_meta("multicolor_studio_generated_textures_are_tileable", true)
 	set_meta("multicolor_studio_detail_mesh_count", 21)
+	set_meta("multicolor_studio_furniture_geometry", "rounded_oak_table_with_tapered_legs_and_cushioned_armchair")
+	set_meta("multicolor_studio_furniture_material_profile", "matte_multicolor_oak_powder_coat_and_woven_fabric")
 
+
+func _apply_furniture_geometry() -> void:
+	var table := get_node("StudioTable") as Node3D
+	var tabletop := get_node("StudioTable/TableTop") as MeshInstance3D
+	if is_instance_valid(tabletop):
+		tabletop.mesh = _make_rounded_box_mesh(Vector3(2.0, 0.085, 0.86), 0.045, 6)
+		tabletop.position = Vector3(0.0, 0.775, 0.0)
+	for leg_name in ["TableLegFrontLeft", "TableLegFrontRight", "TableLegBackLeft", "TableLegBackRight"]:
+		var leg := get_node("StudioTable/" + leg_name) as MeshInstance3D
+		if not is_instance_valid(leg):
+			continue
+		leg.mesh = _make_tapered_cylinder(0.73, 0.034, 0.052, 16)
+		var x := -0.86 if leg_name.ends_with("Left") else 0.86
+		var z := -0.31 if leg_name.contains("Front") else 0.31
+		leg.position = Vector3(x, 0.37, z)
+		leg.rotation = Vector3(deg_to_rad(-2.0 if z < 0.0 else 2.0), 0.0, deg_to_rad(2.0 if x < 0.0 else -2.0))
+
+	var chair := get_node("StudioChair") as Node3D
+	var seat := get_node("StudioChair/ChairSeat") as MeshInstance3D
+	var back := get_node("StudioChair/ChairBack") as MeshInstance3D
+	if is_instance_valid(seat):
+		seat.mesh = _make_rounded_box_mesh(Vector3(0.74, 0.13, 0.68), 0.065, 6)
+		seat.position = Vector3(0.0, 0.49, 0.0)
+	if is_instance_valid(back):
+		back.mesh = _make_rounded_box_mesh(Vector3(0.74, 0.76, 0.14), 0.075, 6)
+		back.position = Vector3(0.0, 1.005, 0.275)
+		back.rotation.x = deg_to_rad(7.0)
+	for leg_name in ["ChairLegFrontLeft", "ChairLegFrontRight", "ChairLegBackLeft", "ChairLegBackRight"]:
+		var leg := get_node("StudioChair/" + leg_name) as MeshInstance3D
+		if not is_instance_valid(leg):
+			continue
+		leg.mesh = _make_tapered_cylinder(0.47, 0.026, 0.039, 14)
+		var x := -0.285 if leg_name.ends_with("Left") else 0.285
+		var z := -0.255 if leg_name.contains("Front") else 0.255
+		leg.position = Vector3(x, 0.235, z)
+		leg.rotation = Vector3(deg_to_rad(-3.0 if z < 0.0 else 3.0), 0.0, deg_to_rad(3.0 if x < 0.0 else -3.0))
+
+
+func _make_tapered_cylinder(height: float, top_radius: float, bottom_radius: float, radial_segments: int) -> CylinderMesh:
+	var mesh := CylinderMesh.new()
+	mesh.height = height
+	mesh.top_radius = top_radius
+	mesh.bottom_radius = bottom_radius
+	mesh.radial_segments = radial_segments
+	return mesh
+
+
+func _make_rounded_box_mesh(dimensions: Vector3, requested_radius: float, subdivisions: int = 5) -> ArrayMesh:
+	var half := dimensions * 0.5
+	var radius := clampf(requested_radius, 0.001, minf(half.x, minf(half.y, half.z)) * 0.46)
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var segments := maxi(2, subdivisions)
+	var faces := [
+		{"normal": Vector3.RIGHT, "u": Vector3.FORWARD, "v": Vector3.UP},
+		{"normal": Vector3.LEFT, "u": Vector3.BACK, "v": Vector3.UP},
+		{"normal": Vector3.UP, "u": Vector3.RIGHT, "v": Vector3.FORWARD},
+		{"normal": Vector3.DOWN, "u": Vector3.RIGHT, "v": Vector3.BACK},
+		{"normal": Vector3.BACK, "u": Vector3.RIGHT, "v": Vector3.UP},
+		{"normal": Vector3.FORWARD, "u": Vector3.LEFT, "v": Vector3.UP}
+	]
+	for face in faces:
+		var face_normal: Vector3 = face["normal"]
+		var axis_u: Vector3 = face["u"]
+		var axis_v: Vector3 = face["v"]
+		for row in range(segments):
+			for column in range(segments):
+				var u0 := -1.0 + 2.0 * float(column) / float(segments)
+				var u1 := -1.0 + 2.0 * float(column + 1) / float(segments)
+				var v0 := -1.0 + 2.0 * float(row) / float(segments)
+				var v1 := -1.0 + 2.0 * float(row + 1) / float(segments)
+				var p00 := face_normal * half + axis_u * (u0 * _axis_extent(axis_u, half)) + axis_v * (v0 * _axis_extent(axis_v, half))
+				var p10 := face_normal * half + axis_u * (u1 * _axis_extent(axis_u, half)) + axis_v * (v0 * _axis_extent(axis_v, half))
+				var p11 := face_normal * half + axis_u * (u1 * _axis_extent(axis_u, half)) + axis_v * (v1 * _axis_extent(axis_v, half))
+				var p01 := face_normal * half + axis_u * (u0 * _axis_extent(axis_u, half)) + axis_v * (v1 * _axis_extent(axis_v, half))
+				_add_rounded_vertex(surface, p00, half, radius, face_normal)
+				_add_rounded_vertex(surface, p10, half, radius, face_normal)
+				_add_rounded_vertex(surface, p11, half, radius, face_normal)
+				_add_rounded_vertex(surface, p00, half, radius, face_normal)
+				_add_rounded_vertex(surface, p11, half, radius, face_normal)
+				_add_rounded_vertex(surface, p01, half, radius, face_normal)
+	return surface.commit()
+
+
+func _axis_extent(axis: Vector3, half: Vector3) -> float:
+	return absf(axis.x) * half.x + absf(axis.y) * half.y + absf(axis.z) * half.z
+
+
+func _add_rounded_vertex(surface: SurfaceTool, point: Vector3, half: Vector3, radius: float, fallback_normal: Vector3) -> void:
+	var inner := Vector3(
+		clampf(point.x, -half.x + radius, half.x - radius),
+		clampf(point.y, -half.y + radius, half.y - radius),
+		clampf(point.z, -half.z + radius, half.z - radius)
+	)
+	var normal_delta := point - inner
+	var vertex_normal := fallback_normal if normal_delta.length_squared() < 0.000001 else normal_delta.normalized()
+	surface.set_normal(vertex_normal)
+	surface.add_vertex(inner + vertex_normal * radius)
 
 func _make_textured_material(
 	texture: Texture2D,
@@ -188,9 +307,8 @@ func _add_box_detail(
 ) -> MeshInstance3D:
 	var instance := MeshInstance3D.new()
 	instance.name = node_name
-	var mesh := BoxMesh.new()
-	mesh.size = dimensions
-	instance.mesh = mesh
+	var corner_radius := minf(dimensions.x, minf(dimensions.y, dimensions.z)) * 0.28
+	instance.mesh = _make_rounded_box_mesh(dimensions, corner_radius, 4)
 	instance.material_override = surface_material
 	instance.position = local_position
 	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
@@ -198,21 +316,19 @@ func _add_box_detail(
 	parent.add_child(instance)
 	return instance
 
-
 func _add_table_details(frame_material: Material, rubber_material: Material) -> void:
 	var table := get_node("StudioTable") as Node3D
 	if not is_instance_valid(table):
 		return
-	_add_box_detail(table, "TableApronFront", Vector3(1.78, 0.10, 0.055), Vector3(0.0, 0.69, -0.34), frame_material)
-	_add_box_detail(table, "TableApronBack", Vector3(1.78, 0.10, 0.055), Vector3(0.0, 0.69, 0.34), frame_material)
-	_add_box_detail(table, "TableApronLeft", Vector3(0.055, 0.10, 0.62), Vector3(-0.90, 0.69, 0.0), frame_material)
-	_add_box_detail(table, "TableApronRight", Vector3(0.055, 0.10, 0.62), Vector3(0.90, 0.69, 0.0), frame_material)
-	_add_box_detail(table, "TableLowerStretcher", Vector3(1.62, 0.045, 0.055), Vector3(0.0, 0.20, 0.34), frame_material)
+	_add_box_detail(table, "TableApronFront", Vector3(1.72, 0.11, 0.055), Vector3(0.0, 0.685, -0.31), frame_material)
+	_add_box_detail(table, "TableApronBack", Vector3(1.72, 0.11, 0.055), Vector3(0.0, 0.685, 0.31), frame_material)
+	_add_box_detail(table, "TableApronLeft", Vector3(0.055, 0.11, 0.58), Vector3(-0.86, 0.685, 0.0), frame_material)
+	_add_box_detail(table, "TableApronRight", Vector3(0.055, 0.11, 0.58), Vector3(0.86, 0.685, 0.0), frame_material)
+	_add_box_detail(table, "TableLowerStretcher", Vector3(1.52, 0.045, 0.055), Vector3(0.0, 0.19, 0.31), frame_material)
 	for foot_name in ["TableFootFrontLeft", "TableFootFrontRight", "TableFootBackLeft", "TableFootBackRight"]:
-		var foot_x := -0.92 if foot_name.ends_with("Left") else 0.92
-		var foot_z := -0.34 if foot_name.contains("Front") else 0.34
-		_add_box_detail(table, foot_name, Vector3(0.13, 0.035, 0.13), Vector3(foot_x, 0.018, foot_z), rubber_material)
-
+		var foot_x := -0.86 if foot_name.ends_with("Left") else 0.86
+		var foot_z := -0.31 if foot_name.contains("Front") else 0.31
+		_add_box_detail(table, foot_name, Vector3(0.12, 0.035, 0.12), Vector3(foot_x, 0.018, foot_z), rubber_material)
 
 func _add_chair_details(
 	frame_material: Material,
@@ -223,34 +339,69 @@ func _add_chair_details(
 	var chair := get_node("StudioChair") as Node3D
 	if not is_instance_valid(chair):
 		return
-	_add_box_detail(chair, "ChairSeatCushion", Vector3(0.56, 0.035, 0.52), Vector3(0.0, 0.558, 0.0), seat_material)
-	_add_box_detail(chair, "ChairBackCushionPanel", Vector3(0.56, 0.68, 0.035), Vector3(0.0, 0.94, 0.174), back_material)
-	_add_box_detail(chair, "ChairSeatFrontPiping", Vector3(0.53, 0.012, 0.012), Vector3(0.0, 0.581, -0.25), accent_material)
-	_add_box_detail(chair, "ChairSeatBackPiping", Vector3(0.53, 0.012, 0.012), Vector3(0.0, 0.581, 0.25), accent_material)
-	_add_box_detail(chair, "ChairBackStitchLeft", Vector3(0.012, 0.56, 0.008), Vector3(-0.245, 0.94, 0.153), accent_material)
-	_add_box_detail(chair, "ChairBackStitchRight", Vector3(0.012, 0.56, 0.008), Vector3(0.245, 0.94, 0.153), accent_material)
+	_add_box_detail(chair, "ChairSeatCushion", Vector3(0.68, 0.055, 0.61), Vector3(0.0, 0.56, 0.0), seat_material)
+	_add_box_detail(chair, "ChairBackCushionPanel", Vector3(0.65, 0.67, 0.075), Vector3(0.0, 1.005, 0.205), back_material)
+	_add_box_detail(chair, "ChairSeatFrontPiping", Vector3(0.58, 0.012, 0.012), Vector3(0.0, 0.59, -0.29), accent_material)
+	_add_box_detail(chair, "ChairSeatBackPiping", Vector3(0.58, 0.012, 0.012), Vector3(0.0, 0.59, 0.29), accent_material)
+	_add_box_detail(chair, "ChairBackStitchLeft", Vector3(0.010, 0.52, 0.008), Vector3(-0.29, 1.005, 0.164), accent_material)
+	_add_box_detail(chair, "ChairBackStitchRight", Vector3(0.010, 0.52, 0.008), Vector3(0.29, 1.005, 0.164), accent_material)
 
 	for side in [-1.0, 1.0]:
-		_add_box_detail(chair, "ChairArmSupportFront" + ("Left" if side < 0.0 else "Right"), Vector3(0.055, 0.30, 0.055), Vector3(side * 0.36, 0.62, -0.12), frame_material)
-		_add_box_detail(chair, "ChairArmSupportBack" + ("Left" if side < 0.0 else "Right"), Vector3(0.055, 0.30, 0.055), Vector3(side * 0.36, 0.62, 0.30), frame_material)
+		_add_cylinder_detail(
+			chair,
+			"ChairArmSupportFront" + ("Left" if side < 0.0 else "Right"),
+			0.30,
+			0.027,
+			0.034,
+			Vector3(side * 0.375, 0.69, -0.17),
+			frame_material
+		)
+		_add_cylinder_detail(
+			chair,
+			"ChairArmSupportBack" + ("Left" if side < 0.0 else "Right"),
+			0.30,
+			0.027,
+			0.034,
+			Vector3(side * 0.375, 0.69, 0.25),
+			frame_material
+		)
 		var armrest_mesh := CapsuleMesh.new()
-		armrest_mesh.radius = 0.045
+		armrest_mesh.radius = 0.038
 		armrest_mesh.height = 0.58
 		var armrest := MeshInstance3D.new()
 		armrest.name = "ChairArmrestLeft" if side < 0.0 else "ChairArmrestRight"
 		armrest.mesh = armrest_mesh
 		armrest.material_override = frame_material
-		armrest.position = Vector3(side * 0.36, 0.78, 0.09)
+		armrest.position = Vector3(side * 0.375, 0.845, 0.04)
 		armrest.rotation.x = PI * 0.5
 		armrest.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		armrest.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 		chair.add_child(armrest)
 
 
+func _add_cylinder_detail(
+	parent: Node3D,
+	node_name: String,
+	height: float,
+	top_radius: float,
+	bottom_radius: float,
+	local_position: Vector3,
+	surface_material: Material
+) -> MeshInstance3D:
+	var instance := MeshInstance3D.new()
+	instance.name = node_name
+	instance.mesh = _make_tapered_cylinder(height, top_radius, bottom_radius, 12)
+	instance.material_override = surface_material
+	instance.position = local_position
+	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	instance.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	parent.add_child(instance)
+	return instance
+
 func _create_wood_grain_texture() -> Texture2D:
 	const TEXTURE_SIZE := 64
 	var image := Image.create(TEXTURE_SIZE, TEXTURE_SIZE, false, Image.FORMAT_RGBA8)
-	var base := Color("#AD7A4D")
+	var base := Color("#98704F")
 	for y in range(TEXTURE_SIZE):
 		for x in range(TEXTURE_SIZE):
 			var u := float(x) / float(TEXTURE_SIZE)
@@ -258,7 +409,7 @@ func _create_wood_grain_texture() -> Texture2D:
 			var fine_grain := sin(TAU * (float(y) / 4.0 + sin(TAU * u * 7.0) * 0.09))
 			var pore_noise := sin(TAU * float(x * 13 + y * 7) / float(TEXTURE_SIZE))
 			var fleck := sin(TAU * float(x * 17 + y * 23) / float(TEXTURE_SIZE))
-			var variation := broad_grain * 0.050 + fine_grain * 0.018 + pore_noise * 0.006 + fleck * 0.003
+			var variation := broad_grain * 0.032 + fine_grain * 0.012 + pore_noise * 0.004 + fleck * 0.002
 			image.set_pixel(x, y, Color(
 				clampf(base.r + variation, 0.0, 1.0),
 				clampf(base.g + variation * 0.78 + broad_grain * 0.004, 0.0, 1.0),
@@ -272,12 +423,12 @@ func _create_wood_grain_texture() -> Texture2D:
 func _create_powder_coat_texture() -> Texture2D:
 	const TEXTURE_SIZE := 32
 	var image := Image.create(TEXTURE_SIZE, TEXTURE_SIZE, false, Image.FORMAT_RGBA8)
-	var base := Color("#304748")
+	var base := Color("#414947")
 	for y in range(TEXTURE_SIZE):
 		for x in range(TEXTURE_SIZE):
-			var micrograin := sin(TAU * float(x * 7 + y * 11) / float(TEXTURE_SIZE)) * 0.008
+			var micrograin := sin(TAU * float(x * 7 + y * 11) / float(TEXTURE_SIZE)) * 0.0045
 			var colour_shift := sin(TAU * float(x * 17 + y * 29) / float(TEXTURE_SIZE)) * 0.0011
-			var edge_sparkle := maxf(0.0, cos(TAU * float(x * 19 - y * 13) / float(TEXTURE_SIZE))) * 0.0012
+			var edge_sparkle := 0.0
 			image.set_pixel(x, y, Color(
 				clampf(base.r + micrograin * 0.72 + colour_shift + edge_sparkle, 0.0, 1.0),
 				clampf(base.g + micrograin + colour_shift + edge_sparkle, 0.0, 1.0),
@@ -291,7 +442,7 @@ func _create_powder_coat_texture() -> Texture2D:
 func _create_upholstery_texture() -> Texture2D:
 	const TEXTURE_SIZE := 32
 	var image := Image.create(TEXTURE_SIZE, TEXTURE_SIZE, false, Image.FORMAT_RGBA8)
-	var base := Color("#A56A4F")
+	var base := Color("#986B57")
 	for y in range(TEXTURE_SIZE):
 		for x in range(TEXTURE_SIZE):
 			var warp := 0.014 if posmod(x, 4) == 0 else -0.003
@@ -323,31 +474,30 @@ func _build_static_collision() -> void:
 		Vector3(0.0, -0.1, 0.0)
 	)
 
-	_add_box_collision(collision_root, "TableTop", Vector3(2.1, 0.12, 0.9), Vector3(-0.75, 0.78, -0.8))
+	_add_box_collision(collision_root, "TableTop", Vector3(2.0, 0.085, 0.86), Vector3(-0.75, 0.775, -0.8))
 	for leg_name in ["TableLegFrontLeft", "TableLegFrontRight", "TableLegBackLeft", "TableLegBackRight"]:
-		var x_offset := -0.92 if leg_name.ends_with("Left") else 0.92
-		var z_offset := -0.34 if leg_name.contains("Front") else 0.34
+		var x_offset := -0.86 if leg_name.ends_with("Left") else 0.86
+		var z_offset := -0.31 if leg_name.contains("Front") else 0.31
 		_add_box_collision(
 			collision_root,
 			leg_name,
-			Vector3(0.09, 0.72, 0.09),
-			Vector3(-0.75 + x_offset, 0.36, -0.8 + z_offset)
+			Vector3(0.085, 0.73, 0.085),
+			Vector3(-0.75 + x_offset, 0.37, -0.8 + z_offset)
 		)
 
-	_add_box_collision(collision_root, "ChairSeat", Vector3(0.62, 0.12, 0.58), Vector3(-0.3, 0.48, 0.55))
-	_add_box_collision(collision_root, "ChairBack", Vector3(0.62, 0.78, 0.12), Vector3(-0.3, 0.94, 0.80))
+	_add_box_collision(collision_root, "ChairSeat", Vector3(0.74, 0.13, 0.68), Vector3(-0.3, 0.49, 0.55))
+	_add_box_collision(collision_root, "ChairBack", Vector3(0.74, 0.76, 0.14), Vector3(-0.3, 1.005, 0.825))
 	for leg_name in ["ChairLegFrontLeft", "ChairLegFrontRight", "ChairLegBackLeft", "ChairLegBackRight"]:
-		var x_offset := -0.24 if leg_name.ends_with("Left") else 0.24
-		var z_offset := -0.21 if leg_name.contains("Front") else 0.21
+		var x_offset := -0.285 if leg_name.ends_with("Left") else 0.285
+		var z_offset := -0.255 if leg_name.contains("Front") else 0.255
 		_add_box_collision(
 			collision_root,
 			leg_name,
-			Vector3(0.075, 0.46, 0.075),
-			Vector3(-0.3 + x_offset, 0.23, 0.55 + z_offset)
+			Vector3(0.07, 0.47, 0.07),
+			Vector3(-0.3 + x_offset, 0.235, 0.55 + z_offset)
 		)
 
 	set_meta("studio_static_collision_shape_count", collision_root.get_child_count())
-
 
 func _add_box_collision(parent: StaticBody3D, shape_name: String, dimensions: Vector3, local_position: Vector3) -> void:
 	var collision := CollisionShape3D.new()
