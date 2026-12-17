@@ -179,6 +179,21 @@ func _run_test_body() -> void:
 		return
 	var expected_columns := [-250.0, -350.0, -50.0, -150.0, 150.0, 50.0, 350.0, 250.0]
 	var expected_rows := [225.0, 75.0, -75.0, -225.0]
+	# Every neighbouring plot must be separated by the full twelve-metre asphalt lane.
+	var sorted_plot_columns: Array = expected_columns.duplicate()
+	sorted_plot_columns.sort()
+	for neighbour_index in range(sorted_plot_columns.size() - 1):
+		var horizontal_gap: float = float(sorted_plot_columns[neighbour_index + 1]) - float(sorted_plot_columns[neighbour_index]) - 88.0
+		if not is_equal_approx(horizontal_gap, 12.0):
+			_fail("Adjacent campus plots must never share a boundary; each horizontal pair needs a 12 m asphalt lane.")
+			return
+	var sorted_plot_rows: Array = expected_rows.duplicate()
+	sorted_plot_rows.sort()
+	for neighbour_index in range(sorted_plot_rows.size() - 1):
+		var vertical_gap: float = float(sorted_plot_rows[neighbour_index + 1]) - float(sorted_plot_rows[neighbour_index]) - 138.0
+		if not is_equal_approx(vertical_gap, 12.0):
+			_fail("Adjacent campus plots must never share a boundary; each vertical pair needs a 12 m asphalt lane.")
+			return
 	for section_index in range(1, 33):
 		var zero_based_index := section_index - 1
 		var row_index := floori(float(zero_based_index) / 8.0)
