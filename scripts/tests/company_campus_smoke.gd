@@ -280,9 +280,14 @@ func _run_test_body() -> void:
 	if tree_canopy_chunk == null or tree_canopy_chunk.multimesh == null or not tree_canopy_chunk.multimesh.use_colors or tree_canopy_chunk.multimesh.instance_count < 2:
 		_fail("Campus foliage must retain spatially culled MultiMesh batches with per-tree shade variation.")
 		return
-	var first_west_foliage_color: Color = tree_canopy_chunk.multimesh.get_instance_color(0)
-	var second_west_foliage_color: Color = tree_canopy_chunk.multimesh.get_instance_color(1)
-	print("CAMPUS_FOLIAGE_DEBUG: west_canopy_0=", first_west_foliage_color, " west_canopy_1=", second_west_foliage_color)
+	# Headless CI uses Godot's dummy renderer, which does not retain instance colors.
+	# Validate the distinct source tints copied to the visible canopy batch instead.
+	var west_foliage_tints: Array = tree_canopy_chunk.get_meta("foliage_instance_tints", [])
+	if west_foliage_tints.size() < 2:
+		_fail("Visible campus canopy batches must preserve per-tree foliage tint data.")
+		return
+	var first_west_foliage_color: Color = west_foliage_tints[0]
+	var second_west_foliage_color: Color = west_foliage_tints[1]
 	if first_west_foliage_color.is_equal_approx(second_west_foliage_color):
 		_fail("Adjacent campus trees must be able to render different natural foliage shades.")
 		return
