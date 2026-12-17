@@ -2962,8 +2962,6 @@ func _build_campus_trees_batched(progress_start: float, progress_end: float) -> 
 			edge_multi.set_instance_transform(local_index, tree_transform)
 			canopy_edge_multi.set_instance_transform(local_index, tree_transform)
 			canopy_edge_multi.set_instance_color(local_index, edge_foliage_colors[edge_index][local_index])
-		if edge_index == 0 and canopy_edge_multi.instance_count >= 2:
-			print("CAMPUS_FOLIAGE_SOURCE_DEBUG: palette=", foliage_palette[0], "/", foliage_palette[2], " source=", edge_foliage_colors[0][0], "/", edge_foliage_colors[0][1], " buffer=", canopy_edge_multi.get_instance_color(0), "/", canopy_edge_multi.get_instance_color(1))
 		for component in [
 			{"suffix": "Trunks", "multi": edge_multi},
 			{"suffix": "Canopies", "multi": canopy_edge_multi}
@@ -2977,6 +2975,8 @@ func _build_campus_trees_batched(progress_start: float, progress_end: float) -> 
 			chunk.visibility_range_end = TREE_CHUNK_VISIBILITY_END
 			chunk.set_meta("tree_edge", edge_names[edge_index].to_lower())
 			chunk.set_meta("tree_count", transforms.size())
+			if str(component["suffix"]) == "Canopies":
+				chunk.set_meta("foliage_instance_tints", edge_foliage_colors[edge_index].duplicate())
 			tree_chunks_root.add_child(chunk)
 
 	set_meta("tree_render_chunk_count", 4)
