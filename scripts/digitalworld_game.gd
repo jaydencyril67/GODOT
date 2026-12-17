@@ -2203,31 +2203,36 @@ func _run_account_detection(known_connection: Dictionary = {}) -> void:
 	var connection := known_connection
 	if connection.is_empty():
 		connection = await api_client.check_service_connection(ACCOUNT_CONNECTION_REQUEST_TIMEOUT_SECONDS)
-	if not bool(connection.get("ok", false)):
+
+	var health_endpoint_ok := bool(connection.get("ok", false))
+	account_connection_online = health_endpoint_ok
+
+	# /health is diagnostic, not an authentication gate. A health route can fail
+	# independently while /auth/refresh and /careers/me are still serving requests.
+	# Always attempt the saved session before deciding that the career is offline.
+	var session_restored: bool = await api_client.restore_session()
+	if session_restored:
+		# A successful token refresh proves the authenticated API route is reachable,
+		# even when its separate health endpoint returned an error.
+		account_connection_online = true
+		# Keep the same modal active while the authenticated career is fetched
+		# and normalized. Account verification and career initialization are one
+		# visible startup operation; never show a completed state between them.
+		_set_account_detection_state("loading_career")
+		await _finish_authenticated_startup(true)
+		if account_detection_state == "loading_career":
+			_set_account_detection_state("authenticated")
+	elif api_client.last_restore_transient_failure and api_client.has_saved_session():
 		account_connection_online = false
 		if _restore_offline_cached_career():
 			_set_account_detection_state("offline_authenticated")
 		else:
 			_set_account_detection_state("offline")
 	else:
-		account_connection_online = true
-		var session_restored: bool = await api_client.restore_session()
-		if session_restored:
-			# Keep the same modal active while the authenticated career is fetched
-			# and normalized. Account verification and career initialization are one
-			# visible startup operation; never show a completed state between them.
-			_set_account_detection_state("loading_career")
-			await _finish_authenticated_startup(true)
-			if account_detection_state == "loading_career":
-				_set_account_detection_state("authenticated")
-		elif api_client.last_restore_transient_failure and api_client.has_saved_session():
-			account_connection_online = false
-			if _restore_offline_cached_career():
-				_set_account_detection_state("offline_authenticated")
-			else:
-				_set_account_detection_state("offline")
-		else:
-			_set_account_detection_state("no_account")
+		# Missing or rejected saved credentials are an account-state result, not
+		# proof that device Internet access is unavailable. Manual sign-in remains
+		# available from the landing page.
+		_set_account_detection_state("no_account")
 
 	_update_landing_button_states()
 	account_detection_in_flight = false
