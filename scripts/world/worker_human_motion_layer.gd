@@ -135,7 +135,7 @@ func _cache_bones() -> void:
 				_store_bone("thigh_" + side, bone_index)
 			elif bone_name.contains("calf") or bone_name.contains("shin") or bone_name.contains("lowerleg") or bone_name.ends_with("leg"):
 				_store_bone("calf_" + side, bone_index)
-			elif bone_name.contains("toe"):
+			elif bone_name.contains("toe") or (bone_name.contains("ball") and not bone_name.contains("leaf")):
 				_store_bone("toe_" + side, bone_index)
 			elif bone_name.contains("foot") or bone_name.contains("ankle"):
 				_store_bone("foot_" + side, bone_index)
