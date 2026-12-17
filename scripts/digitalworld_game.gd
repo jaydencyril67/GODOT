@@ -195,6 +195,8 @@ var account_connection_poll_running := false
 var account_connection_online := false
 var account_detection_state := "checking"
 var account_connection_timer: Timer
+var network_debug_labels: Dictionary = {}
+var network_diagnostic_probe_running := false
 var landing_menu_buttons: Array[Button] = []
 var auth_email_input: LineEdit
 var auth_password_input: LineEdit
@@ -2243,6 +2245,144 @@ func _on_account_retry_pressed() -> void:
 	await _run_account_detection()
 
 
+func _show_network_diagnostics_panel() -> void:
+	var modal := _ensure_confirm_modal()
+	if not is_instance_valid(modal):
+		return
+	network_debug_labels.clear()
+
+	var content := VBoxContainer.new()
+	content.name = "NetworkDiagnosticsContent"
+	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	content.add_theme_constant_override("separation", 8)
+
+	var scroll := ScrollContainer.new()
+	scroll.name = "NetworkDiagnosticsScroll"
+	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.custom_minimum_size.y = maxf(145.0, minf(285.0, get_viewport().get_visible_rect().size.y * 0.42))
+	content.add_child(scroll)
+
+	var rows := VBoxContainer.new()
+	rows.name = "NetworkDiagnosticsRows"
+	rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	rows.add_theme_constant_override("separation", 9)
+	scroll.add_child(rows)
+
+	_add_network_debug_line(rows, "public", "PUBLIC INTERNET: CHECKING...")
+	_add_network_debug_line(rows, "api", "DIGITAL WORLD API: WAITING...")
+	_add_network_debug_line(rows, "session", "SAVED SESSION: CHECKING...")
+	_add_network_debug_line(rows, "career", "CLOUD CAREER: CHECKING...")
+	_add_network_debug_line(rows, "requests", "RECENT API REQUESTS: NONE")
+
+	var privacy_note := _label(
+		"Diagnostics show connection results only. Passwords and access/refresh tokens are never displayed.",
+		11,
+		Color("#9FA9AD")
+	)
+	privacy_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	content.add_child(privacy_note)
+
+	modal.show_custom_prompt(
+		"NETWORK DIAGNOSTICS",
+		"Separate your device's Internet access from Digital World's API, login refresh, and career request.",
+		content,
+		"RETEST CONNECTION",
+		Callable(self, "_on_network_diagnostics_retest_pressed")
+	)
+	_refresh_network_diagnostics_panel()
+	_run_network_diagnostic_probes()
+
+
+func _add_network_debug_line(parent: Node, key: String, initial_text: String) -> void:
+	var line := _label(initial_text, 13, Color("#E5E3DD"))
+	line.name = "NetworkDebug_" + key
+	line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	line.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	parent.add_child(line)
+	network_debug_labels[key] = line
+
+
+func _network_debug_stage_text(title_text: String, stage: Dictionary) -> String:
+	var state := str(stage.get("state", "NOT TESTED"))
+	var result := title_text + ": " + state
+	if stage.has("status"):
+		result += " | HTTP " + str(stage.get("status", 0))
+	if stage.has("network_result"):
+		result += " | Godot net " + str(stage.get("network_result", -1))
+	if stage.has("duration_ms"):
+		result += " | " + str(stage.get("duration_ms", 0)) + " ms"
+	var error_text := str(stage.get("error", ""))
+	if not error_text.is_empty():
+		result += "\n" + error_text.substr(0, 240)
+	return result
+
+
+func _refresh_network_diagnostics_panel() -> void:
+	if not is_instance_valid(api_client):
+		return
+	var diagnostics: Dictionary = api_client.get_network_diagnostics()
+	var public_result: Dictionary = diagnostics.get("public_internet", {})
+	var api_result: Dictionary = diagnostics.get("digital_world_api", {})
+	var session_result: Dictionary = diagnostics.get("session_refresh", {})
+	var career_result: Dictionary = diagnostics.get("career_fetch", {})
+
+	_set_network_debug_line("public", _network_debug_stage_text("PUBLIC INTERNET (GOOGLE HTTPS PROBE)", public_result))
+	_set_network_debug_line("api", _network_debug_stage_text("DIGITAL WORLD API /health", api_result))
+	_set_network_debug_line(
+		"session",
+		"SAVED SESSION: " + ("PRESENT" if api_client.has_saved_session() else "NOT FOUND")
+		+ " | ACCESS SESSION: " + ("AUTHENTICATED" if api_client.is_authenticated() else "NOT AUTHENTICATED")
+		+ "\n" + _network_debug_stage_text("TOKEN REFRESH", session_result)
+	)
+	_set_network_debug_line("career", _network_debug_stage_text("CAREER REQUEST /careers/me", career_result))
+
+	var recent: Array = diagnostics.get("recent_requests", [])
+	var request_lines := PackedStringArray()
+	var first_index := maxi(0, recent.size() - 6)
+	for index in range(first_index, recent.size()):
+		var item: Variant = recent[index]
+		if not (item is Dictionary):
+			continue
+		var record: Dictionary = item
+		var request_line := "%s %s | HTTP %s | net %s | %s ms" % [
+			str(record.get("method", "?")),
+			str(record.get("endpoint", "?")),
+			str(record.get("http_status", 0)),
+			str(record.get("network_result", -1)),
+			str(record.get("duration_ms", 0))
+		]
+		var request_error := str(record.get("error", ""))
+		if not request_error.is_empty():
+			request_line += " | " + request_error.substr(0, 150)
+		request_lines.append(request_line)
+	var requests_text := "RECENT API REQUESTS:\n" + ("\n".join(request_lines) if not request_lines.is_empty() else "No API requests have been recorded yet.")
+	_set_network_debug_line("requests", requests_text)
+
+
+func _set_network_debug_line(key: String, text_value: String) -> void:
+	var label_value: Variant = network_debug_labels.get(key)
+	if is_instance_valid(label_value) and label_value is Label:
+		(label_value as Label).text = text_value
+
+
+func _run_network_diagnostic_probes() -> void:
+	if network_diagnostic_probe_running or not is_instance_valid(api_client):
+		return
+	network_diagnostic_probe_running = true
+	_set_network_debug_line("public", "PUBLIC INTERNET: TESTING INDEPENDENT HTTPS CONNECTION...")
+	await api_client.check_public_internet_connection(8.0)
+	_refresh_network_diagnostics_panel()
+	_set_network_debug_line("api", "DIGITAL WORLD API: TESTING /health...")
+	await api_client.check_service_connection(18.0)
+	network_diagnostic_probe_running = false
+	_refresh_network_diagnostics_panel()
+
+
+func _on_network_diagnostics_retest_pressed() -> void:
+	await _run_network_diagnostic_probes()
+	_show_network_diagnostics_panel()
+
+
 func _on_account_connection_timer_timeout() -> void:
 	if current_screen != "menu" or account_detection_in_flight or account_connection_poll_running:
 		return
@@ -3362,10 +3502,20 @@ func _load_game_pressed() -> void:
 		return
 	if api_client.career_cache_read_only and not offline_cache_continue_confirmed:
 		offline_cache_continue_confirmed = true
-		_show_notice(
-			"CACHED CAREER - READ ONLY",
-			"Digital World restored your last verified career from this device. This temporary copy is read-only until cloud services reconnect. Tap CONTINUE again after closing this notice to enter."
-		)
+		var notice_modal := _ensure_confirm_modal()
+		if is_instance_valid(notice_modal) and notice_modal.has_method("show_notice_with_secondary_action"):
+			notice_modal.call(
+				"show_notice_with_secondary_action",
+				"CACHED CAREER - READ ONLY",
+				"Digital World restored your last verified career from this device. This temporary copy is read-only until cloud services reconnect. Open Network Debug to see which cloud request failed.",
+				"NETWORK DEBUG",
+				Callable(self, "_show_network_diagnostics_panel")
+			)
+		else:
+			_show_notice(
+				"CACHED CAREER - READ ONLY",
+				"Digital World restored your last verified career from this device. This temporary copy is read-only until cloud services reconnect. Tap CONTINUE again after closing this notice to enter."
+			)
 		return
 	await _show_city()
 
