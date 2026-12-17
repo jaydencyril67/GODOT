@@ -12,108 +12,100 @@ func _run_universal_worksite_component_test() -> void:
 	print("UNIVERSAL_WORKSITE_COMPONENT_SMOKE_TEST: START")
 	var component := COMPONENT_SCENE.instantiate() as Control
 	if component == null:
-		_fail("The authored Universal Worksite Component scene could not be instantiated.")
+		_fail("The Universal Worksite Component scene could not be instantiated.")
 		return
 	root.add_child(component)
 	await process_frame
 
 	component.call("configure", {
-		"title": "SMOKE TEST COMPONENT",
-		"subtitle": "Isolated component test",
-		"sections": [
-			{"id": "overview", "label": "Overview"},
-			{"id": "design", "label": "Design"}
-		],
-		"active_section": "overview",
-		"show_inspector": true
+		"display_title": "DISPLAY",
+		"controls_title": "CONTROLS",
+		"current_step": 2,
+		"total_steps": 4
 	})
 	await process_frame
-	if int(component.call("get_section_count")) != 2:
-		_fail("The component did not build the configured navigation sections.")
+
+	var display_host := component.get_node_or_null("WorksiteRoot/WorksiteMainContent/DisplayRegion/DisplayContentHost") as Control
+	var controls_host := component.get_node_or_null("WorksiteRoot/WorksiteMainContent/ControlsRegion/ControlsScroll/ControlsContentHost") as VBoxContainer
+	if display_host == null or controls_host == null:
+		_fail("The component must expose only its left display host and right controls host.")
 		return
-	if str(component.call("get_active_section_id")) != "overview":
-		_fail("The component did not select its configured initial section.")
-		return
-	if not bool(component.call("set_active_section", "design")) or str(component.call("get_active_section_id")) != "design":
-		_fail("The component could not switch between configured sections.")
+	if component.get_node_or_null("WorksiteRoot/WorksiteMainContent/SectionsPanel") != null or component.get_node_or_null("WorksiteRoot/WorksiteMainContent/InspectorPanel") != null:
+		_fail("The old navigation rail or separate inspector panel is still present.")
 		return
 
-	var workspace_content := VBoxContainer.new()
-	component.call("set_workspace_content", workspace_content)
-	var workspace_host := component.get_node("OuterMargin/RootColumn/BodyRow/WorkspacePanel/WorkspaceColumn/WorkspaceHost") as ScrollContainer
-	if workspace_host == null or workspace_content.get_parent() != workspace_host:
-		_fail("The component did not mount custom content into its workspace slot.")
+	var progress_label := component.get_node("WorksiteRoot/WorksiteProgress/ProgressNumber") as Label
+	var progress_bar := component.get_node("WorksiteRoot/WorksiteProgress/WizardProgressBar") as ProgressBar
+	if progress_label.text != "STEP 2 / 4" or progress_bar == null or not is_equal_approx(progress_bar.value, 2.0):
+		_fail("The Phone Creation-style step progress did not update.")
 		return
 
-	var inspector_content := VBoxContainer.new()
-	component.call("set_inspector_content", inspector_content)
-	var inspector_host := component.get_node("OuterMargin/RootColumn/BodyRow/InspectorPanel/InspectorColumn/InspectorHost") as ScrollContainer
-	if inspector_host == null or inspector_content.get_parent() != inspector_host:
-		_fail("The component did not mount custom content into its inspector slot.")
+	var display_content := VBoxContainer.new()
+	component.call("set_display_content", display_content)
+	if display_content.get_parent() != display_host:
+		_fail("The display content was not mounted in the left display region.")
 		return
 
-	component.call("set_setup_progress", "SMOKE TEST PROGRESS", 65.0)
-	var progress_bar := component.get_node("OuterMargin/RootColumn/FooterPanel/FooterRow/SetupProgress") as ProgressBar
-	if progress_bar == null or not progress_bar.visible or not is_equal_approx(progress_bar.value, 65.0):
-		_fail("The component did not expose its setup progress state.")
-		return
-	component.call("set_setup_progress", "", -1.0)
-	if progress_bar.visible:
-		_fail("The component did not hide its progress display when no setup was active.")
+	var controls_content := VBoxContainer.new()
+	component.call("set_controls_content", controls_content)
+	if controls_content.get_parent() != controls_host:
+		_fail("The controls content was not mounted in the right controls region.")
 		return
 
-	component.call("set_busy", true, "TEST BUSY")
-	var primary_button := component.get_node("OuterMargin/RootColumn/FooterPanel/FooterRow/PrimaryActionButton") as Button
-	if primary_button == null or not primary_button.disabled or not bool(component.call("is_busy")):
-		_fail("The component did not lock shared actions during a busy state.")
-		return
-	component.call("set_busy", false)
-	if primary_button.disabled or bool(component.call("is_busy")):
-		_fail("The component did not return to an interactive state.")
-		return
-
-	var action_events := {"primary": 0, "secondary": 0, "back": 0}
-	component.connect("primary_action_requested", func() -> void:
-		action_events["primary"] += 1
-	)
-	component.connect("secondary_action_requested", func() -> void:
-		action_events["secondary"] += 1
-	)
+	var navigation_events := {"back": 0, "previous": 0, "next": 0}
 	component.connect("back_requested", func() -> void:
-		action_events["back"] += 1
+		navigation_events["back"] += 1
 	)
-	primary_button.emit_signal("pressed")
-	component.get_node("OuterMargin/RootColumn/FooterPanel/FooterRow/SecondaryActionButton").emit_signal("pressed")
-	component.get_node("OuterMargin/RootColumn/HeaderPanel/HeaderRow/BackButton").emit_signal("pressed")
-	if int(action_events["primary"]) != 1 or int(action_events["secondary"]) != 1 or int(action_events["back"]) != 1:
-		_fail("One or more shared action signals did not fire.")
+	component.connect("previous_requested", func() -> void:
+		navigation_events["previous"] += 1
+	)
+	component.connect("next_requested", func() -> void:
+		navigation_events["next"] += 1
+	)
+	component.call("set_step_navigation_enabled", true, true)
+	component.get_node("WorksiteRoot/WorksiteBackButton").emit_signal("pressed")
+	component.get_node("WorksiteRoot/PreviousStepButton").emit_signal("pressed")
+	component.get_node("WorksiteRoot/NextStepButton").emit_signal("pressed")
+	if navigation_events != {"back": 1, "previous": 1, "next": 1}:
+		_fail("The worksite back and step navigation signals did not fire correctly.")
 		return
 
-	root.remove_child(component)
 	component.queue_free()
 	await process_frame
 
 	var lab := LAB_SCENE.instantiate() as Control
 	if lab == null:
-		_fail("The standalone Universal Worksite Lab scene could not be instantiated.")
+		_fail("The standalone Universal Worksite Lab could not be instantiated.")
 		return
 	root.add_child(lab)
 	await process_frame
-	var lab_shell := lab.get_node_or_null("UniversalWorksiteComponent") as Control
-	if lab_shell == null or int(lab_shell.call("get_section_count")) < 4:
-		_fail("The Lab did not configure the reusable component with its demonstration sections.")
+
+	var lab_component := lab.get_node_or_null("UniversalWorksiteComponent") as Control
+	if lab_component == null:
+		_fail("The Lab did not instantiate the reusable two-region component.")
 		return
-	if lab_shell.get_node("OuterMargin/RootColumn/BodyRow/WorkspacePanel/WorkspaceColumn/WorkspaceHost").get_child_count() < 2:
-		_fail("The Lab did not mount its own independent workspace content.")
+
+	var lab_display_host := lab_component.get_node("WorksiteRoot/WorksiteMainContent/DisplayRegion/DisplayContentHost")
+	var lab_controls_host := lab_component.get_node("WorksiteRoot/WorksiteMainContent/ControlsRegion/ControlsScroll/ControlsContentHost")
+	if lab_display_host.get_child_count() != 1 or lab_controls_host.get_child_count() != 1:
+		_fail("The Lab must mount one display content scene and one controls content scene.")
 		return
-	if lab_shell.get_node("OuterMargin/RootColumn/BodyRow/InspectorPanel/InspectorColumn/InspectorHost").get_child_count() < 2:
-		_fail("The Lab did not mount its own independent inspector content.")
+
+	var sample_display := lab.find_child("SampleDisplay", true, false) as ColorRect
+	var mint_button := lab.find_child("MintButton", true, false) as Button
+	if sample_display == null or mint_button == null:
+		_fail("The Lab's simple preview or its color control is missing.")
 		return
+	mint_button.emit_signal("pressed")
+	if sample_display.color != Color("#8FC6A8"):
+		_fail("The right-side controls did not update the left-side display.")
+		return
+
 	var lab_back_events := {"count": 0}
 	lab.connect("back_requested", func() -> void:
 		lab_back_events["count"] += 1
 	)
-	lab_shell.get_node("OuterMargin/RootColumn/HeaderPanel/HeaderRow/BackButton").emit_signal("pressed")
+	lab_component.get_node("WorksiteRoot/WorksiteBackButton").emit_signal("pressed")
 	if int(lab_back_events["count"]) != 1:
 		_fail("The Lab did not forward the component's back request.")
 		return
