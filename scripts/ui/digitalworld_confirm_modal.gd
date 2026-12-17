@@ -86,6 +86,17 @@ func show_action_notice(title_text: String, message_text: String, action_text: S
 	_open_overlay()
 
 
+func show_notice_with_secondary_action(
+	title_text: String,
+	message_text: String,
+	secondary_text: String,
+	secondary_action: Callable
+) -> void:
+	_show_notice_with_button(title_text, message_text, "GOT IT")
+	if secondary_action.is_valid():
+		add_action_button(secondary_text, secondary_action, false)
+
+
 func show_close_notice(title_text: String, message_text: String) -> void:
 	_show_notice_with_button(title_text, message_text, "CLOSE")
 
