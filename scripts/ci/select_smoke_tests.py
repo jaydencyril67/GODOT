@@ -57,6 +57,7 @@ RULES: dict[str, tuple[str, ...]] = {
     ),
     "worker-model-factory-smoke": (
         "scripts/world/worker_model_factory.gd",
+        "scripts/world/worker_human_motion_layer.gd",
         "scenes/worker_model_factory.tscn",
         "scripts/tests/worker_model_factory_smoke.gd",
     ),
@@ -318,6 +319,7 @@ RULES: dict[str, tuple[str, ...]] = {
         "scripts/tests/campus_building_construction_smoke.gd",
     ),
     "worker-character-assets-animation-smoke": (
+                "scripts/world/worker_human_motion_layer.gd",
                 "assets/characters/realistic/Worker.glb",
         "assets/characters/realistic/OfficeMan.glb",
         "assets/characters/realistic/OfficeWoman.glb",
