@@ -57,7 +57,6 @@ func check_service_connection(timeout_seconds: float = 60.0) -> Dictionary:
 	# This checks the Digital World API specifically, not whether the device
 	# can reach the wider Internet. The separate public probe makes that clear.
 	var started_at_ms := Time.get_ticks_msec()
-	var method_name := _http_method_name(method)
 	var request := HTTPRequest.new()
 	request.timeout = clampf(timeout_seconds, 1.0, 75.0)
 	request.body_size_limit = 32 * 1024
@@ -732,6 +731,7 @@ func _request_json(
 	timeout_seconds: float = REQUEST_TIMEOUT_SECONDS
 ) -> Dictionary:
 	var started_at_ms := Time.get_ticks_msec()
+	var method_name := _http_method_name(method)
 	var request := HTTPRequest.new()
 	request.timeout = maxf(timeout_seconds, 1.0)
 	request.body_size_limit = 8 * 1024 * 1024
