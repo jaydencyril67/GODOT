@@ -58,6 +58,7 @@ const LANDING_CAMPUS_SCENE_PATH := "res://scenes/landing_campus.tscn"
 const COMPANY_CAMPUS_SCENE_PATH := "res://scenes/company_campus.tscn"
 const WORLD_GLOBE_SCENE_PATH := "res://scenes/world_globe.tscn"
 const WORKER_MODEL_FACTORY_SCENE_PATH := "res://scenes/worker_model_factory.tscn"
+const MULTICOLOR_STUDIO_SCENE_PATH := "res://scenes/multicolor_studio.tscn"
 const UNIVERSAL_WORKSITE_LAB_SCENE_PATH := "res://scenes/universal_worksite_lab.tscn"
 const CONFIRM_MODAL_SCRIPT_PATH := "res://scripts/ui/digitalworld_confirm_modal.gd"
 const APIClientScript = preload("res://scripts/network/api_client.gd")
@@ -110,6 +111,7 @@ var company_campus: Node3D
 var campus_phone_return_active := false
 var world_globe: Node3D
 var worker_model_factory: Node3D
+var multicolor_studio: Node3D
 var universal_worksite_lab: Control
 var research_allocation_dashboard: Control
 var project_dashboard: Control
@@ -710,6 +712,9 @@ func _clear_world() -> void:
 	if is_instance_valid(worker_model_factory):
 		worker_model_factory.queue_free()
 	worker_model_factory = null
+	if is_instance_valid(multicolor_studio):
+		multicolor_studio.queue_free()
+	multicolor_studio = null
 	if is_instance_valid(universal_worksite_lab):
 		universal_worksite_lab.queue_free()
 	universal_worksite_lab = null
@@ -865,6 +870,8 @@ func _show_menu() -> void:
 	# Local worker preview is deliberately available before account detection.
 	var worker_factory := _add_action_button(menu, "WORKER MODEL FACTORY", true, _open_worker_model_factory)
 	worker_factory.set_meta("requires_account", false)
+	var multicolor_studio_button := _add_action_button(menu, "MULTICOLOR STUDIO", false, _open_multicolor_studio)
+	multicolor_studio_button.set_meta("requires_account", false)
 	var new_game := _add_action_button(menu, "NEW GAME", false, _start_new_game)
 	new_game.set_meta("requires_account", true)
 	var continue_game := _add_action_button(menu, "CONTINUE", false, _load_game_pressed)
@@ -875,7 +882,7 @@ func _show_menu() -> void:
 	settings.set_meta("requires_account", false)
 	var exit_game := _add_action_button(menu, "EXIT", false, _confirm_exit)
 	exit_game.set_meta("requires_account", false)
-	landing_menu_buttons = [worker_factory, new_game, continue_game, account, settings, exit_game, universal_worksite_lab_button]
+	landing_menu_buttons = [worker_factory, multicolor_studio_button, new_game, continue_game, account, settings, exit_game, universal_worksite_lab_button]
 	for button in landing_menu_buttons:
 		button.custom_minimum_size = Vector2(0, 38 if compact else 54)
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -923,6 +930,36 @@ func _open_worker_model_factory() -> void:
 	if not worker_model_factory.is_connected("back_requested", back_callback):
 		worker_model_factory.connect("back_requested", back_callback)
 	add_child(worker_model_factory)
+
+
+func _open_multicolor_studio() -> void:
+	# Standalone development studio: no login, company career or online-service dependency.
+	pending_authenticated_action = ""
+	current_screen = "multicolor_studio"
+	if is_instance_valid(confirm_modal):
+		confirm_modal.dismiss()
+	_clear_world()
+	if is_instance_valid(ui_layer):
+		ui_layer.hide()
+		if ui_layer != create_ui_layer:
+			ui_layer.queue_free()
+	ui_layer = null
+	ui_root = null
+
+	var studio_scene := _load_feature_scene(MULTICOLOR_STUDIO_SCENE_PATH, "Multicolor Studio")
+	if studio_scene == null:
+		_show_menu()
+		return
+	multicolor_studio = studio_scene.instantiate() as Node3D
+	if not is_instance_valid(multicolor_studio):
+		push_error("[DigitalWorld] Multicolor Studio could not be instantiated.")
+		_show_menu()
+		return
+	multicolor_studio.name = "Multicolor_Studio"
+	var back_callback := Callable(self, "_show_menu")
+	if not multicolor_studio.is_connected("back_requested", back_callback):
+		multicolor_studio.connect("back_requested", back_callback)
+	add_child(multicolor_studio)
 
 
 func _open_universal_worksite_lab() -> void:
