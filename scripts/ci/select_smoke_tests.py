@@ -305,7 +305,7 @@ RULES: dict[str, tuple[str, ...]] = {
         "scripts/realistic_human_character.gd",
         "scenes/realistic_human_character.tscn",
         "scripts/world/worker_human_motion_layer.gd",
-        "assets/characters/realistic/Worker.glb",
+        "assets/characters/Security.glb",
     ),
     "building-construction-integration-smoke": (
         "scripts/world/building_construction_schedule.gd",
@@ -320,9 +320,7 @@ RULES: dict[str, tuple[str, ...]] = {
     ),
     "worker-character-assets-animation-smoke": (
                 "scripts/world/worker_human_motion_layer.gd",
-                "assets/characters/realistic/Worker.glb",
-        "assets/characters/realistic/OfficeMan.glb",
-        "assets/characters/realistic/OfficeWoman.glb",
+                "assets/characters/Security.glb",
         "scripts/tests/worker_character_assets_animation_smoke.gd",
     ),
     "staff-worksites-smoke": (
@@ -374,8 +372,6 @@ def normalize_path(path: str) -> str:
 # These two office models are isolated to the worker-character asset
 # regression. Shared worker models and all other asset changes remain global.
 SCOPED_ASSET_PATHS = {
-    "assets/characters/realistic/OfficeMan.glb",
-    "assets/characters/realistic/OfficeWoman.glb",
 }
 
 
@@ -557,8 +553,6 @@ def run_self_tests() -> None:
         ),
         (
             [
-                "assets/characters/realistic/OfficeMan.glb",
-                "assets/characters/realistic/OfficeWoman.glb",
             ],
             {"worker-character-assets-animation-smoke"},
         ),
@@ -585,7 +579,7 @@ def run_self_tests() -> None:
             },
         ),
         (
-            ["assets/characters/realistic/Worker.glb"],
+            ["assets/characters/Security.glb"],
             set(ALL_TEST_JOBS),
         ),
         (

@@ -1,13 +1,13 @@
 extends Node3D
 ## Local shared worker asset loader.
-## The imported Worker.glb is loaded once and duplicated with independent
+## The retained Security.glb is loaded once and duplicated with independent
 ## Skeleton3D/AnimationPlayer state while the imported mesh resources are shared.
 
 signal status_changed(message: String)
 signal load_completed
 signal load_failed(message: String)
 
-const WORKER_SCENE: PackedScene = preload("res://assets/characters/realistic/Worker.glb")
+const WORKER_SCENE: PackedScene = preload("res://assets/characters/Security.glb")
 const EXPECTED_BONE_COUNT := 71
 const TARGET_WORKER_HEIGHT_METRES := 1.84
 const LOD_MIN_VERTEX_COUNT := 30_000
@@ -33,18 +33,18 @@ func begin_loading() -> void:
 		return
 	status_changed.emit("LOADING LOCAL DIGITAL WORLD WORKER")
 	if WORKER_SCENE == null:
-		load_failed.emit("The local Worker.glb scene could not be loaded.")
+		load_failed.emit("The local Security.glb scene could not be loaded.")
 		return
 
 	var worker_scene := WORKER_SCENE.instantiate() as Node3D
 	if not is_instance_valid(worker_scene):
-		load_failed.emit("Worker.glb did not instantiate as a Node3D scene.")
+		load_failed.emit("Security.glb did not instantiate as a Node3D scene.")
 		return
 
 	var skeleton := _find_first_skeleton(worker_scene)
 	if skeleton == null or skeleton.get_bone_count() != EXPECTED_BONE_COUNT:
 		worker_scene.free()
-		load_failed.emit("Worker.glb must contain the shared 71-bone humanoid skeleton.")
+		load_failed.emit("Security.glb must contain the shared 71-bone humanoid skeleton.")
 		return
 
 	var animation_player := _find_animation_player(worker_scene)
@@ -59,13 +59,13 @@ func begin_loading() -> void:
 
 	if _count_renderable_meshes(worker_scene) == 0:
 		worker_scene.free()
-		load_failed.emit("Worker.glb contains no renderable skinned mesh.")
+		load_failed.emit("Security.glb contains no renderable skinned mesh.")
 		return
 
 	_source_worker_height_metres = _measure_worker_mesh_height(worker_scene)
 	if _source_worker_height_metres <= 0.1:
 		worker_scene.free()
-		load_failed.emit("Worker.glb has no measurable humanoid mesh height.")
+		load_failed.emit("Security.glb has no measurable humanoid mesh height.")
 		return
 	_height_normalization_factor = TARGET_WORKER_HEIGHT_METRES / _source_worker_height_metres
 	worker_scene.scale = worker_scene.scale * Vector3.ONE * _height_normalization_factor
@@ -82,7 +82,7 @@ func begin_loading() -> void:
 	add_child(_base_worker_scene)
 	_loaded = true
 
-	set_meta("asset_source", "res://assets/characters/realistic/Worker.glb")
+	set_meta("asset_source", "res://assets/characters/Security.glb")
 	set_meta("asset_local", true)
 	set_meta("worker_asset_loaded", true)
 	set_meta("worker_bone_count", skeleton.get_bone_count())
@@ -118,11 +118,11 @@ func create_variant(profile: Dictionary) -> Node3D:
 	_set_worker_renderables_visible(variant)
 	_apply_mobile_render_budget(variant)
 
-	variant.set_meta("worker_asset_name", "Digital World Worker")
-	variant.set_meta("worker_asset_source", "res://assets/characters/realistic/Worker.glb")
-	variant.set_meta("worker_asset_license", "CC0-1.0")
+	variant.set_meta("worker_asset_name", "Security Character")
+	variant.set_meta("worker_asset_source", "res://assets/characters/Security.glb")
+	variant.set_meta("worker_asset_license", "not_recorded_in_repository")
 	variant.set_meta("integrated_clothing", true)
-	variant.set_meta("complete_construction_uniform", true)
+	variant.set_meta("complete_construction_uniform", false)
 	variant.set_meta("worker_profile_id", str(profile.get("id", "")))
 	variant.set_meta("worker_role", str(profile.get("label", "CONSTRUCTION WORKER")))
 	variant.set_meta("worker_source_height_metres", _source_worker_height_metres)

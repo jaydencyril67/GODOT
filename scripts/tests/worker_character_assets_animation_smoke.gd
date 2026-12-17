@@ -3,16 +3,8 @@ extends SceneTree
 const EXPECTED_BONE_COUNT := 71
 const CHARACTER_ASSETS: Array[Dictionary] = [
 	{
-		"path": "res://assets/characters/realistic/Worker.glb",
-		"label": "Worker"
-	},
-	{
-		"path": "res://assets/characters/realistic/OfficeMan.glb",
-		"label": "Office Man"
-	},
-	{
-		"path": "res://assets/characters/realistic/OfficeWoman.glb",
-		"label": "Office Woman"
+		"path": "res://assets/characters/Security.glb",
+		"label": "Security character used by the worker systems"
 	}
 ]
 
@@ -60,7 +52,7 @@ func _run_test() -> void:
 		character.free()
 		await process_frame
 
-	print("WORKER_CHARACTER_ASSETS_PROCEDURAL_MOTION_SMOKE_TEST: PASS | worker_office_man_office_woman=preserved | 71_bone_rigs=verified | skinned_meshes=verified | imported_animation_players=disabled | project_owned_motion=required")
+	print("WORKER_CHARACTER_ASSETS_PROCEDURAL_MOTION_SMOKE_TEST: PASS | security_character=preserved | 71_bone_rigs=verified | skinned_meshes=verified | imported_animation_players=disabled | project_owned_motion=required")
 	quit(0)
 
 

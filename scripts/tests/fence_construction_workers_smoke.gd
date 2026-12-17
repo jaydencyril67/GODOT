@@ -3,7 +3,7 @@ extends SceneTree
 const FenceWorkerProfilesScript = preload("res://scripts/world/fence_worker_profiles.gd")
 const FenceWorkerActorScript = preload("res://scripts/world/fence_worker_actor.gd")
 const FenceConstructionManagerScript = preload("res://scripts/world/fence_construction_manager.gd")
-const WorkerCharacterScene: PackedScene = preload("res://assets/characters/realistic/Worker.glb")
+const WorkerCharacterScene: PackedScene = preload("res://assets/characters/Security.glb")
 const RealisticHumanCharacterScene: PackedScene = preload("res://scenes/realistic_human_character.tscn")
 
 
@@ -30,7 +30,7 @@ func _run_test() -> void:
 			str(profile.get("width_scale", 1.0))
 		]] = true
 		if not bool(profile.get("is_construction_worker", false)):
-			_fail("Every crew profile must use the complete Worker.glb character.")
+			_fail("Every crew profile must use the complete Security.glb character.")
 			return
 		if profile.has("skin_tint") or profile.has("clothing"):
 			_fail("Worker profiles must not modify built-in skin or clothing materials.")
@@ -386,7 +386,7 @@ func _run_test() -> void:
 	worker.call("_apply_distance_lod", 8.0)
 	var worker_animation_player := worker.find_child("AnimationPlayer", true, false) as AnimationPlayer
 	if worker_animation_player == null or worker_animation_player.active or worker_animation_player.is_playing():
-		_fail("The imported Worker.glb AnimationPlayer must be stopped and disabled.")
+		_fail("The imported Security.glb AnimationPlayer must be stopped and disabled.")
 		return
 	var worker_motion_layer := worker.get_node_or_null("HumanMotionLayer")
 	if not is_instance_valid(worker_motion_layer):
@@ -1010,30 +1010,30 @@ func _collect_worker_mesh_bounds(node: Node, parent_transform: Transform3D, boun
 func _test_worker_glb_integrity() -> bool:
 	var worker := WorkerCharacterScene.instantiate() as Node3D
 	if not is_instance_valid(worker):
-		_fail("Worker.glb did not instantiate as a Node3D.")
+		_fail("Security.glb did not instantiate as a Node3D.")
 		return false
 
 	var skeleton := _find_worker_skeleton(worker)
 	if skeleton == null or skeleton.get_bone_count() != 71:
 		worker.free()
-		_fail("Worker.glb must contain the shared 71-bone humanoid skeleton.")
+		_fail("Security.glb must contain the shared 71-bone humanoid skeleton.")
 		return false
 	var animation_player := _find_worker_animation_player(worker)
 	if animation_player == null:
 		worker.free()
-		_fail("Worker.glb has no AnimationPlayer.")
+		_fail("Security.glb has no AnimationPlayer.")
 		return false
 	animation_player.stop()
 	animation_player.active = false
 	animation_player.process_mode = Node.PROCESS_MODE_DISABLED
 	if animation_player.active or animation_player.is_playing():
 		worker.free()
-		_fail("Worker.glb imported clips must not be enabled for runtime character movement.")
+		_fail("Security.glb imported clips must not be enabled for runtime character movement.")
 		return false
 	var skinned_mesh := _find_worker_skinned_mesh(worker)
 	if skinned_mesh == null:
 		worker.free()
-		_fail("Worker.glb has no skinned character mesh.")
+		_fail("Security.glb has no skinned character mesh.")
 		return false
 	worker.free()
 	return true

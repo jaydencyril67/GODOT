@@ -75,7 +75,7 @@ func _ready() -> void:
 	set_meta("worker_model_factory_procedural_motion_disabled", false)
 	set_meta("worker_model_factory_procedural_motion_enabled", true)
 	set_meta("worker_model_factory_physics_interpolation", true)
-	set_meta("worker_model_source", "res://assets/characters/realistic/Worker.glb")
+	set_meta("worker_model_source", "res://assets/characters/Security.glb")
 	set_meta("worker_animation_source", "res://scripts/world/worker_human_motion_layer.gd")
 	set_meta("worker_factory_imported_animation_playback", false)
 	set_meta("studio_performance_profile", "campus_daylight_single_light_60hz_phase_locked_footfall_worker_gait")
@@ -291,7 +291,7 @@ func _on_worker_load_completed() -> void:
 
 	var visual_root := Node3D.new()
 	visual_root.name = "VisualRoot"
-	# Worker.glb faces +Z; the actor's forward direction is -Z.
+	# Security.glb faces +Z; the actor's forward direction is -Z.
 	visual_root.rotation.y = PI
 	worker_preview_actor.add_child(visual_root)
 	visual_root.add_child(worker_model)
