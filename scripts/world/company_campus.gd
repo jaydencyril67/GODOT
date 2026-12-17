@@ -24,6 +24,7 @@ const CAMPUS_GROUND_BASE_SCENE_PATH := "res://scenes/campus_ground_base.tscn"
 const CAMPUS_LAND_PLOTS_SCENE_PATH := "res://scenes/campus_land_plots.tscn"
 const GroundSurfaceLibraryScript = preload("res://scripts/world/ground_surface_library.gd")
 const FenceGeometryScript = preload("res://scripts/world/fence_geometry.gd")
+const WOOD_GRAIN_TEXTURE: Texture2D = preload("res://assets/textures/wood-grain.svg")
 const TrackedExcavatorScene: PackedScene = preload("res://assets/machinery/tracked_excavator.glb")
 const TelehandlerScene: PackedScene = preload("res://assets/machinery/telehandler.glb")
 const CampusBuildingConstructionManagerScript = preload("res://scripts/world/campus_building_construction_manager.gd")
@@ -1629,15 +1630,15 @@ func _build_campus_sections_batched(progress_start: float, progress_end: float) 
 	_ensure_property_gate_resources()
 
 	var post_material := StandardMaterial3D.new()
-	post_material.albedo_color = Color("#67452e")
-	post_material.roughness = 0.94
+	post_material.albedo_color = Color("#a77448")
+	post_material.albedo_texture = WOOD_GRAIN_TEXTURE
+	post_material.roughness = 0.88
 	var picket_material := StandardMaterial3D.new()
-	picket_material.albedo_color = Color("#a87549")
-	picket_material.roughness = 0.93
-	var post_mesh := BoxMesh.new()
-	post_mesh.size = Vector3.ONE
-	var picket_mesh := BoxMesh.new()
-	picket_mesh.size = Vector3(0.16, CAMPUS_FENCE_HEIGHT_METRES, 0.10)
+	picket_material.albedo_color = Color("#c18b53")
+	picket_material.albedo_texture = WOOD_GRAIN_TEXTURE
+	picket_material.roughness = 0.9
+	var post_mesh := _create_beveled_wood_mesh(Vector3.ONE)
+	var picket_mesh := _create_beveled_wood_mesh(Vector3(0.16, CAMPUS_FENCE_HEIGHT_METRES, 0.10))
 	var post_transforms: Array[Transform3D] = []
 	var picket_transforms: Array[Transform3D] = []
 	var plot_post_transforms: Array = []
@@ -2299,9 +2300,11 @@ func _add_fence_plot_visual_chunk(
 	var multi := MultiMesh.new()
 	multi.transform_format = MultiMesh.TRANSFORM_3D
 	multi.mesh = mesh
+	multi.use_colors = true
 	multi.instance_count = world_transforms.size()
 	for index in range(world_transforms.size()):
 		var local_transform: Transform3D = world_transforms[index]
+		multi.set_instance_color(index, _get_wood_variation_color(local_transform.origin, component_name))
 		local_transform.origin -= plot_center
 		multi.set_instance_transform(index, local_transform)
 
@@ -2332,9 +2335,11 @@ func _add_fence_multimesh_batched(
 	var multi := MultiMesh.new()
 	multi.transform_format = MultiMesh.TRANSFORM_3D
 	multi.mesh = mesh
+	multi.use_colors = true
 	multi.instance_count = transforms.size()
 	for index in range(transforms.size()):
 		multi.set_instance_transform(index, transforms[index])
+		multi.set_instance_color(index, _get_wood_variation_color(transforms[index].origin, node_name))
 		if (index + 1) % 256 == 0 or index + 1 == transforms.size():
 			var ratio := float(index + 1) / maxf(float(transforms.size()), 1.0)
 			setup_progress.emit("Generating campus grounds and landscaping", lerpf(progress_start, progress_end, ratio))
@@ -2360,9 +2365,11 @@ func _add_fence_multimesh(
 	var multi := MultiMesh.new()
 	multi.transform_format = MultiMesh.TRANSFORM_3D
 	multi.mesh = mesh
+	multi.use_colors = true
 	multi.instance_count = transforms.size()
 	for index in range(transforms.size()):
 		multi.set_instance_transform(index, transforms[index])
+		multi.set_instance_color(index, _get_wood_variation_color(transforms[index].origin, node_name))
 
 	var instance := MultiMeshInstance3D.new()
 	instance.name = node_name
@@ -2373,6 +2380,81 @@ func _add_fence_multimesh(
 	instance.set_meta("instance_count", transforms.size())
 	parent.add_child(instance)
 	return instance
+
+
+func _get_wood_variation_color(position: Vector3, component_name: String) -> Color:
+	var component_offset := 19.7 if component_name.contains("post") or component_name.contains("Posts") else 0.0
+	var grain_hash := sin(position.x * 17.13 + position.z * 31.7 + component_offset) * 43758.5453
+	var variation := 0.93 + (grain_hash - floorf(grain_hash)) * 0.14
+	return Color(variation, variation * 0.98, variation * 0.93, 1.0)
+
+
+func _create_beveled_wood_mesh(size: Vector3) -> ArrayMesh:
+	var half_size := size * 0.5
+	var shoulder_height := half_size.y * 0.78
+	var top_half_width := half_size.x * 0.48
+	var outline := PackedVector2Array([
+		Vector2(-half_size.x, -half_size.y),
+		Vector2(half_size.x, -half_size.y),
+		Vector2(half_size.x, shoulder_height),
+		Vector2(top_half_width, half_size.y),
+		Vector2(-top_half_width, half_size.y),
+		Vector2(-half_size.x, shoulder_height)
+	])
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for index in range(1, outline.size() - 1):
+		_append_wood_mesh_triangle(
+			surface,
+			Vector3(outline[0].x, outline[0].y, half_size.z),
+			Vector3(outline[index].x, outline[index].y, half_size.z),
+			Vector3(outline[index + 1].x, outline[index + 1].y, half_size.z),
+			_wood_mesh_uv(outline[0], half_size),
+			_wood_mesh_uv(outline[index], half_size),
+			_wood_mesh_uv(outline[index + 1], half_size)
+		)
+		_append_wood_mesh_triangle(
+			surface,
+			Vector3(outline[0].x, outline[0].y, -half_size.z),
+			Vector3(outline[index + 1].x, outline[index + 1].y, -half_size.z),
+			Vector3(outline[index].x, outline[index].y, -half_size.z),
+			_wood_mesh_uv(outline[0], half_size),
+			_wood_mesh_uv(outline[index + 1], half_size),
+			_wood_mesh_uv(outline[index], half_size)
+		)
+	for index in range(outline.size()):
+		var next_index := (index + 1) % outline.size()
+		var front_start := Vector3(outline[index].x, outline[index].y, half_size.z)
+		var front_end := Vector3(outline[next_index].x, outline[next_index].y, half_size.z)
+		var back_start := Vector3(outline[index].x, outline[index].y, -half_size.z)
+		var back_end := Vector3(outline[next_index].x, outline[next_index].y, -half_size.z)
+		var uv_start := Vector2(float(index) / outline.size(), 0.0)
+		var uv_end := Vector2(float(index + 1) / outline.size(), 1.0)
+		_append_wood_mesh_triangle(surface, front_start, back_start, back_end, uv_start, uv_end, Vector2(uv_end.x, 0.0))
+		_append_wood_mesh_triangle(surface, front_start, back_end, front_end, uv_start, Vector2(uv_end.x, 0.0), Vector2(uv_start.x, 1.0))
+	surface.generate_normals()
+	return surface.commit()
+
+
+func _wood_mesh_uv(point: Vector2, half_size: Vector3) -> Vector2:
+	return Vector2((point.x / half_size.x + 1.0) * 0.5, (point.y / half_size.y + 1.0) * 0.5)
+
+
+func _append_wood_mesh_triangle(
+	surface: SurfaceTool,
+	first: Vector3,
+	second: Vector3,
+	third: Vector3,
+	first_uv: Vector2,
+	second_uv: Vector2,
+	third_uv: Vector2
+) -> void:
+	surface.set_uv(first_uv)
+	surface.add_vertex(first)
+	surface.set_uv(second_uv)
+	surface.add_vertex(second)
+	surface.set_uv(third_uv)
+	surface.add_vertex(third)
 
 
 func _ensure_property_gate_resources() -> void:
