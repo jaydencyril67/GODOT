@@ -265,7 +265,7 @@ func _run_test_body() -> void:
 		_fail("Fence upgrade prices must be full fixed costs: Level 2 $2M, Level 3 $3.5M, Level 4 $5M.")
 		return
 	var fence_levels: Dictionary = fences.get_meta("fence_level_names", {})
-	if str(fence_levels.get(2, "")) != "Concrete Block Wall" or str(fence_levels.get(3, "")) != "Modern Steel Security Fence" or str(fence_levels.get(4, "")) != "Premium Architectural Security Fence":
+	if str(fence_levels.get(2, "")) != "Plastered Concrete Wall" or str(fence_levels.get(3, "")) != "Modern Steel Security Fence" or str(fence_levels.get(4, "")) != "Premium Architectural Security Fence":
 		_fail("Fence upgrade levels do not match the four approved fence tiers.")
 		return
 	if not bool(fences.get_meta("fence_upgrade_system_configured", false)) or str(fences.get_meta("fence_upgrade_currency", "")) != "USD":
@@ -297,6 +297,12 @@ func _run_test_body() -> void:
 	var wooden_tint_b := FenceMaterialLibraryScript.get_instance_tint(1, "pickets", Vector3(0.0, 0.0, 1.0))
 	if wooden_tint_a == wooden_tint_b:
 		_fail("The timber fence palette must produce deterministic multicolor variation across its pickets.")
+		return
+	var plaster_material := FenceMaterialLibraryScript.create_material(2, "panels")
+	var plaster_panel_tint := FenceMaterialLibraryScript.get_instance_tint(2, "panels", Vector3.ZERO)
+	var plaster_post_tint := FenceMaterialLibraryScript.get_instance_tint(2, "posts", Vector3(12.0, 0.0, 8.0))
+	if str(plaster_material.get_meta("fence_material_profile", "")) != "smooth_plastered_concrete" or plaster_material.roughness < 0.90 or plaster_material.metallic != 0.0 or not plaster_panel_tint.is_equal_approx(plaster_post_tint):
+		_fail("The concrete fence must use one matte, seamless plaster finish across wall faces and structural piers.")
 		return
 	for wooden_component in [
 		{"node": fence_posts, "name": "posts"},
