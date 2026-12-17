@@ -1655,6 +1655,7 @@ func _run_test_body() -> void:
 		return
 	var seventh_section := sections.get_node_or_null("Section_07") as Node3D
 	var seventh_explore_button := campus.find_child("ExploreSectionButton_07", true, false) as Button
+	var seventh_entrance_sides: Array = seventh_section.get_meta("entrance_sides", [])
 	var opened_seventh_gate_count := 0
 	for gate_value in property_gates.get_children():
 		var gate := gate_value as StaticBody3D
@@ -1664,8 +1665,8 @@ func _run_test_body() -> void:
 			if gate.visible or collision == null or not collision.disabled:
 				_fail("Granting Plot 7 access did not open and disable its road-facing gate.")
 				return
-	if opened_seventh_gate_count != 1 or seventh_gate.visible or not seventh_gate_collision.disabled or not bool(seventh_section.get_meta("access_granted", false)) or not seventh_explore_button.text.contains("OPEN"):
-		_fail("Granting Plot 7 access did not open its gate, disable its collider, and refresh Explore.")
+	if opened_seventh_gate_count != seventh_entrance_sides.size() or seventh_gate.visible or not seventh_gate_collision.disabled or not bool(seventh_section.get_meta("access_granted", false)) or not seventh_explore_button.text.contains("OPEN"):
+		_fail("Granting Plot 7 access did not open every road-facing gate, disable their colliders, and refresh Explore.")
 		return
 	if not bool(campus.call("set_land_parcel_access", "LAND-07", false, "not_acquired")):
 		_fail("The parcel access API could not re-lock an inactive parcel.")
@@ -1679,8 +1680,8 @@ func _run_test_body() -> void:
 			if not gate.visible or collision == null or collision.disabled:
 				_fail("Re-locking Plot 7 did not restore its visible blocking gate.")
 				return
-	if relocked_seventh_gate_count != 1 or not seventh_gate.visible or seventh_gate_collision.disabled or bool(seventh_section.get_meta("access_granted", true)) or not seventh_explore_button.text.contains("LOCKED"):
-		_fail("Re-locking Plot 7 did not restore its gate and locked Explore status.")
+	if relocked_seventh_gate_count != seventh_entrance_sides.size() or not seventh_gate.visible or seventh_gate_collision.disabled or bool(seventh_section.get_meta("access_granted", true)) or not seventh_explore_button.text.contains("LOCKED"):
+		_fail("Re-locking Plot 7 did not restore every road-facing gate and the locked Explore status.")
 		return
 	if bool(campus.call("set_land_parcel_access", "LAND-01", false, "not_acquired")):
 		_fail("The campus access API allowed the currently active starter plot to be locked.")
