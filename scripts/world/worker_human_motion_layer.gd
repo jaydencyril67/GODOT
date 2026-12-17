@@ -3,7 +3,7 @@ extends Node
 ## Imported GLB clips are never sampled or played. Poses are composed from the
 ## humanoid rest pose and the actor's measured physical state.
 
-const ENGINE_VERSION := "procedural_human_motion_4"
+const ENGINE_VERSION := "procedural_human_motion_5_foot_plant_ik"
 const STRIDE_LENGTH_METRES := 1.32
 const REFERENCE_WALK_SPEED := 1.08
 const NEAR_STEP := 1.0 / 30.0
@@ -66,13 +66,20 @@ var _motion_update_count := 0
 var _action_count := 0
 var _was_walking := false
 var _was_talking := false
+var _leg_ik_lengths: Dictionary = {}
+var _foot_anchors_world: Dictionary = {}
+var _foot_anchor_height_offsets: Dictionary = {}
+var _last_foot_stance: Dictionary = {"left": false, "right": false}
+var _was_locomoting := false
+var _foot_ik_ready := false
+var _foot_plant_update_count := 0
 
 
 func bind(skeleton: Skeleton3D, worker_index: int) -> void:
 	_skeleton = skeleton
 	_actor = get_parent() as CharacterBody3D
 	_worker_index = worker_index
-	set_process_priority(251)
+	set_physics_process_priority(251)
 	_rng.seed = int(hash("%s:%s:%s" % [
 		str(Time.get_ticks_usec()),
 		str(get_instance_id()),
@@ -81,7 +88,10 @@ func bind(skeleton: Skeleton3D, worker_index: int) -> void:
 	if is_instance_valid(_skeleton):
 		_skeleton.reset_bone_poses()
 		_cache_bones()
-	set_process(is_instance_valid(_skeleton) and is_instance_valid(_actor))
+		_cache_leg_ik()
+		_cache_foot_anchor_height_offsets()
+	set_process(false)
+	set_physics_process(is_instance_valid(_skeleton) and is_instance_valid(_actor))
 	var missing_walk_bones := PackedStringArray()
 	for required_bone in REQUIRED_WALK_BONES:
 		if not _bones.has(str(required_bone)):
@@ -92,9 +102,69 @@ func bind(skeleton: Skeleton3D, worker_index: int) -> void:
 	set_meta("motion_layer_individual_seed", _rng.seed)
 	set_meta("motion_layer_action_catalog_size", get_action_catalog().size())
 	set_meta("motion_layer_engine_version", ENGINE_VERSION)
-	set_meta("motion_layer_enabled", is_processing())
+	set_meta("motion_layer_enabled", is_physics_processing())
+	set_meta("motion_layer_update_mode", "physics_process_after_actor_movement")
+	set_meta("motion_layer_foot_ik_ready", _foot_ik_ready)
+	set_meta("motion_layer_foot_ik_enabled", _foot_ik_ready)
+	set_meta("motion_layer_foot_contact_solver", "world_space_stance_anchors_two_bone_ik")
 	set_meta("motion_layer_pose_owner", "procedural_full_body_rest_pose_composition")
 	set_meta("motion_layer_builtin_animation_playback", false)
+
+
+func _cache_leg_ik() -> void:
+	_leg_ik_lengths.clear()
+	_foot_ik_ready = true
+	for side in ["left", "right"]:
+		var thigh_key := "thigh_" + side
+		var calf_key := "calf_" + side
+		var foot_key := "foot_" + side
+		if not _bones.has(thigh_key) or not _bones.has(calf_key) or not _bones.has(foot_key):
+			_foot_ik_ready = false
+			continue
+		var thigh_index := int(_bones[thigh_key])
+		var calf_index := int(_bones[calf_key])
+		var foot_index := int(_bones[foot_key])
+		if _skeleton.get_bone_parent(calf_index) != thigh_index or _skeleton.get_bone_parent(foot_index) != calf_index:
+			_foot_ik_ready = false
+			continue
+		var thigh_length := _skeleton.get_bone_rest(calf_index).origin.length()
+		var calf_length := _skeleton.get_bone_rest(foot_index).origin.length()
+		if thigh_length <= 0.001 or calf_length <= 0.001:
+			_foot_ik_ready = false
+			continue
+		_leg_ik_lengths[side] = {"thigh": thigh_length, "calf": calf_length}
+	_foot_ik_ready = _foot_ik_ready and _leg_ik_lengths.size() == 2
+
+
+func _cache_foot_anchor_height_offsets() -> void:
+	_foot_anchor_height_offsets.clear()
+	if not is_instance_valid(_skeleton) or not is_instance_valid(_actor):
+		return
+	for side in ["left", "right"]:
+		var foot_key := "foot_" + side
+		if not _bones.has(foot_key):
+			continue
+		var foot_world := _get_bone_world_position(foot_key)
+		_foot_anchor_height_offsets[side] = foot_world.y - _actor.global_position.y
+
+
+func _get_bone_world_position(bone_key: String) -> Vector3:
+	if not _bones.has(bone_key) or not is_instance_valid(_skeleton):
+		return Vector3.ZERO
+	var bone_pose := _skeleton.get_bone_global_pose(int(_bones[bone_key]))
+	return _skeleton.global_transform * bone_pose.origin
+
+
+func _is_stance_phase(side: String, phase: float) -> bool:
+	var side_phase := phase if side == "left" else phase + PI
+	return sin(side_phase) >= 0.0
+
+
+func _capture_foot_anchor(side: String) -> void:
+	var foot_world := _get_bone_world_position("foot_" + side)
+	var height_offset := float(_foot_anchor_height_offsets.get(side, foot_world.y - _actor.global_position.y))
+	foot_world.y = _actor.global_position.y + height_offset
+	_foot_anchors_world[side] = foot_world
 
 
 func _cache_bones() -> void:
@@ -161,7 +231,7 @@ func _side(bone_name: String) -> String:
 	return ""
 
 
-func _process(delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	if not is_instance_valid(_skeleton) or not is_instance_valid(_actor) or delta <= 0.0:
 		return
 	_life_time += delta
@@ -381,6 +451,91 @@ func _apply_motion(_delta: float) -> void:
 		_apply_idle_action(_action_name, action_envelope, overlays, offsets)
 
 	_apply_overlays(overlays, offsets, segment_targets)
+	if walking and _foot_ik_ready:
+		_apply_foot_contact_ik(_walking_phase)
+	else:
+		if not walking:
+			_was_locomoting = false
+		_actor.set_meta("worker_motion_foot_ik_active", false)
+		_actor.set_meta("worker_motion_planted_foot_count", 0)
+
+
+func _apply_foot_contact_ik(phase: float) -> void:
+	_skeleton.force_update_bone_child_transform(int(_bones["hips"]))
+	if not _was_locomoting:
+		for side in ["left", "right"]:
+			_capture_foot_anchor(side)
+			_last_foot_stance[side] = _is_stance_phase(side, phase)
+		_was_locomoting = true
+	else:
+		for side in ["left", "right"]:
+			var stance_now := _is_stance_phase(side, phase)
+			var stance_before := bool(_last_foot_stance.get(side, false))
+			if stance_now and not stance_before:
+				_capture_foot_anchor(side)
+			_last_foot_stance[side] = stance_now
+
+	var planted_count := 0
+	var maximum_contact_error := 0.0
+	for side in ["left", "right"]:
+		if not bool(_last_foot_stance.get(side, false)):
+			continue
+		var error_metres := _solve_planted_leg(side)
+		maximum_contact_error = maxf(maximum_contact_error, error_metres)
+		planted_count += 1
+		_actor.set_meta("worker_foot_plant_error_" + side + "_m", error_metres)
+	_foot_plant_update_count += 1
+	_actor.set_meta("worker_motion_foot_ik_active", planted_count > 0)
+	_actor.set_meta("worker_motion_planted_foot_count", planted_count)
+	_actor.set_meta("worker_motion_max_foot_plant_error_m", maximum_contact_error)
+	_actor.set_meta("worker_motion_foot_plant_update_count", _foot_plant_update_count)
+	set_meta("motion_layer_foot_plant_update_count", _foot_plant_update_count)
+
+
+func _solve_planted_leg(side: String) -> float:
+	var thigh_key := "thigh_" + side
+	var calf_key := "calf_" + side
+	var foot_key := "foot_" + side
+	var thigh_index := int(_bones[thigh_key])
+	var calf_index := int(_bones[calf_key])
+	var lengths: Dictionary = _leg_ik_lengths[side]
+	var thigh_length := float(lengths["thigh"])
+	var calf_length := float(lengths["calf"])
+	var target_world: Vector3 = _foot_anchors_world.get(side, _get_bone_world_position(foot_key))
+	var target_skeleton := _skeleton.to_local(target_world)
+	var hip_position := _skeleton.get_bone_global_pose(thigh_index).origin
+	var hip_to_foot := target_skeleton - hip_position
+	var raw_distance := hip_to_foot.length()
+	if raw_distance <= 0.0001:
+		return 0.0
+	var minimum_reach := absf(thigh_length - calf_length) + 0.002
+	var maximum_reach := thigh_length + calf_length - 0.002
+	var reach := clampf(raw_distance, minimum_reach, maximum_reach)
+	var direction := hip_to_foot / raw_distance
+	var ankle_target := hip_position + direction * reach
+
+	# Bend the knee forward in the character's local facing direction.
+	var forward_pole := Vector3.BACK
+	var pole := forward_pole - direction * forward_pole.dot(direction)
+	if pole.length_squared() <= 0.00001:
+		pole = Vector3.RIGHT - direction * direction.x
+	if pole.length_squared() <= 0.00001:
+		pole = Vector3.UP - direction * direction.y
+	pole = pole.normalized()
+
+	var along := (thigh_length * thigh_length - calf_length * calf_length + reach * reach) / (2.0 * reach)
+	var knee_height := sqrt(maxf(thigh_length * thigh_length - along * along, 0.0))
+	var knee_target := hip_position + direction * along + pole * knee_height
+	if not _aim_bone_segment_to_direction(thigh_key, calf_key, knee_target - hip_position):
+		return INF
+	_skeleton.force_update_bone_child_transform(thigh_index)
+	var actual_knee := _skeleton.get_bone_global_pose(calf_index).origin
+	if not _aim_bone_segment_to_direction(calf_key, foot_key, ankle_target - actual_knee):
+		return INF
+	_skeleton.force_update_bone_child_transform(calf_index)
+	_skeleton.force_update_bone_child_transform(int(_bones["hips"]))
+	var actual_foot_world := _get_bone_world_position(foot_key)
+	return actual_foot_world.distance_to(target_world)
 
 
 func _is_task_state(state: String) -> bool:
@@ -397,23 +552,23 @@ func _apply_locomotion(overlays: Dictionary, offsets: Dictionary, segment_target
 	var right_stride := sin(_walking_phase + PI)
 	var left_lift := maxf(0.0, -left_stride)
 	var right_lift := maxf(0.0, -right_stride)
-	var vertical_bob := absf(sin(_walking_phase * 2.0)) * 0.028 * clampf(speed_ratio, 0.25, 1.3)
+	var vertical_bob := absf(sin(_walking_phase * 2.0)) * 0.022 * clampf(speed_ratio, 0.25, 1.3)
 
-	# Pelvis leads the stride while the upper torso and head counter-rotate.
-	_add(overlays, "hips", Vector3(0.015, 0.018 * left_stride, 0.025 * left_stride))
+	# Pelvis shifts over the support leg while the chest and head counter-balance.
+	_add(overlays, "hips", Vector3(0.015, 0.018 * left_stride, 0.032 * left_stride))
 	_add(overlays, "spine", Vector3(-0.035 * speed_ratio, -0.025 * left_stride, 0.018 * left_stride))
 	_add(overlays, "spine_mid", Vector3(-0.022 * speed_ratio, -0.018 * left_stride, 0.0))
 	_add(overlays, "chest", Vector3(-0.012 * speed_ratio, 0.018 * left_stride, -0.012 * left_stride))
 	_add(overlays, "neck", Vector3(0.014 * speed_ratio, 0.018 * left_stride, 0.0))
 	_add(overlays, "head", Vector3(0.012 * speed_ratio, 0.022 * left_stride, -0.008 * left_stride))
-	_add_position(offsets, "hips", Vector3(0.0, vertical_bob, 0.0))
+	_add_position(offsets, "hips", Vector3(0.024 * left_stride, vertical_bob, 0.0))
 
 	# Full leg cycle: hip swing, visible swing-phase knee flex, ankle
 	# recovery and toe-off. The knee stays softly unlocked in stance.
-	var left_knee_flex := 0.055 + pow(left_lift, 0.82) * 0.86
-	var right_knee_flex := 0.055 + pow(right_lift, 0.82) * 0.86
-	_add(overlays, "thigh_left", Vector3(left_stride * 0.48, 0.0, 0.0))
-	_add(overlays, "thigh_right", Vector3(right_stride * 0.48, 0.0, 0.0))
+	var left_knee_flex := 0.065 + pow(left_lift, 0.78) * 0.94
+	var right_knee_flex := 0.065 + pow(right_lift, 0.78) * 0.94
+	_add(overlays, "thigh_left", Vector3(left_stride * 0.52, 0.0, 0.0))
+	_add(overlays, "thigh_right", Vector3(right_stride * 0.52, 0.0, 0.0))
 	_add(overlays, "calf_left", Vector3(left_knee_flex, 0.0, 0.0))
 	_add(overlays, "calf_right", Vector3(right_knee_flex, 0.0, 0.0))
 	_add(overlays, "foot_left", Vector3(-left_lift * 0.32 - left_stride * 0.10, 0.0, 0.0))
@@ -426,13 +581,13 @@ func _apply_locomotion(overlays: Dictionary, offsets: Dictionary, segment_target
 	# them through each real parent/rest transform instead of guessing axes.
 	_add(overlays, "shoulder_left", Vector3(0.0, 0.0, 0.035 * right_stride))
 	_add(overlays, "shoulder_right", Vector3(0.0, 0.0, -0.035 * left_stride))
-	var left_arm_swing := -left_stride * 0.30 * speed_ratio
-	var right_arm_swing := -right_stride * 0.30 * speed_ratio
+	var left_arm_swing := -left_stride * 0.35 * speed_ratio
+	var right_arm_swing := -right_stride * 0.35 * speed_ratio
 	segment_targets["upperarm_left"] = Vector3(-0.075, -1.0, left_arm_swing)
 	segment_targets["upperarm_right"] = Vector3(0.075, -1.0, right_arm_swing)
-	# A small elbow bend keeps the forearms relaxed; swing lags the upper arms.
-	segment_targets["lowerarm_left"] = Vector3(-0.035, -1.0, left_arm_swing * 0.72 + 0.10)
-	segment_targets["lowerarm_right"] = Vector3(0.035, -1.0, right_arm_swing * 0.72 + 0.10)
+	# Forearms stay relaxed and slightly flexed while following the opposite leg.
+	segment_targets["lowerarm_left"] = Vector3(-0.035, -0.97, 0.16 + left_arm_swing * 0.68)
+	segment_targets["lowerarm_right"] = Vector3(0.035, -0.97, 0.16 + right_arm_swing * 0.68)
 	_add(overlays, "hand_left", Vector3(0.025 * right_stride, 0.0, 0.045 * right_stride))
 	_add(overlays, "hand_right", Vector3(-0.025 * left_stride, 0.0, -0.045 * left_stride))
 
@@ -734,18 +889,22 @@ func _apply_overlays(overlays: Dictionary, offsets: Dictionary, segment_targets:
 
 
 func _apply_directed_segment_pose(bone_key: String, desired_skeleton_direction: Vector3) -> void:
-	if not _bones.has(bone_key):
-		return
 	var child_key := ""
 	if bone_key.begins_with("upperarm_"):
 		child_key = bone_key.replace("upperarm_", "lowerarm_")
 	elif bone_key.begins_with("lowerarm_"):
 		child_key = bone_key.replace("lowerarm_", "hand_")
-	if child_key.is_empty() or not _bones.has(child_key):
-		return
+	if not child_key.is_empty():
+		_aim_bone_segment_to_direction(bone_key, child_key, desired_skeleton_direction)
 
+
+func _aim_bone_segment_to_direction(bone_key: String, child_key: String, desired_skeleton_direction: Vector3) -> bool:
+	if not _bones.has(bone_key) or not _bones.has(child_key):
+		return false
 	var bone_index := int(_bones[bone_key])
 	var child_index := int(_bones[child_key])
+	if _skeleton.get_bone_parent(child_index) != bone_index:
+		return false
 	var parent_index := _skeleton.get_bone_parent(bone_index)
 	var parent_basis := Basis.IDENTITY
 	if parent_index >= 0:
@@ -754,12 +913,13 @@ func _apply_directed_segment_pose(bone_key: String, desired_skeleton_direction: 
 	var rest_transform := _skeleton.get_bone_rest(bone_index)
 	var posed_rest_basis := parent_basis * rest_transform.basis
 	var source_segment := _skeleton.get_bone_rest(child_index).origin
-	if source_segment.length_squared() <= 0.000001:
-		return
+	if source_segment.length_squared() <= 0.000001 or desired_skeleton_direction.length_squared() <= 0.000001:
+		return false
 	var desired_local_direction := posed_rest_basis.inverse() * desired_skeleton_direction
 	if desired_local_direction.length_squared() <= 0.000001:
-		return
+		return false
 	var alignment := Quaternion(source_segment.normalized(), desired_local_direction.normalized())
 	var rest_rotation := rest_transform.basis.get_rotation_quaternion()
 	_skeleton.set_bone_pose_rotation(bone_index, rest_rotation * alignment)
 	_skeleton.force_update_bone_child_transform(bone_index)
+	return true
