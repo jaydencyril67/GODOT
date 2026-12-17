@@ -153,7 +153,6 @@ func _run_universal_worksite_component_test() -> void:
 	if four_button_row == null or four_button_row.get_child_count() != 4:
 		_fail("Four buttons must fit together on the first centered row.")
 		return
-		return
 
 	count_input.value = 5
 	await process_frame
@@ -165,7 +164,6 @@ func _run_universal_worksite_component_test() -> void:
 	var five_bottom_row := button_layout.get_child(1) as HBoxContainer
 	if five_top_row.get_child_count() != 4 or five_bottom_row.get_child_count() != 1:
 		_fail("Five buttons must wrap as four on top and one centered below.")
-		return
 		return
 
 	count_input.value = 8
