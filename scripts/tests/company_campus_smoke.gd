@@ -1,6 +1,7 @@
 extends SceneTree
 
 const FenceConstructionManagerScript = preload("res://scripts/world/fence_construction_manager.gd")
+const FenceMaterialLibraryScript = preload("res://scripts/world/fence_material_library.gd")
 const EXPECTED_CAMPUS_FENCE_HEIGHT_METRES := 3.0
 
 var _test_failed := false
@@ -289,6 +290,25 @@ func _run_test_body() -> void:
 	if fence_pickets.multimesh == null or fence_pickets.multimesh.instance_count < 25000:
 		_fail("The vertical wooden picket panels are missing or incomplete.")
 		return
+	if str(fences.get_meta("fence_material_pipeline", "")) != "shared_tileable_128px_mipmapped_textures_with_per_instance_palette" or int(fences.get_meta("fence_material_profile_count", 0)) != 4:
+		_fail("The campus fence is missing its four-profile shared texture and palette pipeline.")
+		return
+	for wooden_component in [
+		{"node": fence_posts, "name": "posts"},
+		{"node": fence_pickets, "name": "pickets"}
+	]:
+		var wooden_node := wooden_component["node"] as MultiMeshInstance3D
+		var wooden_material := wooden_node.material_override as StandardMaterial3D
+		if wooden_material == null or wooden_material.albedo_texture == null or not wooden_material.uv1_triplanar or not wooden_material.vertex_color_use_as_albedo:
+			_fail("The wooden fence " + str(wooden_component["name"]) + " are missing their textured multicolor material.")
+			return
+		var wooden_texture := wooden_material.albedo_texture as ImageTexture
+		if wooden_texture == null or wooden_texture.get_image().get_size() != Vector2i(128, 128) or not bool(wooden_material.get_meta("fence_texture_mipmaps", false)):
+			_fail("The wooden fence texture must be the shared 128 px mipmapped profile.")
+			return
+		if wooden_node.multimesh == null or not wooden_node.multimesh.use_colors or wooden_node.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
+			_fail("Wooden fence instancing must keep per-instance colour enabled and shadows disabled.")
+			return
 	if fence_collisions.get_child_count() < 80 or not bool(fence_collisions.get_meta("blocks_player", false)):
 		_fail("The wooden plot boundaries do not have complete player-blocking collision.")
 		return
@@ -373,6 +393,28 @@ func _run_test_body() -> void:
 		var panel_transforms: Array = level_set.get("panels", [])
 		var detail_transforms: Array = level_set.get("details", [])
 		var level_ranges: Array = level_set.get("ranges", [])
+		var tier_posts_node := level_set.get("posts_node") as MultiMeshInstance3D
+		var tier_panels_node := level_set.get("panels_node") as MultiMeshInstance3D
+		var tier_details_node := level_set.get("details_node") as MultiMeshInstance3D
+		for tier_component in [
+			{"node": tier_posts_node, "name": "posts"},
+			{"node": tier_panels_node, "name": "panels"},
+			{"node": tier_details_node, "name": "details"}
+		]:
+			var tier_node := tier_component["node"] as MultiMeshInstance3D
+			if tier_node == null or tier_node.multimesh == null or tier_node.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
+				_fail("Fence upgrade Level %d is missing its batched, shadow-free %s render group." % [upgrade_level, str(tier_component["name"])])
+				return
+			if upgrade_level == 4 and str(tier_component["name"]) == "panels":
+				if not (tier_node.material_override is ShaderMaterial) or tier_node.multimesh.use_colors:
+					_fail("Premium Level 4 glazing must retain the shared architectural glass shader without instance-color buffers.")
+					return
+			else:
+				var tier_material := tier_node.material_override as StandardMaterial3D
+				var tier_texture := tier_material.albedo_texture as ImageTexture if tier_material != null else null
+				if tier_material == null or tier_texture == null or tier_texture.get_image().get_size() != Vector2i(128, 128) or not tier_material.uv1_triplanar or not tier_material.vertex_color_use_as_albedo or not tier_node.multimesh.use_colors:
+					_fail("Fence upgrade Level %d %s must use its shared textured multicolor instance material." % [upgrade_level, str(tier_component["name"])])
+					return
 		if panel_transforms.is_empty() or detail_transforms.is_empty() or level_ranges.size() != construction_segments.size():
 			_fail("Fence upgrade Level %d did not generate complete per-edge replacement geometry." % upgrade_level)
 			return
