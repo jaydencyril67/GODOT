@@ -35,6 +35,7 @@ ALL_TEST_JOBS = (
     "fence-construction-workers-smoke",
     "api-client-session-smoke",
     "worker-character-assets-animation-smoke",
+    "worker-model-factory-smoke",
     "construction-skeleton-engine-smoke",
     "building-construction-integration-smoke",
     "smart-cache-manager-smoke",
@@ -45,6 +46,11 @@ ALL_TEST_JOBS = (
 # Keep these rules conservative: unknown game-code paths fall back to the
 # complete suite rather than silently skipping a potentially relevant test.
 RULES: dict[str, tuple[str, ...]] = {
+    "worker-model-factory-smoke": (
+        "scripts/world/worker_model_factory.gd",
+        "scenes/worker_model_factory.tscn",
+        "scripts/tests/worker_model_factory_smoke.gd",
+    ),
     "building-worksite-square-only-smoke": (
         "scripts/world/building_cost_engine.gd",
         "scripts/world/building_engine.gd",
