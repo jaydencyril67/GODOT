@@ -1,34 +1,73 @@
 extends Node3D
-## Minimal studio for inspecting the local worker asset.
-## The preview is intentionally static: no actor controller, animation player,
-## procedural motion layer, movement input, or roaming behaviour is attached.
+## Lightweight first-person studio for inspecting the local worker asset.
+## The player can move and look around; the worker preview remains fully static.
 
 signal back_requested
 
+const WALK_SPEED := 3.25
+const RUN_SPEED := 5.1
+const WALK_ACCELERATION := 15.0
+const RUN_ACCELERATION := 18.0
+const MOVEMENT_DECELERATION := 20.0
+const GRAVITY := 9.8
+const STANDING_EYE_HEIGHT := 1.62
+const BENT_EYE_HEIGHT := 1.02
+const STANDING_CAPSULE_HEIGHT := 1.84
+const BENT_CAPSULE_HEIGHT := 1.10
+const JUMP_VELOCITY := 4.8
+const CAMERA_SENSITIVITY := 0.0042
+const CAMERA_DRAG_THRESHOLD_PIXELS := 8.0
+const PLAYER_X_LIMIT := 4.0
+const PLAYER_Z_MIN := -3.12
+const PLAYER_Z_MAX := 3.18
+
 @onready var worker_asset_loader: Node3D = $WorkerAssetLoader
 @onready var worker_display: Node3D = $WorkerDisplay
-@onready var studio_camera: Camera3D = $StudioCamera
+@onready var player: CharacterBody3D = $PlayerCharacter
+@onready var player_collision_shape: CollisionShape3D = $PlayerCharacter/HumanoidCollision
+@onready var player_camera: Camera3D = $PlayerCharacter/PlayerCamera
+@onready var hud: Control = $FactoryControlsLayer/WorkerFactoryHUD
+@onready var movement_joystick: Control = $FactoryControlsLayer/WorkerFactoryHUD/MovementJoystick
 @onready var back_button: Button = $FactoryControlsLayer/WorkerFactoryHUD/HeaderPanel/HeaderRow/BackButton
 @onready var status_label: Label = $FactoryControlsLayer/WorkerFactoryHUD/HeaderPanel/HeaderRow/FactoryHeadingStack/FactoryStatus
 
 var worker_model: Node3D
 var worker_spawned := false
+var sprint_button: Button
+var jump_button: Button
+var bend_button: Button
+var sprint_requested := false
+var bend_requested := false
+var camera_yaw := 0.416
+var camera_pitch := 0.17
+var camera_eye_height := STANDING_EYE_HEIGHT
+var camera_touch_index := -1
+var camera_touch_start_position := Vector2.ZERO
+var camera_touch_dragging := false
+var mouse_look_active := false
+var mouse_look_start_position := Vector2.ZERO
+var mouse_look_dragging := false
 
 
 func _ready() -> void:
 	set_meta("worker_model_factory_requires_account", false)
 	set_meta("worker_model_factory_training_stage", "static_preview_only_training_not_started")
-	set_meta("worker_model_factory_view", "static_studio_preview")
-	set_meta("worker_model_factory_movement", "disabled_static_asset_preview")
+	set_meta("worker_model_factory_view", "first_person_static_studio")
+	set_meta("worker_model_factory_movement", "joystick_run_jump_bend_and_touch_look")
 	set_meta("worker_model_factory_animated", false)
 	set_meta("worker_model_factory_procedural_motion_disabled", true)
+	set_meta("worker_model_factory_physics_interpolation", true)
 	set_meta("worker_model_source", "res://assets/characters/realistic/Worker.glb")
 	set_meta("worker_animation_source", "disabled_for_static_factory_preview")
+	set_meta("studio_performance_profile", "single_shadow_light_static_worker_60hz_physics")
 
-	studio_camera.look_at(Vector3(0.0, 1.05, 0.0), Vector3.UP)
-	studio_camera.make_current()
+	player.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON
+	player_camera.make_current()
+	_build_static_collision()
+	_build_movement_controls()
 	back_button.pressed.connect(_on_back_pressed)
 	_style_header()
+	_update_camera()
 
 	if bool(worker_asset_loader.call("is_loaded")):
 		_on_worker_load_completed()
@@ -38,6 +77,112 @@ func _ready() -> void:
 		if not worker_asset_loader.is_connected("load_failed", Callable(self, "_on_worker_load_failed")):
 			worker_asset_loader.connect("load_failed", Callable(self, "_on_worker_load_failed"))
 		status_label.text = "LOADING LOCAL WORKER MODEL..."
+
+
+func _exit_tree() -> void:
+	if is_instance_valid(movement_joystick) and movement_joystick.has_method("reset_input"):
+		movement_joystick.call("reset_input")
+	if is_instance_valid(sprint_button):
+		sprint_button.set_pressed_no_signal(false)
+	if is_instance_valid(bend_button):
+		bend_button.set_pressed_no_signal(false)
+
+
+func _build_static_collision() -> void:
+	var collision_root := StaticBody3D.new()
+	collision_root.name = "StudioCollision"
+	collision_root.collision_layer = 1
+	collision_root.collision_mask = 1
+	add_child(collision_root)
+
+	_add_box_collision(collision_root, "Floor", Vector3(9.0, 0.2, 7.4), Vector3(0.0, -0.1, 0.0))
+	_add_box_collision(collision_root, "BackWall", Vector3(9.0, 3.7, 0.16), Vector3(0.0, 1.85, -3.7))
+	_add_box_collision(collision_root, "LeftWall", Vector3(0.16, 3.7, 6.9), Vector3(-4.42, 1.85, -0.25))
+	_add_box_collision(collision_root, "RightWall", Vector3(0.16, 3.7, 6.9), Vector3(4.42, 1.85, -0.25))
+	_add_box_collision(collision_root, "TableTop", Vector3(2.1, 0.12, 0.9), Vector3(-1.35, 0.78, -0.75))
+	_add_box_collision(collision_root, "TableLegFrontLeft", Vector3(0.09, 0.72, 0.09), Vector3(-2.27, 0.36, -0.41))
+	_add_box_collision(collision_root, "TableLegFrontRight", Vector3(0.09, 0.72, 0.09), Vector3(-0.43, 0.36, -0.41))
+	_add_box_collision(collision_root, "TableLegBackLeft", Vector3(0.09, 0.72, 0.09), Vector3(-2.27, 0.36, -1.09))
+	_add_box_collision(collision_root, "TableLegBackRight", Vector3(0.09, 0.72, 0.09), Vector3(-0.43, 0.36, -1.09))
+	_add_box_collision(collision_root, "ChairSeat", Vector3(0.62, 0.12, 0.58), Vector3(-1.35, 0.48, 0.55))
+	_add_box_collision(collision_root, "ChairBack", Vector3(0.62, 0.78, 0.12), Vector3(-1.35, 0.94, 0.80))
+	set_meta("studio_static_collision_shape_count", collision_root.get_child_count())
+
+
+func _add_box_collision(parent: StaticBody3D, shape_name: String, dimensions: Vector3, local_position: Vector3) -> void:
+	var collision := CollisionShape3D.new()
+	collision.name = shape_name
+	var shape := BoxShape3D.new()
+	shape.size = dimensions
+	collision.shape = shape
+	collision.position = local_position
+	parent.add_child(collision)
+
+
+func _build_movement_controls() -> void:
+	movement_joystick.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	movement_joystick.offset_left = 18.0
+	movement_joystick.offset_top = -222.0
+	movement_joystick.offset_right = 226.0
+	movement_joystick.offset_bottom = -14.0
+	movement_joystick.custom_minimum_size = Vector2(208.0, 208.0)
+
+	sprint_button = _make_player_action_button("RUN", "SprintButton", -222.0, "Tap to toggle running")
+	sprint_button.toggle_mode = true
+	sprint_button.set_meta("tap_to_toggle_sprint", true)
+	sprint_button.toggled.connect(_set_sprint_pressed)
+	hud.add_child(sprint_button)
+
+	jump_button = _make_player_action_button("JUMP", "JumpButton", -146.0, "Tap to jump while grounded")
+	jump_button.pressed.connect(_request_jump)
+	hud.add_child(jump_button)
+
+	bend_button = _make_player_action_button("BEND", "BendButton", -70.0, "Tap to bend; tap again to stand")
+	bend_button.toggle_mode = true
+	bend_button.toggled.connect(_set_bend_pressed)
+	hud.add_child(bend_button)
+
+
+func _make_player_action_button(caption: String, node_name: String, bottom_offset: float, hint: String) -> Button:
+	var button := Button.new()
+	button.name = node_name
+	button.text = caption
+	button.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	button.offset_left = -84.0
+	button.offset_top = bottom_offset
+	button.offset_right = -14.0
+	button.offset_bottom = bottom_offset + 66.0
+	button.custom_minimum_size = Vector2(70.0, 66.0)
+	button.size = Vector2(70.0, 66.0)
+	button.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	button.tooltip_text = hint
+	button.focus_mode = Control.FOCUS_NONE
+	button.mouse_filter = Control.MOUSE_FILTER_STOP
+	button.set_meta("round_action_button", true)
+	button.set_meta("control_side", "right")
+	button.add_theme_font_size_override("font_size", 10)
+	button.add_theme_color_override("font_color", Color.WHITE)
+	button.add_theme_color_override("font_hover_color", Color.WHITE)
+	button.add_theme_color_override("font_pressed_color", Color.WHITE)
+	button.add_theme_stylebox_override("normal", _make_player_action_style(Color("#30393D")))
+	button.add_theme_stylebox_override("hover", _make_player_action_style(Color("#3D484D")))
+	button.add_theme_stylebox_override("pressed", _make_player_action_style(Color("#46555B")))
+	return button
+
+
+func _make_player_action_style(background: Color) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = background
+	style.border_color = Color("#9AA8AC")
+	style.set_border_width_all(1)
+	style.set_corner_radius_all(33)
+	style.content_margin_left = 5.0
+	style.content_margin_right = 5.0
+	style.content_margin_top = 5.0
+	style.content_margin_bottom = 5.0
+	style.shadow_color = Color(0.0, 0.0, 0.0, 0.18)
+	style.shadow_size = 2
+	return style
 
 
 func _style_header() -> void:
@@ -69,7 +214,6 @@ func _style_header() -> void:
 func _on_worker_load_completed() -> void:
 	if worker_spawned or not is_instance_valid(worker_asset_loader):
 		return
-
 	var profile := {
 		"id": "worker_model_factory_static_preview",
 		"node_name": "StaticWorkerPreview",
@@ -81,7 +225,6 @@ func _on_worker_load_completed() -> void:
 	if not is_instance_valid(worker_model):
 		_on_worker_load_failed("The local worker model could not create an independent rig instance.")
 		return
-
 	worker_model.name = "StaticWorkerPreview"
 	_disable_animation_nodes(worker_model)
 	worker_model.process_mode = Node.PROCESS_MODE_DISABLED
@@ -92,7 +235,6 @@ func _on_worker_load_completed() -> void:
 	worker_display.add_child(worker_model)
 	worker_model.position = Vector3.ZERO
 	worker_model.rotation = Vector3.ZERO
-
 	worker_spawned = true
 	set_meta("worker_model_factory_worker_spawned", true)
 	set_meta("worker_model_factory_worker_count", 1)
@@ -100,7 +242,7 @@ func _on_worker_load_completed() -> void:
 	set_meta("worker_model_factory_worker_uses_procedural_motion", false)
 	set_meta("worker_model_factory_animation_player_count", _count_animation_players(worker_model))
 	set_meta("worker_model_factory_worker_process_mode", worker_model.process_mode)
-	status_label.text = "WORKER READY  ·  STATIC MODEL  ·  NO ANIMATION"
+	status_label.text = "WORKER READY  ·  STATIC MODEL  ·  MOVE AROUND THE STUDIO"
 
 
 func _disable_animation_nodes(node: Node) -> void:
@@ -113,7 +255,6 @@ func _disable_animation_nodes(node: Node) -> void:
 		var animation_tree := node as AnimationTree
 		animation_tree.active = false
 		animation_tree.process_mode = Node.PROCESS_MODE_DISABLED
-
 	for child in node.get_children():
 		_disable_animation_nodes(child)
 
@@ -131,5 +272,132 @@ func _on_worker_load_failed(message: String) -> void:
 	push_error("[WorkerModelFactory] " + message)
 
 
+func _get_move_input() -> Vector2:
+	var joystick_value: Variant = movement_joystick.call("get_value")
+	if joystick_value is Vector2 and joystick_value != Vector2.ZERO:
+		return joystick_value
+	return Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
+
+
+func _calculate_move_velocity(move_input: Vector2, sprinting: bool) -> Vector3:
+	var input_strength := clampf(move_input.length(), 0.0, 1.0)
+	if input_strength <= 0.0:
+		return Vector3.ZERO
+	var forward := Vector3(sin(camera_yaw), 0.0, -cos(camera_yaw))
+	var right := Vector3(cos(camera_yaw), 0.0, sin(camera_yaw))
+	var move_direction := right * move_input.x + forward * move_input.y
+	if move_direction.length_squared() <= 0.000001:
+		return Vector3.ZERO
+	return move_direction.normalized() * (RUN_SPEED if sprinting else WALK_SPEED) * input_strength
+
+
+func _physics_process(delta: float) -> void:
+	var move_input := _get_move_input()
+	var sprinting := (sprint_requested or Input.is_key_pressed(KEY_SHIFT)) and move_input.length_squared() > 0.0
+	var target_velocity := _calculate_move_velocity(move_input, sprinting)
+	var current_velocity := Vector3(player.velocity.x, 0.0, player.velocity.z)
+	var acceleration := MOVEMENT_DECELERATION
+	if target_velocity.length_squared() > 0.000001:
+		acceleration = RUN_ACCELERATION if sprinting else WALK_ACCELERATION
+	var horizontal_velocity := current_velocity.move_toward(target_velocity, acceleration * delta)
+	player.velocity.x = horizontal_velocity.x
+	player.velocity.z = horizontal_velocity.z
+
+	if not player.is_on_floor():
+		player.velocity.y -= GRAVITY * delta
+	elif player.velocity.y < 0.0:
+		player.velocity.y = -0.2
+
+	# The room is level; avoiding step-up probes keeps each physics tick lean.
+	player.move_and_slide()
+	player.global_position.x = clampf(player.global_position.x, -PLAYER_X_LIMIT, PLAYER_X_LIMIT)
+	player.global_position.z = clampf(player.global_position.z, PLAYER_Z_MIN, PLAYER_Z_MAX)
+	player.rotation.y = -camera_yaw
+
+
+func _process(_delta: float) -> void:
+	_update_camera()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	var camera_start_x := maxf(220.0, get_viewport().get_visible_rect().size.x * 0.52)
+	if event is InputEventScreenTouch:
+		var touch := event as InputEventScreenTouch
+		if touch.pressed:
+			if touch.position.x >= camera_start_x and camera_touch_index == -1:
+				camera_touch_index = touch.index
+				camera_touch_start_position = touch.position
+				camera_touch_dragging = false
+		elif touch.index == camera_touch_index:
+			camera_touch_index = -1
+			camera_touch_dragging = false
+	elif event is InputEventScreenDrag:
+		var drag := event as InputEventScreenDrag
+		if drag.index == camera_touch_index:
+			var total_motion := drag.position - camera_touch_start_position
+			if total_motion.length() >= CAMERA_DRAG_THRESHOLD_PIXELS:
+				_rotate_camera(total_motion if not camera_touch_dragging else drag.relative)
+				camera_touch_dragging = true
+	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		if event.pressed:
+			mouse_look_start_position = event.position
+			mouse_look_dragging = false
+			mouse_look_active = event.position.x >= camera_start_x
+		else:
+			mouse_look_active = false
+			mouse_look_dragging = false
+	elif event is InputEventMouseMotion and mouse_look_active and (event.button_mask & MOUSE_BUTTON_MASK_LEFT) != 0:
+		var total_motion := event.position - mouse_look_start_position
+		if total_motion.length() >= CAMERA_DRAG_THRESHOLD_PIXELS:
+			_rotate_camera(total_motion if not mouse_look_dragging else event.relative)
+			mouse_look_dragging = true
+
+
+func _rotate_camera(relative_motion: Vector2) -> void:
+	camera_yaw += relative_motion.x * CAMERA_SENSITIVITY
+	camera_pitch = clampf(camera_pitch + relative_motion.y * CAMERA_SENSITIVITY * 0.72, -1.42, 1.25)
+
+
+func _update_camera() -> void:
+	var rendered_player_transform := player.get_global_transform_interpolated()
+	player_camera.global_position = rendered_player_transform.origin + Vector3.UP * camera_eye_height
+	var look_direction := Vector3(
+		sin(camera_yaw) * cos(camera_pitch),
+		-sin(camera_pitch),
+		-cos(camera_yaw) * cos(camera_pitch)
+	)
+	player_camera.look_at(player_camera.global_position + look_direction, Vector3.UP)
+
+
+func _set_sprint_pressed(pressed: bool) -> void:
+	sprint_requested = pressed
+	if is_instance_valid(sprint_button):
+		sprint_button.set_meta("sprint_active", pressed)
+		sprint_button.modulate = Color("#B7F3D8") if pressed else Color.WHITE
+		if sprint_button.toggle_mode and sprint_button.button_pressed != pressed:
+			sprint_button.set_pressed_no_signal(pressed)
+
+
+func _set_bend_pressed(pressed: bool) -> void:
+	var capsule := player_collision_shape.shape as CapsuleShape3D
+	if capsule == null:
+		return
+	bend_requested = pressed
+	capsule.height = BENT_CAPSULE_HEIGHT if pressed else STANDING_CAPSULE_HEIGHT
+	player_collision_shape.position.y = capsule.height * 0.5
+	camera_eye_height = BENT_EYE_HEIGHT if pressed else STANDING_EYE_HEIGHT
+	if is_instance_valid(bend_button) and bend_button.button_pressed != pressed:
+		bend_button.set_pressed_no_signal(pressed)
+
+
+func _request_jump() -> void:
+	if player.is_on_floor():
+		player.velocity.y = JUMP_VELOCITY
+
+
 func _on_back_pressed() -> void:
+	if is_instance_valid(movement_joystick) and movement_joystick.has_method("reset_input"):
+		movement_joystick.call("reset_input")
+	_set_sprint_pressed(false)
+	_set_bend_pressed(false)
 	back_requested.emit()

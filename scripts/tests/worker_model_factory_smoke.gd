@@ -19,20 +19,45 @@ func _run_test() -> void:
 	if bool(factory.get_meta("worker_model_factory_requires_account", true)):
 		_fail("The landing-page Worker Model Factory must remain available without authentication.")
 		return
-	if str(factory.get_meta("worker_model_factory_view", "")) != "static_studio_preview":
-		_fail("The factory must open as a simple static studio preview.")
+	if str(factory.get_meta("worker_model_factory_view", "")) != "first_person_static_studio":
+		_fail("The factory must combine first-person studio movement with a static worker preview.")
 		return
 	if bool(factory.get_meta("worker_model_factory_animated", true)) or not bool(factory.get_meta("worker_model_factory_procedural_motion_disabled", false)):
 		_fail("The worker factory must explicitly disable all worker animation.")
 		return
-
-	var camera := factory.get_node_or_null("StudioCamera") as Camera3D
-	if camera == null or not camera.current:
-		_fail("The studio must use its fixed preview camera.")
+	if not bool(factory.get_meta("worker_model_factory_physics_interpolation", false)):
+		_fail("The studio player must use physics interpolation for smooth movement.")
 		return
-	for retired_node in ["PlayerCharacter", "MovementJoystick", "WorkerDisplayRing", "FactoryBackWallGoldTrim"]:
+
+	var player := factory.get_node_or_null("PlayerCharacter") as CharacterBody3D
+	var camera := factory.get_node_or_null("PlayerCharacter/PlayerCamera") as Camera3D
+	var joystick := factory.get_node_or_null("FactoryControlsLayer/WorkerFactoryHUD/MovementJoystick")
+	if player == null or camera == null or not camera.current or joystick == null:
+		_fail("The studio is missing its first-person player, active camera or movement joystick.")
+		return
+	if player.physics_interpolation_mode != Node.PHYSICS_INTERPOLATION_MODE_ON:
+		_fail("The first-person player must keep physics interpolation enabled.")
+		return
+	if int(ProjectSettings.get_setting("run/max_fps", 0)) != 60:
+		_fail("The project must retain its 60 FPS target for the studio.")
+		return
+	if not bool(ProjectSettings.get_setting("physics/common/physics_interpolation", false)):
+		_fail("Project-wide physics interpolation must remain enabled for smooth studio movement.")
+		return
+	for control_name in ["SprintButton", "JumpButton", "BendButton"]:
+		if factory.find_child(control_name, true, false) == null:
+			_fail("A restored player movement control is missing: " + control_name)
+			return
+	if factory.get_node_or_null("StudioCollision") == null:
+		_fail("The studio's static collision geometry is missing.")
+		return
+	if int(factory.get_meta("studio_static_collision_shape_count", 0)) < 10:
+		_fail("The studio floor, walls and furniture must have static collision shapes.")
+		return
+
+	for retired_node in ["WorkerDisplayRing", "FactoryBackWallGoldTrim", "MovementPracticeArea"]:
 		if factory.find_child(retired_node, true, false) != null:
-			_fail("The simplified studio still contains a retired practice-room element: " + retired_node)
+			_fail("The simplified studio still contains an old decorative or practice-room element: " + retired_node)
 			return
 	for studio_item in ["StudioTable", "StudioChair", "TinyNotebook", "TinyPaper", "TinyPen", "TinyMug"]:
 		if factory.find_child(studio_item, true, false) == null:
@@ -54,7 +79,7 @@ func _run_test() -> void:
 	if not bool(worker_model.get_meta("worker_factory_static_preview", false)):
 		_fail("The loaded worker rig is not marked as the static factory preview.")
 		return
-	if bool(worker_model.get_meta("worker_animation_playback_enabled", true)) or bool(worker_model.get_meta("worker_procedural_motion_disabled", false)) != true:
+	if bool(worker_model.get_meta("worker_animation_playback_enabled", true)) or not bool(worker_model.get_meta("worker_procedural_motion_disabled", false)):
 		_fail("The preview worker still advertises an animation or procedural-motion path.")
 		return
 	if worker_model.find_child("HumanMotionLayer", true, false) != null:
@@ -68,7 +93,6 @@ func _run_test() -> void:
 	if skeleton == null or skeleton.get_bone_count() != 71:
 		_fail("The static worker must retain the imported 71-bone humanoid rig.")
 		return
-
 	var animation_players: Array[AnimationPlayer] = []
 	_collect_animation_players(worker_model, animation_players)
 	for animation_player in animation_players:
@@ -80,12 +104,17 @@ func _run_test() -> void:
 	var original_bone_poses: Array[Transform3D] = []
 	for bone_index in range(skeleton.get_bone_count()):
 		original_bone_poses.append(skeleton.get_bone_pose(bone_index))
-
-	for _frame in range(90):
+	var player_start := player.global_position
+	joystick.call("_update_from_point", joystick.size * 0.5 + Vector2(0.0, -72.0))
+	for _frame in range(48):
+		await physics_frame
 		await process_frame
-
+	joystick.call("reset_input")
+	if player.global_position.distance_to(player_start) < 0.2:
+		_fail("The restored joystick did not move the first-person player.")
+		return
 	if not original_worker_transform.is_equal_approx(worker_model.transform):
-		_fail("The worker model's transform changed during the static-preview observation window.")
+		_fail("The worker model's transform changed while the player moved around the studio.")
 		return
 	for bone_index in range(skeleton.get_bone_count()):
 		if not original_bone_poses[bone_index].is_equal_approx(skeleton.get_bone_pose(bone_index)):
@@ -106,7 +135,7 @@ func _run_test() -> void:
 		_fail("Opening the Worker Model Factory must not pass through account authentication.")
 		return
 
-	print("WORKER_MODEL_FACTORY_SMOKE_TEST: PASS | direct_landing_entry=verified | no_auth=verified | simple_studio=verified | 71_bone_worker_static=verified | animation_disabled=verified")
+	print("WORKER_MODEL_FACTORY_SMOKE_TEST: PASS | direct_landing_entry=verified | no_auth=verified | studio_player_movement=verified | collision_and_interpolation=verified | static_71_bone_worker=verified | animation_disabled=verified")
 	quit(0)
 
 

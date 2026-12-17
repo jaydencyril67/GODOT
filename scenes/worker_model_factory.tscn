@@ -1,7 +1,8 @@
-[gd_scene load_steps=22 format=3]
+[gd_scene load_steps=24 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/worker_model_factory.gd" id="1_factory"]
 [ext_resource type="PackedScene" path="res://scenes/realistic_human_character.tscn" id="2_worker_loader"]
+[ext_resource type="Script" path="res://scripts/world/campus_joystick.gd" id="3_joystick"]
 
 [sub_resource type="Environment" id="StudioEnvironment"]
 background_mode = 1
@@ -91,6 +92,10 @@ height = 0.14
 radial_segments = 20
 material = SubResource("StudioSmallItemsMaterial")
 
+[sub_resource type="CapsuleShape3D" id="PlayerCapsuleShape"]
+radius = 0.29
+height = 1.84
+
 
 [node name="WorkerModelFactory" type="Node3D"]
 script = ExtResource("1_factory")
@@ -109,6 +114,7 @@ position = Vector3(3.4, 3.2, 3.8)
 light_color = Color(0.83, 0.88, 0.92, 1)
 light_energy = 1.1
 omni_range = 10.0
+shadow_enabled = false
 
 [node name="StudioFloor" type="MeshInstance3D" parent="."]
 position = Vector3(0, -0.1, 0)
@@ -198,10 +204,21 @@ position = Vector3(1.35, 0, 0)
 
 [node name="WorkerAssetLoader" parent="." instance=ExtResource("2_worker_loader")]
 
-[node name="StudioCamera" type="Camera3D" parent="."]
-position = Vector3(0, 2.75, 8.5)
+[node name="PlayerCharacter" type="CharacterBody3D" parent="."]
+position = Vector3(0, 0, 3.05)
+collision_layer = 1
+collision_mask = 1
+floor_snap_length = 0.3
+floor_max_angle = 0.837758
+
+[node name="HumanoidCollision" type="CollisionShape3D" parent="PlayerCharacter"]
+position = Vector3(0, 0.92, 0)
+shape = SubResource("PlayerCapsuleShape")
+
+[node name="PlayerCamera" type="Camera3D" parent="PlayerCharacter"]
+position = Vector3(0, 1.62, 0)
 current = true
-fov = 49.0
+fov = 78.0
 near = 0.08
 far = 80.0
 
@@ -214,6 +231,17 @@ anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
+
+[node name="MovementJoystick" type="Control" parent="FactoryControlsLayer/WorkerFactoryHUD"]
+layout_mode = 1
+anchors_preset = 1
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 18.0
+offset_top = -222.0
+offset_right = 226.0
+offset_bottom = -14.0
+script = ExtResource("3_joystick")
 
 [node name="HeaderPanel" type="PanelContainer" parent="FactoryControlsLayer/WorkerFactoryHUD"]
 layout_mode = 1
