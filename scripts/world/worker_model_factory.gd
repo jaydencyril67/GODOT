@@ -304,6 +304,13 @@ func _on_worker_load_completed() -> void:
 	human_motion_layer.set_script(WorkerHumanMotionLayerScript)
 	worker_preview_actor.add_child(human_motion_layer)
 	human_motion_layer.call("bind", worker_skeleton, 0)
+	if not bool(human_motion_layer.get_meta("motion_layer_required_locomotion_bones_available", false)):
+		var missing_bones: PackedStringArray = human_motion_layer.get_meta("motion_layer_missing_locomotion_bones", PackedStringArray())
+		worker_preview_actor.queue_free()
+		worker_preview_actor = null
+		worker_model = null
+		_on_worker_load_failed("The worker rig is missing required walk joints: " + ", ".join(missing_bones))
+		return
 
 	_worker_preview_target_z = WORKER_PREVIEW_MIN_Z
 	_worker_preview_turning = false
