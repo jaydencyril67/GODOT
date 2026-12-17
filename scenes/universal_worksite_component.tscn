@@ -77,10 +77,11 @@ size_flags_vertical = 3
 horizontal_scroll_mode = 0
 vertical_scroll_mode = 1
 
-[node name="ControlsContentHost" type="VBoxContainer" parent="WorksiteRoot/WorksiteMainContent/ControlsRegion/ControlsScroll"]
+[node name="ControlsContentHost" type="CenterContainer" parent="WorksiteRoot/WorksiteMainContent/ControlsRegion/ControlsScroll"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/separation = 10
+size_flags_vertical = 3
+mouse_filter = 1
 
 [node name="WorksiteBackButton" type="Button" parent="WorksiteRoot"]
 layout_mode = 1
