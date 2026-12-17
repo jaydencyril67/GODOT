@@ -590,6 +590,21 @@ jobs:
           script_path: scripts/tests/worker_model_factory_smoke.gd
           pass_marker: "WORKER_MODEL_FACTORY_SMOKE_TEST: PASS"
           log_name: worker-model-factory-smoke.log
+  universal-worksite-component-smoke:
+    needs: test-selection
+    if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'universal-worksite-component-smoke') }}
+    name: Standalone Universal Worksite Component and Lab
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+      - name: Run reusable Godot smoke test
+        uses: ./.github/actions/godot-smoke-test
+        with:
+          test_name: Standalone Universal Worksite Component API, responsive shell and Lab preview
+          script_path: scripts/tests/universal_worksite_component_smoke.gd
+          pass_marker: "UNIVERSAL_WORKSITE_COMPONENT_SMOKE_TEST: PASS"
+          log_name: universal-worksite-component-smoke.log
   staff-worksites-smoke:
     needs: test-selection
     if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'staff-worksites-smoke') }}
