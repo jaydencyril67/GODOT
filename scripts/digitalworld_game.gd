@@ -81,7 +81,7 @@ const FENCE_UPGRADE_DURATION_DAYS := {
 	4: 60
 }
 const FENCE_UPGRADE_DESIGN_NAMES := {
-	2: "Concrete Block Wall",
+	2: "Plastered Concrete Wall",
 	3: "Modern Steel Security Fence",
 	4: "Premium Architectural Security Fence"
 }
