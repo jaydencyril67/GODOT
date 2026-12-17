@@ -19,11 +19,11 @@ func _run_test() -> void:
 	if bool(factory.get_meta("worker_model_factory_requires_account", true)):
 		_fail("The landing-page Worker Model Factory must remain available without authentication.")
 		return
-	if str(factory.get_meta("worker_model_factory_view", "")) != "first_person_static_studio":
-		_fail("The factory must combine first-person studio movement with a static worker preview.")
+	if str(factory.get_meta("worker_model_factory_view", "")) != "first_person_procedural_walk_studio":
+		_fail("The factory must combine first-person studio movement with a live procedural worker walk.")
 		return
-	if bool(factory.get_meta("worker_model_factory_animated", true)) or not bool(factory.get_meta("worker_model_factory_procedural_motion_disabled", false)):
-		_fail("The worker factory must explicitly disable all worker animation.")
+	if not bool(factory.get_meta("worker_model_factory_animated", false)) or bool(factory.get_meta("worker_model_factory_procedural_motion_disabled", true)):
+		_fail("The factory must enable the project-owned procedural walk system.")
 		return
 	if not bool(factory.get_meta("worker_model_factory_physics_interpolation", false)):
 		_fail("The studio player must use physics interpolation for smooth movement.")
@@ -64,46 +64,58 @@ func _run_test() -> void:
 			_fail("The simple studio is missing a required furniture or small-item node: " + studio_item)
 			return
 
+	var worker_actor: CharacterBody3D
 	var worker_model: Node3D
 	for _frame in range(240):
+		await physics_frame
 		await process_frame
-		worker_model = factory.get_node_or_null("WorkerDisplay/StaticWorkerPreview") as Node3D
-		if is_instance_valid(worker_model):
-			break
-	if not is_instance_valid(worker_model) or not worker_model.visible:
+		worker_actor = factory.get_node_or_null("WorkerDisplay/WorkerFactoryPreviewActor") as CharacterBody3D
+		if is_instance_valid(worker_actor):
+			worker_model = worker_actor.get_node_or_null("VisualRoot/ProceduralWorkerRig") as Node3D
+			if is_instance_valid(worker_model):
+				break
+	if not is_instance_valid(worker_actor) or not is_instance_valid(worker_model) or not worker_model.visible:
 		_fail("The local human worker model did not load visibly into the studio.")
 		return
-	if worker_model.process_mode != Node.PROCESS_MODE_DISABLED:
-		_fail("The worker model's processing must be disabled for a completely static preview.")
+	if worker_model.process_mode != Node.PROCESS_MODE_INHERIT:
+		_fail("The worker rig must remain process-enabled so project-owned skeleton posing can update.")
 		return
-	if not bool(worker_model.get_meta("worker_factory_static_preview", false)):
-		_fail("The loaded worker rig is not marked as the static factory preview.")
+	if not bool(worker_model.get_meta("worker_factory_procedural_preview", false)):
+		_fail("The loaded human rig is not marked as the procedural factory preview.")
 		return
-	if bool(worker_model.get_meta("worker_animation_playback_enabled", true)) or not bool(worker_model.get_meta("worker_procedural_motion_disabled", false)):
-		_fail("The preview worker still advertises an animation or procedural-motion path.")
+	if bool(worker_model.get_meta("worker_animation_playback_enabled", true)) or not bool(worker_model.get_meta("worker_procedural_motion_enabled", false)):
+		_fail("Imported animation playback must remain disabled while the project-owned motion layer runs.")
 		return
-	if worker_model.find_child("HumanMotionLayer", true, false) != null:
-		_fail("A procedural HumanMotionLayer must not be attached to the static worker preview.")
+	var motion_layer := worker_actor.get_node_or_null("HumanMotionLayer")
+	if motion_layer == null or not bool(motion_layer.get_meta("motion_layer_enabled", false)):
+		_fail("The worker actor must own an active project procedural HumanMotionLayer.")
 		return
-	if factory.find_child("WorkerFactoryPreviewActor", true, false) != null:
-		_fail("The static preview must not use the roaming CharacterBody worker actor.")
+	if not bool(worker_actor.get_meta("worker_factory_force_60hz_motion", false)):
+		_fail("The close-range factory gait must run on a 60 Hz pose budget.")
+		return
+	if str(worker_actor.get_meta("worker_factory_locomotion_source", "")) != "measured_physics_displacement":
+		_fail("The walk cycle must be driven by measured physical movement, not a free-running visual loop.")
+		return
+	if not bool(factory.get_meta("worker_model_factory_worker_uses_procedural_motion", false)):
+		_fail("The factory must publish the active procedural worker-motion state.")
 		return
 
 	var skeleton := _find_skeleton(worker_model)
 	if skeleton == null or skeleton.get_bone_count() != 71:
-		_fail("The static worker must retain the imported 71-bone humanoid rig.")
+		_fail("The moving worker must retain the imported 71-bone humanoid rig.")
 		return
 	var animation_players: Array[AnimationPlayer] = []
 	_collect_animation_players(worker_model, animation_players)
 	for animation_player in animation_players:
 		if animation_player.active or animation_player.is_playing() or animation_player.process_mode != Node.PROCESS_MODE_DISABLED:
-			_fail("An imported AnimationPlayer remains enabled in the worker preview.")
+			_fail("An imported AnimationPlayer remains enabled in the worker rig.")
 			return
 
 	var original_worker_transform := worker_model.transform
 	var original_bone_poses: Array[Transform3D] = []
 	for bone_index in range(skeleton.get_bone_count()):
 		original_bone_poses.append(skeleton.get_bone_pose(bone_index))
+
 	var player_start := player.global_position
 	joystick.call("_update_from_point", joystick.size * 0.5 + Vector2(0.0, -72.0))
 	for _frame in range(48):
@@ -114,12 +126,25 @@ func _run_test() -> void:
 		_fail("The restored joystick did not move the first-person player.")
 		return
 	if not original_worker_transform.is_equal_approx(worker_model.transform):
-		_fail("The worker model's transform changed while the player moved around the studio.")
-		return
+		_fail("The local worker rig must remain rooted in its CharacterBody actor while walking.")
+
+	var pose_changed := false
 	for bone_index in range(skeleton.get_bone_count()):
 		if not original_bone_poses[bone_index].is_equal_approx(skeleton.get_bone_pose(bone_index)):
-			_fail("The worker skeleton changed pose while animation was disabled.")
-			return
+			pose_changed = true
+			break
+	if not pose_changed:
+		_fail("The procedural gait did not change any humanoid bone poses.")
+		return
+	if float(worker_actor.get_meta("worker_factory_walk_distance_metres", 0.0)) < 0.5:
+		_fail("The worker did not physically travel far enough to validate the walk cycle.")
+		return
+	if float(worker_actor.get_meta("worker_factory_walk_phase", 0.0)) <= 0.0:
+		_fail("The gait phase did not advance with measured ground displacement.")
+		return
+	if not worker_actor.is_on_floor() or absf(worker_actor.global_position.y) > 0.08:
+		_fail("The worker's CharacterBody must remain grounded on the studio floor.")
+		return
 
 	var game_source := FileAccess.get_file_as_string(GAME_SCRIPT_PATH)
 	if not game_source.contains('var worker_factory := _add_action_button(menu, "WORKER MODEL FACTORY"'):
@@ -135,7 +160,7 @@ func _run_test() -> void:
 		_fail("Opening the Worker Model Factory must not pass through account authentication.")
 		return
 
-	print("WORKER_MODEL_FACTORY_SMOKE_TEST: PASS | direct_landing_entry=verified | no_auth=verified | studio_player_movement=verified | collision_and_interpolation=verified | static_71_bone_worker=verified | animation_disabled=verified")
+	print("WORKER_MODEL_FACTORY_SMOKE_TEST: PASS | direct_landing_entry=verified | no_auth=verified | studio_player_controls=verified | campus_daylight=verified | 71_bone_procedural_worker=verified | native_clips_disabled=verified | physics_displacement_gait=verified | grounded_actor=verified")
 	quit(0)
 
 
