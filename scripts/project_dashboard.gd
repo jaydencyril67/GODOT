@@ -1,6 +1,7 @@
 extends Control
 
 const ArchitecturalGlassLibrary = preload("res://scripts/world/architectural_glass_library.gd")
+const FenceMaterialLibraryScript = preload("res://scripts/world/fence_material_library.gd")
 
 signal back_requested
 signal fence_upgrade_requested(level: int, cost: int)
@@ -824,18 +825,13 @@ func _add_preview_ground(parent: Node3D) -> void:
 
 
 func _build_wooden_fence_preview(parent: Node3D) -> void:
-	var post_material := _preview_material(Color("#69472F"), 0.92)
-	var rail_material := _preview_material(Color("#96683F"), 0.9)
-	var board_material := _preview_material(Color("#B4814E"), 0.88)
-	var dark_board_material := _preview_material(Color("#986A40"), 0.9)
+	var post_material := _preview_fence_material(1, "posts", Color("#765039"))
+	var board_material := _preview_fence_material(1, "pickets", Color("#AC794B"))
+	var dark_board_material := _preview_fence_material(1, "pickets", Color("#87603F"))
 
 	for post_index in range(3):
 		var x := -2.0 + float(post_index) * 2.0
 		_add_preview_box(parent, "WoodPost_%02d" % post_index, Vector3(0.17, 1.62, 0.17), Vector3(x, 0.82, 0.0), post_material)
-
-	for rail_index in range(3):
-		var y := 0.38 + float(rail_index) * 0.48
-		_add_preview_box(parent, "WoodRail_%02d" % rail_index, Vector3(4.05, 0.11, 0.13), Vector3(0.0, y, 0.0), rail_material)
 
 	for board_index in range(21):
 		var x := -1.92 + float(board_index) * 0.192
@@ -844,10 +840,10 @@ func _build_wooden_fence_preview(parent: Node3D) -> void:
 
 
 func _build_concrete_block_fence_preview(parent: Node3D) -> void:
-	var block_material := _preview_material(Color("#A5A49B"), 0.94)
-	var alternate_block_material := _preview_material(Color("#8D8F8A"), 0.96)
-	var pier_material := _preview_material(Color("#777A75"), 0.9)
-	var cap_material := _preview_material(Color("#B8B7AE"), 0.82)
+	var block_material := _preview_fence_material(2, "panels", Color("#B6B6AE"))
+	var alternate_block_material := _preview_fence_material(2, "panels", Color("#999F99"))
+	var pier_material := _preview_fence_material(2, "posts", Color("#777A75"))
+	var cap_material := _preview_fence_material(2, "details", Color("#B8B7AE"))
 
 	_add_preview_box(parent, "MasonryWallBase", Vector3(4.28, 0.18, 0.38), Vector3(0.0, 0.13, 0.0), pier_material)
 	for course in range(6):
@@ -878,14 +874,15 @@ func _build_concrete_block_fence_preview(parent: Node3D) -> void:
 
 
 func _build_modern_steel_fence_preview(parent: Node3D) -> void:
-	var steel_material := _preview_material(Color("#3E484C"), 0.34, 0.78)
-	var rail_material := _preview_material(Color("#68767A"), 0.28, 0.72)
-	var concrete_material := _preview_material(Color("#777970"), 0.92)
+	var steel_material := _preview_fence_material(3, "panels", Color("#35474F"))
+	var post_material := _preview_fence_material(3, "posts", Color("#202B30"))
+	var rail_material := _preview_fence_material(3, "details", Color("#A2AFB0"))
+	var concrete_material := _preview_fence_material(2, "posts", Color("#777970"))
 
 	for post_index in range(3):
 		var x := -2.0 + float(post_index) * 2.0
 		_add_preview_box(parent, "SteelPostFooting_%02d" % post_index, Vector3(0.34, 0.18, 0.34), Vector3(x, 0.12, 0.0), concrete_material)
-		_add_preview_box(parent, "SteelPost_%02d" % post_index, Vector3(0.13, 1.65, 0.13), Vector3(x, 0.94, 0.0), steel_material)
+		_add_preview_box(parent, "SteelPost_%02d" % post_index, Vector3(0.13, 1.65, 0.13), Vector3(x, 0.94, 0.0), post_material)
 
 	_add_preview_box(parent, "SteelTopRail", Vector3(4.15, 0.11, 0.14), Vector3(0.0, 1.67, 0.0), rail_material)
 	_add_preview_box(parent, "SteelBottomRail", Vector3(4.15, 0.10, 0.14), Vector3(0.0, 0.34, 0.0), rail_material)
@@ -896,11 +893,11 @@ func _build_modern_steel_fence_preview(parent: Node3D) -> void:
 
 
 func _build_premium_fence_preview(parent: Node3D) -> void:
-	var plinth_material := _preview_material(Color("#555C5A"), 0.7, 0.24)
-	var frame_material := _preview_material(Color("#A7A99F"), 0.24, 0.82)
+	var plinth_material := _preview_fence_material(2, "posts", Color("#555C5A"))
+	var frame_material := _preview_fence_material(4, "posts", Color("#A7A99F"))
 	var glass_material: Material = ArchitecturalGlassLibrary.create_material()
-	var slat_material := _preview_material(Color("#303A3C"), 0.3, 0.8)
-	var accent_material := _preview_material(Color("#D2A15C"), 0.24, 0.68)
+	var slat_material := _preview_fence_material(4, "details", Color("#303A3C"))
+	var accent_material := _preview_fence_material(4, "details", Color("#D2A15C"))
 
 	_add_preview_box(parent, "ArchitecturalStonePlinth", Vector3(4.42, 0.48, 0.44), Vector3(0.0, 0.28, 0.0), plinth_material)
 	for pier_index in range(4):
@@ -934,6 +931,13 @@ func _add_preview_box(
 	instance.material_override = surface_material
 	parent.add_child(instance)
 	return instance
+
+
+func _preview_fence_material(level: int, component: String, tint: Color) -> StandardMaterial3D:
+	var material := FenceMaterialLibraryScript.create_material(level, component, false)
+	material.albedo_color = tint
+	material.set_meta("fence_catalogue_preview_material", true)
+	return material
 
 
 func _preview_material(color: Color, roughness: float = 0.82, metallic: float = 0.0) -> StandardMaterial3D:
