@@ -576,6 +576,9 @@ func _solve_leg_to_target(side: String, target_world: Vector3) -> float:
 		return 0.0
 	var minimum_reach := absf(thigh_length - calf_length) + 0.002
 	var maximum_reach := thigh_length + calf_length - 0.002
+	_actor.set_meta("worker_motion_" + side + "_hip_ankle_distance_m", raw_distance)
+	_actor.set_meta("worker_motion_" + side + "_leg_max_reach_m", maximum_reach)
+	_actor.set_meta("worker_motion_" + side + "_reach_overflow_m", maxf(raw_distance - maximum_reach, 0.0))
 	var reach := clampf(raw_distance, minimum_reach, maximum_reach)
 	var direction := hip_to_foot / raw_distance
 	var ankle_target := hip_position + direction * reach
@@ -601,7 +604,9 @@ func _solve_leg_to_target(side: String, target_world: Vector3) -> float:
 	_skeleton.force_update_bone_child_transform(calf_index)
 	_skeleton.force_update_bone_child_transform(int(_bones["hips"]))
 	var actual_foot_world := _get_bone_world_position(foot_key)
-	return actual_foot_world.distance_to(target_world)
+	var target_error := actual_foot_world.distance_to(target_world)
+	_actor.set_meta("worker_motion_" + side + "_foot_target_error_m", target_error)
+	return target_error
 
 
 func _is_task_state(state: String) -> bool:
