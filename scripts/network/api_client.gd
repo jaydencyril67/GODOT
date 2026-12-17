@@ -365,45 +365,31 @@ func load_career() -> Dictionary:
 	if not is_authenticated():
 		last_career_fetch_diagnostic = {"state": "NOT AUTHENTICATED", "ok": false, "source": "none", "status": 0, "error": "Sign in before loading a career."}
 		return {"ok": false, "error": "Sign in before loading a career."}
+
+	var requested_user_id := user_id
 	career_cache_read_only = false
 	last_career_fetch_diagnostic = {"state": "FETCHING CLOUD CAREER", "ok": false, "source": "cloud", "status": 0, "error": ""}
 	var cache := get_node_or_null("/root/SmartCache")
 	var response: Dictionary = await _request_json("/careers/me", HTTPClient.METHOD_GET, {}, true)
+	if not is_authenticated() or user_id != requested_user_id:
+		last_career_fetch_diagnostic = {"state": "SESSION CHANGED DURING CAREER FETCH", "ok": false, "source": "cloud", "status": int(response.get("status", 0)), "error": "The authenticated account changed while the cloud career was loading."}
+		return {"ok": false, "error": str(last_career_fetch_diagnostic["error"])}
+
 	if not bool(response.get("ok", false)):
-		var cloud_failure := {
-			"state": "CLOUD CAREER REQUEST FAILED",
-			"ok": false,
-			"source": "cloud",
-			"status": int(response.get("status", 0)),
-			"network_result": int(response.get("network_result", -1)),
-			"error": str(response.get("error", "The cloud career request failed."))
-		}
-		last_career_fetch_diagnostic = cloud_failure.duplicate(true)
-		if cache != null and _is_transient_api_failure(response):
-			var cached_response := load_cached_career_snapshot()
-			if bool(cached_response.get("ok", false)):
-				# Preserve the original cloud error in the cache response. Without
-				# this, the UI only says "read-only" and hides the actual failure.
-				cached_response["cloud_fallback_reason"] = str(response.get("error", ""))
-				cached_response["cloud_http_status"] = int(response.get("status", 0))
-				cached_response["cloud_network_result"] = int(response.get("network_result", -1))
-				last_career_fetch_diagnostic = {
-					"state": "DEVICE CACHE FALLBACK",
-					"ok": false,
-					"source": "device cache",
-					"read_only": true,
-					"status": int(response.get("status", 0)),
-					"network_result": int(response.get("network_result", -1)),
-					"error": str(response.get("error", "Cloud career request failed; a saved device copy was opened."))
-				}
-				return cached_response
-		return response
-	var wrapper: Dictionary = response.get("data", {})
-	var rows: Variant = wrapper.get("data", [])
-	if not (rows is Array) or rows.is_empty() or not (rows[0] is Dictionary):
+		return _load_cached_career_fallback(str(response.get("error", "The cloud career request failed.")), int(response.get("status", 0)), int(response.get("network_result", -1)))
+
+	var wrapper_value: Variant = response.get("data", {})
+	if not (wrapper_value is Dictionary):
+		return _load_cached_career_fallback("The cloud career endpoint returned an invalid response envelope.", int(response.get("status", 0)), int(response.get("network_result", -1)))
+	var wrapper: Dictionary = wrapper_value
+	var rows_value: Variant = wrapper.get("data", null)
+	if not (rows_value is Array):
+		return _load_cached_career_fallback("The cloud career endpoint did not return a career row list.", int(response.get("status", 0)), int(response.get("network_result", -1)))
+	var rows: Array = rows_value
+	if rows.is_empty():
 		career_id = ""
 		if cache != null:
-			cache.clear_account_cache(user_id)
+			cache.clear_account_cache(requested_user_id)
 		last_career_fetch_diagnostic = {
 			"state": "CLOUD REACHABLE — NO CAREER RECORD",
 			"ok": true,
@@ -412,53 +398,71 @@ func load_career() -> Dictionary:
 			"error": "The API responded successfully but returned no career row for this account."
 		}
 		return response
+	if rows.size() != 1 or not (rows[0] is Dictionary):
+		return _load_cached_career_fallback("The cloud career endpoint returned an ambiguous career record.", int(response.get("status", 0)), int(response.get("network_result", -1)))
+
 	var row: Dictionary = rows[0]
-	career_id = str(row.get("id", ""))
-	var remote_value: Variant = row.get("career_data", {})
+	if not _career_row_matches_session(row, requested_user_id):
+		return _load_cached_career_fallback("The cloud career record did not match the authenticated account.", int(response.get("status", 0)), int(response.get("network_result", -1)))
+
+	var fetched_career_id := str(row.get("id", "")).strip_edges()
+	var remote_value: Variant = row.get("career_data", null)
+	if fetched_career_id.is_empty() or not (remote_value is Dictionary) or remote_value.is_empty():
+		return _load_cached_career_fallback("The cloud career record is missing its identifier or career data.", int(response.get("status", 0)), int(response.get("network_result", -1)))
+
+	career_id = fetched_career_id
+	var remote_updated_at := str(row.get("updated_at", ""))
+	var cloud_snapshot := _build_cloud_career_snapshot(row, career_id)
+	var chosen_snapshot := cloud_snapshot.duplicate(true)
 	var read_only_reason := ""
-	if cache != null and remote_value is Dictionary and not career_id.is_empty():
-		var cloud_snapshot: Dictionary = remote_value.duplicate(true)
-		cloud_snapshot["full_name"] = str(row.get("founder_name", cloud_snapshot.get("full_name", "")))
-		cloud_snapshot["company_name"] = str(row.get("company_name", cloud_snapshot.get("company_name", "")))
-		cloud_snapshot["logo_id"] = int(row.get("insignia_id", cloud_snapshot.get("logo_id", 1)))
-		cloud_snapshot["career_id"] = career_id
-		var chosen_snapshot := cloud_snapshot.duplicate(true)
-		var pending: Dictionary = cache.load_pending_career_save(user_id, career_id)
+
+	if cache != null:
+		var pending: Dictionary = cache.load_pending_career_save(requested_user_id, career_id)
 		if not pending.is_empty():
-			var remote_updated_at := str(row.get("updated_at", ""))
-			var base_updated_at := str(pending.get("base_remote_updated_at", ""))
-			var remote_updated_unix := _parse_cloud_timestamp(remote_updated_at)
-			var base_updated_unix := _parse_cloud_timestamp(base_updated_at)
 			var pending_value: Variant = pending.get("snapshot", {})
-			if remote_updated_unix > 0 and base_updated_unix > 0 and pending_value is Dictionary:
-				if remote_updated_unix > base_updated_unix:
-					# Cloud changed after this local save was queued: cloud wins.
-					cache.clear_pending_career_save(user_id, career_id)
-				elif remote_updated_unix == base_updated_unix:
-					if pending_value == cloud_snapshot:
-						# The cloud already contains this exact snapshot (for example,
-						# the app closed after the server saved but before outbox cleanup).
-						cache.clear_pending_career_save(user_id, career_id)
-					else:
-						# Second-level timestamps cannot prove ordering. Preserve the
-						# outbox and prevent writes rather than risk a stale overwrite.
-						career_cache_read_only = true
-						read_only_reason = "Cloud and queued local saves share a timestamp but contain different data; safe ordering cannot be proven."
-						chosen_snapshot = pending_value.duplicate(true)
-				else:
-					career_cache_read_only = true
-					read_only_reason = "The cloud record is older than the queued local save; safe synchronization is not yet confirmed."
-					chosen_snapshot = pending_value.duplicate(true)
-			else:
+			var base_updated_at := str(pending.get("base_remote_updated_at", ""))
+			if not (pending_value is Dictionary) or pending_value.is_empty():
 				career_cache_read_only = true
-				read_only_reason = "Cloud timestamp comparison was unavailable for a queued local save."
-				if pending_value is Dictionary:
+				read_only_reason = "A queued local save is incomplete and has been preserved for recovery."
+			elif remote_updated_at.is_empty() or base_updated_at.is_empty():
+				career_cache_read_only = true
+				read_only_reason = "Cloud version metadata is unavailable; the queued local save has been preserved."
+				chosen_snapshot = pending_value.duplicate(true)
+			else:
+				var timestamp_order := _compare_cloud_timestamps(remote_updated_at, base_updated_at)
+				if timestamp_order > 0:
+					# The cloud changed after this local save was queued: cloud wins.
+					cache.clear_pending_career_save(requested_user_id, career_id)
+				elif timestamp_order < 0:
+					# Do not overwrite a newer queued base with an older cloud read.
+					career_cache_read_only = true
+					read_only_reason = "The cloud record is older than the queued save's base version; synchronization is not yet confirmed."
 					chosen_snapshot = pending_value.duplicate(true)
-		cache.store_career_snapshot(user_id, career_id, chosen_snapshot, str(row.get("updated_at", "")))
+				elif pending_value == cloud_snapshot:
+					# The cloud save completed before the outbox could be cleared.
+					cache.clear_pending_career_save(requested_user_id, career_id)
+				else:
+					# The cloud row still matches the precise base version for this
+					# outbox item. Replay once, then verify with a fresh GET.
+					var replay_result: Dictionary = await _replay_pending_career_save(requested_user_id, career_id, pending_value)
+					if bool(replay_result.get("ok", false)):
+						row = replay_result["row"]
+						cloud_snapshot = replay_result["snapshot"]
+						chosen_snapshot = cloud_snapshot.duplicate(true)
+						remote_updated_at = str(row.get("updated_at", ""))
+						cache.clear_pending_career_save(requested_user_id, career_id)
+						career_cache_read_only = false
+					else:
+						career_cache_read_only = true
+						read_only_reason = str(replay_result.get("error", "The queued save could not be verified on the cloud."))
+						chosen_snapshot = pending_value.duplicate(true)
+
+		cache.store_career_snapshot(requested_user_id, career_id, chosen_snapshot, remote_updated_at)
 		row["career_data"] = chosen_snapshot.duplicate(true)
 		rows[0] = row
 		wrapper["data"] = rows
 		response["data"] = wrapper
+
 	last_career_fetch_diagnostic = {
 		"state": "CLOUD CAREER LOADED READ-ONLY" if career_cache_read_only else "CLOUD CAREER VERIFIED",
 		"ok": true,
@@ -469,6 +473,125 @@ func load_career() -> Dictionary:
 	}
 	return response
 
+
+func _career_row_matches_session(row: Dictionary, expected_user_id: String) -> bool:
+	if expected_user_id.is_empty():
+		return false
+	for owner_field in ["user_id", "owner_id"]:
+		if row.has(owner_field) and str(row.get(owner_field, "")).strip_edges() != expected_user_id:
+			return false
+	# The request uses the authenticated bearer token against /careers/me.
+	# If the server omits owner metadata from its projection, that route is
+	# the ownership boundary; any explicit owner value must match this user.
+	return true
+
+
+func _build_cloud_career_snapshot(row: Dictionary, requested_career_id: String) -> Dictionary:
+	var remote_value: Variant = row.get("career_data", {})
+	if not (remote_value is Dictionary):
+		return {}
+	var snapshot: Dictionary = remote_value.duplicate(true)
+	snapshot["full_name"] = str(row.get("founder_name", snapshot.get("full_name", "")))
+	snapshot["company_name"] = str(row.get("company_name", snapshot.get("company_name", "")))
+	snapshot["logo_id"] = int(row.get("insignia_id", snapshot.get("logo_id", 1)))
+	snapshot["career_id"] = requested_career_id
+	return snapshot
+
+
+func _load_cached_career_fallback(cloud_error: String, status: int, network_result: int) -> Dictionary:
+	var cached_response := load_cached_career_snapshot()
+	if bool(cached_response.get("ok", false)):
+		cached_response["cloud_fallback_reason"] = cloud_error
+		cached_response["cloud_http_status"] = status
+		cached_response["cloud_network_result"] = network_result
+		last_career_fetch_diagnostic = {
+			"state": "DEVICE CACHE FALLBACK",
+			"ok": false,
+			"source": "device cache",
+			"read_only": true,
+			"status": status,
+			"network_result": network_result,
+			"error": cloud_error
+		}
+		return cached_response
+	last_career_fetch_diagnostic = {
+		"state": "CLOUD CAREER UNAVAILABLE",
+		"ok": false,
+		"source": "cloud",
+		"status": status,
+		"network_result": network_result,
+		"error": cloud_error
+	}
+	return {"ok": false, "status": status, "network_result": network_result, "error": cloud_error}
+
+
+func _replay_pending_career_save(expected_user_id: String, expected_career_id: String, snapshot: Dictionary) -> Dictionary:
+	if not is_authenticated() or user_id != expected_user_id or snapshot.is_empty():
+		return {"ok": false, "error": "The authenticated session changed before the queued save could be synchronized."}
+	var save_response: Dictionary = await _request_json(
+		"/careers/me",
+		HTTPClient.METHOD_PUT,
+		{
+			"founder_name": str(snapshot.get("full_name", "")),
+			"company_name": str(snapshot.get("company_name", "")),
+			"insignia_id": int(snapshot.get("logo_id", 1)),
+			"career_data": snapshot
+		},
+		true,
+		CAREER_SAVE_TIMEOUT_SECONDS
+	)
+	if not bool(save_response.get("ok", false)):
+		return {"ok": false, "error": str(save_response.get("error", "The queued career save could not be uploaded."))}
+	if not is_authenticated() or user_id != expected_user_id:
+		return {"ok": false, "error": "The authenticated session changed while the queued career save was uploading."}
+
+	var verify_response: Dictionary = await _request_json("/careers/me", HTTPClient.METHOD_GET, {}, true)
+	if not bool(verify_response.get("ok", false)):
+		return {"ok": false, "error": "The queued save was sent, but its cloud result could not be verified yet."}
+	var verify_wrapper_value: Variant = verify_response.get("data", {})
+	if not (verify_wrapper_value is Dictionary):
+		return {"ok": false, "error": "The queued save verification returned an invalid response."}
+	var verify_rows_value: Variant = verify_wrapper_value.get("data", [])
+	if not (verify_rows_value is Array) or verify_rows_value.size() != 1 or not (verify_rows_value[0] is Dictionary):
+		return {"ok": false, "error": "The queued save verification did not return one career record."}
+	var verified_row: Dictionary = verify_rows_value[0]
+	if not _career_row_matches_session(verified_row, expected_user_id) or str(verified_row.get("id", "")) != expected_career_id:
+		return {"ok": false, "error": "The verified cloud career does not match this account and career."}
+	var verified_snapshot := _build_cloud_career_snapshot(verified_row, expected_career_id)
+	if verified_snapshot != snapshot:
+		return {"ok": false, "error": "The cloud response did not confirm the queued career data exactly."}
+	return {"ok": true, "row": verified_row, "snapshot": verified_snapshot}
+
+
+func _compare_cloud_timestamps(left: String, right: String) -> int:
+	if left.is_empty() or right.is_empty():
+		return 0
+	var left_seconds := _parse_cloud_timestamp(left)
+	var right_seconds := _parse_cloud_timestamp(right)
+	if left_seconds != right_seconds:
+		return 1 if left_seconds > right_seconds else -1
+	var left_fraction := _parse_cloud_timestamp_fraction(left)
+	var right_fraction := _parse_cloud_timestamp_fraction(right)
+	if left_fraction == right_fraction:
+		return 0
+	return 1 if left_fraction > right_fraction else -1
+
+
+func _parse_cloud_timestamp_fraction(value: String) -> int:
+	var decimal_index := value.find(".", 19)
+	if decimal_index < 0:
+		return 0
+	var suffix_index := value.length()
+	for marker in ["Z", "+", "-"]:
+		var marker_index := value.find(marker, decimal_index + 1)
+		if marker_index >= 0:
+			suffix_index = mini(suffix_index, marker_index)
+	var fraction := value.substr(decimal_index + 1, suffix_index - decimal_index - 1).left(6)
+	if fraction.is_empty() or not fraction.is_valid_int():
+		return 0
+	while fraction.length() < 6:
+		fraction += "0"
+	return int(fraction)
 
 
 func restore_offline_identity() -> bool:
