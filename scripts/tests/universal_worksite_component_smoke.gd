@@ -122,60 +122,45 @@ func _run_universal_worksite_component_test() -> void:
 		return
 
 	var sample_display := lab.find_child("SampleDisplay", true, false) as ColorRect
+	var neutral_button := lab.find_child("NeutralButton", true, false) as Button
 	var mint_button := lab.find_child("MintButton", true, false) as Button
-	var count_input := lab.find_child("ButtonCountInput", true, false) as SpinBox
-	if sample_display == null or mint_button == null or count_input == null:
-		_fail("The Lab's preview, color controls, or live button-count input is missing.")
+	var amber_button := lab.find_child("AmberButton", true, false) as Button
+	if sample_display == null or neutral_button == null or mint_button == null or amber_button == null:
+		_fail("The Lab's display preview or fixed glass sample buttons are missing.")
 		return
-	mint_button.emit_signal("pressed")
-	if sample_display.color != Color("#8FC6A8"):
-		_fail("The right-side controls did not update the left-side display.")
-		return
+	if lab.find_child("ButtonCountInput", true, false) != null or lab.find_child("ButtonCountRow", true, false) != null:
+		_fail("The old button amount selector must be removed from the Lab.")
 
-	count_input.value = 1
-	await process_frame
 	var button_layout := lab.find_child("CenteredControlButtonLayout", true, false) as VBoxContainer
 	if button_layout == null or button_layout.get_child_count() != 1:
-		_fail("One selected button must be centered in a single row.")
+		_fail("The Lab's fixed sample buttons must share one centered row.")
 		return
-	var one_button_row := button_layout.get_child(0) as HBoxContainer
-	if one_button_row == null or one_button_row.get_child_count() != 1:
-		_fail("The one-button preview must contain exactly one button.")
-		return
-
-	count_input.value = 4
-	await process_frame
-	button_layout = lab.find_child("CenteredControlButtonLayout", true, false) as VBoxContainer
-	if button_layout == null or button_layout.get_child_count() != 1:
-		_fail("Two through four buttons must remain on one centered row.")
-		return
-	var four_button_row := button_layout.get_child(0) as HBoxContainer
-	if four_button_row == null or four_button_row.get_child_count() != 4:
-		_fail("Four buttons must fit together on the first centered row.")
+	var sample_button_row := button_layout.get_child(0) as HBoxContainer
+	if sample_button_row == null or sample_button_row.get_child_count() != 3:
+		_fail("The Lab must show three fixed sample buttons without a count selector.")
 		return
 
-	count_input.value = 5
-	await process_frame
-	button_layout = lab.find_child("CenteredControlButtonLayout", true, false) as VBoxContainer
-	if button_layout == null or button_layout.get_child_count() != 2:
-		_fail("The fifth button must create a second row.")
+	var glass_style := mint_button.get_theme_stylebox("normal") as StyleBoxFlat
+	if glass_style == null or glass_style.bg_color.a >= 0.3 or glass_style.border_color.a < 0.5:
+		_fail("Mounted sample buttons must use a transparent glass fill and a bright visible edge.")
 		return
-	var five_top_row := button_layout.get_child(0) as HBoxContainer
-	var five_bottom_row := button_layout.get_child(1) as HBoxContainer
-	if five_top_row.get_child_count() != 4 or five_bottom_row.get_child_count() != 1:
-		_fail("Five buttons must wrap as four on top and one centered below.")
+	if not is_equal_approx(float(mint_button.get_theme_font_size("font_size")), 14.0):
+		_fail("Mounted sample buttons must use the shared stronger typography.")
 		return
 
-	count_input.value = 8
-	await process_frame
-	button_layout = lab.find_child("CenteredControlButtonLayout", true, false) as VBoxContainer
-	if button_layout == null or button_layout.get_child_count() != 2:
-		_fail("Eight buttons must create two rows.")
+	mint_button.emit_signal("pressed")
+	if sample_display.color != Color("#8FC6A8"):
+		_fail("The right-side glass controls did not update the left-side display.")
 		return
-	var eight_top_row := button_layout.get_child(0) as HBoxContainer
-	var eight_bottom_row := button_layout.get_child(1) as HBoxContainer
-	if eight_top_row.get_child_count() != 4 or eight_bottom_row.get_child_count() != 4:
-		_fail("Eight buttons must create two centered rows of four.")
+
+	var late_button := Button.new()
+	late_button.text = "LATE BUTTON"
+	var sample_controls := lab_controls_host.get_child(0) as Control
+	sample_controls.add_child(late_button)
+	await process_frame
+	var late_button_style := late_button.get_theme_stylebox("normal") as StyleBoxFlat
+	if late_button_style == null or late_button_style.border_color.a < 0.5:
+		_fail("Buttons added after mounting must receive the shared glass style automatically.")
 		return
 
 	var lab_back_events := {"count": 0}
