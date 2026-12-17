@@ -36,6 +36,20 @@ func _run_test() -> void:
 	client.name = "SessionPersistenceSmokeClient"
 	root.add_child(client)
 
+	# Regression checks for career ownership and sub-second version ordering.
+	if not bool(client.call("_career_row_matches_session", {"user_id": "smoke-user-id"}, "smoke-user-id")):
+		_fail("A career row owned by the authenticated user was rejected.")
+		return
+	if bool(client.call("_career_row_matches_session", {"user_id": "different-user-id"}, "smoke-user-id")):
+		_fail("A career row owned by another account was accepted.")
+		return
+	if int(client.call("_compare_cloud_timestamps", "2026-12-14T00:00:00.200000Z", "2026-12-14T00:00:00.100000Z")) <= 0:
+		_fail("Cloud timestamp comparison ignored sub-second ordering.")
+		return
+	if int(client.call("_compare_cloud_timestamps", "2026-12-14T00:00:00.100000Z", "2026-12-14T00:00:00.100000Z")) != 0:
+		_fail("Identical cloud timestamps were not treated as equal.")
+		return
+
 	client._store_session({
 		"access_token": "smoke-access-token",
 		"refresh_token": "smoke-refresh-token",
