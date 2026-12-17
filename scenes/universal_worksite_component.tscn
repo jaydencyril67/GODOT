@@ -12,230 +12,133 @@ grow_vertical = 2
 mouse_filter = 0
 script = ExtResource("1_component")
 
-[node name="Backdrop" type="ColorRect" parent="."]
+[node name="WorksiteRoot" type="Control" parent="."]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.018, 0.022, 0.03, 1)
+mouse_filter = 1
+
+[node name="WorksiteBackdrop" type="ColorRect" parent="WorksiteRoot"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
 mouse_filter = 2
+color = Color(0.160784, 0.168627, 0.176471, 1)
 
-[node name="OuterMargin" type="MarginContainer" parent="."]
+[node name="WorksiteMainContent" type="HBoxContainer" parent="WorksiteRoot"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 16.0
-offset_top = 12.0
-offset_right = -16.0
-offset_bottom = -12.0
+offset_left = 20.0
+offset_top = 68.0
+offset_right = -20.0
+offset_bottom = -80.0
 grow_horizontal = 2
 grow_vertical = 2
+theme_override_constants/separation = 0
 
-[node name="RootColumn" type="VBoxContainer" parent="OuterMargin"]
-layout_mode = 2
-theme_override_constants/separation = 10
-
-[node name="HeaderPanel" type="PanelContainer" parent="OuterMargin/RootColumn"]
-layout_mode = 2
-custom_minimum_size = Vector2(0, 68)
-
-[node name="HeaderRow" type="HBoxContainer" parent="OuterMargin/RootColumn/HeaderPanel"]
-layout_mode = 2
-theme_override_constants/separation = 12
-
-[node name="BackButton" type="Button" parent="OuterMargin/RootColumn/HeaderPanel/HeaderRow"]
-custom_minimum_size = Vector2(104, 42)
-layout_mode = 2
-text = "←  BACK"
-
-[node name="TitleStack" type="VBoxContainer" parent="OuterMargin/RootColumn/HeaderPanel/HeaderRow"]
+[node name="DisplayRegion" type="VBoxContainer" parent="WorksiteRoot/WorksiteMainContent"]
 layout_mode = 2
 size_flags_horizontal = 3
-alignment = 1
-theme_override_constants/separation = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 10
 
-[node name="TitleLabel" type="Label" parent="OuterMargin/RootColumn/HeaderPanel/HeaderRow/TitleStack"]
+[node name="DisplayHeading" type="Label" parent="WorksiteRoot/WorksiteMainContent/DisplayRegion"]
 layout_mode = 2
-text = "UNIVERSAL WORKSITE"
-theme_override_font_sizes/font_size = 21
+text = "DISPLAY"
 
-[node name="SubtitleLabel" type="Label" parent="OuterMargin/RootColumn/HeaderPanel/HeaderRow/TitleStack"]
+[node name="DisplayContentHost" type="Control" parent="WorksiteRoot/WorksiteMainContent/DisplayRegion"]
 layout_mode = 2
-text = "Reusable worksite interface"
-theme_override_font_sizes/font_size = 11
+size_flags_horizontal = 3
+size_flags_vertical = 3
+mouse_filter = 1
 
-[node name="StateLabel" type="Label" parent="OuterMargin/RootColumn/HeaderPanel/HeaderRow"]
-custom_minimum_size = Vector2(92, 0)
+[node name="ControlsRegion" type="VBoxContainer" parent="WorksiteRoot/WorksiteMainContent"]
 layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 10
+
+[node name="ControlsHeading" type="Label" parent="WorksiteRoot/WorksiteMainContent/ControlsRegion"]
+layout_mode = 2
+text = "CONTROLS"
+
+[node name="ControlsScroll" type="ScrollContainer" parent="WorksiteRoot/WorksiteMainContent/ControlsRegion"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+vertical_scroll_mode = 1
+
+[node name="ControlsContentHost" type="VBoxContainer" parent="WorksiteRoot/WorksiteMainContent/ControlsRegion/ControlsScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 10
+
+[node name="WorksiteBackButton" type="Button" parent="WorksiteRoot"]
+layout_mode = 1
+anchors_preset = 0
+offset_left = 20.0
+offset_top = 12.0
+offset_right = 102.0
+offset_bottom = 60.0
+focus_mode = 0
+text = "BACK"
+
+[node name="WorksiteProgress" type="VBoxContainer" parent="WorksiteRoot"]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -170.0
+offset_top = 12.0
+offset_right = -20.0
+offset_bottom = 50.0
+grow_horizontal = 0
+theme_override_constants/separation = 4
+
+[node name="ProgressNumber" type="Label" parent="WorksiteRoot/WorksiteProgress"]
+layout_mode = 2
+text = "STEP 1 / 1"
 horizontal_alignment = 1
 vertical_alignment = 1
-text = "READY"
 
-[node name="BodyRow" type="HBoxContainer" parent="OuterMargin/RootColumn"]
+[node name="WizardProgressBar" type="ProgressBar" parent="WorksiteRoot/WorksiteProgress"]
+custom_minimum_size = Vector2(0, 7)
 layout_mode = 2
-size_flags_vertical = 3
-theme_override_constants/separation = 12
-
-[node name="SectionsPanel" type="PanelContainer" parent="OuterMargin/RootColumn/BodyRow"]
-custom_minimum_size = Vector2(164, 0)
-layout_mode = 2
-size_flags_vertical = 3
-
-[node name="SectionColumn" type="VBoxContainer" parent="OuterMargin/RootColumn/BodyRow/SectionsPanel"]
-layout_mode = 2
-theme_override_constants/separation = 12
-
-[node name="SectionHeading" type="Label" parent="OuterMargin/RootColumn/BodyRow/SectionsPanel/SectionColumn"]
-layout_mode = 2
-text = "WORKFLOW"
-
-[node name="NavigationList" type="VBoxContainer" parent="OuterMargin/RootColumn/BodyRow/SectionsPanel/SectionColumn"]
-layout_mode = 2
-size_flags_vertical = 3
-theme_override_constants/separation = 7
-
-[node name="SectionFootnote" type="Label" parent="OuterMargin/RootColumn/BodyRow/SectionsPanel/SectionColumn"]
-layout_mode = 2
-text = "SHARED SHELL\nSPECIALIZED CONTENT"
-horizontal_alignment = 1
-autowrap_mode = 3
-
-[node name="WorkspacePanel" type="PanelContainer" parent="OuterMargin/RootColumn/BodyRow"]
-custom_minimum_size = Vector2(250, 0)
-layout_mode = 2
-size_flags_horizontal = 3
-size_flags_vertical = 3
-
-[node name="WorkspaceColumn" type="VBoxContainer" parent="OuterMargin/RootColumn/BodyRow/WorkspacePanel"]
-layout_mode = 2
-theme_override_constants/separation = 10
-
-[node name="WorkspaceHeader" type="HBoxContainer" parent="OuterMargin/RootColumn/BodyRow/WorkspacePanel/WorkspaceColumn"]
-custom_minimum_size = Vector2(0, 34)
-layout_mode = 2
-theme_override_constants/separation = 6
-
-[node name="WorkspaceTitleLabel" type="Label" parent="OuterMargin/RootColumn/BodyRow/WorkspacePanel/WorkspaceColumn/WorkspaceHeader"]
-layout_mode = 2
-size_flags_horizontal = 3
-text = "WORKSPACE"
-
-[node name="CompactSectionSelector" type="OptionButton" parent="OuterMargin/RootColumn/BodyRow/WorkspacePanel/WorkspaceColumn/WorkspaceHeader"]
-custom_minimum_size = Vector2(124, 34)
-layout_mode = 2
-focus_mode = 0
-
-[node name="InspectorToggleButton" type="Button" parent="OuterMargin/RootColumn/BodyRow/WorkspacePanel/WorkspaceColumn/WorkspaceHeader"]
-custom_minimum_size = Vector2(88, 34)
-layout_mode = 2
-text = "INSPECTOR"
-focus_mode = 0
-
-[node name="WorkspaceHost" type="ScrollContainer" parent="OuterMargin/RootColumn/BodyRow/WorkspacePanel/WorkspaceColumn"]
-layout_mode = 2
-size_flags_vertical = 3
-size_flags_horizontal = 3
-horizontal_scroll_mode = 0
-vertical_scroll_mode = 1
-
-[node name="WorkspaceEmptyState" type="VBoxContainer" parent="OuterMargin/RootColumn/BodyRow/WorkspacePanel/WorkspaceColumn/WorkspaceHost"]
-custom_minimum_size = Vector2(200, 130)
-layout_mode = 2
-size_flags_horizontal = 3
-size_flags_vertical = 3
-alignment = 1
-theme_override_constants/separation = 8
-
-[node name="EmptyTitle" type="Label" parent="OuterMargin/RootColumn/BodyRow/WorkspacePanel/WorkspaceColumn/WorkspaceHost/WorkspaceEmptyState"]
-layout_mode = 2
-text = "WORKSPACE SLOT"
-horizontal_alignment = 1
-
-[node name="EmptyDescription" type="Label" parent="OuterMargin/RootColumn/BodyRow/WorkspacePanel/WorkspaceColumn/WorkspaceHost/WorkspaceEmptyState"]
-custom_minimum_size = Vector2(0, 42)
-layout_mode = 2
-text = "Add a specialized Control scene here. The shared shell owns the surrounding interface."
-horizontal_alignment = 1
-autowrap_mode = 3
-
-[node name="InspectorPanel" type="PanelContainer" parent="OuterMargin/RootColumn/BodyRow"]
-custom_minimum_size = Vector2(218, 0)
-layout_mode = 2
-size_flags_vertical = 3
-
-[node name="InspectorColumn" type="VBoxContainer" parent="OuterMargin/RootColumn/BodyRow/InspectorPanel"]
-layout_mode = 2
-theme_override_constants/separation = 10
-
-[node name="InspectorHeading" type="Label" parent="OuterMargin/RootColumn/BodyRow/InspectorPanel/InspectorColumn"]
-layout_mode = 2
-text = "INSPECTOR"
-
-[node name="InspectorHost" type="ScrollContainer" parent="OuterMargin/RootColumn/BodyRow/InspectorPanel/InspectorColumn"]
-layout_mode = 2
-size_flags_vertical = 3
-size_flags_horizontal = 3
-horizontal_scroll_mode = 0
-vertical_scroll_mode = 1
-
-[node name="InspectorEmptyState" type="VBoxContainer" parent="OuterMargin/RootColumn/BodyRow/InspectorPanel/InspectorColumn/InspectorHost"]
-custom_minimum_size = Vector2(150, 120)
-layout_mode = 2
-size_flags_horizontal = 3
-size_flags_vertical = 3
-alignment = 1
-theme_override_constants/separation = 7
-
-[node name="InspectorEmptyTitle" type="Label" parent="OuterMargin/RootColumn/BodyRow/InspectorPanel/InspectorColumn/InspectorHost/InspectorEmptyState"]
-layout_mode = 2
-text = "INSPECTOR SLOT"
-horizontal_alignment = 1
-
-[node name="InspectorEmptyDescription" type="Label" parent="OuterMargin/RootColumn/BodyRow/InspectorPanel/InspectorColumn/InspectorHost/InspectorEmptyState"]
-custom_minimum_size = Vector2(0, 48)
-layout_mode = 2
-text = "Optional controls, values and contextual details appear here."
-horizontal_alignment = 1
-autowrap_mode = 3
-
-[node name="FooterPanel" type="PanelContainer" parent="OuterMargin/RootColumn"]
-layout_mode = 2
-custom_minimum_size = Vector2(0, 56)
-
-[node name="FooterRow" type="HBoxContainer" parent="OuterMargin/RootColumn/FooterPanel"]
-layout_mode = 2
-theme_override_constants/separation = 8
-alignment = 1
-
-[node name="FooterStatusLabel" type="Label" parent="OuterMargin/RootColumn/FooterPanel/FooterRow"]
-custom_minimum_size = Vector2(92, 0)
-layout_mode = 2
-text = "READY"
-
-[node name="ProgressLabel" type="Label" parent="OuterMargin/RootColumn/FooterPanel/FooterRow"]
-custom_minimum_size = Vector2(112, 0)
-layout_mode = 2
-size_flags_horizontal = 3
-text = "PREPARING"
-
-[node name="SetupProgress" type="ProgressBar" parent="OuterMargin/RootColumn/FooterPanel/FooterRow"]
-custom_minimum_size = Vector2(90, 12)
-layout_mode = 2
+max_value = 1.0
+value = 1.0
 show_percentage = false
 
-[node name="FooterSpacer" type="Control" parent="OuterMargin/RootColumn/FooterPanel/FooterRow"]
-layout_mode = 2
-size_flags_horizontal = 3
+[node name="PreviousStepButton" type="Button" parent="WorksiteRoot"]
+layout_mode = 1
+anchors_preset = 0
+offset_left = 20.0
+offset_top = -74.0
+offset_right = 74.0
+offset_bottom = -20.0
+anchor_top = 1.0
+anchor_bottom = 1.0
+focus_mode = 0
+text = "‹"
 
-[node name="SecondaryActionButton" type="Button" parent="OuterMargin/RootColumn/FooterPanel/FooterRow"]
-custom_minimum_size = Vector2(86, 40)
-layout_mode = 2
-text = "RESET"
-
-[node name="PrimaryActionButton" type="Button" parent="OuterMargin/RootColumn/FooterPanel/FooterRow"]
-custom_minimum_size = Vector2(116, 40)
-layout_mode = 2
-text = "APPLY"
+[node name="NextStepButton" type="Button" parent="WorksiteRoot"]
+layout_mode = 1
+anchors_preset = 0
+offset_left = -74.0
+offset_top = -74.0
+offset_right = -20.0
+offset_bottom = -20.0
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+focus_mode = 0
+text = "›"
