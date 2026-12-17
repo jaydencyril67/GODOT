@@ -57,6 +57,7 @@ const STAFF_WORKSITES_LAYER_SCENE_PATH := "res://scenes/staff_worksites_layer.ts
 const LANDING_CAMPUS_SCENE_PATH := "res://scenes/landing_campus.tscn"
 const COMPANY_CAMPUS_SCENE_PATH := "res://scenes/company_campus.tscn"
 const WORLD_GLOBE_SCENE_PATH := "res://scenes/world_globe.tscn"
+const WORKER_MODEL_FACTORY_SCENE_PATH := "res://scenes/worker_model_factory.tscn"
 const CONFIRM_MODAL_SCRIPT_PATH := "res://scripts/ui/digitalworld_confirm_modal.gd"
 const APIClientScript = preload("res://scripts/network/api_client.gd")
 const BuildingCostEngineScript = preload("res://scripts/world/building_cost_engine.gd")
@@ -107,6 +108,7 @@ var landing_world: Node3D
 var company_campus: Node3D
 var campus_phone_return_active := false
 var world_globe: Node3D
+var worker_model_factory: Node3D
 var research_allocation_dashboard: Control
 var project_dashboard: Control
 var phone_creation_worksite: Node3D
@@ -703,6 +705,9 @@ func _clear_world() -> void:
 	if is_instance_valid(world_globe):
 		world_globe.queue_free()
 	world_globe = null
+	if is_instance_valid(worker_model_factory):
+		worker_model_factory.queue_free()
+	worker_model_factory = null
 	# The generated campus snapshot is already on disk. Release only the live
 	# Node tree for Android memory; the next Continue restores the packed copy and
 	# reconciles current career state without repacking or regenerating the world.
@@ -848,7 +853,10 @@ func _show_menu() -> void:
 	menu_rule.color = Color(0.72, 0.49, 0.20, 0.82)
 	menu.add_child(menu_rule)
 
-	var new_game := _add_action_button(menu, "NEW GAME", true, _start_new_game)
+	# Local worker preview is deliberately available before account detection.
+	var worker_factory := _add_action_button(menu, "WORKER MODEL FACTORY", true, _open_worker_model_factory)
+	worker_factory.set_meta("requires_account", false)
+	var new_game := _add_action_button(menu, "NEW GAME", false, _start_new_game)
 	new_game.set_meta("requires_account", true)
 	var continue_game := _add_action_button(menu, "CONTINUE", false, _load_game_pressed)
 	continue_game.set_meta("requires_account", true)
@@ -858,7 +866,7 @@ func _show_menu() -> void:
 	settings.set_meta("requires_account", false)
 	var exit_game := _add_action_button(menu, "EXIT", false, _confirm_exit)
 	exit_game.set_meta("requires_account", false)
-	landing_menu_buttons = [new_game, continue_game, account, settings, exit_game]
+	landing_menu_buttons = [worker_factory, new_game, continue_game, account, settings, exit_game]
 	for button in landing_menu_buttons:
 		button.custom_minimum_size = Vector2(0, 42 if compact else 54)
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -876,6 +884,36 @@ func _show_menu() -> void:
 	# Menu interaction is independent of the promotional text/cinematic reveal.
 	_update_landing_button_states()
 	landing_world.connect("cinematic_reveal_finished", _animate_landing_menu.bind(root, welcome, command_area, command_panel))
+
+
+func _open_worker_model_factory() -> void:
+	# A local development tool: no login, career, or online-service dependency.
+	pending_authenticated_action = ""
+	current_screen = "worker_model_factory"
+	if is_instance_valid(confirm_modal):
+		confirm_modal.dismiss()
+	_clear_world()
+	if is_instance_valid(ui_layer):
+		ui_layer.hide()
+		if ui_layer != create_ui_layer:
+			ui_layer.queue_free()
+	ui_layer = null
+	ui_root = null
+
+	var factory_scene := _load_feature_scene(WORKER_MODEL_FACTORY_SCENE_PATH, "Worker Model Factory")
+	if factory_scene == null:
+		_show_menu()
+		return
+	worker_model_factory = factory_scene.instantiate() as Node3D
+	if not is_instance_valid(worker_model_factory):
+		push_error("[DigitalWorld] Worker Model Factory could not be instantiated.")
+		_show_menu()
+		return
+	worker_model_factory.name = "Worker_Model_Factory"
+	var back_callback := Callable(self, "_show_menu")
+	if not worker_model_factory.is_connected("back_requested", back_callback):
+		worker_model_factory.connect("back_requested", back_callback)
+	add_child(worker_model_factory)
 
 
 func _suspend_company_campus_for_phone_app() -> void:
@@ -2037,6 +2075,10 @@ func _set_account_detection_state(state: String) -> void:
 	# Apply readiness immediately when the shared account result changes.
 	# Never wait for career loading, alert dismissal, or cinematic/text animation.
 	_update_landing_button_states()
+	# Account checks may finish while the standalone worker factory is open.
+	# Never raise the landing-page account modal over another active scene.
+	if current_screen != "menu":
+		return
 	var modal := _ensure_confirm_modal()
 	if not is_instance_valid(modal):
 		return
@@ -2058,8 +2100,10 @@ func _set_account_detection_state(state: String) -> void:
 			detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			detail.add_theme_color_override("font_color", Color("#D6D0C5"))
 			content.add_child(detail)
+			var factory_button := _add_action_button(content, "OPEN WORKER MODEL FACTORY", true, _open_worker_model_factory)
+			factory_button.custom_minimum_size.y = 50
 			account_detection_spinner_label = spinner
-			modal.show_status_prompt("ACCOUNT DETECTION", "Please wait while Digital World checks your account.", content)
+			modal.show_status_prompt("ACCOUNT DETECTION", "You can open the local Worker Model Factory without signing in.", content)
 		"loading_career":
 			var content := VBoxContainer.new()
 			content.name = "AccountCareerLoadingContent"
@@ -2076,8 +2120,10 @@ func _set_account_detection_state(state: String) -> void:
 			detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			detail.add_theme_color_override("font_color", Color("#D6D0C5"))
 			content.add_child(detail)
+			var factory_button := _add_action_button(content, "OPEN WORKER MODEL FACTORY", true, _open_worker_model_factory)
+			factory_button.custom_minimum_size.y = 50
 			account_detection_spinner_label = spinner
-			modal.show_status_prompt("LOADING YOUR CAREER", "Your account is connected. Please wait while your Digital World career is prepared.", content)
+			modal.show_status_prompt("LOADING YOUR CAREER", "Your account is connected. You can still open the local Worker Model Factory.", content)
 		"career_unavailable":
 			account_detection_spinner_label = null
 			modal.show_status_prompt("CAREER UNAVAILABLE", "Logged in as %s, but your saved career could not be loaded. Check your connection and try again." % str(api_client.user_email))
