@@ -45,3 +45,30 @@ The Display host accepts any Control, including an authored SubViewportContainer
 ## Lab status
 
 The Universal Worksite Lab is an independent preview of the two-region structure. It uses a fixed set of three glass sample buttons to update the left-side surface preview. The old button amount selector has been removed.
+
+
+## Reusable slider
+
+The slider is an independently authored scene at `res://scenes/universal_worksite_slider.tscn`.
+It owns its title, live value, horizontal range and glass minus/plus buttons, so worksites
+configure data and connect behavior instead of rebuilding the control.
+
+    var slider_scene: PackedScene = load("res://scenes/universal_worksite_slider.tscn")
+    var slider: Control = slider_scene.instantiate()
+    controls.add_child(slider)
+    slider.call("configure", {
+        "label_text": "BATTERY CAPACITY",
+        "minimum": 1000.0,
+        "maximum": 8000.0,
+        "increment": 100.0,
+        "value": 4500.0,
+        "value_suffix": " mAh",
+        "adjustment_step": 100.0
+    })
+    slider.value_changed.connect(_on_capacity_changed)
+
+The public API includes `configure(Dictionary)`, `set_slider_value(float, emit_change)`,
+`get_slider_value()`, `set_range(minimum, maximum, increment)`, and `set_title(String)`.
+The component emits `value_changed(float)`, `drag_started`, and `drag_ended(float)`.
+It is self-styled when used alone and uses the same shared glass-button style as the
+Universal Worksite shell when mounted inside it.
