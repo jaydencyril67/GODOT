@@ -290,7 +290,7 @@ func _run_test_body() -> void:
 	if fence_pickets.multimesh == null or fence_pickets.multimesh.instance_count < 25000:
 		_fail("The vertical wooden picket panels are missing or incomplete.")
 		return
-	if str(fences.get_meta("fence_material_pipeline", "")) != "shared_tileable_128px_mipmapped_textures_with_per_instance_palette" or int(fences.get_meta("fence_material_profile_count", 0)) != 4:
+	if str(fences.get_meta("fence_material_pipeline", "")) != "shared_tileable_128px_mipmapped_textures_with_per_instance_palette" or int(fences.get_meta("fence_material_texture_profile_count", 0)) != 4:
 		_fail("The campus fence is missing its four-profile shared texture and palette pipeline.")
 		return
 	var wooden_tint_a := FenceMaterialLibraryScript.get_instance_tint(1, "pickets", Vector3.ZERO)
