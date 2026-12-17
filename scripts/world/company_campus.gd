@@ -392,14 +392,16 @@ func _is_section_accessible(section_index: int) -> bool:
 
 func _get_internal_plot_sides(row_index: int, column_index: int) -> Array[String]:
 	var sides: Array[String] = []
-	# Every edge shared with another plot now opens onto its own asphalt road.
-	if column_index > 0:
+	var center_x := float(SECTION_COLUMN_CENTERS[column_index])
+	var center_z := float(SECTION_ROW_CENTERS[row_index])
+	# Determine road-facing edges from world coordinates, not plot-ID order.
+	if center_x - SECTION_HALF_WIDTH > -HALF_WIDTH + 6.0:
 		sides.append("west")
-	if column_index < CAMPUS_GRID_COLUMNS - 1:
+	if center_x + SECTION_HALF_WIDTH < HALF_WIDTH - 6.0:
 		sides.append("east")
-	if row_index > 0:
+	if center_z + SECTION_HALF_DEPTH < HALF_DEPTH - 6.0:
 		sides.append("north")
-	if row_index < CAMPUS_GRID_ROWS - 1:
+	if center_z - SECTION_HALF_DEPTH > -HALF_DEPTH + 6.0:
 		sides.append("south")
 	return sides
 

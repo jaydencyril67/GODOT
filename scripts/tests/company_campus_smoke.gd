@@ -216,13 +216,15 @@ func _run_test_body() -> void:
 			_fail("Campus plot %d must not contain an internal plot landmark sign." % section_index)
 			return
 		var expected_sides: Array[String] = []
-		if column_index > 0:
+		var expected_plot_x := expected_columns[column_index]
+		var expected_plot_z := expected_rows[row_index]
+		if expected_plot_x - 44.0 > -394.0:
 			expected_sides.append("west")
-		if column_index < 7:
+		if expected_plot_x + 44.0 < 394.0:
 			expected_sides.append("east")
-		if row_index > 0:
+		if expected_plot_z + 69.0 < 294.0:
 			expected_sides.append("north")
-		if row_index < 3:
+		if expected_plot_z - 69.0 > -294.0:
 			expected_sides.append("south")
 		var actual_sides: Array = section.get_meta("entrance_sides", [])
 		if actual_sides.size() != expected_sides.size():
@@ -918,13 +920,15 @@ func _run_test_body() -> void:
 		var column_index := zero_based_index % 8
 		var center := Vector3(expected_columns[column_index], 0.0, expected_rows[row_index])
 		var expected_sides: Array[String] = []
-		if column_index > 0:
+		var expected_plot_x := expected_columns[column_index]
+		var expected_plot_z := expected_rows[row_index]
+		if expected_plot_x - 44.0 > -394.0:
 			expected_sides.append("west")
-		if column_index < 7:
+		if expected_plot_x + 44.0 < 394.0:
 			expected_sides.append("east")
-		if row_index > 0:
+		if expected_plot_z + 69.0 < 294.0:
 			expected_sides.append("north")
-		if row_index < 3:
+		if expected_plot_z - 69.0 > -294.0:
 			expected_sides.append("south")
 		for side in expected_sides:
 			expected_gate_total += 1

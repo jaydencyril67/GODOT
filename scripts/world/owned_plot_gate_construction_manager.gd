@@ -16,6 +16,9 @@ const SECTION_COLUMN_CENTERS := [-250.0, -350.0, -50.0, -150.0, 150.0, 50.0, 350
 const SECTION_ROW_CENTERS := [225.0, 75.0, -75.0, -225.0]
 const SECTION_HALF_WIDTH := 44.0
 const SECTION_HALF_DEPTH := 69.0
+const CAMPUS_HALF_WIDTH := 400.0
+const CAMPUS_HALF_DEPTH := 300.0
+const CAMPUS_EDGE_MARGIN := 6.0
 const EXPECTED_WORKER_COUNT := 3
 const WORKER_STANDOFF := 1.8
 const GATE_TRANSITION_SECONDS := 0.62
@@ -139,17 +142,17 @@ static func get_plot_entrance_sides(plot_id: String) -> Array[String]:
 	var column_index := section_index % CAMPUS_GRID_COLUMNS
 	var row_index := floori(float(section_index) / float(CAMPUS_GRID_COLUMNS))
 	var sides: Array[String] = []
-	# Every plot edge shared with another plot faces a real asphalt road.
-	for side_value in ["west", "east", "north", "south"]:
-		var side: String = str(side_value)
-		var road_facing_side := (
-			(side == "west" and column_index > 0)
-			or (side == "east" and column_index < CAMPUS_GRID_COLUMNS - 1)
-			or (side == "north" and row_index > 0)
-			or (side == "south" and row_index < 3)
-		)
-		if road_facing_side:
-			sides.append(side)
+	var center_x := float(SECTION_COLUMN_CENTERS[column_index])
+	var center_z := float(SECTION_ROW_CENTERS[row_index])
+	# Select only edges which physically border another plot across an asphalt lane.
+	if center_x - SECTION_HALF_WIDTH > -CAMPUS_HALF_WIDTH + CAMPUS_EDGE_MARGIN:
+		sides.append("west")
+	if center_x + SECTION_HALF_WIDTH < CAMPUS_HALF_WIDTH - CAMPUS_EDGE_MARGIN:
+		sides.append("east")
+	if center_z + SECTION_HALF_DEPTH < CAMPUS_HALF_DEPTH - CAMPUS_EDGE_MARGIN:
+		sides.append("north")
+	if center_z - SECTION_HALF_DEPTH > -CAMPUS_HALF_DEPTH + CAMPUS_EDGE_MARGIN:
+		sides.append("south")
 	# Keep the former preferred entrance first for saved-gate compatibility.
 	var primary_side := "east" if column_index % 2 == 0 and column_index < CAMPUS_GRID_COLUMNS - 2 else ("west" if column_index % 2 == 1 and column_index > 1 else ("south" if row_index < 3 else "north"))
 	if sides.has(primary_side):
