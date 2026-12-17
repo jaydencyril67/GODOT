@@ -2857,8 +2857,10 @@ func _build_campus_trees_batched(progress_start: float, progress_end: float) -> 
 	trunk_multi.instance_count = positions.size()
 	var canopy_multi := MultiMesh.new()
 	canopy_multi.transform_format = MultiMesh.TRANSFORM_3D
-	canopy_multi.use_colors = true
 	canopy_multi.mesh = canopy_mesh
+	# Configure the mesh before allocating the color buffer. MultiMesh color
+	# storage must be enabled while instance_count is still zero.
+	canopy_multi.use_colors = true
 	canopy_multi.instance_count = positions.size()
 	var foliage_palette: Array[Color] = [
 		Color("#477B3D"), Color("#548448"), Color("#688F4E"),
@@ -2951,8 +2953,9 @@ func _build_campus_trees_batched(progress_start: float, progress_end: float) -> 
 		edge_multi.instance_count = transforms.size()
 		var canopy_edge_multi := MultiMesh.new()
 		canopy_edge_multi.transform_format = MultiMesh.TRANSFORM_3D
-		canopy_edge_multi.use_colors = true
 		canopy_edge_multi.mesh = canopy_mesh
+		# Enable per-instance colors before allocating this edge's instance buffer.
+		canopy_edge_multi.use_colors = true
 		canopy_edge_multi.instance_count = transforms.size()
 		for local_index in range(transforms.size()):
 			var tree_transform: Transform3D = transforms[local_index]
