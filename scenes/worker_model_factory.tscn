@@ -1,179 +1,209 @@
-[gd_scene load_steps=17 format=3]
+[gd_scene load_steps=22 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/worker_model_factory.gd" id="1_factory"]
-[ext_resource type="Script" path="res://scripts/world/campus_joystick.gd" id="2_joystick"]
-[ext_resource type="PackedScene" path="res://scenes/realistic_human_character.tscn" id="3_worker_loader"]
+[ext_resource type="PackedScene" path="res://scenes/realistic_human_character.tscn" id="2_worker_loader"]
 
-[sub_resource type="Environment" id="FactoryEnvironment"]
+[sub_resource type="Environment" id="StudioEnvironment"]
 background_mode = 1
-background_color = Color(0.055, 0.067, 0.073, 1)
+background_color = Color(0.12, 0.135, 0.145, 1)
 ambient_light_source = 2
-ambient_light_color = Color(0.75, 0.79, 0.78, 1)
-ambient_light_energy = 0.85
+ambient_light_color = Color(0.82, 0.85, 0.87, 1)
+ambient_light_energy = 0.9
 tonemap_mode = 2
 
-[sub_resource type="StandardMaterial3D" id="FactoryFloorMaterial"]
-albedo_color = Color(0.105, 0.12, 0.125, 1)
-metallic = 0.34
-roughness = 0.78
+[sub_resource type="StandardMaterial3D" id="StudioFloorMaterial"]
+albedo_color = Color(0.43, 0.46, 0.48, 1)
+roughness = 0.92
 
-[sub_resource type="StandardMaterial3D" id="FactoryWallMaterial"]
-albedo_color = Color(0.065, 0.078, 0.082, 1)
-metallic = 0.28
-roughness = 0.72
+[sub_resource type="StandardMaterial3D" id="StudioWallMaterial"]
+albedo_color = Color(0.72, 0.74, 0.75, 1)
+roughness = 0.94
 
-[sub_resource type="StandardMaterial3D" id="FactoryTrimMaterial"]
-albedo_color = Color(0.43, 0.29, 0.13, 1)
-metallic = 0.68
-roughness = 0.34
-emission_enabled = true
-emission = Color(0.19, 0.11, 0.035, 1)
-emission_energy_multiplier = 0.55
+[sub_resource type="StandardMaterial3D" id="StudioTableMaterial"]
+albedo_color = Color(0.16, 0.18, 0.19, 1)
+roughness = 0.7
+metallic = 0.08
 
-[sub_resource type="StandardMaterial3D" id="FactoryWorkbenchMaterial"]
-albedo_color = Color(0.15, 0.17, 0.17, 1)
-metallic = 0.52
-roughness = 0.56
+[sub_resource type="StandardMaterial3D" id="StudioChairFrameMaterial"]
+albedo_color = Color(0.12, 0.14, 0.15, 1)
+roughness = 0.66
+metallic = 0.24
 
-[sub_resource type="BoxMesh" id="FactoryFloorMesh"]
-size = Vector3(24, 0.35, 24)
-material = SubResource("FactoryFloorMaterial")
+[sub_resource type="StandardMaterial3D" id="StudioChairSeatMaterial"]
+albedo_color = Color(0.28, 0.31, 0.32, 1)
+roughness = 0.88
 
-[sub_resource type="BoxShape3D" id="FactoryFloorShape"]
-size = Vector3(24, 0.35, 24)
+[sub_resource type="StandardMaterial3D" id="StudioSmallItemsMaterial"]
+albedo_color = Color(0.82, 0.83, 0.81, 1)
+roughness = 0.82
 
-[sub_resource type="BoxMesh" id="FactoryBackWallMesh"]
-size = Vector3(24, 6, 0.38)
-material = SubResource("FactoryWallMaterial")
+[sub_resource type="BoxMesh" id="StudioFloorMesh"]
+size = Vector3(9, 0.2, 7.4)
+material = SubResource("StudioFloorMaterial")
 
-[sub_resource type="BoxMesh" id="FactorySideWallMesh"]
-size = Vector3(0.38, 6, 24)
-material = SubResource("FactoryWallMaterial")
+[sub_resource type="BoxMesh" id="StudioBackWallMesh"]
+size = Vector3(9, 3.7, 0.16)
+material = SubResource("StudioWallMaterial")
 
-[sub_resource type="BoxMesh" id="FactoryWorkbenchTopMesh"]
-size = Vector3(2.8, 0.14, 1.1)
-material = SubResource("FactoryWorkbenchMaterial")
+[sub_resource type="BoxMesh" id="StudioSideWallMesh"]
+size = Vector3(0.16, 3.7, 6.9)
+material = SubResource("StudioWallMaterial")
 
-[sub_resource type="BoxMesh" id="FactoryWorkbenchLegMesh"]
-size = Vector3(0.14, 0.95, 0.14)
-material = SubResource("FactoryWorkbenchMaterial")
+[sub_resource type="BoxMesh" id="StudioDeskTopMesh"]
+size = Vector3(2.1, 0.12, 0.9)
+material = SubResource("StudioTableMaterial")
 
-[sub_resource type="TorusMesh" id="WorkerDisplayRingMesh"]
-inner_radius = 0.035
-outer_radius = 2.55
-rings = 96
-ring_segments = 12
+[sub_resource type="BoxMesh" id="StudioDeskLegMesh"]
+size = Vector3(0.09, 0.72, 0.09)
+material = SubResource("StudioTableMaterial")
 
-[sub_resource type="CapsuleShape3D" id="PlayerCapsuleShape"]
-radius = 0.29
-height = 1.84
+[sub_resource type="BoxMesh" id="StudioChairSeatMesh"]
+size = Vector3(0.62, 0.12, 0.58)
+material = SubResource("StudioChairSeatMaterial")
+
+[sub_resource type="BoxMesh" id="StudioChairBackMesh"]
+size = Vector3(0.62, 0.78, 0.12)
+material = SubResource("StudioChairSeatMaterial")
+
+[sub_resource type="BoxMesh" id="StudioChairLegMesh"]
+size = Vector3(0.075, 0.46, 0.075)
+material = SubResource("StudioChairFrameMaterial")
+
+[sub_resource type="BoxMesh" id="StudioNotebookMesh"]
+size = Vector3(0.34, 0.035, 0.24)
+material = SubResource("StudioTableMaterial")
+
+[sub_resource type="BoxMesh" id="StudioPaperMesh"]
+size = Vector3(0.31, 0.012, 0.22)
+material = SubResource("StudioSmallItemsMaterial")
+
+[sub_resource type="CylinderMesh" id="StudioPenMesh"]
+top_radius = 0.012
+bottom_radius = 0.012
+height = 0.22
+radial_segments = 8
+material = SubResource("StudioTableMaterial")
+
+[sub_resource type="CylinderMesh" id="StudioMugMesh"]
+top_radius = 0.07
+bottom_radius = 0.06
+height = 0.14
+radial_segments = 20
+material = SubResource("StudioSmallItemsMaterial")
 
 
 [node name="WorkerModelFactory" type="Node3D"]
 script = ExtResource("1_factory")
 
 [node name="FactoryWorldEnvironment" type="WorldEnvironment" parent="."]
-environment = SubResource("FactoryEnvironment")
+environment = SubResource("StudioEnvironment")
 
-[node name="FactoryKeyLight" type="DirectionalLight3D" parent="."]
-rotation_degrees = Vector3(-46, -32, 0)
-light_color = Color(0.94, 0.91, 0.84, 1)
-light_energy = 1.25
+[node name="StudioKeyLight" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-43, -24, 0)
+light_color = Color(0.98, 0.98, 0.96, 1)
+light_energy = 1.15
 shadow_enabled = true
 
-[node name="FactoryAmberFillLight" type="OmniLight3D" parent="."]
-position = Vector3(-5, 4, 2)
-light_color = Color(0.78, 0.52, 0.25, 1)
-light_energy = 2.0
-omni_range = 14.0
+[node name="StudioFillLight" type="OmniLight3D" parent="."]
+position = Vector3(3.4, 3.2, 3.8)
+light_color = Color(0.83, 0.88, 0.92, 1)
+light_energy = 1.1
+omni_range = 10.0
 
-[node name="FactoryCoolFillLight" type="OmniLight3D" parent="."]
-position = Vector3(5, 3.5, -4)
-light_color = Color(0.55, 0.72, 0.75, 1)
-light_energy = 1.25
-omni_range = 13.0
+[node name="StudioFloor" type="MeshInstance3D" parent="."]
+position = Vector3(0, -0.1, 0)
+mesh = SubResource("StudioFloorMesh")
 
-[node name="FactoryFloor" type="StaticBody3D" parent="."]
-collision_layer = 1
-collision_mask = 1
+[node name="StudioBackWall" type="MeshInstance3D" parent="."]
+position = Vector3(0, 1.85, -3.7)
+mesh = SubResource("StudioBackWallMesh")
 
-[node name="FloorVisual" type="MeshInstance3D" parent="FactoryFloor"]
-position = Vector3(0, -0.175, 0)
-mesh = SubResource("FactoryFloorMesh")
+[node name="StudioLeftWall" type="MeshInstance3D" parent="."]
+position = Vector3(-4.42, 1.85, -0.25)
+mesh = SubResource("StudioSideWallMesh")
 
-[node name="FloorCollision" type="CollisionShape3D" parent="FactoryFloor"]
-position = Vector3(0, -0.175, 0)
-shape = SubResource("FactoryFloorShape")
+[node name="StudioRightWall" type="MeshInstance3D" parent="."]
+position = Vector3(4.42, 1.85, -0.25)
+mesh = SubResource("StudioSideWallMesh")
 
-[node name="FactoryBackWall" type="MeshInstance3D" parent="."]
-position = Vector3(0, 3, -11.55)
-mesh = SubResource("FactoryBackWallMesh")
+[node name="StudioTable" type="Node3D" parent="."]
+position = Vector3(-1.35, 0, -0.75)
 
-[node name="FactoryLeftWall" type="MeshInstance3D" parent="."]
-position = Vector3(-11.55, 3, 0)
-mesh = SubResource("FactorySideWallMesh")
+[node name="TableTop" type="MeshInstance3D" parent="StudioTable"]
+position = Vector3(0, 0.78, 0)
+mesh = SubResource("StudioDeskTopMesh")
 
-[node name="FactoryRightWall" type="MeshInstance3D" parent="."]
-position = Vector3(11.55, 3, 0)
-mesh = SubResource("FactorySideWallMesh")
+[node name="TableLegFrontLeft" type="MeshInstance3D" parent="StudioTable"]
+position = Vector3(-0.92, 0.36, 0.34)
+mesh = SubResource("StudioDeskLegMesh")
 
-[node name="FactoryBackWallGoldTrim" type="MeshInstance3D" parent="."]
-position = Vector3(0, 5.35, -11.34)
-mesh = SubResource("FactoryBackWallMesh")
-material_override = SubResource("FactoryTrimMaterial")
+[node name="TableLegFrontRight" type="MeshInstance3D" parent="StudioTable"]
+position = Vector3(0.92, 0.36, 0.34)
+mesh = SubResource("StudioDeskLegMesh")
 
-[node name="WorkerPracticeArea" type="Node3D" parent="."]
+[node name="TableLegBackLeft" type="MeshInstance3D" parent="StudioTable"]
+position = Vector3(-0.92, 0.36, -0.34)
+mesh = SubResource("StudioDeskLegMesh")
 
-[node name="WorkerDisplayRing" type="MeshInstance3D" parent="WorkerPracticeArea"]
-position = Vector3(0, 0.025, 0)
-rotation_degrees = Vector3(90, 0, 0)
-mesh = SubResource("WorkerDisplayRingMesh")
-material_override = SubResource("FactoryTrimMaterial")
+[node name="TableLegBackRight" type="MeshInstance3D" parent="StudioTable"]
+position = Vector3(0.92, 0.36, -0.34)
+mesh = SubResource("StudioDeskLegMesh")
 
-[node name="WorkerActors" type="Node3D" parent="WorkerPracticeArea"]
+[node name="TinyNotebook" type="MeshInstance3D" parent="StudioTable"]
+position = Vector3(-0.48, 0.86, -0.08)
+mesh = SubResource("StudioNotebookMesh")
 
-[node name="FactoryWorkbench" type="Node3D" parent="."]
-position = Vector3(-4.2, 0, -2.8)
+[node name="TinyPaper" type="MeshInstance3D" parent="StudioTable"]
+position = Vector3(0.02, 0.85, -0.08)
+mesh = SubResource("StudioPaperMesh")
 
-[node name="WorkbenchTop" type="MeshInstance3D" parent="FactoryWorkbench"]
-position = Vector3(0, 0.95, 0)
-mesh = SubResource("FactoryWorkbenchTopMesh")
+[node name="TinyPen" type="MeshInstance3D" parent="StudioTable"]
+position = Vector3(0.28, 0.875, -0.08)
+rotation_degrees = Vector3(0, 0, 90)
+mesh = SubResource("StudioPenMesh")
 
-[node name="WorkbenchLegFrontLeft" type="MeshInstance3D" parent="FactoryWorkbench"]
-position = Vector3(-1.28, 0.47, -0.43)
-mesh = SubResource("FactoryWorkbenchLegMesh")
+[node name="TinyMug" type="MeshInstance3D" parent="StudioTable"]
+position = Vector3(0.72, 0.91, 0.2)
+mesh = SubResource("StudioMugMesh")
 
-[node name="WorkbenchLegFrontRight" type="MeshInstance3D" parent="FactoryWorkbench"]
-position = Vector3(1.28, 0.47, -0.43)
-mesh = SubResource("FactoryWorkbenchLegMesh")
+[node name="StudioChair" type="Node3D" parent="."]
+position = Vector3(-1.35, 0, 0.55)
 
-[node name="WorkbenchLegBackLeft" type="MeshInstance3D" parent="FactoryWorkbench"]
-position = Vector3(-1.28, 0.47, 0.43)
-mesh = SubResource("FactoryWorkbenchLegMesh")
+[node name="ChairSeat" type="MeshInstance3D" parent="StudioChair"]
+position = Vector3(0, 0.48, 0)
+mesh = SubResource("StudioChairSeatMesh")
 
-[node name="WorkbenchLegBackRight" type="MeshInstance3D" parent="FactoryWorkbench"]
-position = Vector3(1.28, 0.47, 0.43)
-mesh = SubResource("FactoryWorkbenchLegMesh")
+[node name="ChairBack" type="MeshInstance3D" parent="StudioChair"]
+position = Vector3(0, 0.94, 0.25)
+mesh = SubResource("StudioChairBackMesh")
 
-[node name="WorkerAssetLoader" parent="." instance=ExtResource("3_worker_loader")]
+[node name="ChairLegFrontLeft" type="MeshInstance3D" parent="StudioChair"]
+position = Vector3(-0.24, 0.23, -0.21)
+mesh = SubResource("StudioChairLegMesh")
 
-[node name="PlayerCharacter" type="CharacterBody3D" parent="."]
-position = Vector3(0, 0, 7.2)
-collision_layer = 1
-collision_mask = 1
-floor_snap_length = 0.3
-floor_max_angle = 0.837758
+[node name="ChairLegFrontRight" type="MeshInstance3D" parent="StudioChair"]
+position = Vector3(0.24, 0.23, -0.21)
+mesh = SubResource("StudioChairLegMesh")
 
-[node name="HumanoidCollision" type="CollisionShape3D" parent="PlayerCharacter"]
-position = Vector3(0, 0.92, 0)
-shape = SubResource("PlayerCapsuleShape")
+[node name="ChairLegBackLeft" type="MeshInstance3D" parent="StudioChair"]
+position = Vector3(-0.24, 0.23, 0.21)
+mesh = SubResource("StudioChairLegMesh")
 
-[node name="PlayerCamera" type="Camera3D" parent="PlayerCharacter"]
-position = Vector3(0, 1.62, 0)
+[node name="ChairLegBackRight" type="MeshInstance3D" parent="StudioChair"]
+position = Vector3(0.24, 0.23, 0.21)
+mesh = SubResource("StudioChairLegMesh")
+
+[node name="WorkerDisplay" type="Node3D" parent="."]
+position = Vector3(1.35, 0, 0)
+
+[node name="WorkerAssetLoader" parent="." instance=ExtResource("2_worker_loader")]
+
+[node name="StudioCamera" type="Camera3D" parent="."]
+position = Vector3(0, 2.75, 8.5)
 current = true
-fov = 78.0
+fov = 49.0
 near = 0.08
-far = 120.0
+far = 80.0
 
 [node name="FactoryControlsLayer" type="CanvasLayer" parent="."]
 layer = 40
@@ -192,7 +222,7 @@ anchor_right = 1.0
 offset_left = 16.0
 offset_top = 14.0
 offset_right = -16.0
-offset_bottom = 94.0
+offset_bottom = 88.0
 mouse_filter = 2
 
 [node name="HeaderRow" type="HBoxContainer" parent="FactoryControlsLayer/WorkerFactoryHUD/HeaderPanel"]
@@ -201,7 +231,7 @@ theme_override_constants/separation = 14
 
 [node name="BackButton" type="Button" parent="FactoryControlsLayer/WorkerFactoryHUD/HeaderPanel/HeaderRow"]
 layout_mode = 2
-custom_minimum_size = Vector2(96, 48)
+custom_minimum_size = Vector2(96, 46)
 focus_mode = 0
 text = "BACK  ‹"
 theme_override_font_sizes/font_size = 13
@@ -213,24 +243,12 @@ theme_override_constants/separation = 2
 
 [node name="FactoryTitle" type="Label" parent="FactoryControlsLayer/WorkerFactoryHUD/HeaderPanel/HeaderRow/FactoryHeadingStack"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 20
-theme_override_colors/font_color = Color(0.92, 0.82, 0.65, 1)
+theme_override_font_sizes/font_size = 18
+theme_override_colors/font_color = Color(0.94, 0.95, 0.95, 1)
 text = "WORKER MODEL FACTORY"
 
 [node name="FactoryStatus" type="Label" parent="FactoryControlsLayer/WorkerFactoryHUD/HeaderPanel/HeaderRow/FactoryHeadingStack"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 11
-theme_override_colors/font_color = Color(0.78, 0.78, 0.75, 1)
-text = "LOADING LOCAL WORKER MODEL..."
-
-[node name="MovementJoystick" type="Control" parent="FactoryControlsLayer/WorkerFactoryHUD"]
-layout_mode = 1
-anchors_preset = 1
-anchor_top = 1.0
-anchor_bottom = 1.0
-offset_left = 22.0
-offset_top = -257.2
-offset_right = 257.2
-offset_bottom = -22.0
-script = ExtResource("2_joystick")
-
+theme_override_font_sizes/font_size = 10
+theme_override_colors/font_color = Color(0.67, 0.7, 0.72, 1)
+text = "STATIC STUDIO  ·  ANIMATION DISABLED"
