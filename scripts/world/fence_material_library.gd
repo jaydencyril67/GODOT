@@ -16,7 +16,7 @@ static func create_material(level: int, component: String, use_instance_colors: 
 	material.albedo_texture = _get_shared_texture(profile)
 	material.albedo_color = Color.WHITE
 	material.vertex_color_use_as_albedo = use_instance_colors
-	material.uv1_triplanar = true
+	material.uv1_triplanar = false
 	material.uv1_scale = _texture_scale(safe_level)
 	material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	material.roughness = _roughness(safe_level, safe_component)
@@ -28,7 +28,8 @@ static func create_material(level: int, component: String, use_instance_colors: 
 	material.set_meta("fence_texture_resolution", Vector2i(TEXTURE_SIZE, TEXTURE_SIZE))
 	material.set_meta("fence_texture_mipmaps", true)
 	material.set_meta("fence_texture_shared", true)
-	material.set_meta("fence_material_mobile_profile", "single_128px_tileable_texture_no_normal_map_no_extra_lights")
+	material.set_meta("fence_material_mobile_profile", "single_uv_texture_sample_no_triplanar_no_normal_map_no_extra_lights")
+	material.set_meta("fence_uv_mapping", "authored_box_uv_with_physical_repeat_scale")
 	return material
 
 
