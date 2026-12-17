@@ -125,7 +125,7 @@ const FENCE_UPGRADE_FULL_COSTS := {
 }
 const FENCE_UPGRADE_TIER_NAMES := {
 	1: "Wooden Fence",
-	2: "Concrete Block Wall",
+	2: "Plastered Concrete Wall",
 	3: "Modern Steel Security Fence",
 	4: "Premium Architectural Security Fence"
 }
