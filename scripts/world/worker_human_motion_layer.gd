@@ -727,12 +727,10 @@ func _apply_overlays(overlays: Dictionary, offsets: Dictionary, segment_targets:
 		var upper_key := "upperarm_" + side
 		if segment_targets.has(upper_key):
 			_apply_directed_segment_pose(upper_key, segment_targets[upper_key])
-	_skeleton.force_update_all_bone_transforms()
 	for side in ["left", "right"]:
 		var lower_key := "lowerarm_" + side
 		if segment_targets.has(lower_key):
 			_apply_directed_segment_pose(lower_key, segment_targets[lower_key])
-	_skeleton.force_update_all_bone_transforms()
 
 
 func _apply_directed_segment_pose(bone_key: String, desired_skeleton_direction: Vector3) -> void:
@@ -751,6 +749,7 @@ func _apply_directed_segment_pose(bone_key: String, desired_skeleton_direction: 
 	var parent_index := _skeleton.get_bone_parent(bone_index)
 	var parent_basis := Basis.IDENTITY
 	if parent_index >= 0:
+		_skeleton.force_update_bone_child_transform(parent_index)
 		parent_basis = _skeleton.get_bone_global_pose(parent_index).basis
 	var rest_transform := _skeleton.get_bone_rest(bone_index)
 	var posed_rest_basis := parent_basis * rest_transform.basis
@@ -763,3 +762,4 @@ func _apply_directed_segment_pose(bone_key: String, desired_skeleton_direction: 
 	var alignment := Quaternion(source_segment.normalized(), desired_local_direction.normalized())
 	var rest_rotation := rest_transform.basis.get_rotation_quaternion()
 	_skeleton.set_bone_pose_rotation(bone_index, rest_rotation * alignment)
+	_skeleton.force_update_bone_child_transform(bone_index)
