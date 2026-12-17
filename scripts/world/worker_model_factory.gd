@@ -334,7 +334,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event is InputEventScreenDrag:
 		var drag := event as InputEventScreenDrag
 		if drag.index == camera_touch_index:
-			var total_motion := drag.position - camera_touch_start_position
+			var total_motion: Vector2 = drag.position - camera_touch_start_position
 			if total_motion.length() >= CAMERA_DRAG_THRESHOLD_PIXELS:
 				_rotate_camera(total_motion if not camera_touch_dragging else drag.relative)
 				camera_touch_dragging = true
@@ -347,7 +347,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			mouse_look_active = false
 			mouse_look_dragging = false
 	elif event is InputEventMouseMotion and mouse_look_active and (event.button_mask & MOUSE_BUTTON_MASK_LEFT) != 0:
-		var total_motion := event.position - mouse_look_start_position
+		var total_motion: Vector2 = event.position - mouse_look_start_position
 		if total_motion.length() >= CAMERA_DRAG_THRESHOLD_PIXELS:
 			_rotate_camera(total_motion if not mouse_look_dragging else event.relative)
 			mouse_look_dragging = true
