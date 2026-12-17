@@ -57,6 +57,7 @@ func check_service_connection(timeout_seconds: float = 60.0) -> Dictionary:
 	# This checks the Digital World API specifically, not whether the device
 	# can reach the wider Internet. The separate public probe makes that clear.
 	var started_at_ms := Time.get_ticks_msec()
+	var method_name := _http_method_name(method)
 	var request := HTTPRequest.new()
 	request.timeout = clampf(timeout_seconds, 1.0, 75.0)
 	request.body_size_limit = 32 * 1024
@@ -157,6 +158,20 @@ func get_network_diagnostics() -> Dictionary:
 		"recent_requests": recent_network_diagnostics.duplicate(true),
 		"api_host": "api-godot.onrender.com"
 	}
+
+
+func _http_method_name(method: int) -> String:
+	match method:
+		HTTPClient.METHOD_GET:
+			return "GET"
+		HTTPClient.METHOD_POST:
+			return "POST"
+		HTTPClient.METHOD_PUT:
+			return "PUT"
+		HTTPClient.METHOD_DELETE:
+			return "DELETE"
+		_:
+			return str(method)
 
 
 func _record_network_diagnostic(
@@ -502,6 +517,14 @@ func load_cached_career_snapshot() -> Dictionary:
 		snapshot_value = pending["snapshot"]
 	career_id = cached_id
 	career_cache_read_only = true
+	last_career_fetch_diagnostic = {
+		"state": "DEVICE CACHE LOADED — NOT CLOUD VERIFIED",
+		"ok": false,
+		"source": "device cache",
+		"read_only": true,
+		"status": 0,
+		"error": "A saved local snapshot was opened because no successful cloud career response was confirmed in this session."
+	}
 	return {
 		"ok": true,
 		"from_cache": true,
@@ -719,7 +742,7 @@ func _request_json(
 		if access_token.is_empty():
 			request.queue_free()
 			var missing_token := {"ok": false, "status": 0, "error": "Your session has expired. Please sign in again."}
-			_record_network_diagnostic(path, str(method), false, 0, -1, maxi(0, Time.get_ticks_msec() - started_at_ms), str(missing_token["error"]))
+			_record_network_diagnostic(path, method_name, false, 0, -1, maxi(0, Time.get_ticks_msec() - started_at_ms), str(missing_token["error"]))
 			return missing_token
 		headers.append("Authorization: Bearer " + access_token)
 
@@ -734,7 +757,7 @@ func _request_json(
 			"request_start_error": request_error,
 			"error": "The request could not be started (Godot error %d). Check your internet connection." % request_error
 		}
-		_record_network_diagnostic(path, str(method), false, 0, -1, maxi(0, Time.get_ticks_msec() - started_at_ms), str(start_failure["error"]))
+		_record_network_diagnostic(path, method_name, false, 0, -1, maxi(0, Time.get_ticks_msec() - started_at_ms), str(start_failure["error"]))
 		return start_failure
 
 	var completed: Array = await request.request_completed
@@ -753,15 +776,22 @@ func _request_json(
 			"network_result": result_code,
 			"error": "Could not reach the Digital World server (network result %d, HTTP %d). Check your connection and try again." % [result_code, response_code]
 		}
-		_record_network_diagnostic(path, str(method), false, response_code, result_code, duration_ms, str(network_failure["error"]))
+		_record_network_diagnostic(path, method_name, false, response_code, result_code, duration_ms, str(network_failure["error"]))
 		return network_failure
 	if response_code < 200 or response_code >= 300:
 		var message := str(data.get("message", data.get("error_description", "The server rejected the request.")))
 		if data.get("message") is Array:
 			message = "; ".join(PackedStringArray(data.get("message")))
-		var http_failure := {"ok": false, "status": response_code, "error": message, "data": data}
-		_record_network_diagnostic(path, str(method), false, response_code, result_code, duration_ms, message)
+		var http_failure := {
+			"ok": false,
+			"status": response_code,
+			"network_result": result_code,
+			"duration_ms": duration_ms,
+			"error": message,
+			"data": data
+		}
+		_record_network_diagnostic(path, method_name, false, response_code, result_code, duration_ms, message)
 		return http_failure
-	_record_network_diagnostic(path, str(method), true, response_code, result_code, duration_ms, "")
-	return {"ok": true, "status": response_code, "data": data}
+	_record_network_diagnostic(path, method_name, true, response_code, result_code, duration_ms, "")
+	return {"ok": true, "status": response_code, "network_result": result_code, "duration_ms": duration_ms, "data": data}
 
