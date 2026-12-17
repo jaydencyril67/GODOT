@@ -114,10 +114,11 @@ func bind(skeleton: Skeleton3D, worker_index: int) -> void:
 func _cache_leg_ik() -> void:
 	_leg_ik_lengths.clear()
 	_foot_ik_ready = true
-	for side in ["left", "right"]:
-		var thigh_key := "thigh_" + side
-		var calf_key := "calf_" + side
-		var foot_key := "foot_" + side
+	for side_value in ["left", "right"]:
+		var side: String = str(side_value)
+		var thigh_key: String = "thigh_" + side
+		var calf_key: String = "calf_" + side
+		var foot_key: String = "foot_" + side
 		if not _bones.has(thigh_key) or not _bones.has(calf_key) or not _bones.has(foot_key):
 			_foot_ik_ready = false
 			continue
@@ -140,8 +141,9 @@ func _cache_foot_anchor_height_offsets() -> void:
 	_foot_anchor_height_offsets.clear()
 	if not is_instance_valid(_skeleton) or not is_instance_valid(_actor):
 		return
-	for side in ["left", "right"]:
-		var foot_key := "foot_" + side
+	for side_value in ["left", "right"]:
+		var side: String = str(side_value)
+		var foot_key: String = "foot_" + side
 		if not _bones.has(foot_key):
 			continue
 		var foot_world := _get_bone_world_position(foot_key)
