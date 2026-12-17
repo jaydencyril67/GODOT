@@ -107,15 +107,15 @@ const CAMPUS_SECTION_SHORT_NAMES := [
 ]
 const CAMPUS_GRID_COLUMNS := 8
 const CAMPUS_GRID_ROWS := 4
-const SECTION_COLUMN_CENTERS := [-253.0, -347.0, -53.0, -147.0, 147.0, 53.0, 347.0, 253.0]
+const SECTION_COLUMN_CENTERS := [-250.0, -350.0, -50.0, -150.0, 150.0, 50.0, 350.0, 250.0]
 const SECTION_ROW_CENTERS := [225.0, 75.0, -75.0, -225.0]
-const SECTION_HALF_WIDTH := 47.0
+const SECTION_HALF_WIDTH := 44.0
 const SECTION_HALF_DEPTH := 69.0
 const SECTION_GATE_WIDTH := 8.0
 const INTERNAL_ROAD_WIDTH := 12.0
 const ASPHALT_TEXTURE_REPEAT_METRES := 3.0
 const CENTRAL_DIVIDING_AISLE_WIDTH := INTERNAL_ROAD_WIDTH
-const ROAD_VERTICAL_CENTERS := [-200.0, 0.0, 200.0]
+const ROAD_VERTICAL_CENTERS := [-300.0, -200.0, -100.0, 0.0, 100.0, 200.0, 300.0]
 const ROAD_HORIZONTAL_CENTERS := [-150.0, 0.0, 150.0]
 const STARTER_LAND_PARCEL_ID := "LAND-01"
 const FENCE_UPGRADE_FULL_COSTS := {
@@ -392,9 +392,10 @@ func _is_section_accessible(section_index: int) -> bool:
 
 func _get_internal_plot_sides(row_index: int, column_index: int) -> Array[String]:
 	var sides: Array[String] = []
-	if column_index % 2 == 1 and column_index > 1:
+	# Every edge shared with another plot now opens onto its own asphalt road.
+	if column_index > 0:
 		sides.append("west")
-	if column_index % 2 == 0 and column_index < CAMPUS_GRID_COLUMNS - 2:
+	if column_index < CAMPUS_GRID_COLUMNS - 1:
 		sides.append("east")
 	if row_index > 0:
 		sides.append("north")
@@ -1921,8 +1922,13 @@ func _get_machine_parking_positions_by_section() -> Dictionary:
 		var selected_distance := INF
 		for road_x_value in ROAD_VERTICAL_CENTERS:
 			var road_x := float(road_x_value)
-			var candidate_distance := minf(absf(road_x - east_road_edge), absf(road_x - west_road_edge))
-			if candidate_distance < selected_distance:
+			var east_distance := absf(road_x - east_road_edge)
+			var west_distance := absf(road_x - west_road_edge)
+			var candidate_distance := minf(east_distance, west_distance)
+			if candidate_distance < selected_distance or (
+				is_equal_approx(candidate_distance, selected_distance)
+				and east_distance < west_distance
+			):
 				selected_distance = candidate_distance
 				selected_road_x = road_x
 		positions_by_section[section_index] = {
@@ -2043,8 +2049,8 @@ func _build_asphalt_road_network() -> void:
 	road_instance.material_override = asphalt_material
 	road_instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	road_instance.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-	road_instance.set_meta("road_corridor_count", 6)
-	road_instance.set_meta("asphalt_surface_quad_count", 15)
+	road_instance.set_meta("road_corridor_count", 10)
+	road_instance.set_meta("asphalt_surface_quad_count", 31)
 	road_instance.set_meta("road_width_metres", INTERNAL_ROAD_WIDTH)
 	road_instance.set_meta("asphalt_style", "tileable_mineral_aggregate_asphalt")
 	road_instance.set_meta("asphalt_base_color", "#363A3C")

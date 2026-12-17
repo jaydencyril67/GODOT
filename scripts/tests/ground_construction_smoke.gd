@@ -89,7 +89,7 @@ func _run_test() -> void:
 			if asphalt_max_tone - asphalt_min_tone < 0.02 or asphalt_max_tone - asphalt_min_tone > 0.10:
 				_fail("Plot asphalt must keep visible fine aggregate without excessive contrast or bright speckling.")
 				return
-			if not is_equal_approx(material.uv1_scale.x, 94.0 / 3.0) or not is_equal_approx(material.uv1_scale.y, 138.0 / 3.0):
+			if not is_equal_approx(material.uv1_scale.x, 88.0 / 3.0) or not is_equal_approx(material.uv1_scale.y, 138.0 / 3.0):
 				_fail("Asphalt aggregate texture must repeat at a consistent 3 m real-world scale across every plot.")
 				return
 			if float(material.roughness) < 0.98 or float(material.metallic_specular) > 0.15:
@@ -150,8 +150,8 @@ func _run_test() -> void:
 		_fail("Each plot ground must instantiate the authored PlaneMesh scene.")
 		return
 	var authored_plot_mesh := authored_plot_surface.mesh as PlaneMesh
-	if not is_equal_approx(authored_plot_mesh.size.x, 94.0) or not is_equal_approx(authored_plot_mesh.size.y, 138.0):
-		_fail("The authored plot ground scene must preserve the 94 m by 138 m plot footprint.")
+	if not is_equal_approx(authored_plot_mesh.size.x, 88.0) or not is_equal_approx(authored_plot_mesh.size.y, 138.0):
+		_fail("The authored plot ground scene must preserve the 88 m by 138 m plot footprint.")
 		return
 	authored_plot_surface.free()
 

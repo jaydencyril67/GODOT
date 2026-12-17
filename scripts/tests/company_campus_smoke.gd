@@ -177,7 +177,7 @@ func _run_test_body() -> void:
 	if sections.get_meta("layout", "") != "eight_columns_four_rows" or int(sections.get_meta("grid_columns", 0)) != 8 or int(sections.get_meta("grid_rows", 0)) != 4:
 		_fail("The campus plot layout is not the planned 8 by 4 arrangement.")
 		return
-	var expected_columns := [-253.0, -347.0, -53.0, -147.0, 147.0, 53.0, 347.0, 253.0]
+	var expected_columns := [-250.0, -350.0, -50.0, -150.0, 150.0, 50.0, 350.0, 250.0]
 	var expected_rows := [225.0, 75.0, -75.0, -225.0]
 	for section_index in range(1, 33):
 		var zero_based_index := section_index - 1
@@ -190,7 +190,7 @@ func _run_test_body() -> void:
 		if str(section.get_meta("property_id", "")) != "LAND-%02d" % section_index or not bool(section.get_meta("is_individual_land_parcel", false)):
 			_fail("Campus plot %d is not represented as its own independent parcel." % section_index)
 			return
-		if not is_equal_approx(float(section.get_meta("property_area_square_metres", 0.0)), 12972.0):
+		if not is_equal_approx(float(section.get_meta("property_area_square_metres", 0.0)), 12144.0):
 			_fail("Campus plot %d has an incorrect independently measured area." % section_index)
 			return
 		if section.position.distance_to(Vector3(expected_columns[column_index], 0.0, expected_rows[row_index])) > 0.001:
@@ -199,7 +199,7 @@ func _run_test_body() -> void:
 		var plot_ground := section.get_node_or_null("Plot_Ground") as MeshInstance3D
 		var plot_ground_mesh := plot_ground.mesh as PlaneMesh if plot_ground != null else null
 		var plot_ground_material := plot_ground.material_override as StandardMaterial3D if plot_ground != null else null
-		if plot_ground_mesh == null or plot_ground_mesh.size != Vector2(94.0, 138.0) or plot_ground.position.distance_to(Vector3(0.0, 0.02, 0.0)) > 0.001:
+		if plot_ground_mesh == null or plot_ground_mesh.size != Vector2(88.0, 138.0) or plot_ground.position.distance_to(Vector3(0.0, 0.02, 0.0)) > 0.001:
 			_fail("Campus plot %d is missing its correctly sized, independently placed grass surface." % section_index)
 			return
 		if plot_ground_material == null or plot_ground_material.albedo_texture == null or str(plot_ground.get_meta("ground_type", "")) != "natural_grass":
@@ -216,9 +216,9 @@ func _run_test_body() -> void:
 			_fail("Campus plot %d must not contain an internal plot landmark sign." % section_index)
 			return
 		var expected_sides: Array[String] = []
-		if column_index % 2 == 1 and column_index > 1:
+		if column_index > 0:
 			expected_sides.append("west")
-		if column_index % 2 == 0 and column_index < 6:
+		if column_index < 7:
 			expected_sides.append("east")
 		if row_index > 0:
 			expected_sides.append("north")
@@ -246,8 +246,8 @@ func _run_test_body() -> void:
 
 	var asphalt_roads := campus.get_node_or_null("Campus_Asphalt_Roads") as MeshInstance3D
 	var road_markings := campus.get_node_or_null("Campus_Road_Markings") as MultiMeshInstance3D
-	if asphalt_roads == null or asphalt_roads.mesh == null or int(asphalt_roads.get_meta("road_corridor_count", 0)) != 6 or int(asphalt_roads.get_meta("asphalt_surface_quad_count", 0)) != 15:
-		_fail("The six-corridor merged asphalt road network is missing or incomplete.")
+	if asphalt_roads == null or asphalt_roads.mesh == null or int(asphalt_roads.get_meta("road_corridor_count", 0)) != 10 or int(asphalt_roads.get_meta("asphalt_surface_quad_count", 0)) != 31:
+		_fail("The ten-corridor asphalt network must separate every adjacent pair of plots.")
 		return
 	if road_markings == null or road_markings.multimesh == null or int(road_markings.get_meta("dash_count", 0)) < 100 or int(road_markings.get_meta("dash_count", 0)) > 500:
 		_fail("The lightweight instanced asphalt road markings are missing or exceed their intended budget.")
@@ -375,7 +375,7 @@ func _run_test_body() -> void:
 			if edge_basis.z.normalized().dot(outward) < 0.999 or edge_basis.x.normalized().dot(direction) < 0.999 or absf(edge_basis.determinant() - 1.0) > 0.001:
 				_fail("Plot %02d %s fence basis is not a right-handed frame aligned with its canonical edge direction." % [plot_index + 1, side_name])
 				return
-			var expected_length := 94.0 if side_name in ["south", "north"] else 138.0
+			var expected_length := 88.0 if side_name in ["south", "north"] else 138.0
 			if absf(segment_length - expected_length) > 0.001:
 				_fail("Plot %02d %s fence edge is not a complete straight boundary." % [plot_index + 1, side_name])
 				return
@@ -907,8 +907,8 @@ func _run_test_body() -> void:
 				_fail("The architectural gate glass infill must extend nearly the full 3 m fence height.")
 				return
 
-	if property_gates.get_child_count() != 72 or int(property_gates.get_meta("gate_count", 0)) != 72 or int(property_gates.get_meta("locked_gate_count", 0)) != 70:
-		_fail("The campus must have 72 road-facing plot gates, with only Plot 1's two road entrances open.")
+	if property_gates.get_child_count() != 104 or int(property_gates.get_meta("gate_count", 0)) != 104 or int(property_gates.get_meta("locked_gate_count", 0)) != 101:
+		_fail("The campus must have 104 road-facing plot gates, with Plot 1's three road entrances open.")
 		return
 
 	var expected_gate_total := 0
@@ -918,9 +918,9 @@ func _run_test_body() -> void:
 		var column_index := zero_based_index % 8
 		var center := Vector3(expected_columns[column_index], 0.0, expected_rows[row_index])
 		var expected_sides: Array[String] = []
-		if column_index % 2 == 1 and column_index > 1:
+		if column_index > 0:
 			expected_sides.append("west")
-		if column_index % 2 == 0 and column_index < 6:
+		if column_index < 7:
 			expected_sides.append("east")
 		if row_index > 0:
 			expected_sides.append("north")
@@ -1104,10 +1104,10 @@ func _run_test_body() -> void:
 	if asphalt_max_tone - asphalt_min_tone < 0.02 or asphalt_max_tone - asphalt_min_tone > 0.10:
 		_fail("Campus asphalt must preserve visible but restrained natural mineral-aggregate colour variation.")
 		return
-	if not bool(campus.call("_is_inside_plot_area", -300.0, 225.0)) or bool(campus.call("_is_inside_plot_area", 0.0, 150.0)) or bool(campus.call("_is_inside_plot_area", 400.0, 0.0)):
+	if not bool(campus.call("_is_inside_plot_area", -250.0, 225.0)) or bool(campus.call("_is_inside_plot_area", 0.0, 150.0)) or bool(campus.call("_is_inside_plot_area", 400.0, 0.0)):
 		_fail("The campus plot-boundary mask does not distinguish plot interiors from shared road/perimeter land.")
 		return
-	for road_x in [-200.0, 0.0, 200.0]:
+	for road_x in [-300.0, -200.0, -100.0, 0.0, 100.0, 200.0, 300.0]:
 		if not bool(campus.call("_is_on_asphalt_road", road_x, 100.0)):
 			_fail("The asphalt exclusion mask missed a vertical road corridor.")
 			return
@@ -1115,7 +1115,7 @@ func _run_test_body() -> void:
 		if not bool(campus.call("_is_on_asphalt_road", 300.0, road_z)):
 			_fail("The asphalt exclusion mask missed a horizontal road corridor.")
 			return
-	if bool(campus.call("_is_on_asphalt_road", 100.0, 100.0)):
+	if bool(campus.call("_is_on_asphalt_road", 50.0, 75.0)):
 		_fail("The asphalt exclusion mask incorrectly marked a plot interior as road.")
 		return
 	if campus.get_node_or_null("NearPlayer_Grass") != null or bool(campus.get_meta("movement_grass_follow_enabled", true)):

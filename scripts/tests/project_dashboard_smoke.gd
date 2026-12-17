@@ -354,7 +354,7 @@ func _run_test() -> void:
 			_fail("Ground previews must preserve the campus finish material and physical texture scale.")
 			return
 		if ground_id == "natural_grass":
-			var expected_grass_uv := Vector3(5.0 * 8.0 / 94.0, 7.0 * 11.75 / 138.0, 1.0)
+			var expected_grass_uv := Vector3(5.0 * 8.0 / 88.0, 7.0 * 11.75 / 138.0, 1.0)
 			if str(ground_surface_material.get_meta("ground_preview_source", "")) != "campus_plot_grass_material" or ground_surface_material.uv1_scale.distance_to(expected_grass_uv) > 0.001:
 				_fail("Natural Grass must reuse the campus grass material and preserve its texture density.")
 				return

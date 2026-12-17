@@ -12,9 +12,9 @@ const FenceWorkerActorScript = preload("res://scripts/world/fence_worker_actor.g
 const FenceWorkerProfilesScript = preload("res://scripts/world/fence_worker_profiles.gd")
 
 const CAMPUS_GRID_COLUMNS := 8
-const SECTION_COLUMN_CENTERS := [-253.0, -347.0, -53.0, -147.0, 147.0, 53.0, 347.0, 253.0]
+const SECTION_COLUMN_CENTERS := [-250.0, -350.0, -50.0, -150.0, 150.0, 50.0, 350.0, 250.0]
 const SECTION_ROW_CENTERS := [225.0, 75.0, -75.0, -225.0]
-const SECTION_HALF_WIDTH := 47.0
+const SECTION_HALF_WIDTH := 44.0
 const SECTION_HALF_DEPTH := 69.0
 const EXPECTED_WORKER_COUNT := 3
 const WORKER_STANDOFF := 1.8
@@ -139,13 +139,19 @@ static func get_plot_entrance_sides(plot_id: String) -> Array[String]:
 	var column_index := section_index % CAMPUS_GRID_COLUMNS
 	var row_index := floori(float(section_index) / float(CAMPUS_GRID_COLUMNS))
 	var sides: Array[String] = []
-	# Preserve the former primary entrance first, then include every internal side.
-	var primary_side := "east" if column_index % 2 == 0 and column_index < CAMPUS_GRID_COLUMNS - 2 else ("west" if column_index % 2 == 1 and column_index > 1 else ("south" if row_index < 3 else "north"))
+	# Every plot edge shared with another plot faces a real asphalt road.
 	for side_value in ["west", "east", "north", "south"]:
 		var side: String = str(side_value)
-		var internal_side: bool = (side == "west" and column_index % 2 == 1 and column_index > 1) or (side == "east" and column_index % 2 == 0 and column_index < CAMPUS_GRID_COLUMNS - 2) or (side == "north" and row_index > 0) or (side == "south" and row_index < 3)
-		if internal_side:
+		var road_facing_side := (
+			(side == "west" and column_index > 0)
+			or (side == "east" and column_index < CAMPUS_GRID_COLUMNS - 1)
+			or (side == "north" and row_index > 0)
+			or (side == "south" and row_index < 3)
+		)
+		if road_facing_side:
 			sides.append(side)
+	# Keep the former preferred entrance first for saved-gate compatibility.
+	var primary_side := "east" if column_index % 2 == 0 and column_index < CAMPUS_GRID_COLUMNS - 2 else ("west" if column_index % 2 == 1 and column_index > 1 else ("south" if row_index < 3 else "north"))
 	if sides.has(primary_side):
 		sides.erase(primary_side)
 		sides.push_front(primary_side)

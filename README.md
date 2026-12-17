@@ -15,11 +15,11 @@ This repository contains the game itself, not a website wrapper. The running gam
 
 ## Company campus
 
-The career home is an **800 m × 600 m** walkable campus covering **480,000 m² (48 hectares)**. Its thirty-two independent plots are arranged as eight columns by four rows, with each plot measuring **94 m × 138 m**. The original campus footprint is unchanged.
+The career home is an **800 m × 600 m** walkable campus covering **480,000 m² (48 hectares)**. Its thirty-two independent plots are arranged as eight columns by four rows, with each plot measuring **88 m × 138 m**. The original campus footprint is unchanged.
 
 The original sixteen campus sections are each divided into an east and west parcel. Each pair retains its original section identity, with individual parcel IDs LAND-01 through LAND-32.
 
-Each former 188 × 138 m parcel is split along its longer 188 m side into two 94 × 138 m plots. The campus remains 800 × 600 m, with the existing twelve-metre road corridors between the original parcel footprints. A shared merged asphalt surface carries lightweight instanced lane markings; plot ground remains grass. Plots have individual gates on road-facing internal boundaries, while the two halves of each former parcel share a fenced divider without a gate. Gate fronts face the roads, and the outer campus perimeter has no plot gates. LAND-01 starts accessible with its two road-facing entrances open; the other thirty-one plots start locked.
+Each former 188 × 138 m parcel is divided into two 88 × 138 m plots with a twelve-metre asphalt road between them. The campus remains 800 × 600 m: seven north–south asphalt corridors and three east–west asphalt corridors now separate every neighbouring plot, so no two plots share a direct boundary. The merged asphalt network uses lightweight instanced lane markings; each plot retains its own grass or selected ground finish. Every road-facing internal plot edge has its own gate facing the road. LAND-01 starts accessible with its three road-facing entrances open; the other thirty-one plots start locked.
 
 The player begins on the central east-west asphalt aisle, outside the plots, and uses direct analogue joystick movement with an eye-only first-person camera. Existing careers migrate each former parcel into two child plots, preserving saved access, tenure, installed gate designs, and ground finishes on both halves. The campus is generated as part of the career loading flow and remains the home world while phone apps and external workspaces are opened. The thirty-two-plot layout, inward-facing gate arrangement, and asphalt corridor network are covered by the company-campus smoke test.
 

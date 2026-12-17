@@ -1,7 +1,7 @@
 [gd_scene format=3]
 
 [sub_resource type="PlaneMesh" id="PlaneMesh_ground_plot"]
-size = Vector2(94, 138)
+size = Vector2(88, 138)
 subdivide_width = 1
 subdivide_depth = 1
 

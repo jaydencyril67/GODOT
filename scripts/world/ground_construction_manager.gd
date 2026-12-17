@@ -4,7 +4,7 @@ const AuthoredSceneLoader = preload("res://scripts/core/authored_scene_loader.gd
 
 const CAMPUS_PLOT_COUNT := 32
 const CAMPUS_GRID_COLUMNS := 8
-const SECTION_COLUMN_CENTERS := [-253.0, -347.0, -53.0, -147.0, 147.0, 53.0, 347.0, 253.0]
+const SECTION_COLUMN_CENTERS := [-250.0, -350.0, -50.0, -150.0, 150.0, 50.0, 350.0, 250.0]
 const SECTION_ROW_CENTERS := [225.0, 75.0, -75.0, -225.0]
 ## Drives a pair of real campus machines across one plot and paints only their swept area.
 ## The ten-person crew patrols and inspects; it never performs ground work.
@@ -265,7 +265,7 @@ func _build_machine_routes() -> void:
 	var plot_number := _get_plot_number(_active_plot_id)
 	var plot_index := plot_number - 1
 	var center := _get_plot_center(plot_number)
-	var half_width := 94.0
+	var half_width := 44.0
 	var parking_by_section: Dictionary = _machinery_root.get_meta("parking_positions_by_section", {})
 	var parking_value: Variant = parking_by_section.get(plot_index, {})
 	var parking: Dictionary = parking_value if parking_value is Dictionary else {}
@@ -495,13 +495,13 @@ func _stamp_ground_at(machine_index: int, distance_metres: float, image: Image, 
 	var pose := _get_route_pose(machine_index, distance_metres)
 	var world_position: Vector3 = pose.get("position", Vector3.ZERO)
 	var local_position := _active_plot_root.to_local(world_position)
-	var center_x := roundi((local_position.x + 47.0) / 94.0 * float(IMAGE_WIDTH - 1))
+	var center_x := roundi((local_position.x + 44.0) / 88.0 * float(IMAGE_WIDTH - 1))
 	var center_y := roundi((local_position.z + 69.0) / 138.0 * float(IMAGE_HEIGHT - 1))
-	var radius_x := ceili(BRUSH_RADIUS_METRES / 94.0 * float(IMAGE_WIDTH))
+	var radius_x := ceili(BRUSH_RADIUS_METRES / 88.0 * float(IMAGE_WIDTH))
 	var radius_y := ceili(BRUSH_RADIUS_METRES / 138.0 * float(IMAGE_HEIGHT))
 	for y in range(maxi(center_y - radius_y, 0), mini(center_y + radius_y + 1, IMAGE_HEIGHT)):
 		for x in range(maxi(center_x - radius_x, 0), mini(center_x + radius_x + 1, IMAGE_WIDTH)):
-			var world_dx := float(x - center_x) * 94.0 / float(IMAGE_WIDTH)
+			var world_dx := float(x - center_x) * 88.0 / float(IMAGE_WIDTH)
 			var world_dz := float(y - center_y) * 138.0 / float(IMAGE_HEIGHT)
 			if world_dx * world_dx + world_dz * world_dz <= BRUSH_RADIUS_METRES * BRUSH_RADIUS_METRES:
 				image.set_pixel(x, y, target.get_pixel(x, y))
