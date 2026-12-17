@@ -1,11 +1,11 @@
 extends Node3D
-## Standalone, campus-style first-person studio for testing colour-driven materials.
-## The room deliberately uses only mesh geometry and flat material colours; it has
-## no image textures, imported set dressing, or account/career dependencies.
+## Open-air campus-plot studio for testing colour-driven materials and small textures.
+## Field and furniture textures are generated locally from compact image buffers.
 
 signal back_requested
 
 const CampusJoystickScript = preload("res://scripts/world/campus_joystick.gd")
+const GroundSurfaceLibraryScript = preload("res://scripts/world/ground_surface_library.gd")
 
 const WALK_SPEED_MAX := 2.5
 const RUN_SPEED_MAX := 5.5
@@ -20,9 +20,12 @@ const BENT_CAPSULE_HEIGHT := 1.10
 const JUMP_VELOCITY := 4.8
 const CAMERA_SENSITIVITY := 0.004675
 const CAMERA_DRAG_THRESHOLD_PIXELS := 9.0
-const PLAYER_X_LIMIT := 4.0
-const PLAYER_Z_LIMIT := 3.18
+const FIELD_HALF_WIDTH := 47.0
+const FIELD_HALF_DEPTH := 69.0
+const PLAYER_X_LIMIT := FIELD_HALF_WIDTH - 2.0
+const PLAYER_Z_LIMIT := FIELD_HALF_DEPTH - 2.0
 
+@onready var studio_field: MeshInstance3D = $StudioField
 @onready var player: CharacterBody3D = $PlayerCharacter
 @onready var player_collision_shape: CollisionShape3D = $PlayerCharacter/Humanoid_Collision
 @onready var player_camera: Camera3D = $PlayerCharacter/PlayerCamera
@@ -47,17 +50,22 @@ var mouse_look_dragging := false
 
 func _ready() -> void:
 	set_meta("multicolor_studio_requires_account", false)
-	set_meta("multicolor_studio_view", "campus_first_person_room")
+	set_meta("multicolor_studio_view", "open_campus_plot_field")
 	set_meta("multicolor_studio_player_controller", "campus_first_person_movement")
 	set_meta("multicolor_studio_texture_dependency_count", 0)
+	set_meta("multicolor_studio_generated_texture_count", 4)
 	set_meta("multicolor_studio_furniture_count", 2)
+	set_meta("multicolor_studio_field_dimensions_metres", Vector2(94.0, 138.0))
 	set_meta("multicolor_studio_experiment_ready", true)
-	set_meta("studio_material_profile", "flat_colour_standard_materials_no_image_textures")
-	set_meta("studio_performance_profile", "static_mesh_room_one_directional_light_physics_interpolation")
+	set_meta("studio_material_profile", "campus_grass_wood_grain_powder_coat_and_upholstery_weave")
+	set_meta("studio_performance_profile", "single_field_plane_one_directional_light_four_small_generated_textures_physics_interpolation")
 
 	player.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON
 	player_camera.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	player_camera.far = 240.0
 	player_camera.make_current()
+	_apply_field_material()
+	_apply_furniture_materials()
 	_build_static_collision()
 	_build_controls()
 	_update_camera()
@@ -70,6 +78,132 @@ func _exit_tree() -> void:
 	_set_bend_pressed(false)
 
 
+func _apply_field_material() -> void:
+	var grass_image := GroundSurfaceLibraryScript.create_ground_image("natural_grass", 128, 128)
+	var grass_texture := ImageTexture.create_from_image(grass_image)
+	var grass_material := StandardMaterial3D.new()
+	grass_material.albedo_texture = grass_texture
+	grass_material.albedo_color = Color.WHITE
+	grass_material.roughness = 0.99
+	grass_material.metallic = 0.0
+	grass_material.uv1_scale = Vector3(8.0, 12.0, 1.0)
+	grass_material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	studio_field.material_override = grass_material
+	studio_field.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	studio_field.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	studio_field.set_meta("ground_surface_style", "campus_natural_grass")
+	studio_field.set_meta("ground_texture_resolution", Vector2i(128, 128))
+
+
+func _apply_furniture_materials() -> void:
+	var wood_texture := _create_wood_grain_texture()
+	var metal_texture := _create_powder_coat_texture()
+	var fabric_texture := _create_upholstery_texture()
+
+	var wood_material := _make_textured_material(wood_texture, Color.WHITE, 0.67, Vector3(2.4, 2.4, 1.0))
+	var frame_material := _make_textured_material(metal_texture, Color.WHITE, 0.76, Vector3(1.6, 1.6, 1.0))
+	frame_material.metallic = 0.16
+	var upholstery_material := _make_textured_material(fabric_texture, Color.WHITE, 0.96, Vector3(2.2, 2.2, 1.0))
+
+	var tabletop := get_node("StudioTable/TableTop") as MeshInstance3D
+	if is_instance_valid(tabletop):
+		tabletop.material_override = wood_material
+		tabletop.set_meta("multicolor_surface", "warm_wood_grain_64px")
+	for leg_name in ["TableLegFrontLeft", "TableLegFrontRight", "TableLegBackLeft", "TableLegBackRight"]:
+		var table_leg := get_node("StudioTable/" + leg_name) as MeshInstance3D
+		if is_instance_valid(table_leg):
+			table_leg.material_override = frame_material
+	for chair_part in ["ChairSeat", "ChairBack"]:
+		var upholstered_part := get_node("StudioChair/" + chair_part) as MeshInstance3D
+		if is_instance_valid(upholstered_part):
+			upholstered_part.material_override = upholstery_material
+			upholstered_part.set_meta("multicolor_surface", "warm_sage_upholstery_weave_32px")
+	for leg_name in ["ChairLegFrontLeft", "ChairLegFrontRight", "ChairLegBackLeft", "ChairLegBackRight"]:
+		var chair_leg := get_node("StudioChair/" + leg_name) as MeshInstance3D
+		if is_instance_valid(chair_leg):
+			chair_leg.material_override = frame_material
+
+	set_meta("multicolor_studio_wood_texture_resolution", Vector2i(64, 64))
+	set_meta("multicolor_studio_frame_texture_resolution", Vector2i(32, 32))
+	set_meta("multicolor_studio_upholstery_texture_resolution", Vector2i(32, 32))
+	set_meta("multicolor_studio_generated_textures_are_tileable", true)
+
+
+func _make_textured_material(
+	texture: Texture2D,
+	tint: Color,
+	surface_roughness: float,
+	texture_scale: Vector3
+) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_texture = texture
+	material.albedo_color = tint
+	material.roughness = surface_roughness
+	material.uv1_scale = texture_scale
+	material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	material.metallic = 0.0
+	return material
+
+
+func _create_wood_grain_texture() -> Texture2D:
+	const TEXTURE_SIZE := 64
+	var image := Image.create(TEXTURE_SIZE, TEXTURE_SIZE, false, Image.FORMAT_RGBA8)
+	var base := Color("#94613F")
+	for y in range(TEXTURE_SIZE):
+		for x in range(TEXTURE_SIZE):
+			var u := float(x) / float(TEXTURE_SIZE)
+			var broad_grain := sin(TAU * (float(y) / 16.0 + sin(TAU * u * 3.0) * 0.17))
+			var fine_grain := sin(TAU * (float(y) / 4.0 + sin(TAU * u * 7.0) * 0.08))
+			var pores := sin(TAU * float(x * 13 + y * 7) / float(TEXTURE_SIZE)) * 0.004
+			var variation := broad_grain * 0.035 + fine_grain * 0.012 + pores
+			image.set_pixel(x, y, Color(
+				clampf(base.r + variation, 0.0, 1.0),
+				clampf(base.g + variation * 0.78, 0.0, 1.0),
+				clampf(base.b + variation * 0.52, 0.0, 1.0),
+				1.0
+			))
+	image.generate_mipmaps()
+	return ImageTexture.create_from_image(image)
+
+
+func _create_powder_coat_texture() -> Texture2D:
+	const TEXTURE_SIZE := 32
+	var image := Image.create(TEXTURE_SIZE, TEXTURE_SIZE, false, Image.FORMAT_RGBA8)
+	var base := Color("#303A3D")
+	for y in range(TEXTURE_SIZE):
+		for x in range(TEXTURE_SIZE):
+			var micrograin := sin(TAU * float(x * 7 + y * 11) / float(TEXTURE_SIZE)) * 0.006
+			var variation := micrograin + float(posmod(x * 17 + y * 29, 7) - 3) * 0.00065
+			image.set_pixel(x, y, Color(
+				clampf(base.r + variation, 0.0, 1.0),
+				clampf(base.g + variation, 0.0, 1.0),
+				clampf(base.b + variation, 0.0, 1.0),
+				1.0
+			))
+	image.generate_mipmaps()
+	return ImageTexture.create_from_image(image)
+
+
+func _create_upholstery_texture() -> Texture2D:
+	const TEXTURE_SIZE := 32
+	var image := Image.create(TEXTURE_SIZE, TEXTURE_SIZE, false, Image.FORMAT_RGBA8)
+	var base := Color("#8D604C")
+	for y in range(TEXTURE_SIZE):
+		for x in range(TEXTURE_SIZE):
+			var warp := 0.012 if posmod(x, 4) == 0 else -0.002
+			var weft := 0.010 if posmod(y, 4) == 0 else -0.002
+			var checker := 0.004 if posmod(x + y, 2) == 0 else -0.003
+			var variation := warp + weft + checker
+			image.set_pixel(x, y, Color(
+				clampf(base.r + variation, 0.0, 1.0),
+				clampf(base.g + variation * 0.88, 0.0, 1.0),
+				clampf(base.b + variation * 0.70, 0.0, 1.0),
+				1.0
+			))
+	image.generate_mipmaps()
+	return ImageTexture.create_from_image(image)
+
+
 func _build_static_collision() -> void:
 	var collision_root := StaticBody3D.new()
 	collision_root.name = "StudioCollision"
@@ -77,11 +211,12 @@ func _build_static_collision() -> void:
 	collision_root.collision_mask = 1
 	add_child(collision_root)
 
-	_add_box_collision(collision_root, "Floor", Vector3(9.0, 0.2, 7.4), Vector3(0.0, -0.1, 0.0))
-	_add_box_collision(collision_root, "BackWall", Vector3(9.0, 3.5, 0.16), Vector3(0.0, 1.75, -3.62))
-	_add_box_collision(collision_root, "FrontWall", Vector3(9.0, 3.5, 0.16), Vector3(0.0, 1.75, 3.62))
-	_add_box_collision(collision_root, "LeftWall", Vector3(0.16, 3.5, 7.4), Vector3(-4.42, 1.75, 0.0))
-	_add_box_collision(collision_root, "RightWall", Vector3(0.16, 3.5, 7.4), Vector3(4.42, 1.75, 0.0))
+	_add_box_collision(
+		collision_root,
+		"OpenFieldGround",
+		Vector3(94.0, 0.2, 138.0),
+		Vector3(0.0, -0.1, 0.0)
+	)
 
 	_add_box_collision(collision_root, "TableTop", Vector3(2.1, 0.12, 0.9), Vector3(-0.75, 0.78, -0.8))
 	for leg_name in ["TableLegFrontLeft", "TableLegFrontRight", "TableLegBackLeft", "TableLegBackRight"]:
