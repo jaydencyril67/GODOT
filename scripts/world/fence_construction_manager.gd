@@ -901,11 +901,11 @@ func _ensure_level_set(level: int) -> void:
 	if level < 2 or level > 4:
 		return
 	var post_material := FenceMaterialLibraryScript.create_material(level, "posts")
-	var panel_material: Material = (
-		ArchitecturalGlassLibrary.create_material()
-		if level == 4
-		else FenceMaterialLibraryScript.create_material(level, "panels")
-	)
+	var panel_material: Material
+	if level == 4:
+		panel_material = ArchitecturalGlassLibrary.create_material()
+	else:
+		panel_material = FenceMaterialLibraryScript.create_material(level, "panels")
 	var detail_material := FenceMaterialLibraryScript.create_material(level, "details")
 
 	for segment_value in _segments:
@@ -1173,10 +1173,10 @@ func _create_multimesh_instance(
 	multi.mesh = mesh
 	multi.instance_count = transforms.size()
 	for index in range(transforms.size()):
-		var transform: Transform3D = transforms[index]
-		multi.set_instance_transform(index, transform)
+		var instance_transform: Transform3D = transforms[index]
+		multi.set_instance_transform(index, instance_transform)
 		if supports_instance_colors:
-			multi.set_instance_color(index, FenceMaterialLibraryScript.get_instance_tint(level, component, transform.origin))
+			multi.set_instance_color(index, FenceMaterialLibraryScript.get_instance_tint(level, component, instance_transform.origin))
 	var instance := MultiMeshInstance3D.new()
 	instance.name = node_name
 	instance.multimesh = multi
@@ -1566,10 +1566,10 @@ func _refresh_restored_fence_multimesh(
 	refreshed.mesh = previous.mesh
 	refreshed.instance_count = previous.instance_count
 	for index in range(previous.instance_count):
-		var transform: Transform3D = previous.get_instance_transform(index)
-		refreshed.set_instance_transform(index, transform)
+		var instance_transform: Transform3D = previous.get_instance_transform(index)
+		refreshed.set_instance_transform(index, instance_transform)
 		if supports_instance_colors:
-			refreshed.set_instance_color(index, FenceMaterialLibraryScript.get_instance_tint(level, component, transform.origin + world_offset))
+			refreshed.set_instance_color(index, FenceMaterialLibraryScript.get_instance_tint(level, component, instance_transform.origin + world_offset))
 	instance.multimesh = refreshed
 	instance.material_override = surface_material
 
