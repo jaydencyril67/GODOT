@@ -187,7 +187,6 @@ func _record_network_diagnostic(
 	])
 
 
-func restore_session()
 func restore_session() -> bool:
 	last_restore_transient_failure = false
 	offline_session_available = false
