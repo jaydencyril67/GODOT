@@ -3,7 +3,7 @@ extends Node
 ## Imported GLB clips are never sampled or played. Poses are composed from the
 ## humanoid rest pose and the actor's measured physical state.
 
-const ENGINE_VERSION := "procedural_human_motion_3"
+const ENGINE_VERSION := "procedural_human_motion_4"
 const STRIDE_LENGTH_METRES := 1.32
 const REFERENCE_WALK_SPEED := 1.08
 const NEAR_STEP := 1.0 / 30.0
