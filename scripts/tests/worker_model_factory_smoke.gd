@@ -38,7 +38,7 @@ func _run_test() -> void:
 	if player.physics_interpolation_mode != Node.PHYSICS_INTERPOLATION_MODE_ON:
 		_fail("The first-person player must keep physics interpolation enabled.")
 		return
-	if int(ProjectSettings.get_setting("run/max_fps", 0)) != 60:
+	if int(ProjectSettings.get_setting("application/run/max_fps", 0)) != 60:
 		_fail("The project must retain its 60 FPS target for the studio.")
 		return
 	if not bool(ProjectSettings.get_setting("physics/common/physics_interpolation", false)):
