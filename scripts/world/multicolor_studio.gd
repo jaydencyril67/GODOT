@@ -57,7 +57,7 @@ func _ready() -> void:
 	set_meta("multicolor_studio_furniture_count", 2)
 	set_meta("multicolor_studio_field_dimensions_metres", Vector2(94.0, 138.0))
 	set_meta("multicolor_studio_experiment_ready", true)
-	set_meta("studio_material_profile", "campus_grass_wood_grain_powder_coat_and_upholstery_weave")
+	set_meta("studio_material_profile", "multicolor_natural_grass_honey_oak_powder_coat_and_terracotta_weave")
 	set_meta("studio_performance_profile", "single_field_plane_one_directional_light_four_small_generated_textures_physics_interpolation")
 
 	player.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON
@@ -80,19 +80,40 @@ func _exit_tree() -> void:
 
 func _apply_field_material() -> void:
 	var grass_image := GroundSurfaceLibraryScript.create_ground_image("natural_grass", 128, 128)
+	_apply_multicolor_grass_variation(grass_image)
 	var grass_texture := ImageTexture.create_from_image(grass_image)
 	var grass_material := StandardMaterial3D.new()
 	grass_material.albedo_texture = grass_texture
 	grass_material.albedo_color = Color.WHITE
-	grass_material.roughness = 0.99
+	grass_material.roughness = 0.97
 	grass_material.metallic = 0.0
 	grass_material.uv1_scale = Vector3(8.0, 12.0, 1.0)
 	grass_material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	studio_field.material_override = grass_material
 	studio_field.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	studio_field.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-	studio_field.set_meta("ground_surface_style", "campus_natural_grass")
+	studio_field.set_meta("ground_surface_style", "multicolor_campus_grass_with_soft_olive_sage_and_sunlit_blade_variation")
 	studio_field.set_meta("ground_texture_resolution", Vector2i(128, 128))
+	studio_field.set_meta("multicolor_surface", "natural_grass_blend_128px")
+
+
+func _apply_multicolor_grass_variation(image: Image) -> void:
+	var width := image.get_width()
+	var height := image.get_height()
+	for y in range(height):
+		var v := float(y) / float(height)
+		for x in range(width):
+			var u := float(x) / float(width)
+			var broad_patch := sin(TAU * (u * 2.0 + sin(TAU * v * 1.5) * 0.12)) * cos(TAU * (v * 2.0 + 0.17))
+			var fine_variation := sin(TAU * (u * 7.0 + v * 3.0)) * 0.5 + cos(TAU * (u * 5.0 - v * 9.0)) * 0.5
+			var blade_fleck := float(posmod(x * 29 + y * 17 + x * y * 3, 31) - 15) / 15.0
+			var sunlit_tone := maxf(0.0, sin(TAU * (u * 3.0 - v * 2.0))) * 0.004
+			var colour := image.get_pixel(x, y)
+			colour.r = clampf(colour.r + broad_patch * 0.020 + fine_variation * 0.008 + blade_fleck * 0.003 + sunlit_tone, 0.0, 1.0)
+			colour.g = clampf(colour.g + broad_patch * 0.012 + fine_variation * 0.010 + blade_fleck * 0.004 - sunlit_tone * 0.35, 0.0, 1.0)
+			colour.b = clampf(colour.b + broad_patch * 0.004 + fine_variation * 0.006 + blade_fleck * 0.002 - sunlit_tone * 0.20, 0.0, 1.0)
+			image.set_pixel(x, y, colour)
+	image.generate_mipmaps()
 
 
 func _apply_furniture_materials() -> void:
@@ -100,15 +121,24 @@ func _apply_furniture_materials() -> void:
 	var metal_texture := _create_powder_coat_texture()
 	var fabric_texture := _create_upholstery_texture()
 
-	var wood_material := _make_textured_material(wood_texture, Color.WHITE, 0.67, Vector3(2.4, 2.4, 1.0))
-	var frame_material := _make_textured_material(metal_texture, Color.WHITE, 0.76, Vector3(1.6, 1.6, 1.0))
-	frame_material.metallic = 0.16
-	var upholstery_material := _make_textured_material(fabric_texture, Color.WHITE, 0.96, Vector3(2.2, 2.2, 1.0))
+	var wood_material := _make_textured_material(wood_texture, Color.WHITE, 0.60, Vector3(2.4, 2.4, 1.0))
+	var frame_material := _make_textured_material(metal_texture, Color.WHITE, 0.70, Vector3(1.6, 1.6, 1.0))
+	frame_material.metallic = 0.22
+	var upholstery_seat_material := _make_textured_material(fabric_texture, Color.WHITE, 0.94, Vector3(2.2, 2.2, 1.0))
+	var upholstery_back_material := _make_textured_material(fabric_texture, Color("#EAD4C5"), 0.95, Vector3(2.2, 2.2, 1.0))
+
+	var accent_material := StandardMaterial3D.new()
+	accent_material.albedo_color = Color("#D3A36F")
+	accent_material.roughness = 0.66
+	accent_material.metallic = 0.12
+	var rubber_material := StandardMaterial3D.new()
+	rubber_material.albedo_color = Color("#202B2A")
+	rubber_material.roughness = 0.97
 
 	var tabletop := get_node("StudioTable/TableTop") as MeshInstance3D
 	if is_instance_valid(tabletop):
 		tabletop.material_override = wood_material
-		tabletop.set_meta("multicolor_surface", "warm_wood_grain_64px")
+		tabletop.set_meta("multicolor_surface", "layered_honey_oak_grain_64px")
 	for leg_name in ["TableLegFrontLeft", "TableLegFrontRight", "TableLegBackLeft", "TableLegBackRight"]:
 		var table_leg := get_node("StudioTable/" + leg_name) as MeshInstance3D
 		if is_instance_valid(table_leg):
@@ -116,17 +146,21 @@ func _apply_furniture_materials() -> void:
 	for chair_part in ["ChairSeat", "ChairBack"]:
 		var upholstered_part := get_node("StudioChair/" + chair_part) as MeshInstance3D
 		if is_instance_valid(upholstered_part):
-			upholstered_part.material_override = upholstery_material
-			upholstered_part.set_meta("multicolor_surface", "warm_terracotta_upholstery_weave_32px")
+			upholstered_part.material_override = upholstery_seat_material if chair_part == "ChairSeat" else upholstery_back_material
+			upholstered_part.set_meta("multicolor_surface", "terracotta_woven_upholstery_32px")
 	for leg_name in ["ChairLegFrontLeft", "ChairLegFrontRight", "ChairLegBackLeft", "ChairLegBackRight"]:
 		var chair_leg := get_node("StudioChair/" + leg_name) as MeshInstance3D
 		if is_instance_valid(chair_leg):
 			chair_leg.material_override = frame_material
 
+	_add_table_details(frame_material, rubber_material)
+	_add_chair_details(frame_material, upholstery_seat_material, upholstery_back_material, accent_material)
+
 	set_meta("multicolor_studio_wood_texture_resolution", Vector2i(64, 64))
 	set_meta("multicolor_studio_frame_texture_resolution", Vector2i(32, 32))
 	set_meta("multicolor_studio_upholstery_texture_resolution", Vector2i(32, 32))
 	set_meta("multicolor_studio_generated_textures_are_tileable", true)
+	set_meta("multicolor_studio_detail_mesh_count", 18)
 
 
 func _make_textured_material(
@@ -145,21 +179,90 @@ func _make_textured_material(
 	return material
 
 
+func _add_box_detail(
+	parent: Node3D,
+	node_name: String,
+	dimensions: Vector3,
+	local_position: Vector3,
+	surface_material: Material
+) -> MeshInstance3D:
+	var instance := MeshInstance3D.new()
+	instance.name = node_name
+	var mesh := BoxMesh.new()
+	mesh.size = dimensions
+	instance.mesh = mesh
+	instance.material_override = surface_material
+	instance.position = local_position
+	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	instance.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	parent.add_child(instance)
+	return instance
+
+
+func _add_table_details(frame_material: Material, rubber_material: Material) -> void:
+	var table := get_node("StudioTable") as Node3D
+	if not is_instance_valid(table):
+		return
+	_add_box_detail(table, "TableApronFront", Vector3(1.78, 0.10, 0.055), Vector3(0.0, 0.69, -0.34), frame_material)
+	_add_box_detail(table, "TableApronBack", Vector3(1.78, 0.10, 0.055), Vector3(0.0, 0.69, 0.34), frame_material)
+	_add_box_detail(table, "TableApronLeft", Vector3(0.055, 0.10, 0.62), Vector3(-0.90, 0.69, 0.0), frame_material)
+	_add_box_detail(table, "TableApronRight", Vector3(0.055, 0.10, 0.62), Vector3(0.90, 0.69, 0.0), frame_material)
+	_add_box_detail(table, "TableLowerStretcher", Vector3(1.62, 0.045, 0.055), Vector3(0.0, 0.20, 0.34), frame_material)
+	for foot_name in ["TableFootFrontLeft", "TableFootFrontRight", "TableFootBackLeft", "TableFootBackRight"]:
+		var foot_x := -0.92 if foot_name.ends_with("Left") else 0.92
+		var foot_z := -0.34 if foot_name.contains("Front") else 0.34
+		_add_box_detail(table, foot_name, Vector3(0.13, 0.035, 0.13), Vector3(foot_x, 0.018, foot_z), rubber_material)
+
+
+func _add_chair_details(
+	frame_material: Material,
+	seat_material: Material,
+	back_material: Material,
+	accent_material: Material
+) -> void:
+	var chair := get_node("StudioChair") as Node3D
+	if not is_instance_valid(chair):
+		return
+	_add_box_detail(chair, "ChairSeatCushion", Vector3(0.56, 0.035, 0.52), Vector3(0.0, 0.558, 0.0), seat_material)
+	_add_box_detail(chair, "ChairBackCushionPanel", Vector3(0.56, 0.68, 0.035), Vector3(0.0, 0.94, 0.174), back_material)
+	_add_box_detail(chair, "ChairSeatFrontPiping", Vector3(0.53, 0.012, 0.012), Vector3(0.0, 0.581, -0.25), accent_material)
+	_add_box_detail(chair, "ChairSeatBackPiping", Vector3(0.53, 0.012, 0.012), Vector3(0.0, 0.581, 0.25), accent_material)
+	_add_box_detail(chair, "ChairBackStitchLeft", Vector3(0.012, 0.56, 0.008), Vector3(-0.245, 0.94, 0.153), accent_material)
+	_add_box_detail(chair, "ChairBackStitchRight", Vector3(0.012, 0.56, 0.008), Vector3(0.245, 0.94, 0.153), accent_material)
+
+	for side in [-1.0, 1.0]:
+		_add_box_detail(chair, "ChairArmSupportFront" + ("Left" if side < 0.0 else "Right"), Vector3(0.055, 0.30, 0.055), Vector3(side * 0.36, 0.62, -0.12), frame_material)
+		_add_box_detail(chair, "ChairArmSupportBack" + ("Left" if side < 0.0 else "Right"), Vector3(0.055, 0.30, 0.055), Vector3(side * 0.36, 0.62, 0.30), frame_material)
+		var armrest_mesh := CapsuleMesh.new()
+		armrest_mesh.radius = 0.045
+		armrest_mesh.height = 0.58
+		var armrest := MeshInstance3D.new()
+		armrest.name = "ChairArmrestLeft" if side < 0.0 else "ChairArmrestRight"
+		armrest.mesh = armrest_mesh
+		armrest.material_override = frame_material
+		armrest.position = Vector3(side * 0.36, 0.78, 0.09)
+		armrest.rotation.x = PI * 0.5
+		armrest.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		armrest.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+		chair.add_child(armrest)
+
+
 func _create_wood_grain_texture() -> Texture2D:
 	const TEXTURE_SIZE := 64
 	var image := Image.create(TEXTURE_SIZE, TEXTURE_SIZE, false, Image.FORMAT_RGBA8)
-	var base := Color("#94613F")
+	var base := Color("#AD7A4D")
 	for y in range(TEXTURE_SIZE):
 		for x in range(TEXTURE_SIZE):
 			var u := float(x) / float(TEXTURE_SIZE)
-			var broad_grain := sin(TAU * (float(y) / 16.0 + sin(TAU * u * 3.0) * 0.17))
-			var fine_grain := sin(TAU * (float(y) / 4.0 + sin(TAU * u * 7.0) * 0.08))
-			var pores := sin(TAU * float(x * 13 + y * 7) / float(TEXTURE_SIZE)) * 0.004
-			var variation := broad_grain * 0.035 + fine_grain * 0.012 + pores
+			var broad_grain := sin(TAU * (float(y) / 16.0 + sin(TAU * u * 2.5) * 0.20))
+			var fine_grain := sin(TAU * (float(y) / 3.5 + sin(TAU * u * 6.0) * 0.09))
+			var pore_noise := sin(TAU * float(x * 13 + y * 7) / float(TEXTURE_SIZE))
+			var fleck := float(posmod(x * 17 + y * 23 + x * y, 19) - 9) / 9.0
+			var variation := broad_grain * 0.050 + fine_grain * 0.018 + pore_noise * 0.006 + fleck * 0.003
 			image.set_pixel(x, y, Color(
 				clampf(base.r + variation, 0.0, 1.0),
-				clampf(base.g + variation * 0.78, 0.0, 1.0),
-				clampf(base.b + variation * 0.52, 0.0, 1.0),
+				clampf(base.g + variation * 0.78 + broad_grain * 0.004, 0.0, 1.0),
+				clampf(base.b + variation * 0.54 + fine_grain * 0.003, 0.0, 1.0),
 				1.0
 			))
 	image.generate_mipmaps()
@@ -169,15 +272,16 @@ func _create_wood_grain_texture() -> Texture2D:
 func _create_powder_coat_texture() -> Texture2D:
 	const TEXTURE_SIZE := 32
 	var image := Image.create(TEXTURE_SIZE, TEXTURE_SIZE, false, Image.FORMAT_RGBA8)
-	var base := Color("#303A3D")
+	var base := Color("#304748")
 	for y in range(TEXTURE_SIZE):
 		for x in range(TEXTURE_SIZE):
-			var micrograin := sin(TAU * float(x * 7 + y * 11) / float(TEXTURE_SIZE)) * 0.006
-			var variation := micrograin + float(posmod(x * 17 + y * 29, 7) - 3) * 0.00065
+			var micrograin := sin(TAU * float(x * 7 + y * 11) / float(TEXTURE_SIZE)) * 0.008
+			var colour_shift := float(posmod(x * 17 + y * 29, 11) - 5) * 0.0011
+			var edge_sparkle := 0.002 if posmod(x + y * 3, 13) == 0 else 0.0
 			image.set_pixel(x, y, Color(
-				clampf(base.r + variation, 0.0, 1.0),
-				clampf(base.g + variation, 0.0, 1.0),
-				clampf(base.b + variation, 0.0, 1.0),
+				clampf(base.r + micrograin * 0.72 + colour_shift + edge_sparkle, 0.0, 1.0),
+				clampf(base.g + micrograin + colour_shift + edge_sparkle, 0.0, 1.0),
+				clampf(base.b + micrograin * 1.04 + colour_shift + edge_sparkle, 0.0, 1.0),
 				1.0
 			))
 	image.generate_mipmaps()
@@ -187,17 +291,18 @@ func _create_powder_coat_texture() -> Texture2D:
 func _create_upholstery_texture() -> Texture2D:
 	const TEXTURE_SIZE := 32
 	var image := Image.create(TEXTURE_SIZE, TEXTURE_SIZE, false, Image.FORMAT_RGBA8)
-	var base := Color("#8D604C")
+	var base := Color("#A56A4F")
 	for y in range(TEXTURE_SIZE):
 		for x in range(TEXTURE_SIZE):
-			var warp := 0.012 if posmod(x, 4) == 0 else -0.002
-			var weft := 0.010 if posmod(y, 4) == 0 else -0.002
-			var checker := 0.004 if posmod(x + y, 2) == 0 else -0.003
-			var variation := warp + weft + checker
+			var warp := 0.014 if posmod(x, 4) == 0 else -0.003
+			var weft := 0.012 if posmod(y, 4) == 0 else -0.003
+			var cross_thread := 0.006 if posmod(x + y, 2) == 0 else -0.004
+			var thread_shade := 0.004 if posmod(x * 3 + y, 7) == 0 else 0.0
+			var variation := warp + weft + cross_thread - thread_shade
 			image.set_pixel(x, y, Color(
 				clampf(base.r + variation, 0.0, 1.0),
-				clampf(base.g + variation * 0.88, 0.0, 1.0),
-				clampf(base.b + variation * 0.70, 0.0, 1.0),
+				clampf(base.g + variation * 0.88 + warp * 0.08, 0.0, 1.0),
+				clampf(base.b + variation * 0.70 + weft * 0.08, 0.0, 1.0),
 				1.0
 			))
 	image.generate_mipmaps()
