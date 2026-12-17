@@ -163,12 +163,21 @@ static func _get_shared_texture(profile: String) -> Texture2D:
 
 
 static func _sample_texture(profile: String, x: int, y: int) -> float:
-	var fine_noise := float(posmod(x * 37 + y * 19 + x * y * 3, 31)) / 30.0 - 0.5
+	# Every noise and surface wave uses integer cycles over the texture extent,
+	# so the 128 px tile joins cleanly on all four edges.
+	var x_phase := TAU * float(x) / float(TEXTURE_SIZE)
+	var y_phase := TAU * float(y) / float(TEXTURE_SIZE)
+	var fine_noise := (
+		sin(x_phase * 17.0) * cos(y_phase * 13.0) * 0.34
+		+ sin((x_phase + y_phase) * 23.0) * 0.33
+		+ cos((x_phase * 7.0 - y_phase * 19.0)) * 0.33
+	)
 	match profile:
 		"treated_timber_grain":
-			var warped_x := float(x) + sin(float(y) * 0.055) * 2.0 + sin(float(y) * 0.17) * 0.65
-			var long_grain := sin(warped_x * 0.39)
-			var fine_grain := sin(warped_x * 1.65 + float(y) * 0.08)
+			var warped_x := float(x) + sin(y_phase * 2.0) * 2.0 + sin(y_phase * 5.0) * 0.65
+			var grain_phase := TAU * warped_x * 9.0 / float(TEXTURE_SIZE)
+			var long_grain := sin(grain_phase)
+			var fine_grain := sin(grain_phase * 4.0 + y_phase * 2.0)
 			return clampf(0.88 + long_grain * 0.038 + fine_grain * 0.009 + fine_noise * 0.018, 0.78, 0.98)
 		"subtle_concrete_masonry":
 			var row := floori(float(y) / 32.0)
@@ -177,12 +186,12 @@ static func _sample_texture(profile: String, x: int, y: int) -> float:
 			var horizontal_joint := posmod(y, 32) <= 1
 			if vertical_joint or horizontal_joint:
 				return 0.61 + fine_noise * 0.018
-			var mottling := sin(float(x) * 0.19 + float(y) * 0.13) * 0.5
+			var mottling := sin(x_phase * 11.0 + y_phase * 7.0) * 0.5
 			return clampf(0.87 + mottling * 0.025 + fine_noise * 0.035, 0.78, 0.96)
 		"powder_coated_brushed_steel":
-			var brush := sin(float(y) * 1.45 + sin(float(x) * 0.11) * 0.7)
-			var micro := sin(float(y) * 5.1 + float(x) * 0.07)
+			var brush := sin(y_phase * 9.0 + sin(x_phase * 3.0) * 0.7)
+			var micro := sin(y_phase * 27.0 + x_phase * 5.0)
 			return clampf(0.92 + brush * 0.018 + micro * 0.004 + fine_noise * 0.009, 0.86, 0.99)
 		_:
-			var satin := sin(float(x) * 0.23 + sin(float(y) * 0.09) * 0.4)
+			var satin := sin(x_phase * 5.0 + sin(y_phase * 3.0) * 0.4)
 			return clampf(0.91 + satin * 0.012 + fine_noise * 0.008, 0.87, 0.97)
