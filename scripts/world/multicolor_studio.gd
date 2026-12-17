@@ -160,7 +160,7 @@ func _apply_furniture_materials() -> void:
 	set_meta("multicolor_studio_frame_texture_resolution", Vector2i(32, 32))
 	set_meta("multicolor_studio_upholstery_texture_resolution", Vector2i(32, 32))
 	set_meta("multicolor_studio_generated_textures_are_tileable", true)
-	set_meta("multicolor_studio_detail_mesh_count", 18)
+	set_meta("multicolor_studio_detail_mesh_count", 21)
 
 
 func _make_textured_material(
@@ -254,10 +254,10 @@ func _create_wood_grain_texture() -> Texture2D:
 	for y in range(TEXTURE_SIZE):
 		for x in range(TEXTURE_SIZE):
 			var u := float(x) / float(TEXTURE_SIZE)
-			var broad_grain := sin(TAU * (float(y) / 16.0 + sin(TAU * u * 2.5) * 0.20))
-			var fine_grain := sin(TAU * (float(y) / 3.5 + sin(TAU * u * 6.0) * 0.09))
+			var broad_grain := sin(TAU * (float(y) / 16.0 + sin(TAU * u * 3.0) * 0.20))
+			var fine_grain := sin(TAU * (float(y) / 4.0 + sin(TAU * u * 7.0) * 0.09))
 			var pore_noise := sin(TAU * float(x * 13 + y * 7) / float(TEXTURE_SIZE))
-			var fleck := float(posmod(x * 17 + y * 23 + x * y, 19) - 9) / 9.0
+			var fleck := sin(TAU * float(x * 17 + y * 23) / float(TEXTURE_SIZE))
 			var variation := broad_grain * 0.050 + fine_grain * 0.018 + pore_noise * 0.006 + fleck * 0.003
 			image.set_pixel(x, y, Color(
 				clampf(base.r + variation, 0.0, 1.0),
@@ -276,8 +276,8 @@ func _create_powder_coat_texture() -> Texture2D:
 	for y in range(TEXTURE_SIZE):
 		for x in range(TEXTURE_SIZE):
 			var micrograin := sin(TAU * float(x * 7 + y * 11) / float(TEXTURE_SIZE)) * 0.008
-			var colour_shift := float(posmod(x * 17 + y * 29, 11) - 5) * 0.0011
-			var edge_sparkle := 0.002 if posmod(x + y * 3, 13) == 0 else 0.0
+			var colour_shift := sin(TAU * float(x * 17 + y * 29) / float(TEXTURE_SIZE)) * 0.0011
+			var edge_sparkle := maxf(0.0, cos(TAU * float(x * 19 - y * 13) / float(TEXTURE_SIZE))) * 0.0012
 			image.set_pixel(x, y, Color(
 				clampf(base.r + micrograin * 0.72 + colour_shift + edge_sparkle, 0.0, 1.0),
 				clampf(base.g + micrograin + colour_shift + edge_sparkle, 0.0, 1.0),
@@ -297,7 +297,7 @@ func _create_upholstery_texture() -> Texture2D:
 			var warp := 0.014 if posmod(x, 4) == 0 else -0.003
 			var weft := 0.012 if posmod(y, 4) == 0 else -0.003
 			var cross_thread := 0.006 if posmod(x + y, 2) == 0 else -0.004
-			var thread_shade := 0.004 if posmod(x * 3 + y, 7) == 0 else 0.0
+			var thread_shade := 0.004 if posmod(x * 3 + y, 8) == 0 else 0.0
 			var variation := warp + weft + cross_thread - thread_shade
 			image.set_pixel(x, y, Color(
 				clampf(base.r + variation, 0.0, 1.0),
