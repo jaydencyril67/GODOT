@@ -304,7 +304,7 @@ func _run_test_body() -> void:
 	]:
 		var wooden_node := wooden_component["node"] as MultiMeshInstance3D
 		var wooden_material := wooden_node.material_override as StandardMaterial3D
-		if wooden_material == null or wooden_material.albedo_texture == null or not wooden_material.uv1_triplanar or not wooden_material.vertex_color_use_as_albedo:
+		if wooden_material == null or wooden_material.albedo_texture == null or wooden_material.uv1_triplanar or wooden_material.uv1_scale.x <= 1.0 or not wooden_material.vertex_color_use_as_albedo:
 			_fail("The wooden fence " + str(wooden_component["name"]) + " are missing their textured multicolor material.")
 			return
 		var wooden_texture := wooden_material.albedo_texture as ImageTexture
@@ -417,7 +417,7 @@ func _run_test_body() -> void:
 			else:
 				var tier_material := tier_node.material_override as StandardMaterial3D
 				var tier_texture := tier_material.albedo_texture as ImageTexture if tier_material != null else null
-				if tier_material == null or tier_texture == null or tier_texture.get_image().get_size() != Vector2i(128, 128) or not tier_material.uv1_triplanar or not tier_material.vertex_color_use_as_albedo or not tier_node.multimesh.use_colors:
+				if tier_material == null or tier_texture == null or tier_texture.get_image().get_size() != Vector2i(128, 128) or tier_material.uv1_triplanar or tier_material.uv1_scale.x <= 1.0 or not tier_material.vertex_color_use_as_albedo or not tier_node.multimesh.use_colors:
 					_fail("Fence upgrade Level %d %s must use its shared textured multicolor instance material." % [upgrade_level, str(tier_component["name"])])
 					return
 		if panel_transforms.is_empty() or detail_transforms.is_empty() or level_ranges.size() != construction_segments.size():
