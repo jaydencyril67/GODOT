@@ -216,8 +216,8 @@ func _run_test_body() -> void:
 			_fail("Campus plot %d must not contain an internal plot landmark sign." % section_index)
 			return
 		var expected_sides: Array[String] = []
-		var expected_plot_x := expected_columns[column_index]
-		var expected_plot_z := expected_rows[row_index]
+		var expected_plot_x: float = float(expected_columns[column_index])
+		var expected_plot_z: float = float(expected_rows[row_index])
 		if expected_plot_x - 44.0 > -394.0:
 			expected_sides.append("west")
 		if expected_plot_x + 44.0 < 394.0:
@@ -920,8 +920,8 @@ func _run_test_body() -> void:
 		var column_index := zero_based_index % 8
 		var center := Vector3(expected_columns[column_index], 0.0, expected_rows[row_index])
 		var expected_sides: Array[String] = []
-		var expected_plot_x := expected_columns[column_index]
-		var expected_plot_z := expected_rows[row_index]
+		var expected_plot_x: float = float(expected_columns[column_index])
+		var expected_plot_z: float = float(expected_rows[row_index])
 		if expected_plot_x - 44.0 > -394.0:
 			expected_sides.append("west")
 		if expected_plot_x + 44.0 < 394.0:
