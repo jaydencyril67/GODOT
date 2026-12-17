@@ -185,10 +185,9 @@ func _apply_furniture_materials() -> void:
 
 
 func _apply_furniture_geometry() -> void:
-	var table := get_node("StudioTable") as Node3D
 	var tabletop := get_node("StudioTable/TableTop") as MeshInstance3D
 	if is_instance_valid(tabletop):
-		tabletop.mesh = _make_rounded_box_mesh(Vector3(2.0, 0.085, 0.86), 0.045, 6)
+		tabletop.mesh = _make_rounded_box_mesh(Vector3(2.0, 0.085, 0.86), 0.045, 20)
 		tabletop.position = Vector3(0.0, 0.775, 0.0)
 	for leg_name in ["TableLegFrontLeft", "TableLegFrontRight", "TableLegBackLeft", "TableLegBackRight"]:
 		var leg := get_node("StudioTable/" + leg_name) as MeshInstance3D
@@ -200,14 +199,13 @@ func _apply_furniture_geometry() -> void:
 		leg.position = Vector3(x, 0.37, z)
 		leg.rotation = Vector3(deg_to_rad(-2.0 if z < 0.0 else 2.0), 0.0, deg_to_rad(2.0 if x < 0.0 else -2.0))
 
-	var chair := get_node("StudioChair") as Node3D
 	var seat := get_node("StudioChair/ChairSeat") as MeshInstance3D
 	var back := get_node("StudioChair/ChairBack") as MeshInstance3D
 	if is_instance_valid(seat):
-		seat.mesh = _make_rounded_box_mesh(Vector3(0.74, 0.13, 0.68), 0.065, 6)
+		seat.mesh = _make_rounded_box_mesh(Vector3(0.74, 0.13, 0.68), 0.065, 20)
 		seat.position = Vector3(0.0, 0.49, 0.0)
 	if is_instance_valid(back):
-		back.mesh = _make_rounded_box_mesh(Vector3(0.74, 0.76, 0.14), 0.075, 6)
+		back.mesh = _make_rounded_box_mesh(Vector3(0.74, 0.76, 0.14), 0.075, 20)
 		back.position = Vector3(0.0, 1.005, 0.275)
 		back.rotation.x = deg_to_rad(7.0)
 	for leg_name in ["ChairLegFrontLeft", "ChairLegFrontRight", "ChairLegBackLeft", "ChairLegBackRight"]:
