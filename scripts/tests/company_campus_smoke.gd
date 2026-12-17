@@ -293,6 +293,11 @@ func _run_test_body() -> void:
 	if str(fences.get_meta("fence_material_pipeline", "")) != "shared_tileable_128px_mipmapped_textures_with_per_instance_palette" or int(fences.get_meta("fence_material_profile_count", 0)) != 4:
 		_fail("The campus fence is missing its four-profile shared texture and palette pipeline.")
 		return
+	var wooden_tint_a := FenceMaterialLibraryScript.get_instance_tint(1, "pickets", Vector3.ZERO)
+	var wooden_tint_b := FenceMaterialLibraryScript.get_instance_tint(1, "pickets", Vector3(0.0, 0.0, 1.0))
+	if wooden_tint_a == wooden_tint_b:
+		_fail("The timber fence palette must produce deterministic multicolor variation across its pickets.")
+		return
 	for wooden_component in [
 		{"node": fence_posts, "name": "posts"},
 		{"node": fence_pickets, "name": "pickets"}
