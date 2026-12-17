@@ -226,7 +226,7 @@ func _run_test() -> void:
 		_fail("Opening the Worker Model Factory must not pass through account authentication.")
 		return
 
-	print("WORKER_MODEL_FACTORY_SMOKE_TEST: PASS | direct_landing_entry=verified | no_auth=verified | studio_player_controls=verified | campus_daylight=verified | 71_bone_procedural_worker=verified | native_clips_disabled=verified | physics_displacement_gait=verified | grounded_actor=verified")
+	print("WORKER_MODEL_FACTORY_SMOKE_TEST: PASS | direct_landing_entry=verified | no_auth=verified | studio_player_controls=verified | campus_daylight=verified | 71_bone_procedural_worker=verified | native_clips_disabled=verified | phase_locked_footfall_gait=verified | downward_arm_swing=verified | grounded_actor=verified")
 	quit(0)
 
 
