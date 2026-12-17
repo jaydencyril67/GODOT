@@ -93,14 +93,20 @@ func _run_test() -> void:
 	if not bool(motion_layer.get_meta("motion_layer_required_locomotion_bones_available", false)):
 		_fail("The project-owned walk layer must map both arms, both knees, hips and feet on the real Worker.glb rig.")
 		return
+	if not bool(motion_layer.get_meta("motion_layer_foot_ik_enabled", false)) or not bool(motion_layer.get_meta("motion_layer_foot_ik_ready", false)):
+		_fail("The shared motion layer must initialize two-bone IK for both planted feet.")
+		return
+	if str(motion_layer.get_meta("motion_layer_update_mode", "")) != "physics_process_after_actor_movement":
+		_fail("The human motion layer must update after its actor's physics movement.")
+		return
 	if not bool(worker_actor.get_meta("worker_factory_force_60hz_motion", false)):
 		_fail("The close-range factory gait must run on a 60 Hz pose budget.")
 		return
-	if str(worker_actor.get_meta("worker_factory_locomotion_source", "")) != "phase_locked_footfall":
-		_fail("The worker root must move from the same gait phase that drives its leg steps.")
+	if str(worker_actor.get_meta("worker_factory_locomotion_source", "")) != "distance_phase_with_planted_foot_ik":
+		_fail("The worker root must use the same distance phase as its planted-foot IK gait.")
 		return
-	if str(worker_actor.get_meta("worker_factory_root_motion_policy", "")) != "gait_phase_locked_footfall" or not bool(worker_actor.get_meta("worker_factory_root_motion_phase_locked", false)):
-		_fail("Worker root motion must remain locked to the active footfall phase.")
+	if str(worker_actor.get_meta("worker_factory_root_motion_policy", "")) != "phase_locked_root_motion_with_planted_foot_ik" or not bool(worker_actor.get_meta("worker_factory_root_motion_phase_locked", false)):
+		_fail("Worker root motion must remain locked to the active planted-foot gait phase.")
 		return
 	if not bool(factory.get_meta("worker_model_factory_worker_uses_procedural_motion", false)):
 		_fail("The factory must publish the active procedural worker-motion state.")
@@ -152,10 +158,15 @@ func _run_test() -> void:
 		limb_motion_observed[bone_name] = false
 
 	var player_start := player.global_position
+	var planted_foot_frames := 0
+	var maximum_planted_foot_error := 0.0
 	joystick.call("_update_from_point", joystick.size * 0.5 + Vector2(0.0, -72.0))
 	for _frame in range(48):
 		await physics_frame
 		await process_frame
+		if bool(worker_actor.get_meta("worker_motion_foot_ik_active", false)):
+			planted_foot_frames += 1
+			maximum_planted_foot_error = maxf(maximum_planted_foot_error, float(worker_actor.get_meta("worker_motion_max_foot_plant_error_m", INF)))
 		for bone_name in required_limb_bones:
 			var bone_index := _find_bone_index(skeleton, str(bone_name))
 			if not bool(limb_motion_observed[bone_name]) and not original_limb_poses[bone_name].is_equal_approx(skeleton.get_bone_pose(bone_index)):
@@ -195,6 +206,12 @@ func _run_test() -> void:
 	if float(worker_actor.get_meta("worker_factory_walk_distance_metres", 0.0)) < 0.5:
 		_fail("The worker did not physically travel far enough to validate the walk cycle.")
 		return
+	if planted_foot_frames < 8:
+		_fail("The two-bone IK system did not maintain a planted-foot stance across enough physics frames.")
+		return
+	if maximum_planted_foot_error > 0.08:
+		_fail("The stance foot drifted from its world-space plant anchor by more than 8 cm.")
+		return
 	if float(worker_actor.get_meta("worker_factory_walk_phase", 0.0)) <= 0.0:
 		_fail("The gait phase did not advance with the worker's walking steps.")
 		return
@@ -226,7 +243,7 @@ func _run_test() -> void:
 		_fail("Opening the Worker Model Factory must not pass through account authentication.")
 		return
 
-	print("WORKER_MODEL_FACTORY_SMOKE_TEST: PASS | direct_landing_entry=verified | no_auth=verified | studio_player_controls=verified | campus_daylight=verified | 71_bone_procedural_worker=verified | native_clips_disabled=verified | phase_locked_footfall_gait=verified | downward_arm_swing=verified | grounded_actor=verified")
+	print("WORKER_MODEL_FACTORY_SMOKE_TEST: PASS | direct_landing_entry=verified | no_auth=verified | studio_player_controls=verified | campus_daylight=verified | 71_bone_procedural_worker=verified | native_clips_disabled=verified | phase_locked_footfall_gait=verified | world_space_planted_foot_ik=verified | downward_arm_swing=verified | grounded_actor=verified")
 	quit(0)
 
 
