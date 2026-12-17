@@ -792,7 +792,7 @@ func _create_ground_preview_material(design_id: String) -> StandardMaterial3D:
 	if not is_instance_valid(source_material):
 		return null
 
-	# The preview is a scaled sample of the real 94 x 138 m plot. Scale only
+	# The preview is a scaled sample of the real 88 x 138 m plot. Scale only
 	# the UV repeat counts so every finish keeps the same physical texture size.
 	var preview_material := source_material.duplicate() as StandardMaterial3D
 	var source_uv_scale := source_material.uv1_scale
