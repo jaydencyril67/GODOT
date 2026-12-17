@@ -369,9 +369,11 @@ def normalize_path(path: str) -> str:
     return path
 
 
-# These two office models are isolated to the worker-character asset
-# regression. Shared worker models and all other asset changes remain global.
+# The retained Security character is exercised by the targeted worker-asset
+# regression. Loader and worker-system script changes select their own dependent
+# construction/factory smoke tests below.
 SCOPED_ASSET_PATHS = {
+    "assets/characters/Security.glb",
 }
 
 
