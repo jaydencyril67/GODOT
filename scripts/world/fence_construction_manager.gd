@@ -3,6 +3,7 @@ extends Node3D
 const AuthoredSceneLoader = preload("res://scripts/core/authored_scene_loader.gd")
 
 const ArchitecturalGlassLibrary = preload("res://scripts/world/architectural_glass_library.gd")
+const FenceMaterialLibraryScript = preload("res://scripts/world/fence_material_library.gd")
 ## Controls the visible, section-by-section fence demolition and installation.
 ## Timeline is supplied by the authoritative in-game clock in digitalworld_game.gd.
 
@@ -883,32 +884,15 @@ func _ensure_level_set(level: int) -> void:
 		plot_panels.append([])
 		plot_details.append([])
 
-	var post_material := StandardMaterial3D.new()
-	var panel_material: Material = StandardMaterial3D.new()
-	var panel_standard_material := panel_material as StandardMaterial3D
-	var detail_material := StandardMaterial3D.new()
-	post_material.roughness = 0.88
-	panel_standard_material.roughness = 0.82
-	detail_material.roughness = 0.72
-	match level:
-		2:
-			post_material.albedo_color = Color("#AEB4B7")
-			panel_standard_material.albedo_color = Color("#BFC4C5")
-			detail_material.albedo_color = Color("#858D91")
-		3:
-			post_material.albedo_color = Color("#303A40")
-			panel_standard_material.albedo_color = Color("#4D5C64")
-			detail_material.albedo_color = Color("#A6B1B5")
-			post_material.metallic = 0.55
-			panel_standard_material.metallic = 0.62
-			detail_material.metallic = 0.68
-		4:
-			post_material.albedo_color = Color("#D0C8B7")
-			panel_material = ArchitecturalGlassLibrary.create_material()
-			detail_material.albedo_color = Color("#292F32")
-			detail_material.metallic = 0.72
-		_:
-			return
+	if level < 2 or level > 4:
+		return
+	var post_material := FenceMaterialLibraryScript.create_material(level, "posts")
+	var panel_material: Material = (
+		ArchitecturalGlassLibrary.create_material()
+		if level == 4
+		else FenceMaterialLibraryScript.create_material(level, "panels")
+	)
+	var detail_material := FenceMaterialLibraryScript.create_material(level, "details")
 
 	for segment_value in _segments:
 		var segment: Dictionary = segment_value
@@ -1024,9 +1008,9 @@ func _ensure_level_set(level: int) -> void:
 	panel_mesh.size = Vector3.ONE
 	var detail_mesh := BoxMesh.new()
 	detail_mesh.size = Vector3.ONE
-	var post_instance := _create_multimesh_instance("Fence_Level_%02d_Posts" % level, post_mesh, post_material, posts)
-	var panel_instance := _create_multimesh_instance("Fence_Level_%02d_Panels" % level, panel_mesh, panel_material, panels)
-	var detail_instance := _create_multimesh_instance("Fence_Level_%02d_Details" % level, detail_mesh, detail_material, details)
+	var post_instance := _create_multimesh_instance("Fence_Level_%02d_Posts" % level, post_mesh, post_material, posts, level, "posts")
+	var panel_instance := _create_multimesh_instance("Fence_Level_%02d_Panels" % level, panel_mesh, panel_material, panels, level, "panels")
+	var detail_instance := _create_multimesh_instance("Fence_Level_%02d_Details" % level, detail_mesh, detail_material, details, level, "details")
 	post_instance.layers = 2
 	panel_instance.layers = 2
 	detail_instance.layers = 2
@@ -1047,15 +1031,15 @@ func _ensure_level_set(level: int) -> void:
 		)
 		visual_chunks["posts"][section_index] = _create_level_plot_chunk(
 			visuals_root, "Fence_Level_%02d_Plot_%02d_Posts" % [level, section_index + 1],
-			post_mesh, post_material, plot_posts[section_index], plot_center, section_index
+			post_mesh, post_material, plot_posts[section_index], plot_center, section_index, level, "posts"
 		)
 		visual_chunks["panels"][section_index] = _create_level_plot_chunk(
 			visuals_root, "Fence_Level_%02d_Plot_%02d_Panels" % [level, section_index + 1],
-			panel_mesh, panel_material, plot_panels[section_index], plot_center, section_index
+			panel_mesh, panel_material, plot_panels[section_index], plot_center, section_index, level, "panels"
 		)
 		visual_chunks["details"][section_index] = _create_level_plot_chunk(
 			visuals_root, "Fence_Level_%02d_Plot_%02d_Details" % [level, section_index + 1],
-			detail_mesh, detail_material, plot_details[section_index], plot_center, section_index
+			detail_mesh, detail_material, plot_details[section_index], plot_center, section_index, level, "details"
 		)
 	var hidden := level != _installed_level
 	post_instance.visible = not hidden
@@ -1082,14 +1066,21 @@ func _create_level_plot_chunk(
 	material: Material,
 	local_transforms: Array,
 	plot_center: Vector3,
-	section_index: int
+	section_index: int,
+	level: int,
+	component: String
 ) -> MultiMeshInstance3D:
 	var multi := MultiMesh.new()
 	multi.transform_format = MultiMesh.TRANSFORM_3D
+	var supports_instance_colors := material is StandardMaterial3D and (material as StandardMaterial3D).vertex_color_use_as_albedo
+	multi.use_colors = supports_instance_colors
 	multi.mesh = mesh
 	multi.instance_count = local_transforms.size()
 	for index in range(local_transforms.size()):
-		multi.set_instance_transform(index, local_transforms[index])
+		var local_transform: Transform3D = local_transforms[index]
+		multi.set_instance_transform(index, local_transform)
+		if supports_instance_colors:
+			multi.set_instance_color(index, FenceMaterialLibraryScript.get_instance_tint(level, component, local_transform.origin + plot_center))
 	var instance := MultiMeshInstance3D.new()
 	instance.name = node_name
 	instance.position = plot_center
@@ -1153,13 +1144,25 @@ func _refresh_level_set_scope() -> void:
 		_set_level_set_scope(int(level_value))
 
 
-func _create_multimesh_instance(node_name: String, mesh: Mesh, material: Material, transforms: Array[Transform3D]) -> MultiMeshInstance3D:
+func _create_multimesh_instance(
+	node_name: String,
+	mesh: Mesh,
+	material: Material,
+	transforms: Array[Transform3D],
+	level: int,
+	component: String
+) -> MultiMeshInstance3D:
 	var multi := MultiMesh.new()
 	multi.transform_format = MultiMesh.TRANSFORM_3D
+	var supports_instance_colors := material is StandardMaterial3D and (material as StandardMaterial3D).vertex_color_use_as_albedo
+	multi.use_colors = supports_instance_colors
 	multi.mesh = mesh
 	multi.instance_count = transforms.size()
 	for index in range(transforms.size()):
-		multi.set_instance_transform(index, transforms[index])
+		var transform: Transform3D = transforms[index]
+		multi.set_instance_transform(index, transform)
+		if supports_instance_colors:
+			multi.set_instance_color(index, FenceMaterialLibraryScript.get_instance_tint(level, component, transform.origin))
 	var instance := MultiMeshInstance3D.new()
 	instance.name = node_name
 	instance.multimesh = multi
@@ -1531,15 +1534,8 @@ func _build_gate_visual_sets() -> void:
 		return
 	var materials: Dictionary = {}
 	for level in [2, 3, 4]:
-		var material := StandardMaterial3D.new()
-		material.vertex_color_use_as_albedo = true
-		material.roughness = 0.82
+		var material := FenceMaterialLibraryScript.create_material(level, "posts", true)
 		material.cull_mode = BaseMaterial3D.CULL_DISABLED
-		if level == 3:
-			material.metallic = 0.62
-		elif level == 4:
-			material.metallic = 0.28
-			material.roughness = 0.24
 		materials[level] = material
 	for gate_value in gates_root.get_children():
 		var gate := gate_value as StaticBody3D
