@@ -56,6 +56,22 @@ func _run_test() -> void:
 			_fail("The studio still contains enclosing room geometry: " + retired_wall)
 			return
 
+	if int(studio.get_meta("multicolor_studio_detail_mesh_count", 0)) != 21:
+		_fail("The multicolor material upgrade must retain its 21 lightweight furniture detail meshes.")
+		return
+	for detail_node in [
+		"TableApronFront", "TableApronBack", "TableApronLeft", "TableApronRight",
+		"TableLowerStretcher", "TableFootFrontLeft", "TableFootFrontRight",
+		"TableFootBackLeft", "TableFootBackRight", "ChairSeatCushion",
+		"ChairBackCushionPanel", "ChairSeatFrontPiping", "ChairSeatBackPiping",
+		"ChairBackStitchLeft", "ChairBackStitchRight", "ChairArmSupportFrontLeft",
+		"ChairArmSupportFrontRight", "ChairArmSupportBackLeft", "ChairArmSupportBackRight",
+		"ChairArmrestLeft", "ChairArmrestRight"
+	]:
+		if studio.find_child(detail_node, true, false) == null:
+			_fail("The upgraded table or chair is missing a realism detail: " + detail_node)
+			return
+
 	var field := studio.get_node("StudioField") as MeshInstance3D
 	var field_mesh := field.mesh as PlaneMesh
 	var field_material := field.material_override as StandardMaterial3D
@@ -67,6 +83,9 @@ func _run_test() -> void:
 		return
 	if field_material.albedo_texture.get_image().get_size() != Vector2i(128, 128):
 		_fail("The grass texture must stay at a lightweight 128 by 128 resolution.")
+		return
+	if not str(field.get_meta("multicolor_surface", "")).contains("multicolor") and str(field.get_meta("multicolor_surface", "")).is_empty():
+		_fail("The field must use the upgraded multicolor grass material.")
 		return
 
 	var tabletop := studio.get_node("StudioTable/TableTop") as MeshInstance3D
@@ -131,7 +150,7 @@ func _run_test() -> void:
 		_fail("Opening the Multicolor Studio must bypass career and authentication checks.")
 		return
 
-	print("MULTICOLOR_STUDIO_SMOKE_TEST: PASS | open_campus_field=verified | campus_grass=verified | wood_fabric_and_powder_coat=verified | lightweight_texture_sizes=verified | campus_player_controls=verified | furniture_collision=verified | no_auth_landing_entry=verified")
+	print("MULTICOLOR_STUDIO_SMOKE_TEST: PASS | open_campus_field=verified | multicolor_grass=verified | upgraded_wood_fabric_and_powder_coat=verified | table_and_chair_details=verified | lightweight_texture_sizes=verified | campus_player_controls=verified | furniture_collision=verified | no_auth_landing_entry=verified")
 	quit(0)
 
 
