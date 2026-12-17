@@ -80,6 +80,7 @@ func _run_universal_worksite_component_test() -> void:
 		return
 	if component_top_row.alignment != BoxContainer.ALIGNMENT_CENTER or component_bottom_row.alignment != BoxContainer.ALIGNMENT_CENTER:
 		_fail("Every button row must use centered alignment.")
+		return
 
 	var navigation_events := {"back": 0, "previous": 0, "next": 0}
 	component.connect("back_requested", func() -> void:
@@ -140,6 +141,7 @@ func _run_universal_worksite_component_test() -> void:
 	var one_button_row := button_layout.get_child(0) as HBoxContainer
 	if one_button_row == null or one_button_row.get_child_count() != 1:
 		_fail("The one-button preview must contain exactly one button.")
+		return
 
 	count_input.value = 4
 	await process_frame
@@ -150,6 +152,7 @@ func _run_universal_worksite_component_test() -> void:
 	var four_button_row := button_layout.get_child(0) as HBoxContainer
 	if four_button_row == null or four_button_row.get_child_count() != 4:
 		_fail("Four buttons must fit together on the first centered row.")
+		return
 		return
 
 	count_input.value = 5
@@ -163,6 +166,7 @@ func _run_universal_worksite_component_test() -> void:
 	if five_top_row.get_child_count() != 4 or five_bottom_row.get_child_count() != 1:
 		_fail("Five buttons must wrap as four on top and one centered below.")
 		return
+		return
 
 	count_input.value = 8
 	await process_frame
@@ -174,6 +178,7 @@ func _run_universal_worksite_component_test() -> void:
 	var eight_bottom_row := button_layout.get_child(1) as HBoxContainer
 	if eight_top_row.get_child_count() != 4 or eight_bottom_row.get_child_count() != 4:
 		_fail("Eight buttons must create two centered rows of four.")
+		return
 
 	var lab_back_events := {"count": 0}
 	lab.connect("back_requested", func() -> void:
