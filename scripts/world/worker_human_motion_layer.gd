@@ -724,11 +724,11 @@ func _apply_overlays(overlays: Dictionary, offsets: Dictionary, segment_targets:
 	# Aim the upper arms first, then refresh the skeleton so the forearms use
 	# their already-posed upper-arm parent transforms.
 	for side in ["left", "right"]:
-		var upper_key := "upperarm_" + side
+		var upper_key: String = "upperarm_" + side
 		if segment_targets.has(upper_key):
 			_apply_directed_segment_pose(upper_key, segment_targets[upper_key])
 	for side in ["left", "right"]:
-		var lower_key := "lowerarm_" + side
+		var lower_key: String = "lowerarm_" + side
 		if segment_targets.has(lower_key):
 			_apply_directed_segment_pose(lower_key, segment_targets[lower_key])
 
