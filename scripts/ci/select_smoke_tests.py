@@ -51,6 +51,9 @@ RULES: dict[str, tuple[str, ...]] = {
     "universal-worksite-component-smoke": (
         "scripts/worksites/universal_worksite_component.gd",
         "scenes/universal_worksite_component.tscn",
+        "scripts/worksites/universal_worksite_slider.gd",
+        "scenes/universal_worksite_slider.tscn",
+        "scripts/worksites/universal_worksite_glass_style.gd",
         "scripts/worksites/universal_worksite_lab.gd",
         "scenes/universal_worksite_lab.tscn",
         "scripts/tests/universal_worksite_component_smoke.gd",
@@ -552,6 +555,14 @@ def run_self_tests() -> None:
         ),
         (
             ["scripts/worksites/universal_worksite_component.gd", "scenes/universal_worksite_component.tscn"],
+            {"universal-worksite-component-smoke"},
+        ),
+        (
+            [
+                "scripts/worksites/universal_worksite_slider.gd",
+                "scenes/universal_worksite_slider.tscn",
+                "scripts/worksites/universal_worksite_glass_style.gd",
+            ],
             {"universal-worksite-component-smoke"},
         ),
         (
