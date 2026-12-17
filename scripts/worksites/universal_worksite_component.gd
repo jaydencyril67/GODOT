@@ -15,7 +15,7 @@ const COLOR_BACKDROP := Color("#292B2D")
 @onready var _display_heading: Label = $WorksiteRoot/WorksiteMainContent/DisplayRegion/DisplayHeading
 @onready var _controls_heading: Label = $WorksiteRoot/WorksiteMainContent/ControlsRegion/ControlsHeading
 @onready var _display_host: Control = $WorksiteRoot/WorksiteMainContent/DisplayRegion/DisplayContentHost
-@onready var _controls_host: VBoxContainer = $WorksiteRoot/WorksiteMainContent/ControlsRegion/ControlsScroll/ControlsContentHost
+@onready var _controls_host: CenterContainer = $WorksiteRoot/WorksiteMainContent/ControlsRegion/ControlsScroll/ControlsContentHost
 @onready var _progress_label: Label = $WorksiteRoot/WorksiteProgress/ProgressNumber
 @onready var _progress_bar: ProgressBar = $WorksiteRoot/WorksiteProgress/WizardProgressBar
 
@@ -53,6 +53,54 @@ func set_display_content(content: Control) -> void:
 
 func set_controls_content(content: Control) -> void:
 	_controls_content = _replace_host_content(_controls_host, _controls_content, content)
+
+
+# Arrange controls as one centered row up to four buttons, then wrap in rows
+# of four. Each HBox row is centered, including a partially filled final row.
+func build_centered_button_layout(
+	buttons: Array[Button],
+	buttons_per_row: int = 4
+) -> VBoxContainer:
+	var layout := VBoxContainer.new()
+	layout.name = "CenteredControlButtonLayout"
+	layout.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	layout.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	layout.add_theme_constant_override("separation", 12)
+
+	var safe_row_capacity := maxi(buttons_per_row, 1)
+	var visible_button_count := 0
+
+	for button in buttons:
+		if not is_instance_valid(button):
+			continue
+
+		var row_index := int(visible_button_count / safe_row_capacity)
+		if row_index >= layout.get_child_count():
+			var row := HBoxContainer.new()
+			row.name = "CenteredButtonRow%d" % (row_index + 1)
+			row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			row.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			row.alignment = BoxContainer.ALIGNMENT_CENTER
+			row.add_theme_constant_override("separation", 10)
+			layout.add_child(row)
+
+		var target_row := layout.get_child(row_index) as HBoxContainer
+		button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+
+		var previous_parent := button.get_parent()
+		if previous_parent != null:
+			previous_parent.remove_child(button)
+		target_row.add_child(button)
+		visible_button_count += 1
+
+	return layout
+
+
+# Convenience API for worksites that want the reusable component to own the
+# complete right-side button group.
+func set_control_buttons(buttons: Array[Button], buttons_per_row: int = 4) -> void:
+	set_controls_content(build_centered_button_layout(buttons, buttons_per_row))
 
 
 func clear_display_content() -> void:
