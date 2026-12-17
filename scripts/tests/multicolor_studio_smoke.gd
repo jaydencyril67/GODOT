@@ -84,7 +84,7 @@ func _run_test() -> void:
 	if field_material.albedo_texture.get_image().get_size() != Vector2i(128, 128):
 		_fail("The grass texture must stay at a lightweight 128 by 128 resolution.")
 		return
-	if not str(field.get_meta("multicolor_surface", "")).contains("multicolor") and str(field.get_meta("multicolor_surface", "")).is_empty():
+	if not str(field.get_meta("multicolor_surface", "")).contains("multicolor"):
 		_fail("The field must use the upgraded multicolor grass material.")
 		return
 
