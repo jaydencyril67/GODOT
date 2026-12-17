@@ -2891,7 +2891,11 @@ func _build_campus_trees_batched(progress_start: float, progress_end: float) -> 
 		var chunk_transform := tree_instance_transform
 		chunk_transform.origin -= edge_centers[edge_index]
 		edge_transforms[edge_index].append(chunk_transform)
-		var foliage_color_index := posmod(index * 5 + edge_index * 2, foliage_palette.size())
+		# Choose shades in each visible edge batch's local order. A stride of
+		# two cycles through three clearly distinct natural greens, ensuring
+		# neighboring trees never inherit the same base foliage shade.
+		var local_tree_index := edge_foliage_colors[edge_index].size()
+		var foliage_color_index := posmod(local_tree_index * 2 + edge_index, foliage_palette.size())
 		var foliage_tint: Color = foliage_palette[foliage_color_index] * rng.randf_range(0.94, 1.06)
 		canopy_multi.set_instance_color(index, foliage_tint)
 		edge_foliage_colors[edge_index].append(foliage_tint)
