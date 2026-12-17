@@ -5,6 +5,8 @@ extends Node
 
 const ENGINE_VERSION := "procedural_human_motion_5_foot_plant_ik"
 const STRIDE_LENGTH_METRES := 1.32
+const WALK_STANCE_RATIO := 0.52
+const SWING_FOOT_LIFT_METRES := 0.14
 const REFERENCE_WALK_SPEED := 1.08
 const NEAR_STEP := 1.0 / 30.0
 const FACTORY_STEP := 1.0 / 60.0
@@ -69,6 +71,7 @@ var _was_talking := false
 var _leg_ik_lengths: Dictionary = {}
 var _foot_anchors_world: Dictionary = {}
 var _foot_anchor_height_offsets: Dictionary = {}
+var _foot_lateral_offsets: Dictionary = {}
 var _last_foot_stance: Dictionary = {"left": false, "right": false}
 var _was_locomoting := false
 var _foot_ik_ready := false
@@ -139,15 +142,19 @@ func _cache_leg_ik() -> void:
 
 func _cache_foot_anchor_height_offsets() -> void:
 	_foot_anchor_height_offsets.clear()
+	_foot_lateral_offsets.clear()
 	if not is_instance_valid(_skeleton) or not is_instance_valid(_actor):
 		return
+	var actor_right := _actor.global_basis.x.normalized()
 	for side_value in ["left", "right"]:
 		var side: String = str(side_value)
 		var foot_key: String = "foot_" + side
 		if not _bones.has(foot_key):
 			continue
 		var foot_world := _get_bone_world_position(foot_key)
-		_foot_anchor_height_offsets[side] = foot_world.y - _actor.global_position.y
+		var foot_from_actor := foot_world - _actor.global_position
+		_foot_anchor_height_offsets[side] = foot_from_actor.y
+		_foot_lateral_offsets[side] = foot_from_actor.dot(actor_right)
 
 
 func _get_bone_world_position(bone_key: String) -> Vector3:
@@ -157,9 +164,12 @@ func _get_bone_world_position(bone_key: String) -> Vector3:
 	return _skeleton.global_transform * bone_pose.origin
 
 
+func _get_side_cycle_phase(side: String, phase: float) -> float:
+	return fposmod(phase + (PI if side == "right" else 0.0), TAU)
+
+
 func _is_stance_phase(side: String, phase: float) -> bool:
-	var side_phase := phase if side == "left" else phase + PI
-	return sin(side_phase) >= 0.0
+	return _get_side_cycle_phase(side, phase) < TAU * WALK_STANCE_RATIO
 
 
 func _capture_foot_anchor(side: String) -> void:
@@ -167,6 +177,22 @@ func _capture_foot_anchor(side: String) -> void:
 	var height_offset := float(_foot_anchor_height_offsets.get(side, foot_world.y - _actor.global_position.y))
 	foot_world.y = _actor.global_position.y + height_offset
 	_foot_anchors_world[side] = foot_world
+
+
+func _get_swing_foot_target_world(side: String, side_phase: float) -> Vector3:
+	var stance_duration := TAU * WALK_STANCE_RATIO
+	var swing_duration := TAU - stance_duration
+	var swing_progress := clampf((side_phase - stance_duration) / swing_duration, 0.0, 1.0)
+	var eased_progress := swing_progress * swing_progress * (3.0 - 2.0 * swing_progress)
+	var half_step := STRIDE_LENGTH_METRES * WALK_STANCE_RATIO * 0.5
+	var forward_offset := lerpf(-half_step, half_step, eased_progress)
+	var actor_forward := -_actor.global_basis.z.normalized()
+	var actor_right := _actor.global_basis.x.normalized()
+	var lateral_offset := float(_foot_lateral_offsets.get(side, 0.0))
+	var target := _actor.global_position + actor_forward * forward_offset + actor_right * lateral_offset
+	var height_offset := float(_foot_anchor_height_offsets.get(side, 0.0))
+	target.y = _actor.global_position.y + height_offset + sin(swing_progress * PI) * SWING_FOOT_LIFT_METRES
+	return target
 
 
 func _cache_bones() -> void:
@@ -465,12 +491,27 @@ func _apply_motion(_delta: float) -> void:
 func _apply_foot_contact_ik(phase: float) -> void:
 	_skeleton.force_update_bone_child_transform(int(_bones["hips"]))
 	if not _was_locomoting:
-		for side in ["left", "right"]:
-			_capture_foot_anchor(side)
-			_last_foot_stance[side] = _is_stance_phase(side, phase)
+		var stance_duration := TAU * WALK_STANCE_RATIO
+		var step_distance := STRIDE_LENGTH_METRES * WALK_STANCE_RATIO
+		var half_step := step_distance * 0.5
+		var actor_forward := -_actor.global_basis.z.normalized()
+		var actor_right := _actor.global_basis.x.normalized()
+		for side_value in ["left", "right"]:
+			var side: String = str(side_value)
+			var side_phase := _get_side_cycle_phase(side, phase)
+			var stance_now := side_phase < stance_duration
+			_last_foot_stance[side] = stance_now
+			if stance_now:
+				var stance_progress := clampf(side_phase / stance_duration, 0.0, 1.0)
+				var forward_offset := half_step - step_distance * stance_progress
+				var lateral_offset := float(_foot_lateral_offsets.get(side, 0.0))
+				var anchor := _actor.global_position + actor_forward * forward_offset + actor_right * lateral_offset
+				anchor.y = _actor.global_position.y + float(_foot_anchor_height_offsets.get(side, 0.0))
+				_foot_anchors_world[side] = anchor
 		_was_locomoting = true
 	else:
-		for side in ["left", "right"]:
+		for side_value in ["left", "right"]:
+			var side: String = str(side_value)
 			var stance_now := _is_stance_phase(side, phase)
 			var stance_before := bool(_last_foot_stance.get(side, false))
 			if stance_now and not stance_before:
@@ -479,13 +520,20 @@ func _apply_foot_contact_ik(phase: float) -> void:
 
 	var planted_count := 0
 	var maximum_contact_error := 0.0
-	for side in ["left", "right"]:
-		if not bool(_last_foot_stance.get(side, false)):
-			continue
-		var error_metres := _solve_planted_leg(side)
-		maximum_contact_error = maxf(maximum_contact_error, error_metres)
-		planted_count += 1
-		_actor.set_meta("worker_foot_plant_error_" + side + "_m", error_metres)
+	for side_value in ["left", "right"]:
+		var side: String = str(side_value)
+		var stance_now := bool(_last_foot_stance.get(side, false))
+		var target_world: Vector3
+		if stance_now:
+			target_world = _foot_anchors_world.get(side, _get_bone_world_position("foot_" + side))
+		else:
+			var side_phase := _get_side_cycle_phase(side, phase)
+			target_world = _get_swing_foot_target_world(side, side_phase)
+		var error_metres := _solve_leg_to_target(side, target_world)
+		if stance_now:
+			maximum_contact_error = maxf(maximum_contact_error, error_metres)
+			planted_count += 1
+			_actor.set_meta("worker_foot_plant_error_" + side + "_m", error_metres)
 	_foot_plant_update_count += 1
 	_actor.set_meta("worker_motion_foot_ik_active", planted_count > 0)
 	_actor.set_meta("worker_motion_planted_foot_count", planted_count)
@@ -494,7 +542,7 @@ func _apply_foot_contact_ik(phase: float) -> void:
 	set_meta("motion_layer_foot_plant_update_count", _foot_plant_update_count)
 
 
-func _solve_planted_leg(side: String) -> float:
+func _solve_leg_to_target(side: String, target_world: Vector3) -> float:
 	var thigh_key := "thigh_" + side
 	var calf_key := "calf_" + side
 	var foot_key := "foot_" + side
@@ -503,7 +551,6 @@ func _solve_planted_leg(side: String) -> float:
 	var lengths: Dictionary = _leg_ik_lengths[side]
 	var thigh_length := float(lengths["thigh"])
 	var calf_length := float(lengths["calf"])
-	var target_world: Vector3 = _foot_anchors_world.get(side, _get_bone_world_position(foot_key))
 	var target_skeleton := _skeleton.to_local(target_world)
 	var hip_position := _skeleton.get_bone_global_pose(thigh_index).origin
 	var hip_to_foot := target_skeleton - hip_position
