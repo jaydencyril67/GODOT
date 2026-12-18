@@ -33,11 +33,11 @@ func _ready() -> void:
 	set_meta("gate_geometry_beveled_edges", true)
 	set_meta("gate_structural_detail_level", "maximum_untextured_fabrication")
 	set_meta("gate_has_support_posts", true)
-	var left_leaf := _create_leaf("GateLeafPivot_Left", Vector3(-CAMPUS_LEAF_WIDTH, 0.0, 0.0), 1.0)
+	var left_leaf: Variant = _create_leaf("GateLeafPivot_Left", Vector3(-CAMPUS_LEAF_WIDTH, 0.0, 0.0), 1.0)
 	await left_leaf.geometry_ready
 	_remove_duplicate_latch(left_leaf)
 	set_meta("gate_build_stage", "right_leaf")
-	var right_leaf := _create_leaf("GateLeafPivot_Right", Vector3(CAMPUS_LEAF_WIDTH, 0.0, 0.0), -1.0)
+	var right_leaf: Variant = _create_leaf("GateLeafPivot_Right", Vector3(CAMPUS_LEAF_WIDTH, 0.0, 0.0), -1.0)
 	await right_leaf.geometry_ready
 	_remove_duplicate_latch(right_leaf)
 	set_meta("gate_build_stage", "support_piers")
