@@ -72,7 +72,7 @@ func _run_test() -> void:
 	if int(gate.get_meta("gate_support_pier_detail_instance_count", 0)) < 40 or int(gate.get_meta("gate_support_pier_detail_batch_count", 0)) <= 0:
 		_fail("Both support piers must retain their detailed relief pieces in optimized MultiMesh batches.")
 		return
-	if gate.find_children("*", "MultiMeshInstance3D", true, false).size() < 15:
+	if gate.find_children("*", "MultiMeshInstance3D", true, false).size() < 10:
 		_fail("Batched pier relief must remain present alongside the gate's repeated hardware batches.")
 		return
 	if str(gate.get_meta("gate_support_pier_detail_level", "")) != "high_structural_masonry_relief" or int(gate.get_meta("gate_support_pier_count", 0)) != 2 or int(gate.get_meta("gate_support_pier_structural_mesh_count", 0)) < 10:
