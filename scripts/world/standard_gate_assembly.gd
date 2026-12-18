@@ -257,5 +257,5 @@ func _add_pier_cylinder(node_name: String, radius: float, depth: float, local_po
 	mesh.radial_segments = 16
 	mesh.material = material
 	mesh_instance.mesh = mesh
-	mesh_instance.position = position
+	mesh_instance.position = local_position
 	add_child(mesh_instance)
