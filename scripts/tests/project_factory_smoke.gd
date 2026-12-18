@@ -69,11 +69,14 @@ func _run_test() -> void:
 	if gate.find_children("Gate_Support_Pier", "MeshInstance3D", true, false).size() != 2 or gate.find_children("Gate_Pier_Collision", "StaticBody3D", true, false).size() != 2:
 		_fail("The Project Factory gate must include the two campus-matched structural support piers.")
 		return
-	if gate.find_children("Gate_Pier_Front_Panel_Recess", "MeshInstance3D", true, false).size() != 4 or gate.find_children("Gate_Pier_Hinge_Backplate", "MeshInstance3D", true, false).size() != 4:
-		_fail("Both gate piers must include detailed recessed panel geometry and reinforced hinge mounting plates.")
+	if int(gate.get_meta("gate_support_pier_detail_instance_count", 0)) < 40 or int(gate.get_meta("gate_support_pier_detail_batch_count", 0)) <= 0:
+		_fail("Both support piers must retain their detailed relief pieces in optimized MultiMesh batches.")
 		return
-	if str(gate.get_meta("gate_support_pier_detail_level", "")) != "high_structural_masonry_relief" or int(gate.get_meta("gate_support_pier_count", 0)) != 2:
-		_fail("Detailed support pier metadata is incomplete.")
+	if gate.find_children("*", "MultiMeshInstance3D", true, false).size() < 15:
+		_fail("Batched pier relief must remain present alongside the gate's repeated hardware batches.")
+		return
+	if str(gate.get_meta("gate_support_pier_detail_level", "")) != "high_structural_masonry_relief" or int(gate.get_meta("gate_support_pier_count", 0)) != 2 or int(gate.get_meta("gate_support_pier_structural_mesh_count", 0)) < 10:
+		_fail("Detailed support pier structural geometry or metadata is incomplete.")
 		return
 	if not bool(gate.get_meta("gate_vertex_colour_triangle_counts_preserved", false)):
 		_fail("Vertex-colour baking must preserve the original triangle count without subdivision.")
