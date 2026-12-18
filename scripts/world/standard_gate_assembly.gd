@@ -141,7 +141,7 @@ func _create_support_piers() -> void:
 				_add_pier_cylinder("Gate_Pier_Capstone_Pin", 0.025, 0.025, Vector3(x + dx, 2.75, dz), stone_shadow)
 		_add_pier_box("Gate_Pier_Crown_Front_Band", Vector3(0.48, 0.035, 0.025), Vector3(x, 2.61, 0.416), stone_shadow)
 		var body := StaticBody3D.new()
-		body.name = "Gate_Pier_Collision"
+		body.name = "Gate_Pier_Collision_Left" if side < 0.0 else "Gate_Pier_Collision_Right"
 		body.position = Vector3(x, 1.5, 0.0)
 		var shape := CollisionShape3D.new()
 		var box := BoxShape3D.new()
@@ -292,7 +292,7 @@ func _optimize_gate_shadow_casters() -> void:
 			continue
 		var component_name := String(instance.name)
 		var keep_shadow := (
-			component_name == "Gate_Support_Pier"
+			component_name.begins_with("Gate_Support_Pier")
 			or component_name in [
 				"Gate_Pier_Foundation", "Gate_Pier_Bottom_Step",
 				"Gate_Pier_Base_Collar", "Gate_Pier_Upper_Collar",
@@ -344,7 +344,7 @@ func _add_pier_box(node_name: String, dimensions: Vector3, local_position: Vecto
 	]
 	if is_structural:
 		var mesh_instance := MeshInstance3D.new()
-		mesh_instance.name = node_name
+		mesh_instance.name = "%s_%s" % [node_name, "Left" if local_position.x < 0.0 else "Right"]
 		mesh_instance.mesh = mesh
 		mesh_instance.position = local_position
 		add_child(mesh_instance)
