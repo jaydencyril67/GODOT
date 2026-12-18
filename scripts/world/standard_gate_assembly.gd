@@ -24,6 +24,7 @@ func _ready() -> void:
 	_create_leaf("GateLeafPivot_Left", Vector3(-CAMPUS_LEAF_WIDTH, 0.0, 0.0), 1.0)
 	_create_leaf("GateLeafPivot_Right", Vector3(CAMPUS_LEAF_WIDTH, 0.0, 0.0), -1.0)
 	_create_support_piers()
+	_apply_vertex_colour_finish()
 	set_meta("gate_geometry_component_count", _sum_leaf_meta("gate_geometry_component_count"))
 	set_meta("gate_geometry_batch_count", _sum_leaf_meta("gate_geometry_batch_count"))
 	set_meta("gate_picket_count", _sum_leaf_meta("gate_picket_count"))
@@ -83,7 +84,7 @@ func _create_support_piers() -> void:
 		var x: float = side * 3.70
 		_add_pier_box("Gate_Pier_Foundation", Vector3(0.78, 0.24, 0.82), Vector3(x, 0.12, 0.0), stone_shadow)
 		_add_pier_box("Gate_Pier_Bottom_Step", Vector3(0.70, 0.12, 0.74), Vector3(x, 0.30, 0.0), stone_light)
-		_add_pier_box("Gate_Pier_Shaft", Vector3(0.54, 2.12, 0.62), Vector3(x, 1.42, 0.0), stone)
+		_add_pier_box("Gate_Support_Pier", Vector3(0.54, 2.12, 0.62), Vector3(x, 1.42, 0.0), stone)
 		_add_pier_box("Gate_Pier_Base_Collar", Vector3(0.64, 0.13, 0.72), Vector3(x, 0.43, 0.0), stone_light)
 		_add_pier_box("Gate_Pier_Base_Reveal", Vector3(0.58, 0.045, 0.66), Vector3(x, 0.52, 0.0), stone_shadow)
 		_add_pier_box("Gate_Pier_Upper_Collar", Vector3(0.64, 0.12, 0.72), Vector3(x, 2.48, 0.0), stone_light)
@@ -129,6 +130,105 @@ func _create_support_piers() -> void:
 	set_meta("gate_support_pier_detail_level", "high_structural_masonry_relief")
 	set_meta("gate_support_pier_mesh_component_count", detail_count * 40)
 	set_meta("gate_support_pier_count", 2)
+
+func _apply_vertex_colour_finish() -> void:
+	# Bake subtle RGB variation into subdivided vertex-colour meshes. No image
+	# textures, extra scene nodes, or separate dot objects are created.
+	var mesh_count := 0
+	var vertex_count := 0
+	for node in find_children("*", "MeshInstance3D", true, false):
+		var instance := node as MeshInstance3D
+		if instance == null or instance.mesh == null:
+			continue
+		var baked := _build_vertex_colour_mesh(instance.mesh)
+		if baked != null:
+			instance.mesh = baked
+			mesh_count += 1
+			for surface_index in range(baked.get_surface_count()):
+				var arrays := baked.surface_get_arrays(surface_index)
+				if arrays[Mesh.ARRAY_VERTEX] is PackedVector3Array:
+					vertex_count += (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+	for node in find_children("*", "MultiMeshInstance3D", true, false):
+		var instance := node as MultiMeshInstance3D
+		if instance == null or instance.multimesh == null or instance.multimesh.mesh == null:
+			continue
+		var baked := _build_vertex_colour_mesh(instance.multimesh.mesh)
+		if baked != null:
+			instance.multimesh.mesh = baked
+			mesh_count += 1
+			for surface_index in range(baked.get_surface_count()):
+				var arrays := baked.surface_get_arrays(surface_index)
+				if arrays[Mesh.ARRAY_VERTEX] is PackedVector3Array:
+					vertex_count += (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+	set_meta("gate_vertex_colours_enabled", true)
+	set_meta("gate_vertex_colour_mesh_count", mesh_count)
+	set_meta("gate_vertex_colour_vertex_count", vertex_count)
+	set_meta("gate_vertex_colour_textures_used", false)
+	set_meta("gate_vertex_colour_style", "subtle_rgb_metal_and_masonry_pointillist_variation")
+
+func _build_vertex_colour_mesh(source_mesh: Mesh) -> ArrayMesh:
+	var output := ArrayMesh.new()
+	for surface_index in range(source_mesh.get_surface_count()):
+		var source_arrays := source_mesh.surface_get_arrays(surface_index)
+		if source_arrays.is_empty():
+			continue
+		var source_vertices: PackedVector3Array = source_arrays[Mesh.ARRAY_VERTEX]
+		if source_vertices.size() < 3:
+			continue
+		var source_normals: PackedVector3Array = source_arrays[Mesh.ARRAY_NORMAL]
+		var source_indices: PackedInt32Array = source_arrays[Mesh.ARRAY_INDEX]
+		var triangle_count := source_indices.size() if not source_indices.is_empty() else source_vertices.size()
+		var vertices := PackedVector3Array()
+		var normals := PackedVector3Array()
+		var colours := PackedColorArray()
+		for triangle_start in range(0, triangle_count - 2, 3):
+			var ia := int(source_indices[triangle_start]) if not source_indices.is_empty() else triangle_start
+			var ib := int(source_indices[triangle_start + 1]) if not source_indices.is_empty() else triangle_start + 1
+			var ic := int(source_indices[triangle_start + 2]) if not source_indices.is_empty() else triangle_start + 2
+			var a: Vector3 = source_vertices[ia]
+			var b: Vector3 = source_vertices[ib]
+			var c: Vector3 = source_vertices[ic]
+			var na := source_normals[ia] if source_normals.size() == source_vertices.size() else (b - a).cross(c - a).normalized()
+			var nb := source_normals[ib] if source_normals.size() == source_vertices.size() else na
+			var nc := source_normals[ic] if source_normals.size() == source_vertices.size() else na
+			var ab := (a + b) * 0.5
+			var bc := (b + c) * 0.5
+			var ca := (c + a) * 0.5
+			var nab := (na + nb).normalized()
+			var nbc := (nb + nc).normalized()
+			var nca := (nc + na).normalized()
+			_append_coloured_triangle(vertices, normals, colours, a, ab, ca, na, nab, nca)
+			_append_coloured_triangle(vertices, normals, colours, ab, b, bc, nab, nb, nbc)
+			_append_coloured_triangle(vertices, normals, colours, ca, bc, c, nca, nbc, nc)
+			_append_coloured_triangle(vertices, normals, colours, ab, bc, ca, nab, nbc, nca)
+		var arrays := []
+		arrays.resize(Mesh.ARRAY_MAX)
+		arrays[Mesh.ARRAY_VERTEX] = vertices
+		arrays[Mesh.ARRAY_NORMAL] = normals
+		arrays[Mesh.ARRAY_COLOR] = colours
+		output.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		var source_material := source_mesh.surface_get_material(surface_index)
+		var colour_material: StandardMaterial3D
+		if source_material is StandardMaterial3D:
+			colour_material = (source_material as StandardMaterial3D).duplicate() as StandardMaterial3D
+		else:
+			colour_material = StandardMaterial3D.new()
+		colour_material.vertex_color_use_as_albedo = true
+		output.surface_set_material(output.get_surface_count() - 1, colour_material)
+	return output if output.get_surface_count() > 0 else null
+
+func _append_coloured_triangle(vertices: PackedVector3Array, normals: PackedVector3Array, colours: PackedColorArray, a: Vector3, b: Vector3, c: Vector3, na: Vector3, nb: Vector3, nc: Vector3) -> void:
+	var centre := (a + b + c) / 3.0
+	var seed_value := sin(centre.x * 127.1 + centre.y * 311.7 + centre.z * 74.7) * 43758.5453
+	var variation := absf(seed_value - floorf(seed_value))
+	var base := 0.91 + variation * 0.13
+	var points: Array[Vector3] = [a, b, c]
+	var point_normals: Array[Vector3] = [na, nb, nc]
+	for index in range(3):
+		vertices.append(points[index])
+		normals.append(point_normals[index].normalized())
+		var factor := base * (0.94 + variation * 0.09 + float(index) * 0.015)
+		colours.append(Color(factor * 1.015, factor, factor * 0.985, 1.0))
 
 func _pier_material(hex_colour: String) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
