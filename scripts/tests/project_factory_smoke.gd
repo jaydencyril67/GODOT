@@ -40,6 +40,9 @@ func _run_test() -> void:
 	if gate == null or gate.scene_file_path != "res://scenes/gates/standard_gate_baked.tscn":
 		_fail("Project Factory must instantiate the single authoritative authored Standard Gate scene directly.")
 		return
+	if bool(gate.get_meta("gate_runtime_generation", true)) or gate_model == null or bool(gate_model.get_meta("gate_runtime_generation", true)):
+		_fail("Project Factory Standard Gate must remain a static authored scene without runtime geometry generation.")
+		return
 	if (
 		gate.get_node_or_null("GateLeafCollision_Left") == null
 		or gate.get_node_or_null("GateLeafCollision_Right") == null

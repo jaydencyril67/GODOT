@@ -40,6 +40,9 @@ func _run_test() -> void:
 			_fail("The " + str(expected["id"]) + " gate installation duration is incorrect.")
 			return
 		var gate_scene_path := str(design.get("scene_path", ""))
+		if str(expected["id"]) == "standard" and gate_scene_path != "res://scenes/gates/standard_gate_baked.tscn":
+			_fail("The Standard Gate catalogue must use the one authoritative authored scene.")
+			return
 		if gate_scene_path.is_empty() or not ResourceLoader.exists(gate_scene_path):
 			_fail("The " + str(expected["id"]) + " gate must resolve to a checked-in authored TSCN scene.")
 			return
@@ -48,6 +51,15 @@ func _run_test() -> void:
 			_fail("The " + str(expected["id"]) + " authored gate scene could not instantiate.")
 			return
 		var authored_gate_model := authored_gate_probe.get_node_or_null("GateModel_" + str(expected["id"])) as Node3D
+		if str(expected["id"]) == "standard" and (
+			bool(authored_gate_probe.get_meta("gate_runtime_generation", true))
+			or authored_gate_probe.get_script() != null
+			or authored_gate_model == null
+			or bool(authored_gate_model.get_meta("gate_runtime_generation", true))
+			or authored_gate_model.get_script() != null
+		):
+			_fail("The Standard Gate must load as a script-free authored scene with no runtime geometry generation.")
+			return
 		if authored_gate_model == null or authored_gate_probe.get_node_or_null("GateLeafCollision_Left") == null or authored_gate_probe.get_node_or_null("GateLeafCollision_Right") == null:
 			_fail("The " + str(expected["id"]) + " TSCN must own its gate geometry, hinge colliders and moving leaf hierarchy.")
 			return

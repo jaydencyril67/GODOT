@@ -3292,6 +3292,7 @@ size = Vector3(7.05, 2.64, 0.38)
 [node name="AuthoredStandardGate" type="StaticBody3D" unique_id=869022297]
 metadata/gate_scene_design = "standard"
 metadata/gate_asset_geometry = "authored_static_tscn_geometry"
+metadata/gate_runtime_generation = false
 metadata/gate_ready = true
 metadata/gate_build_mode = "authored_static_geometry"
 metadata/gate_build_stage = "complete"
@@ -3344,6 +3345,7 @@ metadata/gate_double_leaf = true
 metadata/gate_build_batches_completed = 5
 
 [node name="GateModel_standard" type="Node3D" parent="." unique_id=974001658]
+metadata/gate_runtime_generation = false
 metadata/gate_ready = true
 metadata/gate_build_mode = "authored_static_geometry"
 metadata/gate_build_stage = "complete"
