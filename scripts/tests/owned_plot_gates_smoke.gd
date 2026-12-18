@@ -586,7 +586,7 @@ func _verify_standard_vertex_colour_finish(model: Node3D) -> String:
 				if not material.albedo_color.is_equal_approx(Color.WHITE):
 					return "%s surface %d double-tints its baked vertex colours." % [value.name, surface_index]
 				var vertex_colours := arrays[Mesh.ARRAY_COLOR] as PackedColorArray
-				var is_main_frame_member := value.name.contains("Rail") or value.name.contains("Stile") or value.name.contains("Brace")
+				var is_main_frame_member := str(value.name).contains("Rail") or str(value.name).contains("Stile") or str(value.name).contains("Brace")
 				for vertex_colour in vertex_colours:
 					var shade_key := "%.3f:%.3f:%.3f" % [vertex_colour.r, vertex_colour.g, vertex_colour.b]
 					var maximum_channel := maxf(vertex_colour.r, maxf(vertex_colour.g, vertex_colour.b))
