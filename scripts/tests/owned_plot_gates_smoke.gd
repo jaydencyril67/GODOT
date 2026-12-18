@@ -1,4 +1,5 @@
 extends SceneTree
+# Verify the optimized baked Standard Gate stays within the mobile component budget.
 
 const GateAssetsScript = preload("res://scripts/world/owned_plot_gate_assets.gd")
 const AuthoredSceneLoader = preload("res://scripts/core/authored_scene_loader.gd")
