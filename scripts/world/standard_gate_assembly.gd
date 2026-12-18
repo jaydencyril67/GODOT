@@ -263,14 +263,13 @@ func _build_vertex_colour_mesh(source_mesh: Mesh) -> ArrayMesh:
 		var coloured_arrays: Array = source_arrays.duplicate()
 		coloured_arrays[Mesh.ARRAY_COLOR] = colours
 		output.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, coloured_arrays)
-		var source_material := source_mesh.surface_get_material(surface_index)
-		var colour_material: StandardMaterial3D
+		var output_material: StandardMaterial3D
 		if source_material is StandardMaterial3D:
-			colour_material = (source_material as StandardMaterial3D).duplicate() as StandardMaterial3D
+			output_material = (source_material as StandardMaterial3D).duplicate() as StandardMaterial3D
 		else:
-			colour_material = StandardMaterial3D.new()
-		colour_material.vertex_color_use_as_albedo = true
-		output.surface_set_material(output.get_surface_count() - 1, colour_material)
+			output_material = StandardMaterial3D.new()
+		output_material.vertex_color_use_as_albedo = true
+		output.surface_set_material(output.get_surface_count() - 1, output_material)
 	return output if output.get_surface_count() > 0 else null
 
 func _count_mesh_vertices(mesh: Mesh) -> int:
