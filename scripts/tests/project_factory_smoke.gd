@@ -26,7 +26,7 @@ func _run_test() -> void:
 		_fail("Campus character controls are incomplete.")
 		return
 	if not bool(factory.get_meta("project_factory_studio_geometry_removed", false)) or not bool(factory.get_meta("project_factory_world_labels_removed", false)):
-		_fail("Project Factory must remain an empty geometry workspace without studio structures or labels.")
+		_fail("Project Factory must remain free of the removed studio structures and world-space labels.")
 		return
 	if factory.get_node_or_null("Campus_Matched_Natural_Grass_Ground") == null:
 		_fail("The campus-matched grass ground must remain.")
