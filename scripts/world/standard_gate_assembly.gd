@@ -355,13 +355,13 @@ func _add_pier_cylinder(node_name: String, radius: float, depth: float, local_po
 		_pier_cylinder_mesh_cache[cache_key] = mesh
 	_queue_pier_detail_batch(node_name, mesh, Transform3D(Basis.IDENTITY, local_position))
 
-func _queue_pier_detail_batch(component_name: String, mesh: Mesh, transform: Transform3D) -> void:
+func _queue_pier_detail_batch(component_name: String, mesh: Mesh, local_transform: Transform3D) -> void:
 	var cache_key := str(mesh.get_instance_id())
 	var entry: Dictionary = _pier_detail_batches.get(cache_key, {})
 	if entry.is_empty():
 		entry = {"mesh": mesh, "transforms": [], "component_name": component_name}
 	var transforms: Array = entry["transforms"]
-	transforms.append(transform)
+	transforms.append(local_transform)
 	entry["transforms"] = transforms
 	_pier_detail_batches[cache_key] = entry
 	_pier_detail_component_count += 1
