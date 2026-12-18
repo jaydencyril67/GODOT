@@ -77,16 +77,53 @@ func _run_test() -> void:
 	if int(gate.get_meta("gate_geometry_batch_count", 0)) < 10 or gate.find_children("*", "MultiMeshInstance3D", true, false).size() < 10:
 		_fail("Repeated gate hardware must use the required optimized mesh batches.")
 		return
+	# Traverse the live node tree explicitly. This also records runtime-created
+	# descendants that may not be returned by scene-ownership-filtered queries.
+	var gate_descendants: Array[Node] = []
+	_collect_gate_descendants(gate, gate_descendants)
 	var support_pier_mesh_count := 0
 	var support_pier_collision_count := 0
-	for pier_mesh in gate.find_children("*", "MeshInstance3D", true, false):
-		if String(pier_mesh.name).begins_with("Gate_Support_Pier"):
+	var pier_diagnostics: Array[String] = []
+	for descendant in gate_descendants:
+		if descendant is MeshInstance3D and String(descendant.name).begins_with("Gate_Support_Pier"):
+			var mesh_instance := descendant as MeshInstance3D
 			support_pier_mesh_count += 1
-	for pier_collision in gate.find_children("*", "StaticBody3D", true, false):
-		if String(pier_collision.name).begins_with("Gate_Pier_Collision"):
+			pier_diagnostics.append("MESH path=%s local=%s global=%s visible=%s mesh=%s" % [
+				str(gate.get_path_to(mesh_instance)), str(mesh_instance.position),
+				str(mesh_instance.global_position), str(mesh_instance.visible),
+				str(mesh_instance.mesh.get_class() if mesh_instance.mesh != null else "NULL")
+			])
+		if descendant is StaticBody3D and String(descendant.name).begins_with("Gate_Pier_Collision"):
+			var pier_body := descendant as StaticBody3D
 			support_pier_collision_count += 1
+			var shape_details := "NO_COLLISION_SHAPE"
+			for body_child in pier_body.get_children():
+				if body_child is CollisionShape3D:
+					var collision_shape := body_child as CollisionShape3D
+					shape_details = "%s disabled=%s" % [
+						str(collision_shape.shape.get_class() if collision_shape.shape != null else "NULL"),
+						str(collision_shape.disabled)
+					]
+					if collision_shape.shape is BoxShape3D:
+						shape_details += " size=%s" % str((collision_shape.shape as BoxShape3D).size)
+			pier_diagnostics.append("BODY path=%s local=%s global=%s collision=%s" % [
+				str(gate.get_path_to(pier_body)), str(pier_body.position),
+				str(pier_body.global_position), shape_details
+				])
+	print("[Project Factory Smoke][Gate Diagnostics] stage=%s structural_meta=%d declared_piers=%d descendant_nodes=%d mesh_count=%d collision_count=%d" % [
+		str(gate.get_meta("gate_build_stage", "missing")),
+		int(gate.get_meta("gate_support_pier_structural_mesh_count", 0)),
+		int(gate.get_meta("gate_support_pier_count", 0)),
+		gate_descendants.size(), support_pier_mesh_count, support_pier_collision_count
+	])
+	for diagnostic in pier_diagnostics:
+		print("[Project Factory Smoke][Gate Diagnostics] " + diagnostic)
 	if support_pier_mesh_count != 2 or support_pier_collision_count != 2:
-		_fail("The Project Factory gate must include two support piers and collisions. Meshes=%d Collisions=%d StructuralMeta=%d" % [support_pier_mesh_count, support_pier_collision_count, int(gate.get_meta("gate_support_pier_structural_mesh_count", 0))])
+		_fail("The Project Factory gate must include two support piers and collisions. Meshes=%d Collisions=%d StructuralMeta=%d DeclaredPiers=%d Descendants=%d" % [
+			support_pier_mesh_count, support_pier_collision_count,
+			int(gate.get_meta("gate_support_pier_structural_mesh_count", 0)),
+			int(gate.get_meta("gate_support_pier_count", 0)), gate_descendants.size()
+		])
 		return
 	if int(gate.get_meta("gate_support_pier_detail_instance_count", 0)) < 40 or int(gate.get_meta("gate_support_pier_detail_batch_count", 0)) <= 0:
 		_fail("Both support piers must retain their detailed relief pieces in optimized MultiMesh batches.")
@@ -144,3 +181,8 @@ func _run_test() -> void:
 func _fail(message: String) -> void:
 	push_error("[Project Factory Smoke] " + message)
 	quit(1)
+
+func _collect_gate_descendants(parent: Node, output: Array[Node]) -> void:
+	for child in parent.get_children():
+		output.append(child)
+		_collect_gate_descendants(child, output)
