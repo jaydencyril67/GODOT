@@ -76,6 +76,7 @@ func _ready() -> void:
 	set_meta("gate_picket_count", PICKET_COUNT)
 	set_meta("gate_ornamental_diamond_count", 17)
 	set_meta("gate_ornamental_lattice_edge_count", 68)
+	set_meta("gate_ornamental_design", "dual_field_gold_diamond_grille")
 	set_meta("gate_ready", true)
 	geometry_ready.emit()
 
