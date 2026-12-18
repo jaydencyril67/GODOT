@@ -345,7 +345,7 @@ func _run_test() -> void:
 	manager.call("_sync_installed_gate_models")
 	var staged_gate := asset_root.get_node_or_null("OwnedPlotGate_LAND-01") as StaticBody3D
 	var staged_model := staged_gate.get_node_or_null("GateModel_standard") as Node3D if staged_gate != null else null
-	var staged_foundation := staged_model.find_child("LeftFoundation", true, false) as MeshInstance3D if staged_model != null else null
+	var staged_foundation := staged_model.find_child("Gate_Pier_Foundation_Left", true, false) as MeshInstance3D if staged_model != null else null
 	var second_staged_gate := asset_root.get_node_or_null("OwnedPlotGate_LAND-01_South") as StaticBody3D
 	var second_staged_model := second_staged_gate.get_node_or_null("GateModel_standard") as Node3D if second_staged_gate != null else null
 	if staged_model == null or staged_foundation == null or staged_foundation.visible or second_staged_model == null or int(second_staged_gate.get_meta("gate_assembly_stage", -1)) != int(staged_gate.get_meta("gate_assembly_stage", -2)):
@@ -446,7 +446,7 @@ func _run_test() -> void:
 		_fail("At 50 percent progress, foundations, piers and header components should be assembled, but not the leaves.")
 		return
 	staged_model = staged_gate.get_node_or_null("GateModel_standard") as Node3D
-	var left_pillar := staged_model.find_child("LeftEntrancePillar", true, false) as MeshInstance3D if staged_model != null else null
+	var left_pillar := staged_model.find_child("Gate_Support_Pier_Left", true, false) as MeshInstance3D if staged_model != null else null
 	var left_leaf_pivot := staged_model.find_child("GateLeafPivot_Left", true, false) as Node3D if staged_model != null else null
 	if left_pillar == null or not left_pillar.visible or left_leaf_pivot == null or left_leaf_pivot.visible:
 		_fail("Gate support piers and gate leaves are not appearing in their correct assembly order.")
