@@ -31,15 +31,15 @@ func _ready() -> void:
 	set_meta("gate_texture_count", 0)
 	set_meta("gate_geometry_beveled_edges", true)
 	set_meta("gate_geometry_detail_tier", "maximum_structural_gold_black")
-	set_meta("gate_surface_material_style", "layered_gold_and_black_metal_finish")
-	set_meta("gate_material_style", "layered_gold_and_black_metal_finish")
+	set_meta("gate_surface_material_style", "layered_gold_black_multi_gradient_finish")
+	set_meta("gate_material_style", "layered_gold_black_multi_gradient_finish")
 	set_meta("gate_leaf_width_metres", GATE_WIDTH)
 	set_meta("gate_leaf_height_metres", GATE_HEIGHT)
 	set_meta("gate_front_face_toward_camera", true)
 	set_meta("gate_ready", false)
 	set_meta("gate_build_mode", "frame_budgeted_geometry_batches")
 	var stages := [
-		{"name": "materials", "call": Callable(self, "_create_clay_materials")},
+		{"name": "materials", "call": Callable(self, "_create_gate_materials")},
 		{"name": "main_frame", "call": Callable(self, "_build_main_frame")},
 		{"name": "centre_tie_rail", "call": Callable(self, "_build_centre_tie_rail")},
 		{"name": "rail_joint_hardware", "call": Callable(self, "_build_rail_joint_hardware")},
@@ -76,7 +76,7 @@ func _ready() -> void:
 	set_meta("gate_ready", true)
 	geometry_ready.emit()
 
-func _create_clay_materials() -> void:
+func _create_gate_materials() -> void:
 	# A layered architectural finish: blackened steel carries the structure,
 	# while multiple gold alloys distinguish faces, edges and hardware.
 	_frame_material = _gate_material("#17191C", 0.72, 0.48)
