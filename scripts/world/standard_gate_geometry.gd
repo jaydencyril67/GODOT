@@ -40,9 +40,17 @@ func _ready() -> void:
 	_build_hinges()
 	_build_latch_hardware()
 	_build_corner_and_surface_details()
+	_build_picket_joint_hardware()
+	_build_frame_saddle_plates()
+	_build_hinge_reinforcement()
+	_build_diagonal_brace_joinery()
+	_build_latch_guard_geometry()
 	_build_collision()
 	set_meta("gate_geometry_component_count", _geometry_component_count)
 	set_meta("gate_geometry_batch_count", _batch_count)
+	set_meta("gate_structural_detail_level", "maximum_untextured_fabrication")
+	set_meta("gate_picket_joint_count", PICKET_COUNT * 2)
+	set_meta("gate_picket_fastener_count", PICKET_COUNT * 2 * 2)
 	set_meta("gate_picket_count", PICKET_COUNT)
 	set_meta("gate_ready", true)
 
@@ -272,6 +280,130 @@ func _build_corner_and_surface_details() -> void:
 	_add_box("Gate_Lower_Rail_Seam_Left", Vector3(2.20, 0.014, 0.012), Vector3(1.32, 0.185, 0.096), _recess_material)
 	_add_box("Gate_Lower_Rail_Seam_Right", Vector3(2.20, 0.014, 0.012), Vector3(4.28, 0.185, 0.096), _recess_material)
 	_add_box("Gate_Latch_Edge_Guard", Vector3(0.035, 1.55, 0.025), Vector3(5.595, 1.23, 0.106), _highlight_material)
+
+
+func _build_picket_joint_hardware() -> void:
+	# Each picket is mechanically captured at both cross-rails with front/rear
+	# washer stacks and six-sided fastener heads. These are real raised meshes,
+	# not painted-on marks or texture details.
+	var washer_mesh := CylinderMesh.new()
+	washer_mesh.top_radius = 0.047
+	washer_mesh.bottom_radius = 0.047
+	washer_mesh.height = 0.014
+	washer_mesh.radial_segments = 24
+	washer_mesh.rings = 3
+	washer_mesh.material = _recess_material
+
+	var bolt_mesh := CylinderMesh.new()
+	bolt_mesh.top_radius = 0.024
+	bolt_mesh.bottom_radius = 0.024
+	bolt_mesh.height = 0.024
+	bolt_mesh.radial_segments = 6
+	bolt_mesh.rings = 1
+	bolt_mesh.material = _highlight_material
+
+	var washer_front: Array[Transform3D] = []
+	var washer_rear: Array[Transform3D] = []
+	var bolt_front: Array[Transform3D] = []
+	var bolt_rear: Array[Transform3D] = []
+	var front_axis := Basis(Vector3.RIGHT, PI * 0.5)
+	var rear_axis := Basis(Vector3.RIGHT, -PI * 0.5)
+	var spacing := (PICKET_LAST_X - PICKET_FIRST_X) / float(PICKET_COUNT - 1)
+
+	for index in range(PICKET_COUNT):
+		var x_pos := PICKET_FIRST_X + spacing * float(index)
+		for y_pos in [0.65, 1.36]:
+			washer_front.append(Transform3D(front_axis, Vector3(x_pos, y_pos, 0.091)))
+			washer_rear.append(Transform3D(rear_axis, Vector3(x_pos, y_pos, -0.091)))
+			bolt_front.append(Transform3D(front_axis, Vector3(x_pos, y_pos, 0.108)))
+			bolt_rear.append(Transform3D(rear_axis, Vector3(x_pos, y_pos, -0.108)))
+
+	_add_multimesh_batch("Gate_Picket_Fixing_Washers_Front_Batch", washer_mesh, washer_front)
+	_add_multimesh_batch("Gate_Picket_Fixing_Washers_Rear_Batch", washer_mesh, washer_rear)
+	_add_multimesh_batch("Gate_Picket_Hex_Bolts_Front_Batch", bolt_mesh, bolt_front)
+	_add_multimesh_batch("Gate_Picket_Hex_Bolts_Rear_Batch", bolt_mesh, bolt_rear)
+
+func _build_frame_saddle_plates() -> void:
+	# Reinforced end saddles visibly tie both cross-rails into the perimeter
+	# stiles. Their bolt heads are separate geometry on both faces of the leaf.
+	var front_bolts: Array[Transform3D] = []
+	var rear_bolts: Array[Transform3D] = []
+	var front_axis := Basis(Vector3.RIGHT, PI * 0.5)
+	var rear_axis := Basis(Vector3.RIGHT, -PI * 0.5)
+	var bolt_mesh := CylinderMesh.new()
+	bolt_mesh.top_radius = 0.022
+	bolt_mesh.bottom_radius = 0.022
+	bolt_mesh.height = 0.020
+	bolt_mesh.radial_segments = 6
+	bolt_mesh.rings = 1
+	bolt_mesh.material = _highlight_material
+
+	for y_pos in [0.65, 1.36]:
+		for x_pos in [0.25, GATE_WIDTH - 0.25]:
+			_add_box("Gate_Cross_Rail_End_Saddle_Front", Vector3(0.13, 0.23, 0.026), Vector3(x_pos, y_pos, 0.087), _face_material)
+			_add_box("Gate_Cross_Rail_End_Saddle_Rear", Vector3(0.13, 0.23, 0.026), Vector3(x_pos, y_pos, -0.087), _face_material)
+			for y_offset in [-0.071, 0.071]:
+				front_bolts.append(Transform3D(front_axis, Vector3(x_pos, y_pos + y_offset, 0.112)))
+				rear_bolts.append(Transform3D(rear_axis, Vector3(x_pos, y_pos + y_offset, -0.112)))
+
+	_add_multimesh_batch("Gate_Cross_Rail_Saddle_Bolts_Front_Batch", bolt_mesh, front_bolts)
+	_add_multimesh_batch("Gate_Cross_Rail_Saddle_Bolts_Rear_Batch", bolt_mesh, rear_bolts)
+
+func _build_hinge_reinforcement() -> void:
+	# Heavy backing plates spread hinge loads into the hinge stile. The raised
+	# ribs, bearing collars and paired bolts remain visible from either side.
+	var front_bolts: Array[Transform3D] = []
+	var rear_bolts: Array[Transform3D] = []
+	var front_axis := Basis(Vector3.RIGHT, PI * 0.5)
+	var rear_axis := Basis(Vector3.RIGHT, -PI * 0.5)
+	var bolt_mesh := CylinderMesh.new()
+	bolt_mesh.top_radius = 0.026
+	bolt_mesh.bottom_radius = 0.026
+	bolt_mesh.height = 0.024
+	bolt_mesh.radial_segments = 6
+	bolt_mesh.rings = 1
+	bolt_mesh.material = _highlight_material
+
+	for y_pos in [0.53, 1.92]:
+		_add_box("Gate_Hinge_Load_Spreading_Backplate_Front", Vector3(0.34, 0.44, 0.035), Vector3(0.12, y_pos, 0.145), _face_material)
+		_add_box("Gate_Hinge_Load_Spreading_Backplate_Rear", Vector3(0.34, 0.44, 0.035), Vector3(0.12, y_pos, -0.145), _face_material)
+		_add_box("Gate_Hinge_Stile_Shear_Rib", Vector3(0.055, 0.50, 0.038), Vector3(0.275, y_pos, 0.125), _frame_material)
+		_add_box("Gate_Hinge_Backplate_Raised_Rib", Vector3(0.055, 0.50, 0.038), Vector3(0.275, y_pos, -0.125), _frame_material)
+		for x_pos in [0.035, 0.205]:
+			for y_offset in [-0.145, 0.145]:
+				front_bolts.append(Transform3D(front_axis, Vector3(x_pos, y_pos + y_offset, 0.174)))
+				rear_bolts.append(Transform3D(rear_axis, Vector3(x_pos, y_pos + y_offset, -0.174)))
+		_add_cylinder_y("Gate_Hinge_Thrust_Bearing_Lower", 0.075, 0.034, Vector3(-0.045, y_pos - 0.255, 0.005), _recess_material)
+		_add_cylinder_y("Gate_Hinge_Thrust_Bearing_Upper", 0.075, 0.034, Vector3(-0.045, y_pos + 0.255, 0.005), _highlight_material)
+
+	_add_multimesh_batch("Gate_Hinge_Backplate_Bolts_Front_Batch", bolt_mesh, front_bolts)
+	_add_multimesh_batch("Gate_Hinge_Backplate_Bolts_Rear_Batch", bolt_mesh, rear_bolts)
+
+func _build_diagonal_brace_joinery() -> void:
+	# The diagonal stays a single load path. End shoes and a centre saddle make
+	# its connection to the frame legible as fabricated structure.
+	_add_box("Gate_Diagonal_Brace_Hinge_Gusset", Vector3(0.30, 0.27, 0.045), Vector3(0.31, 0.34, -0.177), _face_material)
+	_add_box("Gate_Diagonal_Brace_Latch_Gusset", Vector3(0.30, 0.27, 0.045), Vector3(5.29, 2.12, -0.177), _face_material)
+	_add_box("Gate_Diagonal_Brace_Centre_Saddle", Vector3(0.36, 0.30, 0.050), Vector3(2.80, 1.235, -0.191), _frame_material)
+	_add_box("Gate_Diagonal_Brace_Centre_Saddle_Raised_Flange", Vector3(0.27, 0.045, 0.028), Vector3(2.80, 1.235, -0.229), _highlight_material)
+	for x_pos in [0.22, 0.40, 5.20, 5.38]:
+		var y_pos := 0.30 + (x_pos / GATE_WIDTH) * 1.87
+		_add_cylinder_z("Gate_Diagonal_Brace_Gusset_Bolt", 0.026, 0.026, Vector3(x_pos, y_pos, -0.207), _highlight_material)
+	for x_offset in [-0.105, 0.105]:
+		for y_offset in [-0.075, 0.075]:
+			_add_cylinder_z("Gate_Diagonal_Brace_Centre_Bolt", 0.025, 0.028, Vector3(2.80 + x_offset, 1.235 + y_offset, -0.229), _highlight_material)
+
+func _build_latch_guard_geometry() -> void:
+	# A rear lock-case plate, raised edge guards and tongue guides protect the
+	# working latch. No receiver post or second leaf is introduced.
+	_add_box("Gate_Latch_Rear_Load_Plate", Vector3(0.36, 0.58, 0.045), Vector3(5.47, 1.24, -0.139), _face_material)
+	_add_box("Gate_Latch_Case_Upper_Shoulder", Vector3(0.22, 0.055, 0.085), Vector3(5.47, 1.40, 0.185), _frame_material)
+	_add_box("Gate_Latch_Case_Lower_Shoulder", Vector3(0.22, 0.055, 0.085), Vector3(5.47, 1.08, 0.185), _frame_material)
+	_add_box("Gate_Latch_Tongue_Upper_Guide", Vector3(0.18, 0.075, 0.11), Vector3(5.53, 1.285, 0.005), _recess_material)
+	_add_box("Gate_Latch_Tongue_Lower_Guide", Vector3(0.18, 0.075, 0.11), Vector3(5.53, 1.135, 0.005), _recess_material)
+	_add_box("Gate_Latch_Lever_Protection_Rib", Vector3(0.045, 0.34, 0.045), Vector3(5.30, 1.24, 0.205), _highlight_material)
+	_add_cylinder_z("Gate_Latch_Outer_Bearing_Ring", 0.086, 0.028, Vector3(5.47, 1.36, 0.258), _recess_material)
+	_add_cylinder_z("Gate_Latch_Inner_Bearing_Ring", 0.061, 0.032, Vector3(5.47, 1.36, 0.278), _highlight_material)
 
 func _build_collision() -> void:
 	var body := StaticBody3D.new()
