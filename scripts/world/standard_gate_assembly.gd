@@ -7,6 +7,14 @@ const SOURCE_LEAF_WIDTH := 5.60
 const SOURCE_LEAF_HEIGHT := 2.45
 const LEAF_SCALE := Vector3(CAMPUS_LEAF_WIDTH / SOURCE_LEAF_WIDTH, CAMPUS_LEAF_HEIGHT / SOURCE_LEAF_HEIGHT, 1.0)
 
+# Share identical pier mesh resources and batch repeated relief pieces into
+# MultiMeshes. The large structural masonry blocks remain separate shadow casters.
+var _pier_box_mesh_cache: Dictionary = {}
+var _pier_cylinder_mesh_cache: Dictionary = {}
+var _pier_detail_batches: Dictionary = {}
+var _pier_detail_component_count := 0
+var _pier_structural_component_count := 0
+
 func _ready() -> void:
 	name = "Standard_Gate_Leaf"
 	set_meta("gate_ready", true)
@@ -128,8 +136,12 @@ func _create_support_piers() -> void:
 		body.add_child(shape)
 		add_child(body)
 		detail_count += 1
+	_flush_pier_detail_batches()
 	set_meta("gate_support_pier_detail_level", "high_structural_masonry_relief")
-	set_meta("gate_support_pier_mesh_component_count", detail_count * 40)
+	set_meta("gate_support_pier_mesh_component_count", _pier_detail_component_count + _pier_structural_component_count)
+	set_meta("gate_support_pier_detail_instance_count", _pier_detail_component_count)
+	set_meta("gate_support_pier_detail_batch_count", _pier_detail_batches.size())
+	set_meta("gate_support_pier_structural_mesh_count", _pier_structural_component_count)
 	set_meta("gate_support_pier_count", 2)
 
 func _apply_vertex_colour_finish() -> void:
@@ -283,24 +295,67 @@ func _pier_material(hex_colour: String) -> StandardMaterial3D:
 	return material
 
 func _add_pier_box(node_name: String, dimensions: Vector3, local_position: Vector3, material: Material) -> void:
-	var mesh_instance := MeshInstance3D.new()
-	mesh_instance.name = node_name
-	var mesh := BoxMesh.new()
-	mesh.size = dimensions
-	mesh.material = material
-	mesh_instance.mesh = mesh
-	mesh_instance.position = local_position
-	add_child(mesh_instance)
+	var cache_key := "%s:%d" % [str(dimensions), material.get_instance_id()]
+	var mesh := _pier_box_mesh_cache.get(cache_key) as BoxMesh
+	if mesh == null:
+		mesh = BoxMesh.new()
+		mesh.size = dimensions
+		mesh.material = material
+		_pier_box_mesh_cache[cache_key] = mesh
+	var is_structural := node_name in [
+		"Gate_Pier_Foundation", "Gate_Pier_Bottom_Step", "Gate_Support_Pier",
+		"Gate_Pier_Base_Collar", "Gate_Pier_Upper_Collar",
+		"Gate_Pier_Capital_Abacus", "Gate_Pier_Cap_Crown"
+	]
+	if is_structural:
+		var mesh_instance := MeshInstance3D.new()
+		mesh_instance.name = node_name
+		mesh_instance.mesh = mesh
+		mesh_instance.position = local_position
+		add_child(mesh_instance)
+		_pier_structural_component_count += 1
+		return
+	_queue_pier_detail_batch(node_name, mesh, Transform3D(Basis.IDENTITY, local_position))
 
 func _add_pier_cylinder(node_name: String, radius: float, depth: float, local_position: Vector3, material: Material) -> void:
-	var mesh_instance := MeshInstance3D.new()
-	mesh_instance.name = node_name
-	var mesh := CylinderMesh.new()
-	mesh.top_radius = radius
-	mesh.bottom_radius = radius
-	mesh.height = depth
-	mesh.radial_segments = 16
-	mesh.material = material
-	mesh_instance.mesh = mesh
-	mesh_instance.position = local_position
-	add_child(mesh_instance)
+	var cache_key := "%.5f:%.5f:%d" % [radius, depth, material.get_instance_id()]
+	var mesh := _pier_cylinder_mesh_cache.get(cache_key) as CylinderMesh
+	if mesh == null:
+		mesh = CylinderMesh.new()
+		mesh.top_radius = radius
+		mesh.bottom_radius = radius
+		mesh.height = depth
+		mesh.radial_segments = 12
+		mesh.rings = 1
+		mesh.material = material
+		_pier_cylinder_mesh_cache[cache_key] = mesh
+	_queue_pier_detail_batch(node_name, mesh, Transform3D(Basis.IDENTITY, local_position))
+
+func _queue_pier_detail_batch(component_name: String, mesh: Mesh, transform: Transform3D) -> void:
+	var cache_key := str(mesh.get_instance_id())
+	var entry: Dictionary = _pier_detail_batches.get(cache_key, {})
+	if entry.is_empty():
+		entry = {"mesh": mesh, "transforms": [], "component_name": component_name}
+	var transforms: Array = entry["transforms"]
+	transforms.append(transform)
+	entry["transforms"] = transforms
+	_pier_detail_batches[cache_key] = entry
+	_pier_detail_component_count += 1
+
+func _flush_pier_detail_batches() -> void:
+	var batch_index := 0
+	for cache_key in _pier_detail_batches:
+		var entry: Dictionary = _pier_detail_batches[cache_key]
+		var transforms: Array = entry["transforms"]
+		var multi_mesh := MultiMesh.new()
+		multi_mesh.transform_format = MultiMesh.TRANSFORM_3D
+		multi_mesh.mesh = entry["mesh"] as Mesh
+		multi_mesh.instance_count = transforms.size()
+		for index in range(transforms.size()):
+			multi_mesh.set_instance_transform(index, transforms[index] as Transform3D)
+		var instance := MultiMeshInstance3D.new()
+		instance.name = "Gate_Pier_Detail_Batch_%02d" % batch_index
+		instance.multimesh = multi_mesh
+		instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(instance)
+		batch_index += 1
