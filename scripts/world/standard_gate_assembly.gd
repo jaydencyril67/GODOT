@@ -230,7 +230,9 @@ func _apply_vertex_colour_finish() -> void:
 	set_meta("gate_vertex_colour_triangle_counts_preserved", triangle_count_before == triangle_count_after)
 	set_meta("gate_vertex_colour_multimesh_batches_preserved", true)
 	set_meta("gate_vertex_colour_textures_used", false)
-	set_meta("gate_vertex_colour_style", "gold_black_material_base_with_layered_per_vertex_tonal_variation")
+	set_meta("gate_vertex_colour_style", "smooth_multi_stop_same_hue_material_gradients")
+	set_meta("gate_vertex_colour_gradient_stop_count", 5)
+	set_meta("gate_vertex_colour_gradient_axis_mode", "longest_surface_axis_with_face_orientation_response")
 
 func _build_vertex_colour_mesh(source_mesh: Mesh) -> ArrayMesh:
 	var output := ArrayMesh.new()
@@ -241,23 +243,54 @@ func _build_vertex_colour_mesh(source_mesh: Mesh) -> ArrayMesh:
 		var source_vertices: PackedVector3Array = source_arrays[Mesh.ARRAY_VERTEX]
 		if source_vertices.size() < 3:
 			continue
-		var colours := PackedColorArray()
-		colours.resize(source_vertices.size())
 		var source_material := source_mesh.surface_get_material(surface_index)
 		var base_colour := Color.WHITE
 		if source_material is StandardMaterial3D:
 			base_colour = (source_material as StandardMaterial3D).albedo_color
+
+		# Derive one smooth gradient direction from this existing mesh surface.
+		# The original vertex/index topology is untouched; no subdivision or
+		# extra geometry is introduced to create the tonal transitions.
+		var minimum_point: Vector3 = source_vertices[0]
+		var maximum_point: Vector3 = source_vertices[0]
+		for point_value in source_vertices:
+			var point := point_value as Vector3
+			minimum_point = minimum_point.min(point)
+			maximum_point = maximum_point.max(point)
+		var extent := maximum_point - minimum_point
+		var gradient_axis := 0
+		if extent.y > extent.x and extent.y >= extent.z:
+			gradient_axis = 1
+		elif extent.z > extent.x and extent.z > extent.y:
+			gradient_axis = 2
+		var gradient_minimum := minimum_point[gradient_axis]
+		var gradient_extent := extent[gradient_axis]
+		var source_normals: PackedVector3Array = source_arrays[Mesh.ARRAY_NORMAL] if source_arrays[Mesh.ARRAY_NORMAL] is PackedVector3Array else PackedVector3Array()
+
+		var colours := PackedColorArray()
+		colours.resize(source_vertices.size())
 		for vertex_index in range(source_vertices.size()):
 			var point: Vector3 = source_vertices[vertex_index]
-			var seed_value := sin(point.x * 127.1 + point.y * 311.7 + point.z * 74.7) * 43758.5453
-			var variation := absf(seed_value - floorf(seed_value))
-			# Broad tonal range keeps gold and black visibly distinct; restrained
-			# variation across vertices adds natural metal response without textures.
-			var factor := 0.84 + variation * 0.30
+			var gradient_position := 0.5
+			if gradient_extent > 0.00001:
+				gradient_position = clampf((point[gradient_axis] - gradient_minimum) / gradient_extent, 0.0, 1.0)
+			var gradient_factor := _sample_multi_stop_gate_gradient(gradient_position)
+			var normal := source_normals[vertex_index] if source_normals.size() == source_vertices.size() else Vector3.UP
+			# Small orientation response supports the broad colour gradient:
+			# upward faces lift slightly, undersides and reverse faces stay deeper.
+			var face_response := (
+				1.0
+				+ maxf(normal.y, 0.0) * 0.035
+				- maxf(-normal.y, 0.0) * 0.025
+				+ maxf(normal.z, 0.0) * 0.025
+				- maxf(-normal.z, 0.0) * 0.012
+			)
+			var factor := clampf(gradient_factor * face_response, 0.72, 1.16)
 			colours[vertex_index] = Color(
 				clampf(base_colour.r * factor, 0.0, 1.0),
 				clampf(base_colour.g * factor, 0.0, 1.0),
 				clampf(base_colour.b * factor, 0.0, 1.0), 1.0)
+
 		# Duplicate the original surface arrays so index buffers, normals, UVs,
 		# tangents and every other supported channel remain unchanged.
 		var coloured_arrays: Array = source_arrays.duplicate()
@@ -271,6 +304,24 @@ func _build_vertex_colour_mesh(source_mesh: Mesh) -> ArrayMesh:
 		output_material.vertex_color_use_as_albedo = true
 		output.surface_set_material(output.get_surface_count() - 1, output_material)
 	return output if output.get_surface_count() > 0 else null
+
+
+func _sample_multi_stop_gate_gradient(position: float) -> float:
+	# Five smooth tonal stops keep each material in its own colour family:
+	# dark -> midtone -> lifted highlight -> darker transition -> light return.
+	if position <= 0.25:
+		return _smooth_gate_gradient_lerp(0.25, 0.80, 0.96, position)
+	if position <= 0.52:
+		return _smooth_gate_gradient_lerp(0.27, 0.96, 1.12, position - 0.25)
+	if position <= 0.78:
+		return _smooth_gate_gradient_lerp(0.26, 1.12, 0.90, position - 0.52)
+	return _smooth_gate_gradient_lerp(0.22, 0.90, 1.04, position - 0.78)
+
+
+func _smooth_gate_gradient_lerp(segment_length: float, from_value: float, to_value: float, segment_position: float) -> float:
+	var t := clampf(segment_position / maxf(segment_length, 0.00001), 0.0, 1.0)
+	var smooth_t := t * t * (3.0 - 2.0 * t)
+	return lerpf(from_value, to_value, smooth_t)
 
 func _count_mesh_vertices(mesh: Mesh) -> int:
 	var total := 0
