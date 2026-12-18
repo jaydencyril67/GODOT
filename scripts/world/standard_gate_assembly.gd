@@ -254,7 +254,7 @@ func _build_vertex_colour_mesh(source_mesh: Mesh) -> ArrayMesh:
 		var minimum_point: Vector3 = source_vertices[0]
 		var maximum_point: Vector3 = source_vertices[0]
 		for point_value in source_vertices:
-			var point := point_value as Vector3
+			var point: Vector3 = point_value
 			minimum_point = minimum_point.min(point)
 			maximum_point = maximum_point.max(point)
 		var extent := maximum_point - minimum_point
