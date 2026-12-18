@@ -293,11 +293,12 @@ func _optimize_gate_shadow_casters() -> void:
 		var component_name := String(instance.name)
 		var keep_shadow := (
 			component_name.begins_with("Gate_Support_Pier")
-			or component_name in [
-				"Gate_Pier_Foundation", "Gate_Pier_Bottom_Step",
-				"Gate_Pier_Base_Collar", "Gate_Pier_Upper_Collar",
-				"Gate_Pier_Capital_Abacus", "Gate_Pier_Cap_Crown"
-			]
+			or component_name.begins_with("Gate_Pier_Foundation")
+			or component_name.begins_with("Gate_Pier_Bottom_Step")
+			or component_name.begins_with("Gate_Pier_Base_Collar")
+			or component_name.begins_with("Gate_Pier_Upper_Collar")
+			or component_name.begins_with("Gate_Pier_Capital_Abacus")
+			or component_name.begins_with("Gate_Pier_Cap_Crown")
 			or component_name.contains("Perimeter_Rail")
 			or component_name.contains("Cross_Rail")
 			or component_name.contains("Tie_Rail_Core")
