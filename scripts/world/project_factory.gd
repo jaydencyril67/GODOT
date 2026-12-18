@@ -39,16 +39,37 @@ func _ready() -> void:
 	set_meta("project_factory_ground_source", "company_campus._create_grass_texture_batched")
 	set_meta("project_factory_movement_source", "company_campus_first_person_character_controller")
 	set_meta("project_factory_uses_imported_assets", false)
+	set_meta("project_factory_ready", false)
+	set_meta("project_factory_build_mode", "frame_budgeted_staged_loading")
+	set_meta("project_factory_loading_stage", "environment")
 	_build_environment()
+	await get_tree().process_frame
+	set_meta("project_factory_loading_stage", "grass_generation")
 	await _build_grass()
+	set_meta("project_factory_loading_stage", "player")
 	_build_player()
+	await get_tree().process_frame
+	set_meta("project_factory_loading_stage", "camera")
 	_build_camera()
+	await get_tree().process_frame
+	set_meta("project_factory_loading_stage", "controls")
 	_build_controls()
+	await get_tree().process_frame
+	set_meta("project_factory_loading_stage", "gate_geometry_batches")
 	_build_standard_gate()
+	var gate := get_node_or_null("Standard_Gate_Leaf") as Node3D
+	if gate == null:
+		push_error("[Project Factory] Standard gate root could not be created.")
+		return
+	while not bool(gate.get_meta("gate_ready", false)):
+		await get_tree().process_frame
+	set_meta("project_factory_loading_stage", "finalizing")
 	_update_camera()
 	set_meta("project_factory_studio_geometry_removed", true)
 	set_meta("project_factory_world_labels_removed", true)
 	set_meta("project_factory_ready", true)
+	set_meta("project_factory_loading_stage", "complete")
+	set_meta("project_factory_build_batches_completed", 6)
 	set_meta("project_factory_walkable_area_metres", Vector2(AREA, AREA))
 	set_meta("project_factory_walk_speed", WALK)
 	set_meta("project_factory_run_speed", RUN)
