@@ -1,0 +1,68 @@
+name: Standard Gate Godot 4.8 Bake and Validation
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "scripts/ci/standard_gate_bake.gd"
+      - ".github/workflows/standard-gate-bake.yml"
+      - "scripts/world/standard_gate_assembly.gd"
+      - "scripts/world/standard_gate_geometry.gd"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: standard-gate-bake-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  bake-and-validate:
+    name: Bake Standard Gate with Godot 4.8.0
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Install exact project Godot version
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.8.0
+          use-dotnet: false
+          include-templates: false
+
+      - name: Import project resources
+        shell: bash
+        run: |
+          set -euo pipefail
+          godot --headless --editor --path . --import --quit 2>&1 | tee standard-gate-import.log
+          if grep -E 'Parse Error:|SCRIPT ERROR:|ERROR:' standard-gate-import.log; then
+            echo "Godot import reported an error."
+            exit 1
+          fi
+
+      - name: Bake and validate the Standard Gate
+        shell: bash
+        run: |
+          set -euo pipefail
+          godot --headless --path . --script res://scripts/ci/standard_gate_bake.gd 2>&1 | tee standard-gate-bake.log
+          grep -q "STANDARD_GATE_BAKE_VALIDATION: PASS" standard-gate-bake.log
+          if grep -E 'Parse Error:|SCRIPT ERROR:|ERROR:|STANDARD_GATE_BAKE_VALIDATION: FAIL' standard-gate-bake.log; then
+            echo "Standard Gate bake validation failed."
+            exit 1
+          fi
+          test -s scenes/gates/standard_gate_baked.tscn
+
+      - name: Upload baked scene and validation evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: standard-gate-godot-4.8-bake
+          if-no-files-found: error
+          retention-days: 14
+          path: |
+            scenes/gates/standard_gate_baked.tscn
+            standard-gate-import.log
+            standard-gate-bake.log
