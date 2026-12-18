@@ -1,5 +1,5 @@
 extends SceneTree
-# Re-run Project Factory smoke checks against the latest committed, stage-aware Standard Gate bake.
+# Confirm Project Factory still loads the final stage-aware, mobile-batched Standard Gate.
 const FactoryScene: PackedScene = preload("res://scenes/project_factory.tscn")
 
 func _initialize() -> void:
