@@ -3,7 +3,7 @@ signal back_requested
 signal setup_completed
 const JoystickScript = preload("res://scripts/world/campus_joystick.gd")
 const StepUp = preload("res://scripts/world/humanoid_step_up_controller.gd")
-const StandardGateGeometryScript = preload("res://scripts/world/standard_gate_assembly.gd")
+const StandardGateScene = preload("res://scenes/gates/standard_gate_baked.tscn")
 const AREA := 64.0
 const HALF := 32.0
 const WALK := 2.5
@@ -61,8 +61,6 @@ func _ready() -> void:
 	if gate == null:
 		push_error("[Project Factory] Standard gate root could not be created.")
 		return
-	while not bool(gate.get_meta("gate_ready", false)):
-		await get_tree().process_frame
 	set_meta("project_factory_loading_stage", "finalizing")
 	_update_camera()
 	set_meta("project_factory_studio_geometry_removed", true)
@@ -76,11 +74,16 @@ func _ready() -> void:
 	setup_completed.emit()
 
 func _build_standard_gate() -> void:
-	var gate := StandardGateGeometryScript.new() as Node3D
+	var gate := StandardGateScene.instantiate() as StaticBody3D
+	if not is_instance_valid(gate):
+		push_error("[Project Factory] Could not instantiate the baked authored Standard Gate scene.")
+		return
 	gate.name = "Standard_Gate_Leaf"
-	# Match the campus standard entrance: two 3.35 m leaves and a 2.10 m leaf height.
+	# Use the exact authored gate scene shared with the campus gate catalogue.
 	gate.position = Vector3(0.0, 0.0, 10.0)
 	add_child(gate)
+	gate.set_meta("gate_ready", true)
+	gate.set_meta("gate_design_id", "standard")
 	set_meta("project_factory_standard_gate_present", true)
 	set_meta("project_factory_standard_gate_is_single_swing_leaf", false)
 	set_meta("project_factory_standard_gate_leaf_count", 2)
