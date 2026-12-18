@@ -242,7 +242,7 @@ func _build_vertex_colour_mesh(source_mesh: Mesh) -> ArrayMesh:
 		# tangents and every other supported channel remain unchanged.
 		var coloured_arrays: Array = source_arrays.duplicate()
 		coloured_arrays[Mesh.ARRAY_COLOR] = colours
-		output.add_surface_from_arrays(source_mesh.get_surface_primitive_type(surface_index), coloured_arrays)
+		output.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, coloured_arrays)
 		var source_material := source_mesh.surface_get_material(surface_index)
 		var colour_material: StandardMaterial3D
 		if source_material is StandardMaterial3D:
