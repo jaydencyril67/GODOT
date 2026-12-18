@@ -75,6 +75,12 @@ func _run_test() -> void:
 	if str(gate.get_meta("gate_support_pier_detail_level", "")) != "high_structural_masonry_relief" or int(gate.get_meta("gate_support_pier_count", 0)) != 2:
 		_fail("Detailed support pier metadata is incomplete.")
 		return
+	if not bool(gate.get_meta("gate_vertex_colour_triangle_counts_preserved", false)):
+		_fail("Vertex-colour baking must preserve the original triangle count without subdivision.")
+		return
+	if not bool(gate.get_meta("gate_vertex_colour_multimesh_batches_preserved", false)) or int(gate.get_meta("gate_shadow_casters_disabled", 0)) <= int(gate.get_meta("gate_shadow_casters_retained", 0)):
+		_fail("Repeated components must remain batched and decorative shadow casters must be reduced.")
+		return
 	if not bool(gate.get_meta("gate_vertex_colours_enabled", false)) or bool(gate.get_meta("gate_vertex_colour_textures_used", true)) or int(gate.get_meta("gate_vertex_colour_mesh_count", 0)) < 40 or int(gate.get_meta("gate_vertex_colour_vertex_count", 0)) < 1000:
 		_fail("The full double-leaf gate and support piers must use baked vertex colours without image textures.")
 		return
