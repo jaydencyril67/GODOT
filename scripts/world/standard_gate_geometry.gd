@@ -267,8 +267,8 @@ func _append_diamond_edges(
 		var start: Vector2 = points[edge_index]
 		var finish: Vector2 = points[(edge_index + 1) % 4]
 		var direction := finish - start
-		var rotation := Basis(Vector3.BACK, direction.angle())
-		var scaled_basis := rotation.scaled(Vector3(direction.length(), thickness, depth))
+		var rotation_basis: Basis = Basis(Vector3.BACK, direction.angle())
+		var scaled_basis := rotation_basis.scaled(Vector3(direction.length(), thickness, depth))
 		transforms.append(Transform3D(scaled_basis, Vector3((start.x + finish.x) * 0.5, (start.y + finish.y) * 0.5, z_depth)))
 
 func _build_rear_brace() -> void:
