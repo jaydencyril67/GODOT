@@ -387,7 +387,7 @@ func _build_diagonal_brace_joinery() -> void:
 	_add_box("Gate_Diagonal_Brace_Centre_Saddle", Vector3(0.36, 0.30, 0.050), Vector3(2.80, 1.235, -0.145), _frame_material)
 	_add_box("Gate_Diagonal_Brace_Centre_Saddle_Raised_Flange", Vector3(0.27, 0.20, 0.028), Vector3(2.80, 1.235, -0.180), _highlight_material)
 	for x_pos in [0.22, 0.40, 5.20, 5.38]:
-		var y_pos := 0.30 + (x_pos / GATE_WIDTH) * 1.87
+		var y_pos: float = 0.30 + (float(x_pos) / GATE_WIDTH) * 1.87
 		_add_cylinder_z("Gate_Diagonal_Brace_Gusset_Bolt", 0.026, 0.026, Vector3(x_pos, y_pos, -0.194), _highlight_material)
 	for x_offset in [-0.105, 0.105]:
 		for y_offset in [-0.075, 0.075]:
