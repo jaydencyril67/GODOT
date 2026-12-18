@@ -240,7 +240,7 @@ func _batch_generated_mesh_children(parent: Node3D) -> int:
 		var batch := MeshInstance3D.new()
 		batch.name = "Gate_Static_Geometry_Batch_%02d" % batch_index
 		batch.mesh = merged_mesh
-		batch.cast_shadow = int(group.get("cast_shadow", GeometryInstance3D.SHADOW_CASTING_SETTING_ON))
+		batch.cast_shadow = group.get("cast_shadow", GeometryInstance3D.SHADOW_CASTING_SETTING_ON) as GeometryInstance3D.ShadowCastingSetting
 		batch.visible = bool(group.get("visible", true))
 		batch.set_meta("gate_assembly_stage", int(group.get("stage", 4)))
 		batch.set_meta("gate_static_geometry_batch", true)
@@ -279,9 +279,9 @@ func _mesh_triangle_count(mesh: Mesh) -> int:
 		var arrays := mesh.surface_get_arrays(surface_index)
 		var indices := arrays[Mesh.ARRAY_INDEX] as PackedInt32Array if arrays[Mesh.ARRAY_INDEX] is PackedInt32Array else PackedInt32Array()
 		if not indices.is_empty():
-			total += int(indices.size() / 3)
+			total += int(float(indices.size()) / 3.0)
 		elif arrays[Mesh.ARRAY_VERTEX] is PackedVector3Array:
-			total += int((arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() / 3)
+			total += int(float((arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()) / 3.0)
 	return total
 
 
