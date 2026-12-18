@@ -15,9 +15,13 @@ var _pier_detail_batches: Dictionary = {}
 var _pier_detail_component_count := 0
 var _pier_structural_component_count := 0
 
+signal build_completed
+
 func _ready() -> void:
 	name = "Standard_Gate_Leaf"
-	set_meta("gate_ready", true)
+	set_meta("gate_ready", false)
+	set_meta("gate_build_mode", "frame_budgeted_geometry_batches")
+	set_meta("gate_build_stage", "left_leaf")
 	set_meta("gate_design_id", "standard")
 	set_meta("gate_leaf_count", 2)
 	set_meta("gate_total_opening_width_metres", CAMPUS_LEAF_WIDTH * 2.0)
@@ -29,10 +33,18 @@ func _ready() -> void:
 	set_meta("gate_geometry_beveled_edges", true)
 	set_meta("gate_structural_detail_level", "maximum_untextured_fabrication")
 	set_meta("gate_has_support_posts", true)
-	_create_leaf("GateLeafPivot_Left", Vector3(-CAMPUS_LEAF_WIDTH, 0.0, 0.0), 1.0)
-	_create_leaf("GateLeafPivot_Right", Vector3(CAMPUS_LEAF_WIDTH, 0.0, 0.0), -1.0)
-	_create_support_piers()
-	_apply_vertex_colour_finish()
+	var left_leaf := _create_leaf("GateLeafPivot_Left", Vector3(-CAMPUS_LEAF_WIDTH, 0.0, 0.0), 1.0)
+	await left_leaf.geometry_ready
+	_remove_duplicate_latch(left_leaf)
+	set_meta("gate_build_stage", "right_leaf")
+	var right_leaf := _create_leaf("GateLeafPivot_Right", Vector3(CAMPUS_LEAF_WIDTH, 0.0, 0.0), -1.0)
+	await right_leaf.geometry_ready
+	_remove_duplicate_latch(right_leaf)
+	set_meta("gate_build_stage", "support_piers")
+	await _create_support_piers()
+	set_meta("gate_build_stage", "vertex_colour_baking")
+	await _apply_vertex_colour_finish()
+	set_meta("gate_build_stage", "shadow_optimization")
 	_optimize_gate_shadow_casters()
 	set_meta("gate_geometry_component_count", _sum_leaf_meta("gate_geometry_component_count"))
 	set_meta("gate_geometry_batch_count", _sum_leaf_meta("gate_geometry_batch_count"))
@@ -42,9 +54,12 @@ func _ready() -> void:
 	set_meta("gate_cross_rail_count", 3)
 	set_meta("gate_rear_x_brace_count", 2)
 	set_meta("gate_double_leaf", true)
+	set_meta("gate_build_stage", "complete")
+	set_meta("gate_build_batches_completed", 5)
 	set_meta("gate_ready", true)
+	build_completed.emit()
 
-func _create_leaf(pivot_name: String, pivot_position: Vector3, horizontal_sign: float) -> void:
+func _create_leaf(pivot_name: String, pivot_position: Vector3, horizontal_sign: float) -> Node3D:
 	var pivot := Node3D.new()
 	pivot.name = pivot_name
 	pivot.position = pivot_position
@@ -54,14 +69,13 @@ func _create_leaf(pivot_name: String, pivot_position: Vector3, horizontal_sign: 
 	var leaf := LeafGeometryScript.new() as Node3D
 	leaf.name = "Standard_Gate_Leaf"
 	leaf.scale = LEAF_SCALE
-	pivot.add_child(leaf)
 	leaf.set_meta("gate_leaf_width_metres", CAMPUS_LEAF_WIDTH)
 	leaf.set_meta("gate_leaf_height_metres", CAMPUS_LEAF_HEIGHT)
 	leaf.set_meta("gate_double_leaf_member", true)
+	pivot.add_child(leaf)
 	pivot.set_meta("gate_swing_axis_local", Vector3.ZERO)
 	pivot.set_meta("gate_leaf_width_metres", CAMPUS_LEAF_WIDTH)
-	if horizontal_sign < 0.0:
-		_remove_duplicate_latch(leaf)
+	return leaf
 
 func _sum_leaf_meta(meta_name: String) -> int:
 	var total := 0
@@ -134,6 +148,8 @@ func _create_support_piers() -> void:
 		shape.shape = box
 		body.add_child(shape)
 		add_child(body)
+		set_meta("gate_build_stage", "support_pier_%s" % ("left" if side < 0.0 else "right"))
+		await get_tree().process_frame
 	_flush_pier_detail_batches()
 	set_meta("gate_support_pier_detail_level", "high_structural_masonry_relief")
 	set_meta("gate_support_pier_mesh_component_count", _pier_detail_component_count + _pier_structural_component_count)
@@ -150,6 +166,7 @@ func _apply_vertex_colour_finish() -> void:
 	var triangle_count_before := 0
 	var triangle_count_after := 0
 	var baked_mesh_cache: Dictionary = {}
+	var processed_meshes := 0
 	for node in find_children("*", "MeshInstance3D", true, false):
 		var instance := node as MeshInstance3D
 		if instance == null or instance.mesh == null:
@@ -167,6 +184,10 @@ func _apply_vertex_colour_finish() -> void:
 			mesh_count += 1
 			vertex_count += _count_mesh_vertices(baked)
 			triangle_count_after += _count_mesh_triangles(baked)
+		processed_meshes += 1
+		if processed_meshes % 8 == 0:
+			set_meta("gate_vertex_colour_meshes_processed", processed_meshes)
+			await get_tree().process_frame
 	for node in find_children("*", "MultiMeshInstance3D", true, false):
 		var instance := node as MultiMeshInstance3D
 		if instance == null or instance.multimesh == null or instance.multimesh.mesh == null:
@@ -185,6 +206,11 @@ func _apply_vertex_colour_finish() -> void:
 			mesh_count += 1
 			vertex_count += _count_mesh_vertices(baked)
 			triangle_count_after += _count_mesh_triangles(baked)
+		processed_meshes += 1
+		if processed_meshes % 8 == 0:
+			set_meta("gate_vertex_colour_meshes_processed", processed_meshes)
+			await get_tree().process_frame
+	set_meta("gate_vertex_colour_meshes_processed", processed_meshes)
 	set_meta("gate_vertex_colours_enabled", true)
 	set_meta("gate_vertex_colour_mesh_count", mesh_count)
 	set_meta("gate_vertex_colour_vertex_count", vertex_count)
