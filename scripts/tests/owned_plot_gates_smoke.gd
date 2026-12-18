@@ -543,7 +543,7 @@ func _verify_standard_ornamental_lattice(model: Node3D) -> String:
 	if int(model.get_meta("gate_ornamental_diamond_count", 0)) != 34:
 		return "The two-leaf authored gate must report 34 ornamental diamonds."
 	for side in ["Left", "Right"]:
-		var leaf_path := "GateLeafPivot_" + side + "/Standard_Gate_Leaf"
+		var leaf_path: String = "GateLeafPivot_" + side + "/Standard_Gate_Leaf"
 		var leaf_root := model.get_node_or_null(leaf_path) as Node3D
 		var lattice := leaf_root.get_node_or_null("Gate_Ornamental_Diamond_Lattice_Batch") as MultiMeshInstance3D if leaf_root != null else null
 		if lattice == null or lattice.multimesh == null:
