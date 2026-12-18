@@ -237,17 +237,17 @@ func _pier_material(hex_colour: String) -> StandardMaterial3D:
 	material.metallic = 0.0
 	return material
 
-func _add_pier_box(node_name: String, dimensions: Vector3, position: Vector3, material: Material) -> void:
+func _add_pier_box(node_name: String, dimensions: Vector3, local_position: Vector3, material: Material) -> void:
 	var mesh_instance := MeshInstance3D.new()
 	mesh_instance.name = node_name
 	var mesh := BoxMesh.new()
 	mesh.size = dimensions
 	mesh.material = material
 	mesh_instance.mesh = mesh
-	mesh_instance.position = position
+	mesh_instance.position = local_position
 	add_child(mesh_instance)
 
-func _add_pier_cylinder(node_name: String, radius: float, depth: float, position: Vector3, material: Material) -> void:
+func _add_pier_cylinder(node_name: String, radius: float, depth: float, local_position: Vector3, material: Material) -> void:
 	var mesh_instance := MeshInstance3D.new()
 	mesh_instance.name = node_name
 	var mesh := CylinderMesh.new()
