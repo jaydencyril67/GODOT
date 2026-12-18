@@ -85,6 +85,10 @@ jobs:
             echo "Baked Standard Gate scene is already up to date."
           else
             git commit -m "Add validated baked Standard Gate scene"
+            # Other project commits may land while Godot is baking. Rebase the
+            # generated-scene commit onto the latest main without overwriting it.
+            git fetch origin main
+            git rebase origin/main
             git push origin HEAD:main
           fi
 
