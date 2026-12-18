@@ -110,6 +110,13 @@ func _run_bake() -> void:
 		_fail("The baked gate lost its repeated-detail MultiMesh batches.")
 		return
 
+	for side in ["Left", "Right"]:
+		var leaf_root := assembly.get_node("GateLeafPivot_" + side + "/Standard_Gate_Leaf") as Node3D
+		var ornament := leaf_root.get_node_or_null("Gate_Ornamental_Diamond_Lattice_Batch") as MultiMeshInstance3D
+		if ornament == null or ornament.multimesh == null or ornament.multimesh.instance_count != 68:
+			_fail("The %s leaf is missing its 17-diamond / 68-edge authored ornamental lattice." % side)
+			return
+
 	var packed := PackedScene.new()
 	var pack_error := packed.pack(gate_body)
 	if pack_error != OK:
@@ -159,6 +166,13 @@ func _run_bake() -> void:
 	if probe_model.find_children("*", "MultiMeshInstance3D", true, false).size() < 1:
 		_fail("Reloaded scene lost its MultiMesh batches.")
 		return
+
+	for side in ["Left", "Right"]:
+		var leaf_root := probe_model.get_node("GateLeafPivot_" + side + "/Standard_Gate_Leaf") as Node3D
+		var ornament := leaf_root.get_node_or_null("Gate_Ornamental_Diamond_Lattice_Batch") as MultiMeshInstance3D
+		if ornament == null or ornament.multimesh == null or ornament.multimesh.instance_count != 68:
+			_fail("Reloaded %s leaf lost its authored ornamental lattice." % side)
+			return
 	if _count_vertex_colour_meshes(probe_model) < 1:
 		_fail("Reloaded scene lost its vertex-colour mesh arrays.")
 		return
@@ -177,6 +191,9 @@ func _run_bake() -> void:
 		"triangle_count_before_static_batching": triangles_before_batch,
 		"triangle_count_after_static_batching": triangles_after_batch,
 		"multimesh_instance_count": mesh_stats.multimesh_count,
+		"ornamental_diamond_count": int(assembly.get_meta("gate_ornamental_diamond_count", 0)),
+		"ornamental_lattice_edge_count": int(assembly.get_meta("gate_ornamental_lattice_edge_count", 0)),
+		"ornamental_lattice_batch_count": int(assembly.get_meta("gate_ornamental_lattice_batch_count", 0)),
 		"vertex_colour_mesh_count": mesh_stats.vertex_colour_mesh_count,
 		"triangle_count_before_vertex_colours": source_triangles_before,
 		"triangle_count_after_vertex_colours": source_triangles_after,
