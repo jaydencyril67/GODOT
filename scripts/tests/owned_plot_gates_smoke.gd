@@ -531,7 +531,8 @@ func _run_test() -> void:
 
 
 func _verify_standard_vertex_colour_finish(model: Node3D) -> String:
-	var checked_surfaces := 0
+	var mesh_instance_surfaces := 0
+	var multimesh_instance_surfaces := 0
 	for node_type in ["MeshInstance3D", "MultiMeshInstance3D"]:
 		for value in model.find_children("*", node_type, true, false):
 			var mesh: Mesh
@@ -554,9 +555,14 @@ func _verify_standard_vertex_colour_finish(model: Node3D) -> String:
 				var material := mesh.surface_get_material(surface_index) as StandardMaterial3D
 				if material == null or not material.vertex_color_use_as_albedo:
 					return "%s surface %d does not use vertex colours as albedo." % [value.name, surface_index]
-				checked_surfaces += 1
-	if checked_surfaces <= 0:
-		return "No MeshInstance3D or MultiMeshInstance3D vertex-colour surfaces were verified."
+				if node_type == "MeshInstance3D":
+					mesh_instance_surfaces += 1
+				else:
+					multimesh_instance_surfaces += 1
+	if mesh_instance_surfaces <= 0:
+		return "No MeshInstance3D vertex-colour surfaces were verified."
+	if multimesh_instance_surfaces <= 0:
+		return "No MultiMeshInstance3D vertex-colour surfaces were verified."
 	return ""
 
 
