@@ -34,9 +34,11 @@ func _ready() -> void:
 	set_meta("gate_front_face_toward_camera", true)
 	_create_clay_materials()
 	_build_main_frame()
+	_build_centre_tie_rail()
 	_build_rail_joint_hardware()
 	_build_pickets_and_sleeves()
 	_build_rear_brace()
+	_build_secondary_rear_x_brace()
 	_build_hinges()
 	_build_latch_hardware()
 	_build_corner_and_surface_details()
@@ -49,8 +51,10 @@ func _ready() -> void:
 	set_meta("gate_geometry_component_count", _geometry_component_count)
 	set_meta("gate_geometry_batch_count", _batch_count)
 	set_meta("gate_structural_detail_level", "maximum_untextured_fabrication")
-	set_meta("gate_picket_joint_count", PICKET_COUNT * 2)
-	set_meta("gate_picket_fastener_count", PICKET_COUNT * 2 * 2)
+	set_meta("gate_cross_rail_count", 3)
+	set_meta("gate_rear_x_brace_count", 2)
+	set_meta("gate_picket_joint_count", PICKET_COUNT * 3)
+	set_meta("gate_picket_fastener_count", PICKET_COUNT * 3 * 2)
 	set_meta("gate_picket_count", PICKET_COUNT)
 	set_meta("gate_ready", true)
 
@@ -107,10 +111,23 @@ func _build_main_frame() -> void:
 		for y_pos in [0.31, 2.13]:
 			_add_box("Gate_Corner_Gusset_Plate", Vector3(0.25, 0.19, 0.025), Vector3(x_side, y_pos, 0.105), _face_material)
 
+
+func _build_centre_tie_rail() -> void:
+	# A third boxed tie rail turns the picket field into a three-point captured
+	# assembly. The recessed web and folded lips are separate raised geometry.
+	_add_box("Gate_Centre_Tie_Rail_Core", Vector3(GATE_WIDTH - 0.42, 0.145, 0.17), Vector3(GATE_WIDTH * 0.5, 1.005, 0.0), _frame_material)
+	for face_sign in [-1.0, 1.0]:
+		var face_z: float = float(face_sign) * 0.096
+		_add_box("Gate_Centre_Tie_Rail_Recessed_Face_Web", Vector3(4.88, 0.040, 0.018), Vector3(2.80, 1.005, face_z), _recess_material)
+		for y_offset in [-0.064, 0.064]:
+			_add_box("Gate_Centre_Tie_Rail_Folded_Face_Lip", Vector3(5.02, 0.018, 0.020), Vector3(2.80, 1.005 + y_offset, float(face_sign) * 0.097), _highlight_material)
+		_add_box("Gate_Centre_Tie_Rail_End_Face_Gusset", Vector3(0.18, 0.24, 0.028), Vector3(0.255, 1.005, float(face_sign) * 0.105), _face_material)
+		_add_box("Gate_Centre_Tie_Rail_End_Face_Gusset", Vector3(0.18, 0.24, 0.028), Vector3(GATE_WIDTH - 0.255, 1.005, float(face_sign) * 0.105), _face_material)
+
 func _build_rail_joint_hardware() -> void:
 	# Layered end plates physically reinforce each cross-rail-to-stile connection.
 	for x_side in [0.255, GATE_WIDTH - 0.255]:
-		for y_pos in [0.65, 1.36]:
+		for y_pos in [0.65, 1.005, 1.36]:
 			for face_sign in [-1.0, 1.0]:
 				var face_z: float = float(face_sign) * 0.092
 				_add_box("Gate_Cross_Rail_End_Bridge_Plate", Vector3(0.10, 0.22, 0.032), Vector3(x_side, y_pos, face_z), _face_material)
@@ -165,7 +182,7 @@ func _build_pickets_and_sleeves() -> void:
 	for index in range(PICKET_COUNT):
 		var x_pos := PICKET_FIRST_X + spacing * float(index)
 		picket_transforms.append(Transform3D(Basis.IDENTITY, Vector3(x_pos, 1.25, 0.0)))
-		for y_pos in [0.65, 1.36]:
+		for y_pos in [0.65, 1.005, 1.36]:
 			sleeve_transforms.append(Transform3D(Basis.IDENTITY, Vector3(x_pos, y_pos, 0.0)))
 			collar_transforms.append(Transform3D(Basis.IDENTITY, Vector3(x_pos, y_pos, 0.0)))
 		cap_transforms.append(Transform3D(Basis.IDENTITY.scaled(Vector3(0.072, 0.046, 0.072)), Vector3(x_pos, 2.225, 0.0)))
@@ -200,6 +217,51 @@ func _build_rear_brace() -> void:
 		for x_offset in [-0.115, 0.115]:
 			for y_offset in [-0.065, 0.065]:
 				_add_cylinder_z("Gate_Rear_Brace_Shoe_Fastener", 0.016, 0.020, Vector3(shoe["position"].x + x_offset, shoe["position"].y + y_offset, -0.229), _fastener_material)
+
+
+func _build_secondary_rear_x_brace() -> void:
+	# The opposing rear diagonal completes a true X-braced leaf. It sits on a
+	# second depth plane so the two structural members cross without occupying
+	# the same volume.
+	_add_beam_between(
+		"Gate_Secondary_Rear_Diagonal_Structural_Brace",
+		Vector2(0.27, 2.17),
+		Vector2(5.33, 0.30),
+		0.072,
+		0.065,
+		_frame_material,
+		-0.205
+	)
+
+	# End shoes transfer the diagonal load into the hinge and latch stiles.
+	_add_box("Gate_Secondary_X_Brace_Hinge_End_Shoe", Vector3(0.36, 0.24, 0.040), Vector3(0.31, 2.12, -0.252), _face_material)
+	_add_box("Gate_Secondary_X_Brace_Hinge_End_Recess", Vector3(0.23, 0.13, 0.016), Vector3(0.31, 2.12, -0.281), _recess_material)
+	_add_box("Gate_Secondary_X_Brace_Latch_End_Shoe", Vector3(0.36, 0.24, 0.040), Vector3(5.29, 0.34, -0.252), _face_material)
+	_add_box("Gate_Secondary_X_Brace_Latch_End_Recess", Vector3(0.23, 0.13, 0.016), Vector3(5.29, 0.34, -0.281), _recess_material)
+
+	# A layered crossing saddle locks the two brace planes together.
+	_add_box("Gate_Rear_X_Brace_Crossing_Plate", Vector3(0.48, 0.42, 0.045), Vector3(2.80, 1.235, -0.255), _face_material)
+	_add_box("Gate_Rear_X_Brace_Crossing_Hub", Vector3(0.30, 0.23, 0.024), Vector3(2.80, 1.235, -0.290), _frame_material)
+	_add_box("Gate_Rear_X_Brace_Crossing_Horizontal_Rib", Vector3(0.38, 0.035, 0.020), Vector3(2.80, 1.235, -0.312), _highlight_material)
+	_add_box("Gate_Rear_X_Brace_Crossing_Vertical_Rib", Vector3(0.035, 0.31, 0.020), Vector3(2.80, 1.235, -0.312), _highlight_material)
+
+	var bolt_mesh := CylinderMesh.new()
+	bolt_mesh.top_radius = 0.024
+	bolt_mesh.bottom_radius = 0.024
+	bolt_mesh.height = 0.026
+	bolt_mesh.radial_segments = 6
+	bolt_mesh.rings = 1
+	bolt_mesh.material = _highlight_material
+	var rear_axis := Basis(Vector3.RIGHT, -PI * 0.5)
+	var rear_bolts: Array[Transform3D] = []
+	for x_offset in [-0.17, 0.17]:
+		for y_offset in [-0.145, 0.145]:
+			rear_bolts.append(Transform3D(rear_axis, Vector3(2.80 + x_offset, 1.235 + y_offset, -0.291)))
+	for x_offset in [-0.115, 0.115]:
+		for y_offset in [-0.070, 0.070]:
+			rear_bolts.append(Transform3D(rear_axis, Vector3(0.31 + x_offset, 2.12 + y_offset, -0.292)))
+			rear_bolts.append(Transform3D(rear_axis, Vector3(5.29 + x_offset, 0.34 + y_offset, -0.292)))
+	_add_multimesh_batch("Gate_Secondary_X_Brace_Anchor_Bolts_Batch", bolt_mesh, rear_bolts)
 
 func _build_hinges() -> void:
 	# Two gate-mounted, multi-knuckle hinges. The pin and every plate remain on the leaf.
@@ -267,7 +329,7 @@ func _build_corner_and_surface_details() -> void:
 
 	# Small rail-end fasteners and hinge/latch plate bolts.
 	for x_side in [0.34, GATE_WIDTH - 0.34]:
-		for y_pos in [0.65, 1.36]:
+		for y_pos in [0.65, 1.005, 1.36]:
 			fastener_transforms.append(Transform3D(Basis.IDENTITY.scaled(Vector3(0.026, 0.026, 0.014)), Vector3(x_side, y_pos, 0.086)))
 	for y_pos in [0.40, 0.66, 1.79, 2.05]:
 		fastener_transforms.append(Transform3D(Basis.IDENTITY.scaled(Vector3(0.036, 0.036, 0.018)), Vector3(0.105, y_pos, 0.145)))
@@ -312,7 +374,7 @@ func _build_picket_joint_hardware() -> void:
 
 	for index in range(PICKET_COUNT):
 		var x_pos := PICKET_FIRST_X + spacing * float(index)
-		for y_pos in [0.65, 1.36]:
+		for y_pos in [0.65, 1.005, 1.36]:
 			washer_front.append(Transform3D(front_axis, Vector3(x_pos, y_pos, 0.076)))
 			washer_rear.append(Transform3D(rear_axis, Vector3(x_pos, y_pos, -0.076)))
 			bolt_front.append(Transform3D(front_axis, Vector3(x_pos, y_pos, 0.093)))
@@ -338,7 +400,7 @@ func _build_frame_saddle_plates() -> void:
 	bolt_mesh.rings = 1
 	bolt_mesh.material = _highlight_material
 
-	for y_pos in [0.65, 1.36]:
+	for y_pos in [0.65, 1.005, 1.36]:
 		for x_pos in [0.25, GATE_WIDTH - 0.25]:
 			_add_box("Gate_Cross_Rail_End_Saddle_Front", Vector3(0.13, 0.23, 0.026), Vector3(x_pos, y_pos, 0.078), _face_material)
 			_add_box("Gate_Cross_Rail_End_Saddle_Rear", Vector3(0.13, 0.23, 0.026), Vector3(x_pos, y_pos, -0.078), _face_material)
@@ -612,9 +674,7 @@ func _add_multimesh_batch(node_name: String, mesh: Mesh, transforms: Array[Trans
 
 func _add_beam_between(node_name: String, start: Vector2, finish: Vector2, thickness: float, depth: float, material: Material, z_depth: float) -> void:
 	var direction := finish - start
-	var mesh := BoxMesh.new()
-	mesh.size = Vector3(direction.length(), thickness, depth)
-	mesh.material = material
+	var mesh := _create_beveled_box_mesh(Vector3(direction.length(), thickness, depth), material)
 	var visual := MeshInstance3D.new()
 	visual.name = node_name
 	visual.mesh = mesh
