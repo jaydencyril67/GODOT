@@ -73,8 +73,9 @@ func _create_support_piers() -> void:
 	var pier_material := StandardMaterial3D.new()
 	pier_material.albedo_color = Color("#9DA8AF")
 	pier_material.roughness = 0.88
-	for side in [-1.0, 1.0]:
-		var x := side * 3.70
+	for side_value in [-1.0, 1.0]:
+		var side: float = float(side_value)
+		var x: float = side * 3.70
 		var foundation := MeshInstance3D.new()
 		foundation.name = "Gate_Pier_Foundation"
 		var foundation_mesh := BoxMesh.new()
