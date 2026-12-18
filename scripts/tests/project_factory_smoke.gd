@@ -46,6 +46,16 @@ func _run_test() -> void:
 		if leaf == null or not bool(leaf.get_meta("gate_ready", false)) or int(leaf.get_meta("gate_build_stages_completed", 0)) < 16:
 			_fail("Each gate leaf must finish every staged geometry group before the factory reports ready.")
 			return
+	var left_pivot := gate.get_node("GateLeafPivot_Left") as Node3D
+	var right_pivot := gate.get_node("GateLeafPivot_Right") as Node3D
+	var left_leaf := left_pivot.get_node("Standard_Gate_Leaf") as Node3D
+	var right_leaf := right_pivot.get_node("Standard_Gate_Leaf") as Node3D
+	if not is_zero_approx(left_pivot.rotation.y) or not is_zero_approx(right_pivot.rotation.y):
+		_fail("Both gate leaves must keep the same front/rear orientation; the right leaf must not be flipped 180 degrees.")
+		return
+	if left_leaf.scale.x >= 0.0 or right_leaf.scale.x <= 0.0:
+		_fail("The gate leaves must be mirrored horizontally so both front faces point toward the same side.")
+		return
 	if not bool(gate.get_meta("gate_geometry_only", false)) or bool(gate.get_meta("gate_textures_used", true)):
 		_fail("The Standard gate must use untextured geometry only.")
 		return
@@ -163,7 +173,7 @@ func _run_test() -> void:
 	if not bool(gate.get_meta("gate_vertex_colours_enabled", false)) or bool(gate.get_meta("gate_vertex_colour_textures_used", true)) or int(gate.get_meta("gate_vertex_colour_mesh_count", 0)) < 40 or int(gate.get_meta("gate_vertex_colour_vertex_count", 0)) < 1000:
 		_fail("The full double-leaf gate and support piers must use baked vertex colours without image textures.")
 		return
-	if str(gate.get_meta("gate_vertex_colour_style", "")) != "smooth_multi_stop_same_hue_material_gradients" or int(gate.get_meta("gate_vertex_colour_gradient_stop_count", 0)) < 5:
+	if str(gate.get_meta("gate_vertex_colour_style", "")) != "smooth_multi_stop_same_hue_material_gradients" or int(gate.get_meta("gate_vertex_colour_gradient_stop_count", 0)) < 7 or float(gate.get_meta("gate_vertex_colour_gradient_factor_min", 1.0)) > 0.64 or float(gate.get_meta("gate_vertex_colour_gradient_factor_max", 1.0)) < 1.18:
 		_fail("The gate must use smooth multi-stop gradients within each existing gold and black material family.")
 		return
 	if str(gate.get_meta("gate_vertex_colour_gradient_axis_mode", "")) != "longest_surface_axis_with_face_orientation_response":
