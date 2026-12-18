@@ -77,8 +77,16 @@ func _run_test() -> void:
 	if int(gate.get_meta("gate_geometry_batch_count", 0)) < 10 or gate.find_children("*", "MultiMeshInstance3D", true, false).size() < 10:
 		_fail("Repeated gate hardware must use the required optimized mesh batches.")
 		return
-	if gate.find_children("Gate_Support_Pier", "MeshInstance3D", true, false).size() != 2 or gate.find_children("Gate_Pier_Collision", "StaticBody3D", true, false).size() != 2:
-		_fail("The Project Factory gate must include the two campus-matched structural support piers.")
+	var support_pier_mesh_count := 0
+	var support_pier_collision_count := 0
+	for pier_mesh in gate.find_children("*", "MeshInstance3D", true, false):
+		if pier_mesh.name == "Gate_Support_Pier":
+			support_pier_mesh_count += 1
+	for pier_collision in gate.find_children("*", "StaticBody3D", true, false):
+		if pier_collision.name == "Gate_Pier_Collision":
+			support_pier_collision_count += 1
+	if support_pier_mesh_count != 2 or support_pier_collision_count != 2:
+		_fail("The Project Factory gate must include two support piers and collisions. Meshes=%d Collisions=%d StructuralMeta=%d" % [support_pier_mesh_count, support_pier_collision_count, int(gate.get_meta("gate_support_pier_structural_mesh_count", 0))])
 		return
 	if int(gate.get_meta("gate_support_pier_detail_instance_count", 0)) < 40 or int(gate.get_meta("gate_support_pier_detail_batch_count", 0)) <= 0:
 		_fail("Both support piers must retain their detailed relief pieces in optimized MultiMesh batches.")
