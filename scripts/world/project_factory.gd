@@ -3,6 +3,7 @@ signal back_requested
 signal setup_completed
 const JoystickScript = preload("res://scripts/world/campus_joystick.gd")
 const StepUp = preload("res://scripts/world/humanoid_step_up_controller.gd")
+const StandardGateGeometryScript = preload("res://scripts/world/standard_gate_geometry.gd")
 const AREA := 64.0
 const HALF := 32.0
 const WALK := 2.5
@@ -33,7 +34,7 @@ var mouse_look_dragging := false
 
 func _ready() -> void:
 	set_meta("project_factory_requires_account", false)
-	set_meta("project_factory_view", "empty_walkable_geometry_workspace")
+	set_meta("project_factory_view", "walkable_campus_standard_gate_geometry_workspace")
 	set_meta("project_factory_environment_source", "company_campus._build_environment_batched")
 	set_meta("project_factory_ground_source", "company_campus._create_grass_texture_batched")
 	set_meta("project_factory_movement_source", "company_campus_first_person_character_controller")
@@ -43,6 +44,7 @@ func _ready() -> void:
 	_build_player()
 	_build_camera()
 	_build_controls()
+	_build_standard_gate()
 	_update_camera()
 	set_meta("project_factory_studio_geometry_removed", true)
 	set_meta("project_factory_world_labels_removed", true)
@@ -51,6 +53,16 @@ func _ready() -> void:
 	set_meta("project_factory_walk_speed", WALK)
 	set_meta("project_factory_run_speed", RUN)
 	setup_completed.emit()
+
+func _build_standard_gate() -> void:
+	var gate := StandardGateGeometryScript.new() as Node3D
+	gate.name = "Standard_Gate_Leaf"
+	# The root sits on the hinge axis; the leaf extends across the factory viewing area.
+	gate.position = Vector3(-2.8, 0.0, 10.0)
+	add_child(gate)
+	set_meta("project_factory_standard_gate_present", true)
+	set_meta("project_factory_standard_gate_is_single_swing_leaf", true)
+	set_meta("project_factory_standard_gate_has_support_posts", false)
 
 func _build_environment() -> void:
 	var env := Environment.new()
