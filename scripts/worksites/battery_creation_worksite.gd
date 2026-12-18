@@ -158,7 +158,7 @@ func _make_label(
 	label_text: String,
 	font_size: int,
 	font_color: Color,
-	alignment: int = HORIZONTAL_ALIGNMENT_LEFT
+	alignment: HorizontalAlignment = HORIZONTAL_ALIGNMENT_LEFT
 ) -> Label:
 	var label := Label.new()
 	label.name = node_name
