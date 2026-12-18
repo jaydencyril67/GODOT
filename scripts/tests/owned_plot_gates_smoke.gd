@@ -69,6 +69,10 @@ func _run_test() -> void:
 			if not standard_finish_error.is_empty():
 				_fail("Standard Gate vertex-colour finish: " + standard_finish_error)
 				return
+			var ornament_error := _verify_standard_ornamental_lattice(closed_model)
+			if not ornament_error.is_empty():
+				_fail("Standard Gate ornamental design: " + ornament_error)
+				return
 		var textured_surface_count := 0
 		for mesh_value in closed_model.find_children("*", "MeshInstance3D", true, false):
 			var gate_mesh := mesh_value as MeshInstance3D
@@ -159,6 +163,10 @@ func _run_test() -> void:
 	var installed_finish_error := _verify_standard_vertex_colour_finish(installed_gate_model)
 	if not installed_finish_error.is_empty():
 		_fail("Installed Standard Gate vertex-colour finish: " + installed_finish_error)
+		return
+	var installed_ornament_error := _verify_standard_ornamental_lattice(installed_gate_model)
+	if not installed_ornament_error.is_empty():
+		_fail("Installed Standard Gate ornamental design: " + installed_ornament_error)
 		return
 	if installed_gate.global_position.distance_to(Vector3(-206.0, 0.0, 225.0)) > 0.01:
 		_fail("LAND-01's gate must align with the actual east-side player entrance.")
@@ -524,10 +532,26 @@ func _run_test() -> void:
 	if int(manager.get_meta("machinery_count", -1)) != 0:
 		_fail("The gate manager must remain machine-free after installation.")
 
-	print("OWNED_PLOT_GATES_SMOKE_TEST: PASS | designs=4 | prices_and_durations=verified | original_3d_models=verified | progressive_assembly=verified | workers=3_independent_stand_walk_and_discussion_states=verified | no_worker_tools_or_material_actions=verified | worker_separation=verified | player_plot_entrance=verified | player_open_close_animation_and_contextual_actions=verified | physics_server_leaf_colliders_track_hinges_during_both_transitions=verified | independent_locked_gates=preserved | machinery=0 | game_clock_progress_independent_of_workers=verified")
+	print("OWNED_PLOT_GATES_SMOKE_TEST: PASS | designs=4 | standard_gate_ornamental_diamond_lattice=17_per_leaf_and_68_batched_edges_verified | prices_and_durations=verified | original_3d_models=verified | progressive_assembly=verified | workers=3_independent_stand_walk_and_discussion_states=verified | no_worker_tools_or_material_actions=verified | worker_separation=verified | player_plot_entrance=verified | player_open_close_animation_and_contextual_actions=verified | physics_server_leaf_colliders_track_hinges_during_both_transitions=verified | independent_locked_gates=preserved | machinery=0 | game_clock_progress_independent_of_workers=verified")
 	world.queue_free()
 	await process_frame
 	quit(0)
+
+
+
+func _verify_standard_ornamental_lattice(model: Node3D) -> String:
+	if int(model.get_meta("gate_ornamental_diamond_count", 0)) != 34:
+		return "The two-leaf authored gate must report 34 ornamental diamonds."
+	for side in ["Left", "Right"]:
+		var leaf_path := "GateLeafPivot_" + side + "/Standard_Gate_Leaf"
+		var leaf_root := model.get_node_or_null(leaf_path) as Node3D
+		var lattice := leaf_root.get_node_or_null("Gate_Ornamental_Diamond_Lattice_Batch") as MultiMeshInstance3D if leaf_root != null else null
+		if lattice == null or lattice.multimesh == null:
+			return "%s leaf is missing its authored diamond lattice batch." % side
+		if lattice.multimesh.instance_count != 68:
+			return "%s leaf must contain 68 batched diamond edges, found %d." % [side, lattice.multimesh.instance_count]
+	return ""
+
 
 
 func _verify_standard_vertex_colour_finish(model: Node3D) -> String:
