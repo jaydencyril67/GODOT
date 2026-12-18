@@ -3,7 +3,7 @@ signal back_requested
 signal setup_completed
 const JoystickScript = preload("res://scripts/world/campus_joystick.gd")
 const StepUp = preload("res://scripts/world/humanoid_step_up_controller.gd")
-const StandardGateGeometryScript = preload("res://scripts/world/standard_gate_geometry.gd")
+const StandardGateGeometryScript = preload("res://scripts/world/standard_gate_assembly.gd")
 const AREA := 64.0
 const HALF := 32.0
 const WALK := 2.5
@@ -57,11 +57,15 @@ func _ready() -> void:
 func _build_standard_gate() -> void:
 	var gate := StandardGateGeometryScript.new() as Node3D
 	gate.name = "Standard_Gate_Leaf"
-	# The root sits on the hinge axis; the leaf extends across the factory viewing area.
-	gate.position = Vector3(-2.8, 0.0, 10.0)
+	# Match the campus standard entrance: two 3.35 m leaves and a 2.10 m leaf height.
+	gate.position = Vector3(0.0, 0.0, 10.0)
 	add_child(gate)
 	set_meta("project_factory_standard_gate_present", true)
-	set_meta("project_factory_standard_gate_is_single_swing_leaf", true)
+	set_meta("project_factory_standard_gate_is_single_swing_leaf", false)
+	set_meta("project_factory_standard_gate_leaf_count", 2)
+	set_meta("project_factory_standard_gate_total_width_metres", 6.70)
+	set_meta("project_factory_standard_gate_leaf_width_metres", 3.35)
+	set_meta("project_factory_standard_gate_leaf_height_metres", 2.10)
 	set_meta("project_factory_standard_gate_has_support_posts", false)
 
 func _build_environment() -> void:
