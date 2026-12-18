@@ -81,6 +81,7 @@ func _run_bake() -> void:
 		var leaf_root := assembly.get_node("GateLeafPivot_" + side + "/Standard_Gate_Leaf") as Node3D
 		merged_source_components += _batch_generated_mesh_children(leaf_root)
 	merged_source_components += _batch_generated_mesh_children(assembly)
+	_assign_construction_stages(assembly)
 	var triangles_before_batch := _count_total_triangles(assembly)
 	print("[STANDARD_GATE_BAKE] Geometry batching removed %d anonymous mesh nodes; triangles_before_batch=%d." % [merged_source_components, triangles_before_batch])
 
@@ -195,6 +196,33 @@ func _run_bake() -> void:
 	gate_body.queue_free()
 	print("STANDARD_GATE_BAKE_VALIDATION: PASS")
 	quit(0)
+
+func _assign_construction_stages(assembly: Node3D) -> void:
+	# The baked gate participates in the same seven-step campus installation
+	# schedule as the former procedural model. Foundations appear first, then
+	# fixed piers and their relief, while both moving leaves remain hidden until
+	# the leaf-frame stage.
+	for value in assembly.find_children("*", "MeshInstance3D", true, false):
+		var instance := value as MeshInstance3D
+		var node_name := String(instance.name)
+		var stage := 4
+		if node_name.begins_with("Gate_Pier_Foundation"):
+			stage = 1
+		elif node_name.begins_with("Gate_Pier_") or node_name.begins_with("Gate_Support_Pier"):
+			stage = 3
+		instance.set_meta("gate_assembly_stage", stage)
+	for value in assembly.find_children("*", "MultiMeshInstance3D", true, false):
+		var instance := value as MultiMeshInstance3D
+		instance.set_meta("gate_assembly_stage", 3 if String(instance.name).begins_with("Gate_Pier_Detail_Batch") else 4)
+	for value in assembly.find_children("*", "StaticBody3D", true, false):
+		var body := value as StaticBody3D
+		if not String(body.name).begins_with("Gate_Pier_Collision"):
+			continue
+		body.set_meta("gate_assembly_stage", 3)
+		for child in body.get_children():
+			if child is CollisionShape3D:
+				child.set_meta("gate_assembly_stage", 3)
+
 
 func _batch_generated_mesh_children(parent: Node3D) -> int:
 	if not is_instance_valid(parent):
