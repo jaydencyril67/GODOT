@@ -1,5 +1,5 @@
 extends SceneTree
-# Re-run the campus installation and three-worker smoke test on the final baked scene.
+# Re-run campus gate construction stages and mobile limits on the latest bake.
 
 const GateAssetsScript = preload("res://scripts/world/owned_plot_gate_assets.gd")
 const AuthoredSceneLoader = preload("res://scripts/core/authored_scene_loader.gd")
