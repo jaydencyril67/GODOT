@@ -87,6 +87,9 @@ jobs:
             echo "Baked Standard Gate scene is already up to date."
           else
             git commit -m "Add validated baked Standard Gate scene"
+            # Godot resource import can modify tracked editor/cache metadata in this disposable runner.
+            # The baked scene is already committed; discard only those workspace changes before rebasing.
+            git reset --hard HEAD
             # Other project commits may land while Godot is baking. Rebase the
             # generated-scene commit onto the latest main without overwriting it.
             git fetch origin main
