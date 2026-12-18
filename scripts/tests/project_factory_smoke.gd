@@ -11,13 +11,16 @@ func _run_test() -> void:
 		return
 	root.add_child(factory)
 	var ready := false
-	for _frame in range(240):
+	for _frame in range(360):
 		if bool(factory.get_meta("project_factory_ready", false)):
 			ready = true
 			break
 		await process_frame
 	if not ready:
 		_fail("Factory did not finish creating the clean ground, environment and controls.")
+		return
+	if str(factory.get_meta("project_factory_build_mode", "")) != "frame_budgeted_staged_loading" or int(factory.get_meta("project_factory_build_batches_completed", 0)) < 6:
+		_fail("Project Factory must complete its staged, frame-budgeted startup sequence.")
 		return
 	if bool(factory.get_meta("project_factory_requires_account", true)) or not bool(factory.get_meta("project_factory_campus_grass_material_applied", false)):
 		_fail("Factory authentication or campus grass setup is incorrect.")
@@ -35,6 +38,14 @@ func _run_test() -> void:
 	if gate == null or not bool(gate.get_meta("gate_ready", false)) or int(gate.get_meta("gate_leaf_count", 0)) != 2:
 		_fail("The campus-matched double-leaf Standard gate must be placed in the Project Factory.")
 		return
+	if str(gate.get_meta("gate_build_mode", "")) != "frame_budgeted_geometry_batches" or str(gate.get_meta("gate_build_stage", "")) != "complete" or int(gate.get_meta("gate_build_batches_completed", 0)) < 5:
+		_fail("Both detailed gate leaves, piers and finish passes must complete through staged frame batches.")
+		return
+	for leaf_path in ["GateLeafPivot_Left/Standard_Gate_Leaf", "GateLeafPivot_Right/Standard_Gate_Leaf"]:
+		var leaf := gate.get_node_or_null(leaf_path) as Node3D
+		if leaf == null or not bool(leaf.get_meta("gate_ready", false)) or int(leaf.get_meta("gate_build_stages_completed", 0)) < 16:
+			_fail("Each gate leaf must finish every staged geometry group before the factory reports ready.")
+			return
 	if not bool(gate.get_meta("gate_geometry_only", false)) or bool(gate.get_meta("gate_textures_used", true)):
 		_fail("The Standard gate must use untextured geometry only.")
 		return
