@@ -2,7 +2,7 @@
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_yaimk"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.09019608, 0.09803922, 0.10980392, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.48
 roughness = 0.72
 texture_filter = 1
@@ -21,7 +21,7 @@ _surfaces = [{
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_eqqas"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.09019608, 0.09803922, 0.10980392, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.48
 roughness = 0.72
 texture_filter = 1
@@ -40,7 +40,7 @@ _surfaces = [{
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_08uuy"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.09019608, 0.09803922, 0.10980392, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.48
 roughness = 0.72
 texture_filter = 1
@@ -59,7 +59,7 @@ _surfaces = [{
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_87v68"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.09019608, 0.09803922, 0.10980392, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.48
 roughness = 0.72
 texture_filter = 1
@@ -78,7 +78,7 @@ _surfaces = [{
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_s5nbw"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.90588236, 0.7647059, 0.41960785, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.78
 roughness = 0.42
 texture_filter = 1
@@ -97,7 +97,7 @@ _surfaces = [{
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_3sk5c"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.03529412, 0.043137256, 0.05490196, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.38
 roughness = 0.82
 texture_filter = 1
@@ -116,7 +116,7 @@ _surfaces = [{
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_knnqf"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.90588236, 0.7647059, 0.41960785, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.78
 roughness = 0.42
 texture_filter = 1
@@ -135,7 +135,7 @@ _surfaces = [{
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_bx21h"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.90588236, 0.7647059, 0.41960785, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.78
 roughness = 0.42
 texture_filter = 1
@@ -154,7 +154,7 @@ _surfaces = [{
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_drp46"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.90588236, 0.7647059, 0.41960785, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.78
 roughness = 0.42
 texture_filter = 1
@@ -173,7 +173,7 @@ _surfaces = [{
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_13dr0"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.90588236, 0.7647059, 0.41960785, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.78
 roughness = 0.42
 texture_filter = 1
@@ -194,7 +194,7 @@ _surfaces = [{
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_jksq6"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.90588236, 0.7647059, 0.41960785, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.78
 roughness = 0.42
 texture_filter = 1
@@ -215,7 +215,7 @@ _surfaces = [{
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_00v4s"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.90588236, 0.7647059, 0.41960785, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.78
 roughness = 0.42
 texture_filter = 1
@@ -236,7 +236,7 @@ _surfaces = [{
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_tw2nd"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.90588236, 0.7647059, 0.41960785, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.78
 roughness = 0.42
 texture_filter = 1
@@ -255,7 +255,7 @@ _surfaces = [{
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_snb1e"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.03529412, 0.043137256, 0.05490196, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.38
 roughness = 0.82
 texture_filter = 1
@@ -274,7 +274,7 @@ _surfaces = [{
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_6x3ao"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.72156864, 0.5294118, 0.18431373, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.68
 roughness = 0.62
 texture_filter = 1
@@ -293,7 +293,7 @@ _surfaces = [{
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_kbh5c"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.09019608, 0.09803922, 0.10980392, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.48
 roughness = 0.72
 texture_filter = 1
@@ -312,7 +312,7 @@ _surfaces = [{
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_f5lvg"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.03529412, 0.043137256, 0.05490196, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.38
 roughness = 0.82
 texture_filter = 1
@@ -331,7 +331,7 @@ _surfaces = [{
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_10s21"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.90588236, 0.7647059, 0.41960785, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.78
 roughness = 0.42
 texture_filter = 1
@@ -350,7 +350,7 @@ _surfaces = [{
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_1f4og"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.72156864, 0.5294118, 0.18431373, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.68
 roughness = 0.62
 texture_filter = 1
@@ -369,7 +369,7 @@ _surfaces = [{
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_pcwaw"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.72156864, 0.5294118, 0.18431373, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.68
 roughness = 0.62
 texture_filter = 1
@@ -388,7 +388,7 @@ _surfaces = [{
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_tb488"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.03529412, 0.043137256, 0.05490196, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.38
 roughness = 0.82
 texture_filter = 1
@@ -407,7 +407,7 @@ _surfaces = [{
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_et8ei"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.8352941, 0.6627451, 0.30980393, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.82
 roughness = 0.34
 texture_filter = 1
@@ -428,7 +428,7 @@ _surfaces = [{
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_cawex"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.90588236, 0.7647059, 0.41960785, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.78
 roughness = 0.42
 texture_filter = 1
@@ -447,7 +447,7 @@ _surfaces = [{
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_mskhl"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.72156864, 0.5294118, 0.18431373, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.68
 roughness = 0.62
 texture_filter = 1
@@ -473,7 +473,7 @@ mesh = SubResource("ArrayMesh_pjhp7")
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_x2jsf"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.03529412, 0.043137256, 0.05490196, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.38
 roughness = 0.82
 texture_filter = 1
@@ -499,7 +499,7 @@ mesh = SubResource("ArrayMesh_a2umw")
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_fdpx1"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.90588236, 0.7647059, 0.41960785, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.78
 roughness = 0.42
 texture_filter = 1
@@ -525,7 +525,7 @@ mesh = SubResource("ArrayMesh_rb167")
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_isaaj"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.90588236, 0.7647059, 0.41960785, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.78
 roughness = 0.42
 texture_filter = 1
@@ -551,7 +551,7 @@ mesh = SubResource("ArrayMesh_cgk3w")
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_21ysl"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.90588236, 0.7647059, 0.41960785, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.78
 roughness = 0.42
 texture_filter = 1
@@ -577,7 +577,7 @@ mesh = SubResource("ArrayMesh_c66so")
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_odyqu"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.03529412, 0.043137256, 0.05490196, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.38
 roughness = 0.82
 texture_filter = 1
@@ -596,7 +596,7 @@ _surfaces = [{
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_58sln"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.09019608, 0.09803922, 0.10980392, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.48
 roughness = 0.72
 texture_filter = 1
@@ -615,7 +615,7 @@ _surfaces = [{
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_cu685"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.72156864, 0.5294118, 0.18431373, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.68
 roughness = 0.62
 texture_filter = 1
@@ -634,7 +634,7 @@ _surfaces = [{
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ysxay"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.03529412, 0.043137256, 0.05490196, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.38
 roughness = 0.82
 texture_filter = 1
@@ -653,7 +653,7 @@ _surfaces = [{
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_wf4p5"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.8352941, 0.6627451, 0.30980393, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.82
 roughness = 0.34
 texture_filter = 1
@@ -674,7 +674,7 @@ _surfaces = [{
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_4sdoj"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.09019608, 0.09803922, 0.10980392, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.48
 roughness = 0.72
 texture_filter = 1
@@ -693,7 +693,7 @@ _surfaces = [{
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_b2lwc"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.72156864, 0.5294118, 0.18431373, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.68
 roughness = 0.62
 texture_filter = 1
@@ -712,7 +712,7 @@ _surfaces = [{
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_1n1kn"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.03529412, 0.043137256, 0.05490196, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.38
 roughness = 0.82
 texture_filter = 1
@@ -731,7 +731,7 @@ _surfaces = [{
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_s1bi3"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.72156864, 0.5294118, 0.18431373, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.68
 roughness = 0.62
 texture_filter = 1
@@ -750,7 +750,7 @@ _surfaces = [{
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_dlfjj"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.09019608, 0.09803922, 0.10980392, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.48
 roughness = 0.72
 texture_filter = 1
@@ -769,7 +769,7 @@ _surfaces = [{
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_7fhdq"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.90588236, 0.7647059, 0.41960785, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.78
 roughness = 0.42
 texture_filter = 1
@@ -788,7 +788,7 @@ _surfaces = [{
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ji7tw"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.90588236, 0.7647059, 0.41960785, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.78
 roughness = 0.42
 texture_filter = 1
@@ -807,7 +807,7 @@ _surfaces = [{
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_7shq8"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.90588236, 0.7647059, 0.41960785, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.78
 roughness = 0.42
 texture_filter = 1
@@ -833,7 +833,7 @@ mesh = SubResource("ArrayMesh_bfomv")
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_8yu48"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.72156864, 0.5294118, 0.18431373, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.68
 roughness = 0.62
 texture_filter = 1
@@ -852,7 +852,7 @@ _surfaces = [{
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ah08b"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.03529412, 0.043137256, 0.05490196, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.38
 roughness = 0.82
 texture_filter = 1
@@ -871,7 +871,7 @@ _surfaces = [{
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_jnos4"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.09019608, 0.09803922, 0.10980392, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.48
 roughness = 0.72
 texture_filter = 1
@@ -892,7 +892,7 @@ _surfaces = [{
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_c13io"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.03529412, 0.043137256, 0.05490196, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.38
 roughness = 0.82
 texture_filter = 1
@@ -913,7 +913,7 @@ _surfaces = [{
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_kjjro"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.90588236, 0.7647059, 0.41960785, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.78
 roughness = 0.42
 texture_filter = 1
@@ -934,7 +934,7 @@ _surfaces = [{
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_umwpy"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.09019608, 0.09803922, 0.10980392, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.48
 roughness = 0.72
 texture_filter = 1
@@ -955,7 +955,7 @@ _surfaces = [{
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_e2gvo"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.03529412, 0.043137256, 0.05490196, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.38
 roughness = 0.82
 texture_filter = 1
@@ -974,7 +974,7 @@ _surfaces = [{
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_o0jix"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.8352941, 0.6627451, 0.30980393, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.82
 roughness = 0.34
 texture_filter = 1
@@ -995,7 +995,7 @@ _surfaces = [{
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_8jun6"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.8352941, 0.6627451, 0.30980393, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.82
 roughness = 0.34
 texture_filter = 1
@@ -1021,7 +1021,7 @@ mesh = SubResource("ArrayMesh_aurs6")
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_8bl6x"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.03529412, 0.043137256, 0.05490196, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.38
 roughness = 0.82
 texture_filter = 1
@@ -1040,7 +1040,7 @@ _surfaces = [{
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_eccql"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.03529412, 0.043137256, 0.05490196, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.38
 roughness = 0.82
 texture_filter = 1
@@ -1071,7 +1071,7 @@ mesh = SubResource("ArrayMesh_s6as0")
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_avi7f"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.90588236, 0.7647059, 0.41960785, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.78
 roughness = 0.42
 texture_filter = 1
@@ -1102,7 +1102,7 @@ mesh = SubResource("ArrayMesh_ajtq1")
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_s4d1u"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.72156864, 0.5294118, 0.18431373, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.68
 roughness = 0.62
 texture_filter = 1
@@ -1121,7 +1121,7 @@ _surfaces = [{
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_i7rqj"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.90588236, 0.7647059, 0.41960785, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.78
 roughness = 0.42
 texture_filter = 1
@@ -1152,7 +1152,7 @@ mesh = SubResource("ArrayMesh_4eupb")
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_kpyjx"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.72156864, 0.5294118, 0.18431373, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.68
 roughness = 0.62
 texture_filter = 1
@@ -1171,7 +1171,7 @@ _surfaces = [{
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_i2hth"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.09019608, 0.09803922, 0.10980392, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.48
 roughness = 0.72
 texture_filter = 1
@@ -1190,7 +1190,7 @@ _surfaces = [{
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ashfa"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.03529412, 0.043137256, 0.05490196, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.38
 roughness = 0.82
 texture_filter = 1
@@ -1211,7 +1211,7 @@ _surfaces = [{
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_sr6sa"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.90588236, 0.7647059, 0.41960785, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.78
 roughness = 0.42
 texture_filter = 1
@@ -1232,7 +1232,7 @@ _surfaces = [{
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_d8jtd"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.90588236, 0.7647059, 0.41960785, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.78
 roughness = 0.42
 texture_filter = 1
@@ -1263,7 +1263,7 @@ mesh = SubResource("ArrayMesh_eevmn")
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_bv15c"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.72156864, 0.5294118, 0.18431373, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.68
 roughness = 0.62
 texture_filter = 1
@@ -1282,7 +1282,7 @@ _surfaces = [{
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_wv607"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.09019608, 0.09803922, 0.10980392, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.48
 roughness = 0.72
 texture_filter = 1
@@ -1301,7 +1301,7 @@ _surfaces = [{
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_7g0qu"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.90588236, 0.7647059, 0.41960785, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.78
 roughness = 0.42
 texture_filter = 1
@@ -1320,7 +1320,7 @@ _surfaces = [{
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_a1gxq"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.90588236, 0.7647059, 0.41960785, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.78
 roughness = 0.42
 texture_filter = 1
@@ -1341,7 +1341,7 @@ _surfaces = [{
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_jb3rs"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.90588236, 0.7647059, 0.41960785, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.78
 roughness = 0.42
 texture_filter = 1
@@ -1430,7 +1430,7 @@ _surfaces = [{
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_d1sps"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.09019608, 0.09803922, 0.10980392, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.48
 roughness = 0.72
 texture_filter = 1
@@ -1449,7 +1449,7 @@ _surfaces = [{
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_dsoxv"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.09019608, 0.09803922, 0.10980392, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.48
 roughness = 0.72
 texture_filter = 1
@@ -1468,7 +1468,7 @@ _surfaces = [{
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_pf3a1"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.09019608, 0.09803922, 0.10980392, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.48
 roughness = 0.72
 texture_filter = 1
@@ -1487,7 +1487,7 @@ _surfaces = [{
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_32xuj"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.09019608, 0.09803922, 0.10980392, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.48
 roughness = 0.72
 texture_filter = 1
@@ -1506,7 +1506,7 @@ _surfaces = [{
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_o8ewa"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.90588236, 0.7647059, 0.41960785, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.78
 roughness = 0.42
 texture_filter = 1
@@ -1525,7 +1525,7 @@ _surfaces = [{
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_g2syr"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.03529412, 0.043137256, 0.05490196, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.38
 roughness = 0.82
 texture_filter = 1
@@ -1544,7 +1544,7 @@ _surfaces = [{
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_bjlfu"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.90588236, 0.7647059, 0.41960785, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.78
 roughness = 0.42
 texture_filter = 1
@@ -1563,7 +1563,7 @@ _surfaces = [{
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_70564"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.90588236, 0.7647059, 0.41960785, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.78
 roughness = 0.42
 texture_filter = 1
@@ -1582,7 +1582,7 @@ _surfaces = [{
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ivl5p"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.90588236, 0.7647059, 0.41960785, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.78
 roughness = 0.42
 texture_filter = 1
@@ -1601,7 +1601,7 @@ _surfaces = [{
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ms3gm"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.90588236, 0.7647059, 0.41960785, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.78
 roughness = 0.42
 texture_filter = 1
@@ -1622,7 +1622,7 @@ _surfaces = [{
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_4q5iy"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.90588236, 0.7647059, 0.41960785, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.78
 roughness = 0.42
 texture_filter = 1
@@ -1643,7 +1643,7 @@ _surfaces = [{
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_pw6eu"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.90588236, 0.7647059, 0.41960785, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.78
 roughness = 0.42
 texture_filter = 1
@@ -1664,7 +1664,7 @@ _surfaces = [{
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_6c7rb"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.90588236, 0.7647059, 0.41960785, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.78
 roughness = 0.42
 texture_filter = 1
@@ -1683,7 +1683,7 @@ _surfaces = [{
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_2nc2u"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.03529412, 0.043137256, 0.05490196, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.38
 roughness = 0.82
 texture_filter = 1
@@ -1702,7 +1702,7 @@ _surfaces = [{
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_v13oe"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.72156864, 0.5294118, 0.18431373, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.68
 roughness = 0.62
 texture_filter = 1
@@ -1721,7 +1721,7 @@ _surfaces = [{
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_tqdri"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.09019608, 0.09803922, 0.10980392, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.48
 roughness = 0.72
 texture_filter = 1
@@ -1740,7 +1740,7 @@ _surfaces = [{
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_swn7t"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.03529412, 0.043137256, 0.05490196, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.38
 roughness = 0.82
 texture_filter = 1
@@ -1759,7 +1759,7 @@ _surfaces = [{
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_o2vu0"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.90588236, 0.7647059, 0.41960785, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.78
 roughness = 0.42
 texture_filter = 1
@@ -1778,7 +1778,7 @@ _surfaces = [{
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_rqj6q"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.72156864, 0.5294118, 0.18431373, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.68
 roughness = 0.62
 texture_filter = 1
@@ -1797,7 +1797,7 @@ _surfaces = [{
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_8jwju"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.72156864, 0.5294118, 0.18431373, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.68
 roughness = 0.62
 texture_filter = 1
@@ -1816,7 +1816,7 @@ _surfaces = [{
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_lyo3e"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.03529412, 0.043137256, 0.05490196, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.38
 roughness = 0.82
 texture_filter = 1
@@ -1835,7 +1835,7 @@ _surfaces = [{
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_jrdus"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.8352941, 0.6627451, 0.30980393, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.82
 roughness = 0.34
 texture_filter = 1
@@ -1856,7 +1856,7 @@ _surfaces = [{
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_h6cxl"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.90588236, 0.7647059, 0.41960785, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.78
 roughness = 0.42
 texture_filter = 1
@@ -1875,7 +1875,7 @@ _surfaces = [{
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_rnok3"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.72156864, 0.5294118, 0.18431373, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.68
 roughness = 0.62
 texture_filter = 1
@@ -1901,7 +1901,7 @@ mesh = SubResource("ArrayMesh_dfqmi")
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_cmn8a"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.03529412, 0.043137256, 0.05490196, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.38
 roughness = 0.82
 texture_filter = 1
@@ -1927,7 +1927,7 @@ mesh = SubResource("ArrayMesh_shurc")
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_jiomx"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.90588236, 0.7647059, 0.41960785, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.78
 roughness = 0.42
 texture_filter = 1
@@ -1953,7 +1953,7 @@ mesh = SubResource("ArrayMesh_jyrvx")
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_7ahdh"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.90588236, 0.7647059, 0.41960785, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.78
 roughness = 0.42
 texture_filter = 1
@@ -1979,7 +1979,7 @@ mesh = SubResource("ArrayMesh_pp4db")
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_2cxfp"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.90588236, 0.7647059, 0.41960785, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.78
 roughness = 0.42
 texture_filter = 1
@@ -2005,7 +2005,7 @@ mesh = SubResource("ArrayMesh_bx0ih")
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_jevbg"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.03529412, 0.043137256, 0.05490196, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.38
 roughness = 0.82
 texture_filter = 1
@@ -2024,7 +2024,7 @@ _surfaces = [{
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_plddx"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.09019608, 0.09803922, 0.10980392, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.48
 roughness = 0.72
 texture_filter = 1
@@ -2043,7 +2043,7 @@ _surfaces = [{
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_uia82"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.72156864, 0.5294118, 0.18431373, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.68
 roughness = 0.62
 texture_filter = 1
@@ -2062,7 +2062,7 @@ _surfaces = [{
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_vg2uk"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.03529412, 0.043137256, 0.05490196, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.38
 roughness = 0.82
 texture_filter = 1
@@ -2081,7 +2081,7 @@ _surfaces = [{
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_fjj8t"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.8352941, 0.6627451, 0.30980393, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.82
 roughness = 0.34
 texture_filter = 1
@@ -2102,7 +2102,7 @@ _surfaces = [{
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_extw6"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.09019608, 0.09803922, 0.10980392, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.48
 roughness = 0.72
 texture_filter = 1
@@ -2121,7 +2121,7 @@ _surfaces = [{
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_x33fp"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.72156864, 0.5294118, 0.18431373, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.68
 roughness = 0.62
 texture_filter = 1
@@ -2140,7 +2140,7 @@ _surfaces = [{
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_gjq68"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.03529412, 0.043137256, 0.05490196, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.38
 roughness = 0.82
 texture_filter = 1
@@ -2159,7 +2159,7 @@ _surfaces = [{
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_xnnsh"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.72156864, 0.5294118, 0.18431373, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.68
 roughness = 0.62
 texture_filter = 1
@@ -2178,7 +2178,7 @@ _surfaces = [{
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_7q032"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.09019608, 0.09803922, 0.10980392, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.48
 roughness = 0.72
 texture_filter = 1
@@ -2197,7 +2197,7 @@ _surfaces = [{
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_k64x3"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.90588236, 0.7647059, 0.41960785, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.78
 roughness = 0.42
 texture_filter = 1
@@ -2216,7 +2216,7 @@ _surfaces = [{
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_pd805"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.90588236, 0.7647059, 0.41960785, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.78
 roughness = 0.42
 texture_filter = 1
@@ -2235,7 +2235,7 @@ _surfaces = [{
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_eu2hq"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.90588236, 0.7647059, 0.41960785, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.78
 roughness = 0.42
 texture_filter = 1
@@ -2261,7 +2261,7 @@ mesh = SubResource("ArrayMesh_68bbc")
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_duus4"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.72156864, 0.5294118, 0.18431373, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.68
 roughness = 0.62
 texture_filter = 1
@@ -2280,7 +2280,7 @@ _surfaces = [{
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_gealv"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.03529412, 0.043137256, 0.05490196, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.38
 roughness = 0.82
 texture_filter = 1
@@ -2299,7 +2299,7 @@ _surfaces = [{
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_pfyx5"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.09019608, 0.09803922, 0.10980392, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.48
 roughness = 0.72
 texture_filter = 1
@@ -2320,7 +2320,7 @@ _surfaces = [{
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_gg4ou"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.03529412, 0.043137256, 0.05490196, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.38
 roughness = 0.82
 texture_filter = 1
@@ -2341,7 +2341,7 @@ _surfaces = [{
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ik45g"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.90588236, 0.7647059, 0.41960785, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.78
 roughness = 0.42
 texture_filter = 1
@@ -2362,7 +2362,7 @@ _surfaces = [{
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_mcyl7"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.09019608, 0.09803922, 0.10980392, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.48
 roughness = 0.72
 texture_filter = 1
@@ -2383,7 +2383,7 @@ _surfaces = [{
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_2su1e"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.03529412, 0.043137256, 0.05490196, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.38
 roughness = 0.82
 texture_filter = 1
@@ -2402,7 +2402,7 @@ _surfaces = [{
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ksovu"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.8352941, 0.6627451, 0.30980393, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.82
 roughness = 0.34
 texture_filter = 1
@@ -2423,7 +2423,7 @@ _surfaces = [{
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_78s1t"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.8352941, 0.6627451, 0.30980393, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.82
 roughness = 0.34
 texture_filter = 1
@@ -2449,7 +2449,7 @@ mesh = SubResource("ArrayMesh_a27gn")
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_c7l18"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.03529412, 0.043137256, 0.05490196, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.38
 roughness = 0.82
 texture_filter = 1
@@ -2468,7 +2468,7 @@ _surfaces = [{
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_5qfla"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.03529412, 0.043137256, 0.05490196, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.38
 roughness = 0.82
 texture_filter = 1
@@ -2499,7 +2499,7 @@ mesh = SubResource("ArrayMesh_86lx5")
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_5k2gx"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.90588236, 0.7647059, 0.41960785, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.78
 roughness = 0.42
 texture_filter = 1
@@ -2530,7 +2530,7 @@ mesh = SubResource("ArrayMesh_sp6hp")
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_y3r25"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.72156864, 0.5294118, 0.18431373, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.68
 roughness = 0.62
 texture_filter = 1
@@ -2549,7 +2549,7 @@ _surfaces = [{
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_00jel"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.90588236, 0.7647059, 0.41960785, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.78
 roughness = 0.42
 texture_filter = 1
@@ -2580,7 +2580,7 @@ mesh = SubResource("ArrayMesh_an4uw")
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ijxjd"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.72156864, 0.5294118, 0.18431373, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.68
 roughness = 0.62
 texture_filter = 1
@@ -2599,7 +2599,7 @@ _surfaces = [{
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ciajn"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.09019608, 0.09803922, 0.10980392, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.48
 roughness = 0.72
 texture_filter = 1
@@ -2618,7 +2618,7 @@ _surfaces = [{
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_6pmbk"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.03529412, 0.043137256, 0.05490196, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.38
 roughness = 0.82
 texture_filter = 1
@@ -2639,7 +2639,7 @@ _surfaces = [{
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_vbbio"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.90588236, 0.7647059, 0.41960785, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.78
 roughness = 0.42
 texture_filter = 1
@@ -2660,7 +2660,7 @@ _surfaces = [{
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ats4x"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.90588236, 0.7647059, 0.41960785, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.78
 roughness = 0.42
 texture_filter = 1
@@ -2691,7 +2691,7 @@ mesh = SubResource("ArrayMesh_0ehna")
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_j05nb"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.72156864, 0.5294118, 0.18431373, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.68
 roughness = 0.62
 texture_filter = 1
@@ -2710,7 +2710,7 @@ _surfaces = [{
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_dg6fp"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.09019608, 0.09803922, 0.10980392, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.48
 roughness = 0.72
 texture_filter = 1
@@ -2729,7 +2729,7 @@ _surfaces = [{
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_x88v2"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.90588236, 0.7647059, 0.41960785, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.78
 roughness = 0.42
 texture_filter = 1
@@ -2748,7 +2748,7 @@ _surfaces = [{
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_2b4kv"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.90588236, 0.7647059, 0.41960785, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.78
 roughness = 0.42
 texture_filter = 1
@@ -2769,7 +2769,7 @@ _surfaces = [{
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_cobcr"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.90588236, 0.7647059, 0.41960785, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.78
 roughness = 0.42
 texture_filter = 1
@@ -2858,7 +2858,7 @@ _surfaces = [{
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_pwvlr"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.0627451, 0.06666667, 0.07450981, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.18
 roughness = 0.82
 
@@ -2878,7 +2878,7 @@ _surfaces = [{
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_wi11r"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.70980394, 0.5411765, 0.23529412, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.42
 roughness = 0.62
 
@@ -2898,7 +2898,7 @@ _surfaces = [{
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_hkq1h"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.14117648, 0.13725491, 0.12941177, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.18
 roughness = 0.82
 
@@ -2918,7 +2918,7 @@ _surfaces = [{
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_g7m1k"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.70980394, 0.5411765, 0.23529412, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.42
 roughness = 0.62
 
@@ -2938,7 +2938,7 @@ _surfaces = [{
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ixom0"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.70980394, 0.5411765, 0.23529412, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.42
 roughness = 0.62
 
@@ -2958,7 +2958,7 @@ _surfaces = [{
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_1fl1r"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.70980394, 0.5411765, 0.23529412, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.42
 roughness = 0.62
 
@@ -2978,7 +2978,7 @@ _surfaces = [{
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_dt3pg"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.14117648, 0.13725491, 0.12941177, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.18
 roughness = 0.82
 
@@ -3004,7 +3004,7 @@ size = Vector3(0.6, 2.65, 0.68)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_udc6t"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.0627451, 0.06666667, 0.07450981, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.18
 roughness = 0.82
 
@@ -3029,7 +3029,7 @@ mesh = SubResource("ArrayMesh_alohb")
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_5r1qh"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.0627451, 0.06666667, 0.07450981, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.18
 roughness = 0.82
 
@@ -3054,7 +3054,7 @@ mesh = SubResource("ArrayMesh_04o5a")
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_4473n"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.14117648, 0.13725491, 0.12941177, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.18
 roughness = 0.82
 
@@ -3079,7 +3079,7 @@ mesh = SubResource("ArrayMesh_iny15")
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_o0wka"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.70980394, 0.5411765, 0.23529412, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.42
 roughness = 0.62
 
@@ -3104,7 +3104,7 @@ mesh = SubResource("ArrayMesh_3kxpl")
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_5ocxq"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.70980394, 0.5411765, 0.23529412, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.42
 roughness = 0.62
 
@@ -3129,7 +3129,7 @@ mesh = SubResource("ArrayMesh_2dfuy")
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_tur0a"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.70980394, 0.5411765, 0.23529412, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.42
 roughness = 0.62
 
@@ -3154,7 +3154,7 @@ mesh = SubResource("ArrayMesh_nyih0")
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_mcgdp"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.81960785, 0.6431373, 0.2784314, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.42
 roughness = 0.62
 
@@ -3179,7 +3179,7 @@ mesh = SubResource("ArrayMesh_08hv1")
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_8c67j"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.70980394, 0.5411765, 0.23529412, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.42
 roughness = 0.62
 
@@ -3204,7 +3204,7 @@ mesh = SubResource("ArrayMesh_cni1u")
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_8oq16"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.81960785, 0.6431373, 0.2784314, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.42
 roughness = 0.62
 
@@ -3229,7 +3229,7 @@ mesh = SubResource("ArrayMesh_bxahs")
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_1hr24"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.0627451, 0.06666667, 0.07450981, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.18
 roughness = 0.82
 
@@ -3254,7 +3254,7 @@ mesh = SubResource("ArrayMesh_q0vkt")
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_82rk3"]
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.0627451, 0.06666667, 0.07450981, 1)
+albedo_color = Color(1, 1, 1, 1)
 metallic = 0.18
 roughness = 0.82
 

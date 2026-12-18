@@ -37,6 +37,17 @@ func _run_test() -> void:
 		return
 	var gate := factory.get_node_or_null("Standard_Gate_Leaf") as Node3D
 	var gate_model := gate.get_node_or_null("GateModel_standard") as Node3D if gate != null else null
+	if gate == null or gate.scene_file_path != "res://scenes/gates/standard_gate_baked.tscn":
+		_fail("Project Factory must instantiate the single authoritative authored Standard Gate scene directly.")
+		return
+	if (
+		gate.get_node_or_null("GateLeafCollision_Left") == null
+		or gate.get_node_or_null("GateLeafCollision_Right") == null
+		or gate.get_node_or_null("GateInteractionFront") == null
+		or gate.get_node_or_null("GateInteractionRear") == null
+	):
+		_fail("The directly loaded authored Standard Gate must retain both hinge-following leaf colliders and both interaction targets.")
+		return
 	if gate == null or gate_model == null or not bool(gate.get_meta("gate_ready", false)) or int(gate.get_meta("gate_leaf_count", 0)) != 2:
 		_fail("The campus-matched double-leaf Standard gate must be placed in the Project Factory.")
 		return

@@ -557,6 +557,8 @@ func _verify_standard_ornamental_lattice(model: Node3D) -> String:
 func _verify_standard_vertex_colour_finish(model: Node3D) -> String:
 	var mesh_instance_surfaces := 0
 	var multimesh_instance_surfaces := 0
+	var main_frame_black_shades: Dictionary = {}
+	var gold_shades: Dictionary = {}
 	for node_type in ["MeshInstance3D", "MultiMeshInstance3D"]:
 		for value in model.find_children("*", node_type, true, false):
 			var mesh: Mesh
@@ -579,6 +581,20 @@ func _verify_standard_vertex_colour_finish(model: Node3D) -> String:
 				var material := mesh.surface_get_material(surface_index) as StandardMaterial3D
 				if material == null or not material.vertex_color_use_as_albedo:
 					return "%s surface %d does not use vertex colours as albedo." % [value.name, surface_index]
+				# The baked vertex colours already contain the original material hue.
+				# A white albedo prevents multiplying that hue a second time.
+				if not material.albedo_color.is_equal_approx(Color.WHITE):
+					return "%s surface %d double-tints its baked vertex colours." % [value.name, surface_index]
+				var vertex_colours := arrays[Mesh.ARRAY_COLOR] as PackedColorArray
+				var is_main_frame_member := value.name.contains("Rail") or value.name.contains("Stile") or value.name.contains("Brace")
+				for vertex_colour in vertex_colours:
+					var shade_key := "%.3f:%.3f:%.3f" % [vertex_colour.r, vertex_colour.g, vertex_colour.b]
+					var maximum_channel := maxf(vertex_colour.r, maxf(vertex_colour.g, vertex_colour.b))
+					var minimum_channel := minf(vertex_colour.r, minf(vertex_colour.g, vertex_colour.b))
+					if is_main_frame_member and maximum_channel <= 0.18 and maximum_channel - minimum_channel <= 0.07:
+						main_frame_black_shades[shade_key] = true
+					if vertex_colour.r > vertex_colour.g * 1.10 and vertex_colour.g > vertex_colour.b * 1.12 and vertex_colour.r > 0.30:
+						gold_shades[shade_key] = true
 				if node_type == "MeshInstance3D":
 					mesh_instance_surfaces += 1
 				else:
@@ -587,6 +603,10 @@ func _verify_standard_vertex_colour_finish(model: Node3D) -> String:
 		return "No MeshInstance3D vertex-colour surfaces were verified."
 	if multimesh_instance_surfaces <= 0:
 		return "No MultiMeshInstance3D vertex-colour surfaces were verified."
+	if main_frame_black_shades.size() < 4:
+		return "The authored main frame is missing its multi-shade black vertex-colour gradient."
+	if gold_shades.size() < 4:
+		return "The authored gold details are missing their multi-stop warm-gold vertex-colour gradient."
 	return ""
 
 
