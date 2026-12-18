@@ -3237,6 +3237,34 @@ size = Vector3(7.05, 2.64, 0.38)
 [sub_resource type="BoxShape3D" id="BoxShape3D_82rk3"]
 size = Vector3(7.05, 2.64, 0.38)
 
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_verticalaccent"]
+albedo_color = Color(0.89, 0.68, 0.31, 1)
+metallic = 0.78
+roughness = 0.38
+shading_mode = 1
+texture_filter = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_verticalaccent"]
+top_radius = 0.014
+bottom_radius = 0.014
+height = 1.70
+radial_segments = 12
+rings = 1
+material = SubResource("StandardMaterial3D_verticalaccent")
+
+[sub_resource type="MultiMesh" id="MultiMesh_standard_verticalaccent_left"]
+transform_format = 1
+instance_count = 35
+mesh = SubResource("CylinderMesh_verticalaccent")
+transform_array = PackedFloat32Array(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.410286, 1.25, 0.052, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0.550857, 1.25, 0.052, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0.691429, 1.25, 0.052, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0.832, 1.25, 0.052, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0.972571, 1.25, 0.052, 1, 0, 0, 0, 1, 0, 0, 0, 1, 1.113143, 1.25, 0.052, 1, 0, 0, 0, 1, 0, 0, 0, 1, 1.253714, 1.25, 0.052, 1, 0, 0, 0, 1, 0, 0, 0, 1, 1.394286, 1.25, 0.052, 1, 0, 0, 0, 1, 0, 0, 0, 1, 1.534857, 1.25, 0.052, 1, 0, 0, 0, 1, 0, 0, 0, 1, 1.675429, 1.25, 0.052, 1, 0, 0, 0, 1, 0, 0, 0, 1, 1.816, 1.25, 0.052, 1, 0, 0, 0, 1, 0, 0, 0, 1, 1.956571, 1.25, 0.052, 1, 0, 0, 0, 1, 0, 0, 0, 1, 2.097143, 1.25, 0.052, 1, 0, 0, 0, 1, 0, 0, 0, 1, 2.237714, 1.25, 0.052, 1, 0, 0, 0, 1, 0, 0, 0, 1, 2.378286, 1.25, 0.052, 1, 0, 0, 0, 1, 0, 0, 0, 1, 2.518857, 1.25, 0.052, 1, 0, 0, 0, 1, 0, 0, 0, 1, 2.659429, 1.25, 0.052, 1, 0, 0, 0, 1, 0, 0, 0, 1, 2.8, 1.25, 0.052, 1, 0, 0, 0, 1, 0, 0, 0, 1, 2.940571, 1.25, 0.052, 1, 0, 0, 0, 1, 0, 0, 0, 1, 3.081143, 1.25, 0.052, 1, 0, 0, 0, 1, 0, 0, 0, 1, 3.221714, 1.25, 0.052, 1, 0, 0, 0, 1, 0, 0, 0, 1, 3.362286, 1.25, 0.052, 1, 0, 0, 0, 1, 0, 0, 0, 1, 3.502857, 1.25, 0.052, 1, 0, 0, 0, 1, 0, 0, 0, 1, 3.643429, 1.25, 0.052, 1, 0, 0, 0, 1, 0, 0, 0, 1, 3.784, 1.25, 0.052, 1, 0, 0, 0, 1, 0, 0, 0, 1, 3.924571, 1.25, 0.052, 1, 0, 0, 0, 1, 0, 0, 0, 1, 4.065143, 1.25, 0.052, 1, 0, 0, 0, 1, 0, 0, 0, 1, 4.205714, 1.25, 0.052, 1, 0, 0, 0, 1, 0, 0, 0, 1, 4.346286, 1.25, 0.052, 1, 0, 0, 0, 1, 0, 0, 0, 1, 4.486857, 1.25, 0.052, 1, 0, 0, 0, 1, 0, 0, 0, 1, 4.627429, 1.25, 0.052, 1, 0, 0, 0, 1, 0, 0, 0, 1, 4.768, 1.25, 0.052, 1, 0, 0, 0, 1, 0, 0, 0, 1, 4.908571, 1.25, 0.052, 1, 0, 0, 0, 1, 0, 0, 0, 1, 5.049143, 1.25, 0.052, 1, 0, 0, 0, 1, 0, 0, 0, 1, 5.189714, 1.25, 0.052)
+
+[sub_resource type="MultiMesh" id="MultiMesh_standard_verticalaccent_right"]
+transform_format = 1
+instance_count = 35
+mesh = SubResource("CylinderMesh_verticalaccent")
+transform_array = PackedFloat32Array(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.410286, 1.25, 0.052, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0.550857, 1.25, 0.052, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0.691429, 1.25, 0.052, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0.832, 1.25, 0.052, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0.972571, 1.25, 0.052, 1, 0, 0, 0, 1, 0, 0, 0, 1, 1.113143, 1.25, 0.052, 1, 0, 0, 0, 1, 0, 0, 0, 1, 1.253714, 1.25, 0.052, 1, 0, 0, 0, 1, 0, 0, 0, 1, 1.394286, 1.25, 0.052, 1, 0, 0, 0, 1, 0, 0, 0, 1, 1.534857, 1.25, 0.052, 1, 0, 0, 0, 1, 0, 0, 0, 1, 1.675429, 1.25, 0.052, 1, 0, 0, 0, 1, 0, 0, 0, 1, 1.816, 1.25, 0.052, 1, 0, 0, 0, 1, 0, 0, 0, 1, 1.956571, 1.25, 0.052, 1, 0, 0, 0, 1, 0, 0, 0, 1, 2.097143, 1.25, 0.052, 1, 0, 0, 0, 1, 0, 0, 0, 1, 2.237714, 1.25, 0.052, 1, 0, 0, 0, 1, 0, 0, 0, 1, 2.378286, 1.25, 0.052, 1, 0, 0, 0, 1, 0, 0, 0, 1, 2.518857, 1.25, 0.052, 1, 0, 0, 0, 1, 0, 0, 0, 1, 2.659429, 1.25, 0.052, 1, 0, 0, 0, 1, 0, 0, 0, 1, 2.8, 1.25, 0.052, 1, 0, 0, 0, 1, 0, 0, 0, 1, 2.940571, 1.25, 0.052, 1, 0, 0, 0, 1, 0, 0, 0, 1, 3.081143, 1.25, 0.052, 1, 0, 0, 0, 1, 0, 0, 0, 1, 3.221714, 1.25, 0.052, 1, 0, 0, 0, 1, 0, 0, 0, 1, 3.362286, 1.25, 0.052, 1, 0, 0, 0, 1, 0, 0, 0, 1, 3.502857, 1.25, 0.052, 1, 0, 0, 0, 1, 0, 0, 0, 1, 3.643429, 1.25, 0.052, 1, 0, 0, 0, 1, 0, 0, 0, 1, 3.784, 1.25, 0.052, 1, 0, 0, 0, 1, 0, 0, 0, 1, 3.924571, 1.25, 0.052, 1, 0, 0, 0, 1, 0, 0, 0, 1, 4.065143, 1.25, 0.052, 1, 0, 0, 0, 1, 0, 0, 0, 1, 4.205714, 1.25, 0.052, 1, 0, 0, 0, 1, 0, 0, 0, 1, 4.346286, 1.25, 0.052, 1, 0, 0, 0, 1, 0, 0, 0, 1, 4.486857, 1.25, 0.052, 1, 0, 0, 0, 1, 0, 0, 0, 1, 4.627429, 1.25, 0.052, 1, 0, 0, 0, 1, 0, 0, 0, 1, 4.768, 1.25, 0.052, 1, 0, 0, 0, 1, 0, 0, 0, 1, 4.908571, 1.25, 0.052, 1, 0, 0, 0, 1, 0, 0, 0, 1, 5.049143, 1.25, 0.052, 1, 0, 0, 0, 1, 0, 0, 0, 1, 5.189714, 1.25, 0.052)
+
 [node name="AuthoredStandardGate" type="StaticBody3D" unique_id=1850586539]
 metadata/gate_scene_design = "standard"
 metadata/gate_asset_geometry = "baked_from_project_factory_standard_gate_assembly"
@@ -4541,3 +4569,15 @@ metadata/interaction_target_profile = "two_sided_camera_aimed_gate_aperture"
 
 [node name="GateInteractionHitShape" type="CollisionShape3D" parent="GateInteractionRear" unique_id=805191084]
 shape = SubResource("BoxShape3D_82rk3")
+
+[node name="Gate_Inner_Vertical_Accent_Bars_Left" type="MultiMeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf"]
+cast_shadow = 0
+multimesh = SubResource("MultiMesh_standard_verticalaccent_left")
+metadata/gate_assembly_stage = 4
+metadata/gate_detail_upgrade = "interleaved_vertical_accent_bars"
+
+[node name="Gate_Inner_Vertical_Accent_Bars_Right" type="MultiMeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf"]
+cast_shadow = 0
+multimesh = SubResource("MultiMesh_standard_verticalaccent_right")
+metadata/gate_assembly_stage = 4
+metadata/gate_detail_upgrade = "interleaved_vertical_accent_bars"
