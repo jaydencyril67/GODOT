@@ -3289,7 +3289,7 @@ size = Vector3(7.05, 2.64, 0.38)
 [sub_resource type="BoxShape3D" id="BoxShape3D_3k218"]
 size = Vector3(7.05, 2.64, 0.38)
 
-[node name="AuthoredStandardGate" type="StaticBody3D" unique_id=2113249830]
+[node name="AuthoredStandardGate" type="StaticBody3D" unique_id=1085572708]
 metadata/gate_scene_design = "standard"
 metadata/gate_asset_geometry = "baked_from_project_factory_standard_gate_assembly"
 metadata/gate_bake_source = "scripts/world/standard_gate_assembly.gd"
@@ -3337,12 +3337,15 @@ metadata/gate_geometry_batch_count = 30
 metadata/gate_picket_count = 72
 metadata/gate_picket_joint_count = 216
 metadata/gate_picket_fastener_count = 432
+metadata/gate_ornamental_diamond_count = 34
+metadata/gate_ornamental_lattice_edge_count = 136
+metadata/gate_ornamental_lattice_batch_count = 2
 metadata/gate_cross_rail_count = 3
 metadata/gate_rear_x_brace_count = 2
 metadata/gate_double_leaf = true
 metadata/gate_build_batches_completed = 5
 
-[node name="GateModel_standard" type="Node3D" parent="." unique_id=540517604]
+[node name="GateModel_standard" type="Node3D" parent="." unique_id=385464821]
 metadata/gate_ready = true
 metadata/gate_build_mode = "frame_budgeted_geometry_batches"
 metadata/gate_build_stage = "complete"
@@ -3386,17 +3389,20 @@ metadata/gate_geometry_batch_count = 30
 metadata/gate_picket_count = 72
 metadata/gate_picket_joint_count = 216
 metadata/gate_picket_fastener_count = 432
+metadata/gate_ornamental_diamond_count = 34
+metadata/gate_ornamental_lattice_edge_count = 136
+metadata/gate_ornamental_lattice_batch_count = 2
 metadata/gate_cross_rail_count = 3
 metadata/gate_rear_x_brace_count = 2
 metadata/gate_double_leaf = true
 metadata/gate_build_batches_completed = 5
 
-[node name="GateLeafPivot_Left" type="Node3D" parent="GateModel_standard" unique_id=1895503753]
+[node name="GateLeafPivot_Left" type="Node3D" parent="GateModel_standard" unique_id=1764958693]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.35, 0, 0)
 metadata/gate_swing_axis_local = Vector3(0, 0, 0)
 metadata/gate_leaf_width_metres = 3.35
 
-[node name="Standard_Gate_Leaf" type="Node3D" parent="GateModel_standard/GateLeafPivot_Left" unique_id=1475918934]
+[node name="Standard_Gate_Leaf" type="Node3D" parent="GateModel_standard/GateLeafPivot_Left" unique_id=1782412239]
 transform = Transform3D(0.59821427, 0, 0, 0, 0.85714287, 0, 0, 0, 1, 0, 0, 0)
 metadata/gate_leaf_horizontal_mirrored = false
 metadata/gate_front_face_orientation_consistent = true
@@ -3431,494 +3437,495 @@ metadata/gate_picket_fastener_count = 216
 metadata/gate_picket_count = 36
 metadata/gate_ornamental_diamond_count = 17
 metadata/gate_ornamental_lattice_edge_count = 68
+metadata/gate_ornamental_design = "dual_field_gold_diamond_grille"
 
-[node name="Gate_Hinge_Side_Stile" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=1157385861]
+[node name="Gate_Hinge_Side_Stile" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=1624512793]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.12, 1.225, 0)
 mesh = SubResource("ArrayMesh_jngkk")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Top_Perimeter_Rail" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=601198495]
+[node name="Gate_Top_Perimeter_Rail" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=1951026122]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.8, 2.355, 0)
 mesh = SubResource("ArrayMesh_rc28a")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Bottom_Perimeter_Rail" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=922654234]
+[node name="Gate_Bottom_Perimeter_Rail" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=275250940]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.8, 0.1, 0)
 mesh = SubResource("ArrayMesh_lb230")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Upper_Cross_Rail" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=21327067]
+[node name="Gate_Upper_Cross_Rail" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=1518968776]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.8, 1.36, 0)
 mesh = SubResource("ArrayMesh_cbsr3")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Lower_Cross_Rail" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=1280731937]
+[node name="Gate_Lower_Cross_Rail" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=2038163085]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.8, 0.65, 0)
 mesh = SubResource("ArrayMesh_cbsr3")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Stile_Front_Bead" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=720227905]
+[node name="Gate_Stile_Front_Bead" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=1300775071]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.051, 1.225, 0.102)
 mesh = SubResource("ArrayMesh_fuang")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Stile_Back_Bead" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=726231030]
+[node name="Gate_Stile_Back_Bead" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=1268655491]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.12, 1.225, -0.102)
 mesh = SubResource("ArrayMesh_vffow")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Top_Face_Inlay" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=1919407375]
+[node name="Gate_Top_Face_Inlay" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=895704207]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.8, 2.315, 0.104)
 cast_shadow = 0
 mesh = SubResource("ArrayMesh_wyr84")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Bottom_Face_Inlay" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=115092717]
+[node name="Gate_Bottom_Face_Inlay" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=736062230]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.8, 0.135, 0.104)
 cast_shadow = 0
 mesh = SubResource("ArrayMesh_6cbip")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Upper_Rail_Face_Inlay" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=1673194877]
+[node name="Gate_Upper_Rail_Face_Inlay" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=1888732427]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.8, 1.385, 0.079)
 cast_shadow = 0
 mesh = SubResource("ArrayMesh_ut602")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Lower_Rail_Face_Inlay" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=936647513]
+[node name="Gate_Lower_Rail_Face_Inlay" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=1301482325]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.8, 0.675, 0.079)
 cast_shadow = 0
 mesh = SubResource("ArrayMesh_ut602")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Front_Stile_Rounded_Edge_Bead" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=541159227]
+[node name="Gate_Front_Stile_Rounded_Edge_Bead" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=928953952]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.025, 1.225, 0.086)
 mesh = SubResource("ArrayMesh_87uxa")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Front_Perimeter_Rounded_Edge_Bead" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=1845213260]
+[node name="Gate_Front_Perimeter_Rounded_Edge_Bead" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=249509654]
 transform = Transform3D(-4.371139e-08, 1, 0, -1, -4.371139e-08, 0, 0, 0, 1, 2.8, 0.025, 0.086)
 cast_shadow = 0
 mesh = SubResource("ArrayMesh_vxic7")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Front_Cross_Rail_Rounded_Edge_Bead" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=1511562655]
+[node name="Gate_Front_Cross_Rail_Rounded_Edge_Bead" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=548883192]
 transform = Transform3D(-4.371139e-08, 1, 0, -1, -4.371139e-08, 0, 0, 0, 1, 2.8, 0.595, 0.067)
 mesh = SubResource("ArrayMesh_vacrh")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Top_Stile_Cap" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=984610541]
+[node name="Gate_Top_Stile_Cap" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=903246059]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.12, 2.425, 0)
 mesh = SubResource("ArrayMesh_uy3t1")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Bottom_Stile_Foot" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=2025879482]
+[node name="Gate_Bottom_Stile_Foot" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=141593758]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.12, 0.028, 0)
 mesh = SubResource("ArrayMesh_2cdjp")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Corner_Gusset_Plate" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=724887779]
+[node name="Gate_Corner_Gusset_Plate" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=1638962777]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.12, 0.31, 0.105)
 cast_shadow = 0
 mesh = SubResource("ArrayMesh_ph5j3")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Centre_Tie_Rail_Core" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=2146163482]
+[node name="Gate_Centre_Tie_Rail_Core" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=1449994137]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.8, 1.005, 0)
 mesh = SubResource("ArrayMesh_br6wn")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Centre_Tie_Rail_Recessed_Face_Web" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=2009393947]
+[node name="Gate_Centre_Tie_Rail_Recessed_Face_Web" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=54491956]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.8, 1.005, -0.096)
 cast_shadow = 0
 mesh = SubResource("ArrayMesh_wycyi")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Centre_Tie_Rail_Folded_Face_Lip" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=1678800291]
+[node name="Gate_Centre_Tie_Rail_Folded_Face_Lip" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=1630293861]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.8, 0.941, -0.097)
 cast_shadow = 0
 mesh = SubResource("ArrayMesh_b543j")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Centre_Tie_Rail_End_Face_Gusset" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=269434551]
+[node name="Gate_Centre_Tie_Rail_End_Face_Gusset" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=1651471013]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.255, 1.005, -0.105)
 cast_shadow = 0
 mesh = SubResource("ArrayMesh_fq6ct")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Cross_Rail_End_Bridge_Plate" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=108120562]
+[node name="Gate_Cross_Rail_End_Bridge_Plate" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=2019923312]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.255, 0.65, -0.092)
 mesh = SubResource("ArrayMesh_q751n")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Cross_Rail_End_Plate_Recess" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=818461655]
+[node name="Gate_Cross_Rail_End_Plate_Recess" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=1489568310]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.255, 0.65, -0.115)
 mesh = SubResource("ArrayMesh_i3fq4")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Cross_Rail_End_Plate_Bolt" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=2065734601]
+[node name="Gate_Cross_Rail_End_Plate_Bolt" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=1469469682]
 transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0.229, 0.579, -0.132)
 mesh = SubResource("ArrayMesh_fbqgd")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Cross_Rail_Folded_Lip" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=2029476348]
+[node name="Gate_Cross_Rail_Folded_Lip" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=652496132]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.8, 0.595, -0.078)
 mesh = SubResource("ArrayMesh_2lteu")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Vertical_Round_Pickets_Batch" type="MultiMeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=882886654]
+[node name="Gate_Vertical_Round_Pickets_Batch" type="MultiMeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=1009773856]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_7wg3m")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Picket_Cross_Rail_Sleeves_Batch" type="MultiMeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=1841511756]
+[node name="Gate_Picket_Cross_Rail_Sleeves_Batch" type="MultiMeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=1959761334]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_xj3jq")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Picket_Collar_Beads_Batch" type="MultiMeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=351435263]
+[node name="Gate_Picket_Collar_Beads_Batch" type="MultiMeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=1828938314]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_ylcwq")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Flat_Round_Picket_Caps_Batch" type="MultiMeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=1480886430]
+[node name="Gate_Flat_Round_Picket_Caps_Batch" type="MultiMeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=770297317]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_3q1yu")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Ornamental_Diamond_Lattice_Batch" type="MultiMeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=1826166005]
+[node name="Gate_Ornamental_Diamond_Lattice_Batch" type="MultiMeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=1237205561]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_bltc7")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Rear_Diagonal_Structural_Brace" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=704061275]
+[node name="Gate_Rear_Diagonal_Structural_Brace" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=747467841]
 transform = Transform3D(0.9379945, -0.34665018, 0, 0.34665018, 0.9379945, 0, 0, 0, 1, 2.8, 1.235, -0.125)
 mesh = SubResource("ArrayMesh_x0r7w")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Rear_Brace_Hinge_End_Pad" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=1565426472]
+[node name="Gate_Rear_Brace_Hinge_End_Pad" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=2061167639]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.31, 0.34, -0.169)
 cast_shadow = 0
 mesh = SubResource("ArrayMesh_lhy0e")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Rear_Brace_Load_Shoe" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=1153752451]
+[node name="Gate_Rear_Brace_Load_Shoe" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=974222145]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.31, 0.34, -0.19)
 cast_shadow = 0
 mesh = SubResource("ArrayMesh_pvtqx")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Rear_Brace_Shoe_Recess" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=1618189086]
+[node name="Gate_Rear_Brace_Shoe_Recess" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=687592799]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.31, 0.34, -0.213)
 cast_shadow = 0
 mesh = SubResource("ArrayMesh_nh0up")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Rear_Brace_Shoe_Fastener" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=51854698]
+[node name="Gate_Rear_Brace_Shoe_Fastener" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=896477252]
 transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0.19500001, 0.275, -0.229)
 cast_shadow = 0
 mesh = SubResource("ArrayMesh_mfwck")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Secondary_Rear_Diagonal_Structural_Brace" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=898325116]
+[node name="Gate_Secondary_Rear_Diagonal_Structural_Brace" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=1516577549]
 transform = Transform3D(0.9379945, 0.34665018, 0, -0.34665018, 0.9379945, 0, 0, 0, 1, 2.8, 1.235, -0.205)
 mesh = SubResource("ArrayMesh_m15ck")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Secondary_X_Brace_Hinge_End_Shoe" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=1551456956]
+[node name="Gate_Secondary_X_Brace_Hinge_End_Shoe" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=1477696549]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.31, 2.12, -0.252)
 cast_shadow = 0
 mesh = SubResource("ArrayMesh_cmvjt")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Secondary_X_Brace_Hinge_End_Recess" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=910327485]
+[node name="Gate_Secondary_X_Brace_Hinge_End_Recess" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=1326386259]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.31, 2.12, -0.281)
 cast_shadow = 0
 mesh = SubResource("ArrayMesh_dpvfj")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Rear_X_Brace_Crossing_Plate" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=165141200]
+[node name="Gate_Rear_X_Brace_Crossing_Plate" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=1237457163]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.8, 1.235, -0.255)
 cast_shadow = 0
 mesh = SubResource("ArrayMesh_eicay")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Rear_X_Brace_Crossing_Hub" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=1206905979]
+[node name="Gate_Rear_X_Brace_Crossing_Hub" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=5666302]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.8, 1.235, -0.29)
 cast_shadow = 0
 mesh = SubResource("ArrayMesh_6x7vd")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Rear_X_Brace_Crossing_Horizontal_Rib" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=256191169]
+[node name="Gate_Rear_X_Brace_Crossing_Horizontal_Rib" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=1889461506]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.8, 1.235, -0.312)
 cast_shadow = 0
 mesh = SubResource("ArrayMesh_m7mam")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Rear_X_Brace_Crossing_Vertical_Rib" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=1006643791]
+[node name="Gate_Rear_X_Brace_Crossing_Vertical_Rib" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=1732675325]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.8, 1.235, -0.312)
 cast_shadow = 0
 mesh = SubResource("ArrayMesh_bv1vo")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Secondary_X_Brace_Anchor_Bolts_Batch" type="MultiMeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=2089948760]
+[node name="Gate_Secondary_X_Brace_Anchor_Bolts_Batch" type="MultiMeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=153470577]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_st11j")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Hinge_Leaf_Plate_00" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=347453407]
+[node name="Gate_Hinge_Leaf_Plate_00" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=1026190690]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.105, 0.53, 0.115)
 mesh = SubResource("ArrayMesh_8biyw")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Hinge_Plate_Recess_00" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=839956565]
+[node name="Gate_Hinge_Plate_Recess_00" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=1972280042]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.105, 0.53, 0.145)
 cast_shadow = 0
 mesh = SubResource("ArrayMesh_aoe76")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Hinge_Knuckle_Segment_00" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=51484138]
+[node name="Gate_Hinge_Knuckle_Segment_00" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=1564226412]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.045, 0.33, 0.005)
 cast_shadow = 0
 mesh = SubResource("ArrayMesh_fg6qm")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Hinge_Knuckle_Segment_01" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=343376670]
+[node name="Gate_Hinge_Knuckle_Segment_01" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=2015798705]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.045, 0.43, 0.005)
 cast_shadow = 0
 mesh = SubResource("ArrayMesh_fg6qm")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Hinge_Knuckle_Segment_02" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=1752247217]
+[node name="Gate_Hinge_Knuckle_Segment_02" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=1441643215]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.045, 0.53, 0.005)
 cast_shadow = 0
 mesh = SubResource("ArrayMesh_fg6qm")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Hinge_Knuckle_Segment_03" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=434221522]
+[node name="Gate_Hinge_Knuckle_Segment_03" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=226893089]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.045, 0.63, 0.005)
 cast_shadow = 0
 mesh = SubResource("ArrayMesh_fg6qm")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Hinge_Knuckle_Segment_04" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=271274760]
+[node name="Gate_Hinge_Knuckle_Segment_04" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=1749177011]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.045, 0.73, 0.005)
 cast_shadow = 0
 mesh = SubResource("ArrayMesh_fg6qm")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Hinge_Pivot_Pin_Core" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=926269361]
+[node name="Gate_Hinge_Pivot_Pin_Core" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=867913993]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.045, 0.53, 0.005)
 cast_shadow = 0
 mesh = SubResource("ArrayMesh_p2kk6")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Hinge_Thrust_Washer" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=1506159095]
+[node name="Gate_Hinge_Thrust_Washer" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=1491733388]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.045, 0.275, 0.005)
 cast_shadow = 0
 mesh = SubResource("ArrayMesh_0e3c5")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Hinge_Pin_End_Cap" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=1660625909]
+[node name="Gate_Hinge_Pin_End_Cap" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=1416855293]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.045, 0.252, 0.005)
 cast_shadow = 0
 mesh = SubResource("ArrayMesh_j4sfu")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Hinge_Barrel_Seat_00" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=1616524120]
+[node name="Gate_Hinge_Barrel_Seat_00" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=1679916106]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.005, 0.53, 0.02)
 mesh = SubResource("ArrayMesh_85lv8")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Hinge_Leaf_Plate_Bolt" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=634257356]
+[node name="Gate_Hinge_Leaf_Plate_Bolt" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=708106259]
 transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0.023, 0.415, 0.172)
 mesh = SubResource("ArrayMesh_fskep")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Hinge_Leaf_Plate_01" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=1596617977]
+[node name="Gate_Hinge_Leaf_Plate_01" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=1072808655]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.105, 1.92, 0.115)
 mesh = SubResource("ArrayMesh_8biyw")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Hinge_Plate_Recess_01" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=2051907753]
+[node name="Gate_Hinge_Plate_Recess_01" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=1896173046]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.105, 1.92, 0.145)
 cast_shadow = 0
 mesh = SubResource("ArrayMesh_aoe76")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Hinge_Barrel_Seat_01" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=515418941]
+[node name="Gate_Hinge_Barrel_Seat_01" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=208133089]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.005, 1.92, 0.02)
 mesh = SubResource("ArrayMesh_85lv8")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Fabrication_Fasteners_Batch" type="MultiMeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=396133363]
+[node name="Gate_Fabrication_Fasteners_Batch" type="MultiMeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=858217813]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_2vikc")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Lower_Rail_Seam_Left" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=1869720457]
+[node name="Gate_Lower_Rail_Seam_Left" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=1157799721]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.32, 0.185, 0.096)
 cast_shadow = 0
 mesh = SubResource("ArrayMesh_tj34x")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Lower_Rail_Seam_Right" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=1316284396]
+[node name="Gate_Lower_Rail_Seam_Right" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=1289374445]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.28, 0.185, 0.096)
 cast_shadow = 0
 mesh = SubResource("ArrayMesh_tj34x")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Picket_Fixing_Washers_Front_Batch" type="MultiMeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=879638880]
+[node name="Gate_Picket_Fixing_Washers_Front_Batch" type="MultiMeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=1947475675]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_tde3b")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Picket_Fixing_Washers_Rear_Batch" type="MultiMeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=578188598]
+[node name="Gate_Picket_Fixing_Washers_Rear_Batch" type="MultiMeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=454513955]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_i6iy3")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Picket_Hex_Bolts_Front_Batch" type="MultiMeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=1415527667]
+[node name="Gate_Picket_Hex_Bolts_Front_Batch" type="MultiMeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=565197572]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_5xfy5")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Picket_Hex_Bolts_Rear_Batch" type="MultiMeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=42824690]
+[node name="Gate_Picket_Hex_Bolts_Rear_Batch" type="MultiMeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=1476226593]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_ineqi")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Cross_Rail_End_Saddle_Front" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=528182368]
+[node name="Gate_Cross_Rail_End_Saddle_Front" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=1631632876]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.25, 0.65, 0.078)
 mesh = SubResource("ArrayMesh_7r5if")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Cross_Rail_End_Saddle_Rear" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=816406960]
+[node name="Gate_Cross_Rail_End_Saddle_Rear" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=606335401]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.25, 0.65, -0.078)
 mesh = SubResource("ArrayMesh_7r5if")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Cross_Rail_Saddle_Bolts_Front_Batch" type="MultiMeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=2065619695]
+[node name="Gate_Cross_Rail_Saddle_Bolts_Front_Batch" type="MultiMeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=1808145530]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_rl8c8")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Cross_Rail_Saddle_Bolts_Rear_Batch" type="MultiMeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=508508428]
+[node name="Gate_Cross_Rail_Saddle_Bolts_Rear_Batch" type="MultiMeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=732407787]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_0bc0w")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Hinge_Load_Spreading_Backplate_Front" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=1108638650]
+[node name="Gate_Hinge_Load_Spreading_Backplate_Front" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=817401075]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.12, 0.53, 0.145)
 cast_shadow = 0
 mesh = SubResource("ArrayMesh_7gwah")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Hinge_Load_Spreading_Backplate_Rear" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=249085248]
+[node name="Gate_Hinge_Load_Spreading_Backplate_Rear" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=1778083342]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.12, 0.53, -0.145)
 cast_shadow = 0
 mesh = SubResource("ArrayMesh_7gwah")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Hinge_Stile_Shear_Rib" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=1865231655]
+[node name="Gate_Hinge_Stile_Shear_Rib" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=302046523]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.275, 0.53, 0.125)
 mesh = SubResource("ArrayMesh_p1mig")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Hinge_Backplate_Raised_Rib" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=523335388]
+[node name="Gate_Hinge_Backplate_Raised_Rib" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=941318979]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.275, 0.53, -0.125)
 cast_shadow = 0
 mesh = SubResource("ArrayMesh_p1mig")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Hinge_Thrust_Bearing_Lower" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=1129063194]
+[node name="Gate_Hinge_Thrust_Bearing_Lower" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=255886908]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.045, 0.275, 0.005)
 cast_shadow = 0
 mesh = SubResource("ArrayMesh_gcfkt")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Hinge_Thrust_Bearing_Upper" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=1906635455]
+[node name="Gate_Hinge_Thrust_Bearing_Upper" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=19611570]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.045, 0.785, 0.005)
 cast_shadow = 0
 mesh = SubResource("ArrayMesh_o5siv")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Hinge_Backplate_Bolts_Front_Batch" type="MultiMeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=1082445298]
+[node name="Gate_Hinge_Backplate_Bolts_Front_Batch" type="MultiMeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=921566007]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_jqjqx")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Hinge_Backplate_Bolts_Rear_Batch" type="MultiMeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=287820270]
+[node name="Gate_Hinge_Backplate_Bolts_Rear_Batch" type="MultiMeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=1818277586]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_u1t8u")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Diagonal_Brace_Hinge_Gusset" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=842848816]
+[node name="Gate_Diagonal_Brace_Hinge_Gusset" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=191797811]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.31, 0.34, -0.177)
 cast_shadow = 0
 mesh = SubResource("ArrayMesh_24xp7")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Diagonal_Brace_Centre_Saddle" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=1926366190]
+[node name="Gate_Diagonal_Brace_Centre_Saddle" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=1700414184]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.8, 1.235, -0.145)
 cast_shadow = 0
 mesh = SubResource("ArrayMesh_tx2op")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Diagonal_Brace_Centre_Saddle_Raised_Flange" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=758541154]
+[node name="Gate_Diagonal_Brace_Centre_Saddle_Raised_Flange" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=2085269160]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.8, 1.235, -0.18)
 cast_shadow = 0
 mesh = SubResource("ArrayMesh_dnldc")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Diagonal_Brace_Gusset_Bolt" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=1225908172]
+[node name="Gate_Diagonal_Brace_Gusset_Bolt" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=1861328040]
 transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0.22, 0.3734643, -0.194)
 cast_shadow = 0
 mesh = SubResource("ArrayMesh_uejan")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Diagonal_Brace_Centre_Bolt" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=1849223018]
+[node name="Gate_Diagonal_Brace_Centre_Bolt" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=586854664]
 transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 2.695, 1.16, -0.194)
 cast_shadow = 0
 mesh = SubResource("ArrayMesh_0lkrd")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Static_Geometry_Batch_00" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=1489086519]
+[node name="Gate_Static_Geometry_Batch_00" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=1417930551]
 cast_shadow = 0
 mesh = SubResource("ArrayMesh_pxwwc")
 metadata/gate_assembly_stage = 4
 metadata/gate_static_geometry_batch = true
 
-[node name="Gate_Static_Geometry_Batch_01" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=2011191179]
+[node name="Gate_Static_Geometry_Batch_01" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=1819119776]
 cast_shadow = 0
 mesh = SubResource("ArrayMesh_xlu2y")
 metadata/gate_assembly_stage = 4
 metadata/gate_static_geometry_batch = true
 
-[node name="Gate_Static_Geometry_Batch_02" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=230477875]
+[node name="Gate_Static_Geometry_Batch_02" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=1648397896]
 cast_shadow = 0
 mesh = SubResource("ArrayMesh_fsd51")
 metadata/gate_assembly_stage = 4
 metadata/gate_static_geometry_batch = true
 
-[node name="Gate_Static_Geometry_Batch_03" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=500550604]
+[node name="Gate_Static_Geometry_Batch_03" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=1570758997]
 cast_shadow = 0
 mesh = SubResource("ArrayMesh_33lk0")
 metadata/gate_assembly_stage = 4
 metadata/gate_static_geometry_batch = true
 
-[node name="Gate_Static_Geometry_Batch_04" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=777768932]
+[node name="Gate_Static_Geometry_Batch_04" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf" unique_id=535242008]
 cast_shadow = 0
 mesh = SubResource("ArrayMesh_b2aeh")
 metadata/gate_assembly_stage = 4
 metadata/gate_static_geometry_batch = true
 
-[node name="GateLeafPivot_Right" type="Node3D" parent="GateModel_standard" unique_id=178153947]
+[node name="GateLeafPivot_Right" type="Node3D" parent="GateModel_standard" unique_id=2054966188]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.35, 0, 0)
 metadata/gate_swing_axis_local = Vector3(0, 0, 0)
 metadata/gate_leaf_width_metres = 3.35
 
-[node name="Standard_Gate_Leaf" type="Node3D" parent="GateModel_standard/GateLeafPivot_Right" unique_id=129329268]
+[node name="Standard_Gate_Leaf" type="Node3D" parent="GateModel_standard/GateLeafPivot_Right" unique_id=1514615797]
 transform = Transform3D(-0.59821427, 0, 0, 0, 0.85714287, 0, 0, 0, 1, 0, 0, 0)
 metadata/gate_leaf_horizontal_mirrored = true
 metadata/gate_front_face_orientation_consistent = true
@@ -3953,638 +3960,639 @@ metadata/gate_picket_fastener_count = 216
 metadata/gate_picket_count = 36
 metadata/gate_ornamental_diamond_count = 17
 metadata/gate_ornamental_lattice_edge_count = 68
+metadata/gate_ornamental_design = "dual_field_gold_diamond_grille"
 
-[node name="Gate_Hinge_Side_Stile" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=1452354478]
+[node name="Gate_Hinge_Side_Stile" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=499257670]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.12, 1.225, 0)
 mesh = SubResource("ArrayMesh_vqa5d")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Top_Perimeter_Rail" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=390114440]
+[node name="Gate_Top_Perimeter_Rail" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=766701466]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.8, 2.355, 0)
 mesh = SubResource("ArrayMesh_6y34c")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Bottom_Perimeter_Rail" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=2089399755]
+[node name="Gate_Bottom_Perimeter_Rail" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=201898274]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.8, 0.1, 0)
 mesh = SubResource("ArrayMesh_40r7c")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Upper_Cross_Rail" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=574774644]
+[node name="Gate_Upper_Cross_Rail" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=157180063]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.8, 1.36, 0)
 mesh = SubResource("ArrayMesh_ad3vf")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Lower_Cross_Rail" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=569583486]
+[node name="Gate_Lower_Cross_Rail" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=714712231]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.8, 0.65, 0)
 mesh = SubResource("ArrayMesh_ad3vf")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Stile_Front_Bead" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=506153566]
+[node name="Gate_Stile_Front_Bead" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=2050714544]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.051, 1.225, 0.102)
 mesh = SubResource("ArrayMesh_6okhb")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Stile_Back_Bead" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=1055419224]
+[node name="Gate_Stile_Back_Bead" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=1848161456]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.12, 1.225, -0.102)
 mesh = SubResource("ArrayMesh_gps72")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Top_Face_Inlay" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=1488459796]
+[node name="Gate_Top_Face_Inlay" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=1867664423]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.8, 2.315, 0.104)
 cast_shadow = 0
 mesh = SubResource("ArrayMesh_5nbop")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Bottom_Face_Inlay" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=2103715124]
+[node name="Gate_Bottom_Face_Inlay" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=2036341898]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.8, 0.135, 0.104)
 cast_shadow = 0
 mesh = SubResource("ArrayMesh_yagug")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Upper_Rail_Face_Inlay" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=1423737915]
+[node name="Gate_Upper_Rail_Face_Inlay" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=305452729]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.8, 1.385, 0.079)
 cast_shadow = 0
 mesh = SubResource("ArrayMesh_6whsj")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Lower_Rail_Face_Inlay" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=72871698]
+[node name="Gate_Lower_Rail_Face_Inlay" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=1227002722]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.8, 0.675, 0.079)
 cast_shadow = 0
 mesh = SubResource("ArrayMesh_6whsj")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Front_Stile_Rounded_Edge_Bead" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=1722214762]
+[node name="Gate_Front_Stile_Rounded_Edge_Bead" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=2014531396]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.025, 1.225, 0.086)
 mesh = SubResource("ArrayMesh_cn5rq")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Front_Perimeter_Rounded_Edge_Bead" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=133715041]
+[node name="Gate_Front_Perimeter_Rounded_Edge_Bead" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=1396228683]
 transform = Transform3D(-4.371139e-08, 1, 0, -1, -4.371139e-08, 0, 0, 0, 1, 2.8, 0.025, 0.086)
 cast_shadow = 0
 mesh = SubResource("ArrayMesh_eujo0")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Front_Cross_Rail_Rounded_Edge_Bead" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=1036977574]
+[node name="Gate_Front_Cross_Rail_Rounded_Edge_Bead" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=1174504005]
 transform = Transform3D(-4.371139e-08, 1, 0, -1, -4.371139e-08, 0, 0, 0, 1, 2.8, 0.595, 0.067)
 mesh = SubResource("ArrayMesh_l0xba")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Top_Stile_Cap" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=1525579507]
+[node name="Gate_Top_Stile_Cap" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=1186761076]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.12, 2.425, 0)
 mesh = SubResource("ArrayMesh_srndd")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Bottom_Stile_Foot" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=1368714278]
+[node name="Gate_Bottom_Stile_Foot" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=1200979000]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.12, 0.028, 0)
 mesh = SubResource("ArrayMesh_k6hnj")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Corner_Gusset_Plate" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=1535875267]
+[node name="Gate_Corner_Gusset_Plate" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=758507990]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.12, 0.31, 0.105)
 cast_shadow = 0
 mesh = SubResource("ArrayMesh_ou3mr")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Centre_Tie_Rail_Core" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=1968974214]
+[node name="Gate_Centre_Tie_Rail_Core" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=984448228]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.8, 1.005, 0)
 mesh = SubResource("ArrayMesh_sw778")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Centre_Tie_Rail_Recessed_Face_Web" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=26530766]
+[node name="Gate_Centre_Tie_Rail_Recessed_Face_Web" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=1754792691]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.8, 1.005, -0.096)
 cast_shadow = 0
 mesh = SubResource("ArrayMesh_y53mx")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Centre_Tie_Rail_Folded_Face_Lip" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=430999316]
+[node name="Gate_Centre_Tie_Rail_Folded_Face_Lip" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=1852455629]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.8, 0.941, -0.097)
 cast_shadow = 0
 mesh = SubResource("ArrayMesh_motcv")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Centre_Tie_Rail_End_Face_Gusset" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=472290121]
+[node name="Gate_Centre_Tie_Rail_End_Face_Gusset" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=2007736552]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.255, 1.005, -0.105)
 cast_shadow = 0
 mesh = SubResource("ArrayMesh_5gc7f")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Cross_Rail_End_Bridge_Plate" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=1353840378]
+[node name="Gate_Cross_Rail_End_Bridge_Plate" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=1322167955]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.255, 0.65, -0.092)
 mesh = SubResource("ArrayMesh_4e7wy")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Cross_Rail_End_Plate_Recess" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=118511256]
+[node name="Gate_Cross_Rail_End_Plate_Recess" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=115238591]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.255, 0.65, -0.115)
 mesh = SubResource("ArrayMesh_alu7b")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Cross_Rail_End_Plate_Bolt" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=1896870643]
+[node name="Gate_Cross_Rail_End_Plate_Bolt" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=584864016]
 transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0.229, 0.579, -0.132)
 mesh = SubResource("ArrayMesh_ctgnt")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Cross_Rail_Folded_Lip" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=1539766223]
+[node name="Gate_Cross_Rail_Folded_Lip" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=931423881]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.8, 0.595, -0.078)
 mesh = SubResource("ArrayMesh_kyveb")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Vertical_Round_Pickets_Batch" type="MultiMeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=38742954]
+[node name="Gate_Vertical_Round_Pickets_Batch" type="MultiMeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=1653041232]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_ysgtk")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Picket_Cross_Rail_Sleeves_Batch" type="MultiMeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=1072542637]
+[node name="Gate_Picket_Cross_Rail_Sleeves_Batch" type="MultiMeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=1971288663]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_rwxec")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Picket_Collar_Beads_Batch" type="MultiMeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=967028545]
+[node name="Gate_Picket_Collar_Beads_Batch" type="MultiMeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=390985911]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_7s363")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Flat_Round_Picket_Caps_Batch" type="MultiMeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=2092900753]
+[node name="Gate_Flat_Round_Picket_Caps_Batch" type="MultiMeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=500375458]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_7wnjw")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Ornamental_Diamond_Lattice_Batch" type="MultiMeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=208871217]
+[node name="Gate_Ornamental_Diamond_Lattice_Batch" type="MultiMeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=1820913584]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_6sm73")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Rear_Diagonal_Structural_Brace" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=1556759265]
+[node name="Gate_Rear_Diagonal_Structural_Brace" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=79305394]
 transform = Transform3D(0.9379945, -0.34665018, 0, 0.34665018, 0.9379945, 0, 0, 0, 1, 2.8, 1.235, -0.125)
 mesh = SubResource("ArrayMesh_fk86o")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Rear_Brace_Hinge_End_Pad" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=1973214371]
+[node name="Gate_Rear_Brace_Hinge_End_Pad" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=965223735]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.31, 0.34, -0.169)
 cast_shadow = 0
 mesh = SubResource("ArrayMesh_1n3po")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Rear_Brace_Load_Shoe" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=18506709]
+[node name="Gate_Rear_Brace_Load_Shoe" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=234798749]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.31, 0.34, -0.19)
 cast_shadow = 0
 mesh = SubResource("ArrayMesh_xkdlh")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Rear_Brace_Shoe_Recess" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=1137599124]
+[node name="Gate_Rear_Brace_Shoe_Recess" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=1686928435]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.31, 0.34, -0.213)
 cast_shadow = 0
 mesh = SubResource("ArrayMesh_u754h")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Rear_Brace_Shoe_Fastener" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=1549246413]
+[node name="Gate_Rear_Brace_Shoe_Fastener" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=1177348146]
 transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0.19500001, 0.275, -0.229)
 cast_shadow = 0
 mesh = SubResource("ArrayMesh_7vhae")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Secondary_Rear_Diagonal_Structural_Brace" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=702948013]
+[node name="Gate_Secondary_Rear_Diagonal_Structural_Brace" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=1688943940]
 transform = Transform3D(0.9379945, 0.34665018, 0, -0.34665018, 0.9379945, 0, 0, 0, 1, 2.8, 1.235, -0.205)
 mesh = SubResource("ArrayMesh_ho134")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Secondary_X_Brace_Hinge_End_Shoe" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=1020593644]
+[node name="Gate_Secondary_X_Brace_Hinge_End_Shoe" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=1740944465]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.31, 2.12, -0.252)
 cast_shadow = 0
 mesh = SubResource("ArrayMesh_m4lb6")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Secondary_X_Brace_Hinge_End_Recess" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=1226610306]
+[node name="Gate_Secondary_X_Brace_Hinge_End_Recess" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=510336318]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.31, 2.12, -0.281)
 cast_shadow = 0
 mesh = SubResource("ArrayMesh_i8sg6")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Rear_X_Brace_Crossing_Plate" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=1565588778]
+[node name="Gate_Rear_X_Brace_Crossing_Plate" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=1644362825]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.8, 1.235, -0.255)
 cast_shadow = 0
 mesh = SubResource("ArrayMesh_cc6ym")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Rear_X_Brace_Crossing_Hub" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=2028453751]
+[node name="Gate_Rear_X_Brace_Crossing_Hub" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=1121679947]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.8, 1.235, -0.29)
 cast_shadow = 0
 mesh = SubResource("ArrayMesh_5yvjk")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Rear_X_Brace_Crossing_Horizontal_Rib" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=750196324]
+[node name="Gate_Rear_X_Brace_Crossing_Horizontal_Rib" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=982614192]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.8, 1.235, -0.312)
 cast_shadow = 0
 mesh = SubResource("ArrayMesh_ny7bl")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Rear_X_Brace_Crossing_Vertical_Rib" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=765189066]
+[node name="Gate_Rear_X_Brace_Crossing_Vertical_Rib" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=1761270549]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.8, 1.235, -0.312)
 cast_shadow = 0
 mesh = SubResource("ArrayMesh_kfi6p")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Secondary_X_Brace_Anchor_Bolts_Batch" type="MultiMeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=2130009885]
+[node name="Gate_Secondary_X_Brace_Anchor_Bolts_Batch" type="MultiMeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=150517342]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_nptea")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Hinge_Leaf_Plate_00" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=43005684]
+[node name="Gate_Hinge_Leaf_Plate_00" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=1980430456]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.105, 0.53, 0.115)
 mesh = SubResource("ArrayMesh_4dtsh")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Hinge_Plate_Recess_00" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=1594825083]
+[node name="Gate_Hinge_Plate_Recess_00" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=1343311852]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.105, 0.53, 0.145)
 cast_shadow = 0
 mesh = SubResource("ArrayMesh_5okci")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Hinge_Knuckle_Segment_00" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=64042444]
+[node name="Gate_Hinge_Knuckle_Segment_00" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=442042130]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.045, 0.33, 0.005)
 cast_shadow = 0
 mesh = SubResource("ArrayMesh_m5fxp")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Hinge_Knuckle_Segment_01" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=805894803]
+[node name="Gate_Hinge_Knuckle_Segment_01" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=683948325]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.045, 0.43, 0.005)
 cast_shadow = 0
 mesh = SubResource("ArrayMesh_m5fxp")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Hinge_Knuckle_Segment_02" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=1981797096]
+[node name="Gate_Hinge_Knuckle_Segment_02" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=175737781]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.045, 0.53, 0.005)
 cast_shadow = 0
 mesh = SubResource("ArrayMesh_m5fxp")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Hinge_Knuckle_Segment_03" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=1186255622]
+[node name="Gate_Hinge_Knuckle_Segment_03" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=2026629509]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.045, 0.63, 0.005)
 cast_shadow = 0
 mesh = SubResource("ArrayMesh_m5fxp")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Hinge_Knuckle_Segment_04" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=1815869681]
+[node name="Gate_Hinge_Knuckle_Segment_04" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=2099849922]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.045, 0.73, 0.005)
 cast_shadow = 0
 mesh = SubResource("ArrayMesh_m5fxp")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Hinge_Pivot_Pin_Core" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=763975650]
+[node name="Gate_Hinge_Pivot_Pin_Core" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=1204269806]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.045, 0.53, 0.005)
 cast_shadow = 0
 mesh = SubResource("ArrayMesh_d5mdu")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Hinge_Thrust_Washer" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=689610476]
+[node name="Gate_Hinge_Thrust_Washer" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=1762128603]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.045, 0.275, 0.005)
 cast_shadow = 0
 mesh = SubResource("ArrayMesh_yxdsw")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Hinge_Pin_End_Cap" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=1700043393]
+[node name="Gate_Hinge_Pin_End_Cap" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=86262602]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.045, 0.252, 0.005)
 cast_shadow = 0
 mesh = SubResource("ArrayMesh_p321f")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Hinge_Barrel_Seat_00" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=1433679276]
+[node name="Gate_Hinge_Barrel_Seat_00" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=363900719]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.005, 0.53, 0.02)
 mesh = SubResource("ArrayMesh_k2hg7")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Hinge_Leaf_Plate_Bolt" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=750868056]
+[node name="Gate_Hinge_Leaf_Plate_Bolt" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=1392349515]
 transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0.023, 0.415, 0.172)
 mesh = SubResource("ArrayMesh_cnimv")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Hinge_Leaf_Plate_01" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=899075057]
+[node name="Gate_Hinge_Leaf_Plate_01" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=1106368818]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.105, 1.92, 0.115)
 mesh = SubResource("ArrayMesh_4dtsh")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Hinge_Plate_Recess_01" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=357275345]
+[node name="Gate_Hinge_Plate_Recess_01" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=479707497]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.105, 1.92, 0.145)
 cast_shadow = 0
 mesh = SubResource("ArrayMesh_5okci")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Hinge_Barrel_Seat_01" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=1268656636]
+[node name="Gate_Hinge_Barrel_Seat_01" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=644014995]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.005, 1.92, 0.02)
 mesh = SubResource("ArrayMesh_k2hg7")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Fabrication_Fasteners_Batch" type="MultiMeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=1534619582]
+[node name="Gate_Fabrication_Fasteners_Batch" type="MultiMeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=1538844273]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_jahfk")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Lower_Rail_Seam_Left" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=1947691783]
+[node name="Gate_Lower_Rail_Seam_Left" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=950617233]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.32, 0.185, 0.096)
 cast_shadow = 0
 mesh = SubResource("ArrayMesh_b4e61")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Lower_Rail_Seam_Right" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=496415847]
+[node name="Gate_Lower_Rail_Seam_Right" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=1006957476]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.28, 0.185, 0.096)
 cast_shadow = 0
 mesh = SubResource("ArrayMesh_b4e61")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Picket_Fixing_Washers_Front_Batch" type="MultiMeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=877303299]
+[node name="Gate_Picket_Fixing_Washers_Front_Batch" type="MultiMeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=392108620]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_qui0m")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Picket_Fixing_Washers_Rear_Batch" type="MultiMeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=232694628]
+[node name="Gate_Picket_Fixing_Washers_Rear_Batch" type="MultiMeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=567679286]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_ubu2p")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Picket_Hex_Bolts_Front_Batch" type="MultiMeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=1234736059]
+[node name="Gate_Picket_Hex_Bolts_Front_Batch" type="MultiMeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=1591617784]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_wqbgk")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Picket_Hex_Bolts_Rear_Batch" type="MultiMeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=2118701979]
+[node name="Gate_Picket_Hex_Bolts_Rear_Batch" type="MultiMeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=445725370]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_3vl16")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Cross_Rail_End_Saddle_Front" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=1801329800]
+[node name="Gate_Cross_Rail_End_Saddle_Front" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=1647875126]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.25, 0.65, 0.078)
 mesh = SubResource("ArrayMesh_ylrrx")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Cross_Rail_End_Saddle_Rear" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=262445935]
+[node name="Gate_Cross_Rail_End_Saddle_Rear" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=1111900469]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.25, 0.65, -0.078)
 mesh = SubResource("ArrayMesh_ylrrx")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Cross_Rail_Saddle_Bolts_Front_Batch" type="MultiMeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=15256989]
+[node name="Gate_Cross_Rail_Saddle_Bolts_Front_Batch" type="MultiMeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=886309613]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_t4ckq")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Cross_Rail_Saddle_Bolts_Rear_Batch" type="MultiMeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=534474812]
+[node name="Gate_Cross_Rail_Saddle_Bolts_Rear_Batch" type="MultiMeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=267715095]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_2ue1k")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Hinge_Load_Spreading_Backplate_Front" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=45576668]
+[node name="Gate_Hinge_Load_Spreading_Backplate_Front" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=1720347088]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.12, 0.53, 0.145)
 cast_shadow = 0
 mesh = SubResource("ArrayMesh_pw5dl")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Hinge_Load_Spreading_Backplate_Rear" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=1243492478]
+[node name="Gate_Hinge_Load_Spreading_Backplate_Rear" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=229379574]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.12, 0.53, -0.145)
 cast_shadow = 0
 mesh = SubResource("ArrayMesh_pw5dl")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Hinge_Stile_Shear_Rib" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=937135526]
+[node name="Gate_Hinge_Stile_Shear_Rib" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=929165358]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.275, 0.53, 0.125)
 mesh = SubResource("ArrayMesh_ymd1v")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Hinge_Backplate_Raised_Rib" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=86020605]
+[node name="Gate_Hinge_Backplate_Raised_Rib" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=1414811265]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.275, 0.53, -0.125)
 cast_shadow = 0
 mesh = SubResource("ArrayMesh_ymd1v")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Hinge_Thrust_Bearing_Lower" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=76999053]
+[node name="Gate_Hinge_Thrust_Bearing_Lower" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=519442253]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.045, 0.275, 0.005)
 cast_shadow = 0
 mesh = SubResource("ArrayMesh_ee0bs")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Hinge_Thrust_Bearing_Upper" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=1543919784]
+[node name="Gate_Hinge_Thrust_Bearing_Upper" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=2131320531]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.045, 0.785, 0.005)
 cast_shadow = 0
 mesh = SubResource("ArrayMesh_qylw1")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Hinge_Backplate_Bolts_Front_Batch" type="MultiMeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=1592983337]
+[node name="Gate_Hinge_Backplate_Bolts_Front_Batch" type="MultiMeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=1211195718]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_gvx5u")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Hinge_Backplate_Bolts_Rear_Batch" type="MultiMeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=1173796426]
+[node name="Gate_Hinge_Backplate_Bolts_Rear_Batch" type="MultiMeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=1044979419]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_c6r87")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Diagonal_Brace_Hinge_Gusset" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=1766485706]
+[node name="Gate_Diagonal_Brace_Hinge_Gusset" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=886886895]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.31, 0.34, -0.177)
 cast_shadow = 0
 mesh = SubResource("ArrayMesh_25d0t")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Diagonal_Brace_Centre_Saddle" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=810993866]
+[node name="Gate_Diagonal_Brace_Centre_Saddle" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=1351649706]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.8, 1.235, -0.145)
 cast_shadow = 0
 mesh = SubResource("ArrayMesh_y5u7a")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Diagonal_Brace_Centre_Saddle_Raised_Flange" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=1333466115]
+[node name="Gate_Diagonal_Brace_Centre_Saddle_Raised_Flange" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=1486022943]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.8, 1.235, -0.18)
 cast_shadow = 0
 mesh = SubResource("ArrayMesh_nldq4")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Diagonal_Brace_Gusset_Bolt" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=786234415]
+[node name="Gate_Diagonal_Brace_Gusset_Bolt" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=1458479901]
 transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0.22, 0.3734643, -0.194)
 cast_shadow = 0
 mesh = SubResource("ArrayMesh_gf1va")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Diagonal_Brace_Centre_Bolt" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=845637153]
+[node name="Gate_Diagonal_Brace_Centre_Bolt" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=1964590877]
 transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 2.695, 1.16, -0.194)
 cast_shadow = 0
 mesh = SubResource("ArrayMesh_kry2j")
 metadata/gate_assembly_stage = 4
 
-[node name="Gate_Static_Geometry_Batch_00" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=1712625883]
+[node name="Gate_Static_Geometry_Batch_00" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=1301226270]
 cast_shadow = 0
 mesh = SubResource("ArrayMesh_kwwuk")
 metadata/gate_assembly_stage = 4
 metadata/gate_static_geometry_batch = true
 
-[node name="Gate_Static_Geometry_Batch_01" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=913515036]
+[node name="Gate_Static_Geometry_Batch_01" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=346754832]
 cast_shadow = 0
 mesh = SubResource("ArrayMesh_l7gph")
 metadata/gate_assembly_stage = 4
 metadata/gate_static_geometry_batch = true
 
-[node name="Gate_Static_Geometry_Batch_02" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=1287296894]
+[node name="Gate_Static_Geometry_Batch_02" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=492111937]
 cast_shadow = 0
 mesh = SubResource("ArrayMesh_d05d2")
 metadata/gate_assembly_stage = 4
 metadata/gate_static_geometry_batch = true
 
-[node name="Gate_Static_Geometry_Batch_03" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=732891406]
+[node name="Gate_Static_Geometry_Batch_03" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=265461786]
 cast_shadow = 0
 mesh = SubResource("ArrayMesh_8mk7p")
 metadata/gate_assembly_stage = 4
 metadata/gate_static_geometry_batch = true
 
-[node name="Gate_Static_Geometry_Batch_04" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=831753140]
+[node name="Gate_Static_Geometry_Batch_04" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf" unique_id=21393243]
 cast_shadow = 0
 mesh = SubResource("ArrayMesh_ctv6r")
 metadata/gate_assembly_stage = 4
 metadata/gate_static_geometry_batch = true
 
-[node name="Gate_Pier_Foundation_Left" type="MeshInstance3D" parent="GateModel_standard" unique_id=1870803895]
+[node name="Gate_Pier_Foundation_Left" type="MeshInstance3D" parent="GateModel_standard" unique_id=60897408]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.7, 0.12, 0)
 mesh = SubResource("ArrayMesh_fakvb")
 metadata/gate_assembly_stage = 1
 
-[node name="Gate_Pier_Bottom_Step_Left" type="MeshInstance3D" parent="GateModel_standard" unique_id=1943710539]
+[node name="Gate_Pier_Bottom_Step_Left" type="MeshInstance3D" parent="GateModel_standard" unique_id=1267534518]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.7, 0.3, 0)
 mesh = SubResource("ArrayMesh_tcmw7")
 metadata/gate_assembly_stage = 3
 
-[node name="Gate_Support_Pier_Left" type="MeshInstance3D" parent="GateModel_standard" unique_id=1786315515]
+[node name="Gate_Support_Pier_Left" type="MeshInstance3D" parent="GateModel_standard" unique_id=921821048]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.7, 1.42, 0)
 mesh = SubResource("ArrayMesh_ensgk")
 metadata/gate_assembly_stage = 3
 
-[node name="Gate_Pier_Base_Collar_Left" type="MeshInstance3D" parent="GateModel_standard" unique_id=894704648]
+[node name="Gate_Pier_Base_Collar_Left" type="MeshInstance3D" parent="GateModel_standard" unique_id=2124707858]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.7, 0.43, 0)
 mesh = SubResource("ArrayMesh_4y8li")
 metadata/gate_assembly_stage = 3
 
-[node name="Gate_Pier_Upper_Collar_Left" type="MeshInstance3D" parent="GateModel_standard" unique_id=658726019]
+[node name="Gate_Pier_Upper_Collar_Left" type="MeshInstance3D" parent="GateModel_standard" unique_id=2047847808]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.7, 2.48, 0)
 mesh = SubResource("ArrayMesh_sqcyb")
 metadata/gate_assembly_stage = 3
 
-[node name="Gate_Pier_Capital_Abacus_Left" type="MeshInstance3D" parent="GateModel_standard" unique_id=1506556691]
+[node name="Gate_Pier_Capital_Abacus_Left" type="MeshInstance3D" parent="GateModel_standard" unique_id=1295917359]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.7, 2.6, 0)
 mesh = SubResource("ArrayMesh_plnca")
 metadata/gate_assembly_stage = 3
 
-[node name="Gate_Pier_Cap_Crown_Left" type="MeshInstance3D" parent="GateModel_standard" unique_id=597982051]
+[node name="Gate_Pier_Cap_Crown_Left" type="MeshInstance3D" parent="GateModel_standard" unique_id=1110365766]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.7, 2.705, 0)
 mesh = SubResource("ArrayMesh_m8sn4")
 metadata/gate_assembly_stage = 3
 
-[node name="Gate_Pier_Collision_Left" type="StaticBody3D" parent="GateModel_standard" unique_id=981032908]
+[node name="Gate_Pier_Collision_Left" type="StaticBody3D" parent="GateModel_standard" unique_id=637228634]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.7, 1.5, 0)
 metadata/gate_assembly_stage = 3
 
-[node name="@CollisionShape3D@310" type="CollisionShape3D" parent="GateModel_standard/Gate_Pier_Collision_Left" unique_id=316373921]
+[node name="@CollisionShape3D@310" type="CollisionShape3D" parent="GateModel_standard/Gate_Pier_Collision_Left" unique_id=1753763729]
 shape = SubResource("BoxShape3D_kbvng")
 metadata/gate_assembly_stage = 3
 
-[node name="Gate_Pier_Foundation_Right" type="MeshInstance3D" parent="GateModel_standard" unique_id=1925335489]
+[node name="Gate_Pier_Foundation_Right" type="MeshInstance3D" parent="GateModel_standard" unique_id=1863545757]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.7, 0.12, 0)
 mesh = SubResource("ArrayMesh_fakvb")
 metadata/gate_assembly_stage = 1
 
-[node name="Gate_Pier_Bottom_Step_Right" type="MeshInstance3D" parent="GateModel_standard" unique_id=1863721879]
+[node name="Gate_Pier_Bottom_Step_Right" type="MeshInstance3D" parent="GateModel_standard" unique_id=997286602]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.7, 0.3, 0)
 mesh = SubResource("ArrayMesh_tcmw7")
 metadata/gate_assembly_stage = 3
 
-[node name="Gate_Support_Pier_Right" type="MeshInstance3D" parent="GateModel_standard" unique_id=940252426]
+[node name="Gate_Support_Pier_Right" type="MeshInstance3D" parent="GateModel_standard" unique_id=1724094706]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.7, 1.42, 0)
 mesh = SubResource("ArrayMesh_ensgk")
 metadata/gate_assembly_stage = 3
 
-[node name="Gate_Pier_Base_Collar_Right" type="MeshInstance3D" parent="GateModel_standard" unique_id=611723423]
+[node name="Gate_Pier_Base_Collar_Right" type="MeshInstance3D" parent="GateModel_standard" unique_id=1911979871]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.7, 0.43, 0)
 mesh = SubResource("ArrayMesh_4y8li")
 metadata/gate_assembly_stage = 3
 
-[node name="Gate_Pier_Upper_Collar_Right" type="MeshInstance3D" parent="GateModel_standard" unique_id=1624739988]
+[node name="Gate_Pier_Upper_Collar_Right" type="MeshInstance3D" parent="GateModel_standard" unique_id=144117816]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.7, 2.48, 0)
 mesh = SubResource("ArrayMesh_sqcyb")
 metadata/gate_assembly_stage = 3
 
-[node name="Gate_Pier_Capital_Abacus_Right" type="MeshInstance3D" parent="GateModel_standard" unique_id=376829049]
+[node name="Gate_Pier_Capital_Abacus_Right" type="MeshInstance3D" parent="GateModel_standard" unique_id=641580412]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.7, 2.6, 0)
 mesh = SubResource("ArrayMesh_plnca")
 metadata/gate_assembly_stage = 3
 
-[node name="Gate_Pier_Cap_Crown_Right" type="MeshInstance3D" parent="GateModel_standard" unique_id=806640421]
+[node name="Gate_Pier_Cap_Crown_Right" type="MeshInstance3D" parent="GateModel_standard" unique_id=1568957092]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.7, 2.705, 0)
 mesh = SubResource("ArrayMesh_m8sn4")
 metadata/gate_assembly_stage = 3
 
-[node name="Gate_Pier_Collision_Right" type="StaticBody3D" parent="GateModel_standard" unique_id=1999986234]
+[node name="Gate_Pier_Collision_Right" type="StaticBody3D" parent="GateModel_standard" unique_id=2054415003]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.7, 1.5, 0)
 metadata/gate_assembly_stage = 3
 
-[node name="@CollisionShape3D@311" type="CollisionShape3D" parent="GateModel_standard/Gate_Pier_Collision_Right" unique_id=1108557255]
+[node name="@CollisionShape3D@311" type="CollisionShape3D" parent="GateModel_standard/Gate_Pier_Collision_Right" unique_id=1941422801]
 shape = SubResource("BoxShape3D_gbqeo")
 metadata/gate_assembly_stage = 3
 
-[node name="Gate_Pier_Detail_Batch_00" type="MultiMeshInstance3D" parent="GateModel_standard" unique_id=704662786]
+[node name="Gate_Pier_Detail_Batch_00" type="MultiMeshInstance3D" parent="GateModel_standard" unique_id=375705648]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_5l11f")
 metadata/gate_assembly_stage = 3
 
-[node name="Gate_Pier_Detail_Batch_01" type="MultiMeshInstance3D" parent="GateModel_standard" unique_id=477718119]
+[node name="Gate_Pier_Detail_Batch_01" type="MultiMeshInstance3D" parent="GateModel_standard" unique_id=1843199916]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_gdvt7")
 metadata/gate_assembly_stage = 3
 
-[node name="Gate_Pier_Detail_Batch_02" type="MultiMeshInstance3D" parent="GateModel_standard" unique_id=146113759]
+[node name="Gate_Pier_Detail_Batch_02" type="MultiMeshInstance3D" parent="GateModel_standard" unique_id=626123292]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_vstvc")
 metadata/gate_assembly_stage = 3
 
-[node name="Gate_Pier_Detail_Batch_03" type="MultiMeshInstance3D" parent="GateModel_standard" unique_id=163247681]
+[node name="Gate_Pier_Detail_Batch_03" type="MultiMeshInstance3D" parent="GateModel_standard" unique_id=461147504]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_gto3p")
 metadata/gate_assembly_stage = 3
 
-[node name="Gate_Pier_Detail_Batch_04" type="MultiMeshInstance3D" parent="GateModel_standard" unique_id=795616981]
+[node name="Gate_Pier_Detail_Batch_04" type="MultiMeshInstance3D" parent="GateModel_standard" unique_id=425513791]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_jgb6r")
 metadata/gate_assembly_stage = 3
 
-[node name="Gate_Pier_Detail_Batch_05" type="MultiMeshInstance3D" parent="GateModel_standard" unique_id=1861256595]
+[node name="Gate_Pier_Detail_Batch_05" type="MultiMeshInstance3D" parent="GateModel_standard" unique_id=651823485]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_lcygt")
 metadata/gate_assembly_stage = 3
 
-[node name="Gate_Pier_Detail_Batch_06" type="MultiMeshInstance3D" parent="GateModel_standard" unique_id=1404799200]
+[node name="Gate_Pier_Detail_Batch_06" type="MultiMeshInstance3D" parent="GateModel_standard" unique_id=548099193]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_k7u16")
 metadata/gate_assembly_stage = 3
 
-[node name="Gate_Pier_Detail_Batch_07" type="MultiMeshInstance3D" parent="GateModel_standard" unique_id=1029188557]
+[node name="Gate_Pier_Detail_Batch_07" type="MultiMeshInstance3D" parent="GateModel_standard" unique_id=787847022]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_55x0y")
 metadata/gate_assembly_stage = 3
 
-[node name="Gate_Pier_Detail_Batch_08" type="MultiMeshInstance3D" parent="GateModel_standard" unique_id=2054248292]
+[node name="Gate_Pier_Detail_Batch_08" type="MultiMeshInstance3D" parent="GateModel_standard" unique_id=746018264]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_cfy6f")
 metadata/gate_assembly_stage = 3
 
-[node name="Gate_Pier_Detail_Batch_09" type="MultiMeshInstance3D" parent="GateModel_standard" unique_id=1226898933]
+[node name="Gate_Pier_Detail_Batch_09" type="MultiMeshInstance3D" parent="GateModel_standard" unique_id=572234359]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_p4i3u")
 metadata/gate_assembly_stage = 3
 
-[node name="Gate_Pier_Detail_Batch_10" type="MultiMeshInstance3D" parent="GateModel_standard" unique_id=1176923772]
+[node name="Gate_Pier_Detail_Batch_10" type="MultiMeshInstance3D" parent="GateModel_standard" unique_id=1932073602]
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_7gnmj")
 metadata/gate_assembly_stage = 3
 
-[node name="GateLeafCollision_Left" type="CollisionShape3D" parent="." unique_id=1088383581]
+[node name="GateLeafCollision_Left" type="CollisionShape3D" parent="." unique_id=1875624730]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.675, 1.12, 0)
 shape = SubResource("BoxShape3D_a0pre")
 
-[node name="GateLeafCollision_Right" type="CollisionShape3D" parent="." unique_id=1878336060]
+[node name="GateLeafCollision_Right" type="CollisionShape3D" parent="." unique_id=1736048355]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.675, 1.12, 0)
 shape = SubResource("BoxShape3D_s366o")
 
-[node name="GateInteractionFront" type="Area3D" parent="." unique_id=819518555]
+[node name="GateInteractionFront" type="Area3D" parent="." unique_id=1337734721]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.32, 0.34)
 collision_layer = 8
 collision_mask = 0
@@ -4593,10 +4601,10 @@ metadata/interaction_type = "owned_plot_gate"
 metadata/interaction_action = "Close"
 metadata/interaction_target_profile = "two_sided_camera_aimed_gate_aperture"
 
-[node name="GateInteractionHitShape" type="CollisionShape3D" parent="GateInteractionFront" unique_id=1208950019]
+[node name="GateInteractionHitShape" type="CollisionShape3D" parent="GateInteractionFront" unique_id=946942802]
 shape = SubResource("BoxShape3D_v3ewd")
 
-[node name="GateInteractionRear" type="Area3D" parent="." unique_id=1537191839]
+[node name="GateInteractionRear" type="Area3D" parent="." unique_id=1293923714]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.32, -0.34)
 collision_layer = 8
 collision_mask = 0
@@ -4605,5 +4613,5 @@ metadata/interaction_type = "owned_plot_gate"
 metadata/interaction_action = "Close"
 metadata/interaction_target_profile = "two_sided_camera_aimed_gate_aperture"
 
-[node name="GateInteractionHitShape" type="CollisionShape3D" parent="GateInteractionRear" unique_id=609617760]
+[node name="GateInteractionHitShape" type="CollisionShape3D" parent="GateInteractionRear" unique_id=652758430]
 shape = SubResource("BoxShape3D_3k218")
