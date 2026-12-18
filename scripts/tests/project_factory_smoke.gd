@@ -41,20 +41,20 @@ func _run_test() -> void:
 	if int(gate.get_meta("gate_texture_count", -1)) != 0 or not bool(gate.get_meta("gate_geometry_beveled_edges", false)):
 		_fail("The Standard gate must use zero textures and real beveled structural geometry.")
 		return
-	if not bool(gate.get_meta("gate_double_leaf", false)) or bool(gate.get_meta("gate_has_support_posts", true)):
+	if not bool(gate.get_meta("gate_double_leaf", false)) or not bool(gate.get_meta("gate_has_support_posts", false)):
 		_fail("The Project Factory Standard gate must contain two independently hinged leaves and no duplicate support posts.")
 	if not is_equal_approx(float(gate.get_meta("gate_total_opening_width_metres", 0.0)), 6.70) or not is_equal_approx(float(gate.get_meta("gate_leaf_width_metres", 0.0)), 3.35) or not is_equal_approx(float(gate.get_meta("gate_leaf_height_metres", 0.0)), 2.10):
 		_fail("Project Factory gate dimensions must match the campus standard gate.")
 	if gate.get_node_or_null("GateLeafPivot_Left/Standard_Gate_Leaf") == null or gate.get_node_or_null("GateLeafPivot_Right/Standard_Gate_Leaf") == null:
 		_fail("Both campus-matched swing leaves must be present.")
 		return
-	if int(gate.get_meta("gate_picket_count", 0)) != 36 or int(gate.get_meta("gate_geometry_component_count", 0)) < 80:
+	if int(gate.get_meta("gate_picket_count", 0)) != 72 or int(gate.get_meta("gate_geometry_component_count", 0)) < 80:
 		_fail("The Standard gate geometry is missing its maximum-detail pickets or fabricated components.")
 		return
 	if str(gate.get_meta("gate_structural_detail_level", "")) != "maximum_untextured_fabrication":
 		_fail("The Standard gate must retain its maximum-detail, untextured fabrication geometry profile.")
 		return
-	if int(gate.get_meta("gate_picket_joint_count", 0)) != 108 or int(gate.get_meta("gate_picket_fastener_count", 0)) < 216:
+	if int(gate.get_meta("gate_picket_joint_count", 0)) != 216 or int(gate.get_meta("gate_picket_fastener_count", 0)) < 432:
 		_fail("The Standard gate must have mechanically detailed picket-to-rail joints across all three rails on both faces.")
 		return
 	if int(gate.get_meta("gate_cross_rail_count", 0)) != 3 or int(gate.get_meta("gate_rear_x_brace_count", 0)) != 2:
@@ -66,13 +66,13 @@ func _run_test() -> void:
 	if int(gate.get_meta("gate_geometry_batch_count", 0)) < 10 or gate.find_children("*", "MultiMeshInstance3D", true, false).size() < 10:
 		_fail("Repeated gate hardware must use the required optimized mesh batches.")
 		return
-	if gate.find_child("Gate_Post", true, false) != null or gate.find_child("Gate_Support_Post", true, false) != null:
-		_fail("The Standard gate must not generate freestanding support posts.")
+	if gate.find_children("Gate_Support_Pier", "MeshInstance3D", true, false).size() != 2 or gate.find_children("Gate_Pier_Collision", "StaticBody3D", true, false).size() != 2:
+		_fail("The Project Factory gate must include the two campus-matched structural support piers.")
 		return
 	if factory.find_children("*", "MeshInstance3D", true, false).size() < 50:
 		_fail("The Standard gate must contribute its detailed 3D mesh components.")
 		return
-	if not bool(factory.get_meta("project_factory_standard_gate_present", false)) or bool(factory.get_meta("project_factory_standard_gate_has_support_posts", true)) or int(factory.get_meta("project_factory_standard_gate_leaf_count", 0)) != 2:
+	if not bool(factory.get_meta("project_factory_standard_gate_present", false)) or not bool(factory.get_meta("project_factory_standard_gate_has_support_posts", false)) or int(factory.get_meta("project_factory_standard_gate_leaf_count", 0)) != 2:
 		_fail("Project Factory gate placement metadata is incorrect.")
 		return
 	if factory.find_children("*", "Label3D", true, false).size() != 0:
