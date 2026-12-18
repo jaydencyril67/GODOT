@@ -85,16 +85,36 @@ func _run_test() -> void:
 	var support_pier_collision_count := 0
 	var pier_diagnostics: Array[String] = []
 	for descendant in gate_descendants:
-		if descendant is MeshInstance3D and String(descendant.name).begins_with("Gate_Support_Pier"):
+		if descendant is MeshInstance3D:
 			var mesh_instance := descendant as MeshInstance3D
-			support_pier_mesh_count += 1
-			pier_diagnostics.append("MESH path=%s local=%s global=%s visible=%s mesh=%s" % [
-				str(gate.get_path_to(mesh_instance)), str(mesh_instance.position),
-				str(mesh_instance.global_position), str(mesh_instance.visible),
-				str(mesh_instance.mesh.get_class() if mesh_instance.mesh != null else "NULL")
-			])
-		if descendant is StaticBody3D and String(descendant.name).begins_with("Gate_Pier_Collision"):
+			var is_support_pier := false
+			if mesh_instance.mesh is BoxMesh:
+				var pier_box := mesh_instance.mesh as BoxMesh
+				is_support_pier = (
+					pier_box.size.is_equal_approx(Vector3(0.54, 2.12, 0.62))
+					and is_equal_approx(mesh_instance.position.y, 1.42)
+					and is_equal_approx(absf(mesh_instance.position.x), 3.70)
+				)
+			if is_support_pier:
+				support_pier_mesh_count += 1
+				pier_diagnostics.append("MESH path=%s local=%s global=%s visible=%s mesh=%s size=%s" % [
+					str(gate.get_path_to(mesh_instance)), str(mesh_instance.position),
+					str(mesh_instance.global_position), str(mesh_instance.visible),
+					str(mesh_instance.mesh.get_class()), str((mesh_instance.mesh as BoxMesh).size)
+				])
+		if descendant is StaticBody3D:
 			var pier_body := descendant as StaticBody3D
+			var is_support_pier_collision := false
+			for body_child in pier_body.get_children():
+				if body_child is CollisionShape3D:
+					var candidate_shape := body_child as CollisionShape3D
+					if candidate_shape.shape is BoxShape3D:
+						is_support_pier_collision = (
+							(candidate_shape.shape as BoxShape3D).size.is_equal_approx(Vector3(0.60, 2.65, 0.68))
+							and is_equal_approx(absf(pier_body.position.x), 3.70)
+						)
+			if not is_support_pier_collision:
+				continue
 			support_pier_collision_count += 1
 			var shape_details := "NO_COLLISION_SHAPE"
 			for body_child in pier_body.get_children():
