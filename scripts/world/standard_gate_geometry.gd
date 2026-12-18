@@ -167,30 +167,30 @@ func _build_pickets_and_sleeves() -> void:
 	picket_mesh.top_radius = 0.027
 	picket_mesh.bottom_radius = 0.027
 	picket_mesh.height = 1.91
-	picket_mesh.radial_segments = 36
-	picket_mesh.rings = 4
+	picket_mesh.radial_segments = 16
+	picket_mesh.rings = 1
 	picket_mesh.material = _face_material
 
 	var sleeve_mesh := CylinderMesh.new()
 	sleeve_mesh.top_radius = 0.039
 	sleeve_mesh.bottom_radius = 0.039
 	sleeve_mesh.height = 0.052
-	sleeve_mesh.radial_segments = 32
-	sleeve_mesh.rings = 4
+	sleeve_mesh.radial_segments = 12
+	sleeve_mesh.rings = 1
 	sleeve_mesh.material = _recess_material
 
 	var collar_mesh := TorusMesh.new()
 	collar_mesh.inner_radius = 0.038
 	collar_mesh.outer_radius = 0.049
-	collar_mesh.rings = 10
-	collar_mesh.ring_segments = 28
+	collar_mesh.rings = 6
+	collar_mesh.ring_segments = 16
 	collar_mesh.material = _highlight_material
 
 	var cap_mesh := SphereMesh.new()
 	cap_mesh.radius = 0.5
 	cap_mesh.height = 1.0
-	cap_mesh.radial_segments = 32
-	cap_mesh.rings = 12
+	cap_mesh.radial_segments = 16
+	cap_mesh.rings = 8
 	cap_mesh.material = _highlight_material
 
 	var picket_transforms: Array[Transform3D] = []
