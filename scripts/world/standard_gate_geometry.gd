@@ -430,7 +430,7 @@ func _add_box(node_name: String, dimensions: Vector3, location: Vector3, materia
 	_geometry_component_count += 1
 
 func _create_beveled_box_mesh(dimensions: Vector3, material: Material) -> ArrayMesh:
-	# Build the six planar faces, twelve chamfer strips and eight corner facets as real geometry.
+	# Build six planar faces, twelve chamfer strips and eight corner facets as real geometry.
 	var half_x := dimensions.x * 0.5
 	var half_y := dimensions.y * 0.5
 	var half_z := dimensions.z * 0.5
@@ -438,83 +438,88 @@ func _create_beveled_box_mesh(dimensions: Vector3, material: Material) -> ArrayM
 	var bevel := maxf(0.001, minf(0.024, smallest * 0.18))
 	var surface := SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	surface.set_material(material)
 
-	for sx_value in [-1.0, 1.0]:
-		var sx := float(sx_value)
+	# Six inset face planes.
+	for sx_face_value in [-1.0, 1.0]:
+		var sx_face := float(sx_face_value)
 		_append_quad(surface,
-			Vector3(sx * half_x, -half_y + bevel, -half_z + bevel),
-			Vector3(sx * half_x, half_y - bevel, -half_z + bevel),
-			Vector3(sx * half_x, half_y - bevel, half_z - bevel),
-			Vector3(sx * half_x, -half_y + bevel, half_z - bevel),
-			Vector3(sx, 0.0, 0.0))
-	for sy_value in [-1.0, 1.0]:
-		var sy := float(sy_value)
+			Vector3(sx_face * half_x, -half_y + bevel, -half_z + bevel),
+			Vector3(sx_face * half_x, half_y - bevel, -half_z + bevel),
+			Vector3(sx_face * half_x, half_y - bevel, half_z - bevel),
+			Vector3(sx_face * half_x, -half_y + bevel, half_z - bevel),
+			Vector3(sx_face, 0.0, 0.0))
+	for sy_face_value in [-1.0, 1.0]:
+		var sy_face := float(sy_face_value)
 		_append_quad(surface,
-			Vector3(-half_x + bevel, sy * half_y, -half_z + bevel),
-			Vector3(half_x - bevel, sy * half_y, -half_z + bevel),
-			Vector3(half_x - bevel, sy * half_y, half_z - bevel),
-			Vector3(-half_x + bevel, sy * half_y, half_z - bevel),
-			Vector3(0.0, sy, 0.0))
-	for sz_value in [-1.0, 1.0]:
-		var sz := float(sz_value)
+			Vector3(-half_x + bevel, sy_face * half_y, -half_z + bevel),
+			Vector3(half_x - bevel, sy_face * half_y, -half_z + bevel),
+			Vector3(half_x - bevel, sy_face * half_y, half_z - bevel),
+			Vector3(-half_x + bevel, sy_face * half_y, half_z - bevel),
+			Vector3(0.0, sy_face, 0.0))
+	for sz_face_value in [-1.0, 1.0]:
+		var sz_face := float(sz_face_value)
 		_append_quad(surface,
-			Vector3(-half_x + bevel, -half_y + bevel, sz * half_z),
-			Vector3(half_x - bevel, -half_y + bevel, sz * half_z),
-			Vector3(half_x - bevel, half_y - bevel, sz * half_z),
-			Vector3(-half_x + bevel, half_y - bevel, sz * half_z),
-			Vector3(0.0, 0.0, sz))
+			Vector3(-half_x + bevel, -half_y + bevel, sz_face * half_z),
+			Vector3(half_x - bevel, -half_y + bevel, sz_face * half_z),
+			Vector3(half_x - bevel, half_y - bevel, sz_face * half_z),
+			Vector3(-half_x + bevel, half_y - bevel, sz_face * half_z),
+			Vector3(0.0, 0.0, sz_face))
 
-	# Chamfers along the twelve long edges.
-	for sx_value in [-1.0, 1.0]:
-		var sx := float(sx_value)
-		for sy_value in [-1.0, 1.0]:
-			var sy := float(sy_value)
+	# Four chamfers parallel to each of the three box axes.
+	for sx_xy_value in [-1.0, 1.0]:
+		var sx_xy := float(sx_xy_value)
+		for sy_xy_value in [-1.0, 1.0]:
+			var sy_xy := float(sy_xy_value)
 			_append_quad(surface,
-				Vector3(sx * half_x, sy * (half_y - bevel), -half_z + bevel),
-				Vector3(sx * half_x, sy * (half_y - bevel), half_z - bevel),
-				Vector3(sx * (half_x - bevel), sy * half_y, half_z - bevel),
-				Vector3(sx * (half_x - bevel), sy * half_y, -half_z + bevel),
-				Vector3(sx, sy, 0.0).normalized())
-			for sz_value in [-1.0, 1.0]:
-				var sz := float(sz_value)
-				_append_quad(surface,
-					Vector3(sx * half_x, -half_y + bevel, sz * (half_z - bevel)),
-					Vector3(sx * half_x, half_y - bevel, sz * (half_z - bevel)),
-					Vector3(sx * (half_x - bevel), half_y - bevel, sz * half_z),
-					Vector3(sx * (half_x - bevel), -half_y + bevel, sz * half_z),
-					Vector3(sx, 0.0, sz).normalized())
-	for sy_value in [-1.0, 1.0]:
-		var sy := float(sy_value)
-		for sz_value in [-1.0, 1.0]:
-			var sz := float(sz_value)
-			_append_quad(surface,
-				Vector3(-half_x + bevel, sy * half_y, sz * (half_z - bevel)),
-				Vector3(half_x - bevel, sy * half_y, sz * (half_z - bevel)),
-				Vector3(half_x - bevel, sy * (half_y - bevel), sz * half_z),
-				Vector3(-half_x + bevel, sy * (half_y - bevel), sz * half_z),
-				Vector3(0.0, sy, sz).normalized())
+				Vector3(sx_xy * half_x, sy_xy * (half_y - bevel), -half_z + bevel),
+				Vector3(sx_xy * half_x, sy_xy * (half_y - bevel), half_z - bevel),
+				Vector3(sx_xy * (half_x - bevel), sy_xy * half_y, half_z - bevel),
+				Vector3(sx_xy * (half_x - bevel), sy_xy * half_y, -half_z + bevel),
+				Vector3(sx_xy, sy_xy, 0.0).normalized())
 
-	# Triangular corner facets close the chamfers with a clean manifold silhouette.
-	for sx_value in [-1.0, 1.0]:
-		var sx := float(sx_value)
-		for sy_value in [-1.0, 1.0]:
-			var sy := float(sy_value)
-			for sz_value in [-1.0, 1.0]:
-				var sz := float(sz_value)
+	for sx_xz_value in [-1.0, 1.0]:
+		var sx_xz := float(sx_xz_value)
+		for sz_xz_value in [-1.0, 1.0]:
+			var sz_xz := float(sz_xz_value)
+			_append_quad(surface,
+				Vector3(sx_xz * half_x, -half_y + bevel, sz_xz * (half_z - bevel)),
+				Vector3(sx_xz * half_x, half_y - bevel, sz_xz * (half_z - bevel)),
+				Vector3(sx_xz * (half_x - bevel), half_y - bevel, sz_xz * half_z),
+				Vector3(sx_xz * (half_x - bevel), -half_y + bevel, sz_xz * half_z),
+				Vector3(sx_xz, 0.0, sz_xz).normalized())
+
+	for sy_yz_value in [-1.0, 1.0]:
+		var sy_yz := float(sy_yz_value)
+		for sz_yz_value in [-1.0, 1.0]:
+			var sz_yz := float(sz_yz_value)
+			_append_quad(surface,
+				Vector3(-half_x + bevel, sy_yz * half_y, sz_yz * (half_z - bevel)),
+				Vector3(half_x - bevel, sy_yz * half_y, sz_yz * (half_z - bevel)),
+				Vector3(half_x - bevel, sy_yz * (half_y - bevel), sz_yz * half_z),
+				Vector3(-half_x + bevel, sy_yz * (half_y - bevel), sz_yz * half_z),
+				Vector3(0.0, sy_yz, sz_yz).normalized())
+
+	# Eight triangular corner facets close every chamfer without duplicated faces.
+	for sx_corner_value in [-1.0, 1.0]:
+		var sx_corner := float(sx_corner_value)
+		for sy_corner_value in [-1.0, 1.0]:
+			var sy_corner := float(sy_corner_value)
+			for sz_corner_value in [-1.0, 1.0]:
+				var sz_corner := float(sz_corner_value)
 				_append_triangle(surface,
-					Vector3(sx * half_x, sy * (half_y - bevel), sz * (half_z - bevel)),
-					Vector3(sx * (half_x - bevel), sy * half_y, sz * (half_z - bevel)),
-					Vector3(sx * (half_x - bevel), sy * (half_y - bevel), sz * half_z),
-					Vector3(sx, sy, sz).normalized())
+					Vector3(sx_corner * half_x, sy_corner * (half_y - bevel), sz_corner * (half_z - bevel)),
+					Vector3(sx_corner * (half_x - bevel), sy_corner * half_y, sz_corner * (half_z - bevel)),
+					Vector3(sx_corner * (half_x - bevel), sy_corner * (half_y - bevel), sz_corner * half_z),
+					Vector3(sx_corner, sy_corner, sz_corner).normalized())
 
-	var mesh := surface.commit()
-	mesh.surface_set_material(0, material)
-	return mesh
+	return surface.commit()
 
 func _append_quad(surface: SurfaceTool, first: Vector3, second: Vector3, third: Vector3, fourth: Vector3, normal: Vector3) -> void:
 	var ordered_second := second
 	var ordered_fourth := fourth
-	if (ordered_second - first).cross(third - first).dot(normal) < 0.0:
+	# Godot front faces use clockwise winding, so keep the face normal and winding aligned.
+	if (ordered_second - first).cross(third - first).dot(normal) > 0.0:
 		ordered_second = fourth
 		ordered_fourth = second
 	_append_vertex(surface, first, normal)
@@ -527,7 +532,7 @@ func _append_quad(surface: SurfaceTool, first: Vector3, second: Vector3, third: 
 func _append_triangle(surface: SurfaceTool, first: Vector3, second: Vector3, third: Vector3, normal: Vector3) -> void:
 	var ordered_second := second
 	var ordered_third := third
-	if (ordered_second - first).cross(ordered_third - first).dot(normal) < 0.0:
+	if (ordered_second - first).cross(ordered_third - first).dot(normal) > 0.0:
 		ordered_second = third
 		ordered_third = second
 	_append_vertex(surface, first, normal)
