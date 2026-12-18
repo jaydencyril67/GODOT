@@ -25,9 +25,13 @@ func _run_test() -> void:
 	if not bool(factory.get_meta("project_factory_has_campus_joystick", false)) or not bool(factory.get_meta("project_factory_has_run_jump_bend", false)):
 		_fail("Campus character controls are incomplete.")
 		return
-	if int(factory.get_meta("project_factory_project_bay_count", 0)) != 3:
-		_fail("Expected three procedural project bays.")
+	if not bool(factory.get_meta("project_factory_studio_geometry_removed", false)) or not bool(factory.get_meta("project_factory_world_labels_removed", false)):
+		_fail("Project Factory must remain an empty geometry workspace without studio structures or labels.")
 		return
+	for obsolete_name in ["Studio_Canopy_Roof", "Project_Factory_Welcome_Sign", "FactoryTitle", "Project_Bay_01_Title", "Bench_01_Top_-2.2"]:
+		if factory.find_child(obsolete_name, true, false) != null:
+			_fail("Obsolete Project Factory scenery or label remains: " + obsolete_name)
+			return
 	var player := factory.get_node_or_null("PlayerCharacter") as CharacterBody3D
 	var camera := factory.get_node_or_null("PlayerCamera") as Camera3D
 	if player == null or camera == null or not camera.current or player.physics_interpolation_mode != Node.PHYSICS_INTERPOLATION_MODE_ON:
