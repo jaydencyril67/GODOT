@@ -163,6 +163,12 @@ func _run_test() -> void:
 	if not bool(gate.get_meta("gate_vertex_colours_enabled", false)) or bool(gate.get_meta("gate_vertex_colour_textures_used", true)) or int(gate.get_meta("gate_vertex_colour_mesh_count", 0)) < 40 or int(gate.get_meta("gate_vertex_colour_vertex_count", 0)) < 1000:
 		_fail("The full double-leaf gate and support piers must use baked vertex colours without image textures.")
 		return
+	if str(gate.get_meta("gate_vertex_colour_style", "")) != "smooth_multi_stop_same_hue_material_gradients" or int(gate.get_meta("gate_vertex_colour_gradient_stop_count", 0)) < 5:
+		_fail("The gate must use smooth multi-stop gradients within each existing gold and black material family.")
+		return
+	if str(gate.get_meta("gate_vertex_colour_gradient_axis_mode", "")) != "longest_surface_axis_with_face_orientation_response":
+		_fail("The gate's same-colour gradients must follow each surface's geometry and face orientation.")
+		return
 	if factory.find_children("*", "MeshInstance3D", true, false).size() < 50:
 		_fail("The Standard gate must contribute its detailed 3D mesh components.")
 		return
