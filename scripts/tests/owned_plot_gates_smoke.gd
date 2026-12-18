@@ -59,9 +59,16 @@ func _run_test() -> void:
 		if closed_model == null or closed_model.get_child_count() < 4:
 			_fail("The " + str(expected["id"]) + " gate did not build its original 3D geometry.")
 			return
-		if str(closed_model.get_meta("gate_material_pipeline", "")) != "shared_128px_multi_profile_mipmapped_surface_materials":
-			_fail("The " + str(expected["id"]) + " gate did not receive the shared material-library finish.")
+		var is_standard_gate := str(expected["id"]) == "standard"
+		var expected_pipeline := "authored_vertex_colour_finish_preserved" if is_standard_gate else "shared_128px_multi_profile_mipmapped_surface_materials"
+		if str(closed_model.get_meta("gate_material_pipeline", "")) != expected_pipeline:
+			_fail("The " + str(expected["id"]) + " gate did not receive its correct authored/shared material pipeline.")
 			return
+		if is_standard_gate:
+			var standard_finish_error := _verify_standard_vertex_colour_finish(closed_model)
+			if not standard_finish_error.is_empty():
+				_fail("Standard Gate vertex-colour finish: " + standard_finish_error)
+				return
 		var textured_surface_count := 0
 		for mesh_value in closed_model.find_children("*", "MeshInstance3D", true, false):
 			var gate_mesh := mesh_value as MeshInstance3D
@@ -73,7 +80,11 @@ func _run_test() -> void:
 				_fail("The " + str(expected["id"]) + " gate contains a non-mipmapped or oversized material texture.")
 				return
 			textured_surface_count += 1
-		if textured_surface_count < 15:
+		if is_standard_gate:
+			if textured_surface_count != 0 or int(closed_model.get_meta("gate_textured_surface_count", -1)) != 0:
+				_fail("Standard Gate must retain its textureless authored vertex-colour finish.")
+				return
+		elif textured_surface_count < 15:
 			_fail("The " + str(expected["id"]) + " gate must use textured shared finishes on its main opaque surfaces.")
 			return
 		var meshes := closed_model.find_children("*", "MeshInstance3D", true, false)
@@ -142,8 +153,12 @@ func _run_test() -> void:
 		_fail("An installed player-owned gate must appear beneath its own dedicated campus asset root.")
 		return
 	var installed_gate_model := installed_gate.get_node_or_null("GateModel_standard") as Node3D
-	if installed_gate_model == null or str(installed_gate_model.get_meta("gate_material_pipeline", "")) != "shared_128px_multi_profile_mipmapped_surface_materials":
-		_fail("Installed gates must use the same shared textured finish as catalogue previews.")
+	if installed_gate_model == null or str(installed_gate_model.get_meta("gate_material_pipeline", "")) != "authored_vertex_colour_finish_preserved":
+		_fail("Installed Standard Gate must retain its authored vertex-colour finish.")
+		return
+	var installed_finish_error := _verify_standard_vertex_colour_finish(installed_gate_model)
+	if not installed_finish_error.is_empty():
+		_fail("Installed Standard Gate vertex-colour finish: " + installed_finish_error)
 		return
 	if installed_gate.global_position.distance_to(Vector3(-206.0, 0.0, 225.0)) > 0.01:
 		_fail("LAND-01's gate must align with the actual east-side player entrance.")
@@ -513,6 +528,36 @@ func _run_test() -> void:
 	world.queue_free()
 	await process_frame
 	quit(0)
+
+
+func _verify_standard_vertex_colour_finish(model: Node3D) -> String:
+	var checked_surfaces := 0
+	for node_type in ["MeshInstance3D", "MultiMeshInstance3D"]:
+		for value in model.find_children("*", node_type, true, false):
+			var mesh: Mesh
+			if node_type == "MeshInstance3D":
+				var instance := value as MeshInstance3D
+				if instance.material_override != null:
+					return "%s unexpectedly replaces its authored material." % instance.name
+				mesh = instance.mesh
+			else:
+				var multi := value as MultiMeshInstance3D
+				if multi.material_override != null:
+					return "%s unexpectedly replaces its authored MultiMesh material." % multi.name
+				mesh = multi.multimesh.mesh if multi.multimesh != null else null
+			if mesh == null:
+				continue
+			for surface_index in range(mesh.get_surface_count()):
+				var arrays := mesh.surface_get_arrays(surface_index)
+				if arrays.size() <= Mesh.ARRAY_COLOR or not (arrays[Mesh.ARRAY_COLOR] is PackedColorArray) or (arrays[Mesh.ARRAY_COLOR] as PackedColorArray).is_empty():
+					return "%s surface %d has no baked vertex colours." % [value.name, surface_index]
+				var material := mesh.surface_get_material(surface_index) as StandardMaterial3D
+				if material == null or not material.vertex_color_use_as_albedo:
+					return "%s surface %d does not use vertex colours as albedo." % [value.name, surface_index]
+				checked_surfaces += 1
+	if checked_surfaces <= 0:
+		return "No MeshInstance3D or MultiMeshInstance3D vertex-colour surfaces were verified."
+	return ""
 
 
 func _get_gate_leaf_physics_mismatch(leaf_collision_shapes: Array) -> String:
