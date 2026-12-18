@@ -76,6 +76,14 @@ func _build_main_frame() -> void:
 	_add_box("Gate_Upper_Rail_Face_Inlay", Vector3(5.12, 0.018, 0.020), Vector3(2.80, 1.385, 0.079), _highlight_material)
 	_add_box("Gate_Lower_Rail_Face_Inlay", Vector3(5.12, 0.018, 0.020), Vector3(2.80, 0.675, 0.079), _highlight_material)
 
+	# Fine round-over beads along the front-facing frame edges soften the square-tube silhouette.
+	for x_edge in [0.025, 0.215, GATE_WIDTH - 0.215, GATE_WIDTH - 0.025]:
+		_add_cylinder_y("Gate_Front_Stile_Rounded_Edge_Bead", 0.014, 2.16, Vector3(x_edge, 1.225, 0.086), _highlight_material)
+	for y_edge in [0.025, 0.175, 2.28, 2.43]:
+		_add_cylinder_x("Gate_Front_Perimeter_Rounded_Edge_Bead", 0.013, 5.28, Vector3(2.80, y_edge, 0.086), _highlight_material)
+	for y_edge in [0.595, 0.705, 1.305, 1.415]:
+		_add_cylinder_x("Gate_Front_Cross_Rail_Rounded_Edge_Bead", 0.010, 5.08, Vector3(2.80, y_edge, 0.067), _highlight_material)
+
 	# Narrow stepped end caps and corner plates make the frame read as fabricated steelwork.
 	for x_side in [0.12, GATE_WIDTH - 0.12]:
 		_add_box("Gate_Top_Stile_Cap", Vector3(0.25, 0.045, 0.205), Vector3(x_side, 2.425, 0.0), _highlight_material)
@@ -132,7 +140,7 @@ func _build_rear_brace() -> void:
 		0.075,
 		0.075,
 		_recess_material,
-		0.125
+		-0.125
 	)
 	_add_box("Gate_Rear_Brace_Hinge_End_Pad", Vector3(0.24, 0.22, 0.025), Vector3(0.31, 0.34, -0.169), _frame_material)
 	_add_box("Gate_Rear_Brace_Latch_End_Pad", Vector3(0.24, 0.22, 0.025), Vector3(5.29, 2.12, -0.169), _frame_material)
