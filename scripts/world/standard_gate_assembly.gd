@@ -98,10 +98,10 @@ func _create_support_piers() -> void:
 	# Detailed, untextured masonry/concrete gate piers. The outer silhouette
 	# stays within the campus 0.54 x 2.55 m pier envelope and retains its
 	# independent collision body; all extra detail is shallow relief geometry.
-	var stone := _pier_material("#AEB8BE")
-	var stone_light := _pier_material("#D2D9DD")
-	var stone_shadow := _pier_material("#7F8B93")
-	var metal := _pier_material("#687780")
+	var stone := _pier_material("#242321")
+	var stone_light := _pier_material("#B58A3C")
+	var stone_shadow := _pier_material("#101113")
+	var metal := _pier_material("#D1A447")
 	for side_value in [-1.0, 1.0]:
 		var side: float = float(side_value)
 		var x: float = side * 3.70
@@ -230,7 +230,7 @@ func _apply_vertex_colour_finish() -> void:
 	set_meta("gate_vertex_colour_triangle_counts_preserved", triangle_count_before == triangle_count_after)
 	set_meta("gate_vertex_colour_multimesh_batches_preserved", true)
 	set_meta("gate_vertex_colour_textures_used", false)
-	set_meta("gate_vertex_colour_style", "subtle_per_vertex_rgb_variation_no_subdivision")
+	set_meta("gate_vertex_colour_style", "gold_black_material_base_with_layered_per_vertex_tonal_variation")
 
 func _build_vertex_colour_mesh(source_mesh: Mesh) -> ArrayMesh:
 	var output := ArrayMesh.new()
@@ -243,12 +243,21 @@ func _build_vertex_colour_mesh(source_mesh: Mesh) -> ArrayMesh:
 			continue
 		var colours := PackedColorArray()
 		colours.resize(source_vertices.size())
+		var source_material := source_mesh.surface_get_material(surface_index)
+		var base_colour := Color.WHITE
+		if source_material is StandardMaterial3D:
+			base_colour = (source_material as StandardMaterial3D).albedo_color
 		for vertex_index in range(source_vertices.size()):
 			var point: Vector3 = source_vertices[vertex_index]
 			var seed_value := sin(point.x * 127.1 + point.y * 311.7 + point.z * 74.7) * 43758.5453
 			var variation := absf(seed_value - floorf(seed_value))
-			var factor := 0.965 + variation * 0.07
-			colours[vertex_index] = Color(factor * 1.015, factor, factor * 0.985, 1.0)
+			# Broad tonal range keeps gold and black visibly distinct; restrained
+			# variation across vertices adds natural metal response without textures.
+			var factor := 0.84 + variation * 0.30
+			colours[vertex_index] = Color(
+				clampf(base_colour.r * factor, 0.0, 1.0),
+				clampf(base_colour.g * factor, 0.0, 1.0),
+				clampf(base_colour.b * factor, 0.0, 1.0), 1.0)
 		# Duplicate the original surface arrays so index buffers, normals, UVs,
 		# tangents and every other supported channel remain unchanged.
 		var coloured_arrays: Array = source_arrays.duplicate()
@@ -326,8 +335,8 @@ func _optimize_gate_shadow_casters() -> void:
 func _pier_material(hex_colour: String) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
 	material.albedo_color = Color(hex_colour)
-	material.roughness = 0.9
-	material.metallic = 0.0
+	material.roughness = 0.62 if Color(hex_colour).r > 0.35 else 0.82
+	material.metallic = 0.42 if Color(hex_colour).r > 0.35 else 0.18
 	return material
 
 func _add_pier_box(node_name: String, dimensions: Vector3, local_position: Vector3, material: Material) -> void:
