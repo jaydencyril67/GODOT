@@ -98,10 +98,13 @@ func _run_test() -> void:
 		if descendant is MeshInstance3D:
 			var mesh_instance := descendant as MeshInstance3D
 			var is_support_pier := false
-			if mesh_instance.mesh is BoxMesh:
-				var pier_box := mesh_instance.mesh as BoxMesh
+			if mesh_instance.mesh != null:
+				# Vertex-colour baking intentionally converts BoxMesh resources to
+				# ArrayMesh while preserving their exact vertex bounds and topology.
+				# Validate the resulting mesh bounds rather than requiring BoxMesh.
+				var baked_dimensions := mesh_instance.mesh.get_aabb().size
 				is_support_pier = (
-					pier_box.size.is_equal_approx(Vector3(0.54, 2.12, 0.62))
+					baked_dimensions.is_equal_approx(Vector3(0.54, 2.12, 0.62))
 					and is_equal_approx(mesh_instance.position.y, 1.42)
 					and is_equal_approx(absf(mesh_instance.position.x), 3.70)
 				)
