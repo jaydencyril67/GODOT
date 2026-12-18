@@ -1,0 +1,307 @@
+extends Node3D
+## Procedural, textureless Standard swing-gate leaf.
+## The root origin is the hinge pivot. The gate is deliberately built without support posts.
+const GATE_WIDTH := 5.60
+const GATE_HEIGHT := 2.45
+const PICKET_COUNT := 20
+const PICKET_FIRST_X := 0.34
+const PICKET_LAST_X := 5.26
+
+var _frame_material: StandardMaterial3D
+var _face_material: StandardMaterial3D
+var _highlight_material: StandardMaterial3D
+var _recess_material: StandardMaterial3D
+var _fastener_material: StandardMaterial3D
+var _geometry_component_count := 0
+var _batch_count := 0
+
+func _ready() -> void:
+	name = "Standard_Gate_Leaf"
+	set_meta("gate_tier", "standard")
+	set_meta("gate_leaf_only", true)
+	set_meta("gate_has_support_posts", false)
+	set_meta("gate_swing_leaf", true)
+	set_meta("gate_swing_axis_local", Vector3.ZERO)
+	set_meta("gate_geometry_only", true)
+	set_meta("gate_textures_used", false)
+	set_meta("gate_material_style", "untextured_white_grey_clay")
+	_create_clay_materials()
+	_build_main_frame()
+	_build_pickets_and_sleeves()
+	_build_rear_brace()
+	_build_hinges()
+	_build_latch_hardware()
+	_build_corner_and_surface_details()
+	_build_collision()
+	set_meta("gate_geometry_component_count", _geometry_component_count)
+	set_meta("gate_geometry_batch_count", _batch_count)
+	set_meta("gate_picket_count", PICKET_COUNT)
+	set_meta("gate_ready", true)
+
+func _create_clay_materials() -> void:
+	_frame_material = _clay_material("#C8CFD5")
+	_face_material = _clay_material("#D9DEE2")
+	_highlight_material = _clay_material("#EEF1F3")
+	_recess_material = _clay_material("#A3ADB5")
+	_fastener_material = _clay_material("#F5F6F7")
+
+func _clay_material(hex_colour: String) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color(hex_colour)
+	material.roughness = 0.88
+	material.metallic = 0.0
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
+	material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR
+	return material
+
+func _build_main_frame() -> void:
+	# Thick square-section perimeter stiles and rails.
+	_add_box("Gate_Hinge_Side_Stile", Vector3(0.22, GATE_HEIGHT, 0.18), Vector3(0.12, GATE_HEIGHT * 0.5, 0.0), _frame_material)
+	_add_box("Gate_Latch_Side_Stile", Vector3(0.22, GATE_HEIGHT, 0.18), Vector3(GATE_WIDTH - 0.12, GATE_HEIGHT * 0.5, 0.0), _frame_material)
+	_add_box("Gate_Top_Perimeter_Rail", Vector3(GATE_WIDTH, 0.19, 0.18), Vector3(GATE_WIDTH * 0.5, GATE_HEIGHT - 0.095, 0.0), _frame_material)
+	_add_box("Gate_Bottom_Perimeter_Rail", Vector3(GATE_WIDTH, 0.20, 0.18), Vector3(GATE_WIDTH * 0.5, 0.10, 0.0), _frame_material)
+
+	# Two structural cross-rails divide and brace the open picket field.
+	_add_box("Gate_Upper_Cross_Rail", Vector3(GATE_WIDTH - 0.42, 0.105, 0.135), Vector3(GATE_WIDTH * 0.5, 1.36, 0.0), _frame_material)
+	_add_box("Gate_Lower_Cross_Rail", Vector3(GATE_WIDTH - 0.42, 0.105, 0.135), Vector3(GATE_WIDTH * 0.5, 0.65, 0.0), _frame_material)
+
+	# Raised face beads create stepped edges without applying a finished material.
+	for x_side in [0.12, GATE_WIDTH - 0.12]:
+		for x_offset in [-0.069, 0.069]:
+			_add_box("Gate_Stile_Front_Bead", Vector3(0.022, 2.22, 0.025), Vector3(x_side + x_offset, 1.225, -0.102), _highlight_material)
+		_add_box("Gate_Stile_Back_Bead", Vector3(0.018, 2.18, 0.020), Vector3(x_side, 1.225, 0.102), _recess_material)
+
+	_add_box("Gate_Top_Face_Inlay", Vector3(5.25, 0.025, 0.024), Vector3(2.80, 2.315, -0.104), _highlight_material)
+	_add_box("Gate_Bottom_Face_Inlay", Vector3(5.23, 0.022, 0.024), Vector3(2.80, 0.135, -0.104), _highlight_material)
+	_add_box("Gate_Upper_Rail_Face_Inlay", Vector3(5.12, 0.018, 0.020), Vector3(2.80, 1.385, -0.079), _highlight_material)
+	_add_box("Gate_Lower_Rail_Face_Inlay", Vector3(5.12, 0.018, 0.020), Vector3(2.80, 0.675, -0.079), _highlight_material)
+
+	# Narrow stepped end caps and corner plates make the frame read as fabricated steelwork.
+	for x_side in [0.12, GATE_WIDTH - 0.12]:
+		_add_box("Gate_Top_Stile_Cap", Vector3(0.25, 0.045, 0.205), Vector3(x_side, 2.425, 0.0), _highlight_material)
+		_add_box("Gate_Bottom_Stile_Foot", Vector3(0.25, 0.055, 0.205), Vector3(x_side, 0.028, 0.0), _recess_material)
+		for y_pos in [0.31, 2.13]:
+			_add_box("Gate_Corner_Gusset_Plate", Vector3(0.25, 0.19, 0.025), Vector3(x_side, y_pos, -0.105), _face_material)
+
+func _build_pickets_and_sleeves() -> void:
+	var spacing := (PICKET_LAST_X - PICKET_FIRST_X) / float(PICKET_COUNT - 1)
+	var picket_mesh := CylinderMesh.new()
+	picket_mesh.top_radius = 0.027
+	picket_mesh.bottom_radius = 0.027
+	picket_mesh.height = 1.91
+	picket_mesh.radial_segments = 20
+	picket_mesh.rings = 3
+	picket_mesh.material = _face_material
+
+	var sleeve_mesh := CylinderMesh.new()
+	sleeve_mesh.top_radius = 0.039
+	sleeve_mesh.bottom_radius = 0.039
+	sleeve_mesh.height = 0.052
+	sleeve_mesh.radial_segments = 20
+	sleeve_mesh.rings = 2
+	sleeve_mesh.material = _recess_material
+
+	var cap_mesh := SphereMesh.new()
+	cap_mesh.radius = 0.5
+	cap_mesh.height = 1.0
+	cap_mesh.radial_segments = 16
+	cap_mesh.rings = 8
+	cap_mesh.material = _highlight_material
+
+	var picket_transforms: Array[Transform3D] = []
+	var sleeve_transforms: Array[Transform3D] = []
+	var cap_transforms: Array[Transform3D] = []
+	for index in range(PICKET_COUNT):
+		var x_pos := PICKET_FIRST_X + spacing * float(index)
+		picket_transforms.append(Transform3D(Basis.IDENTITY, Vector3(x_pos, 1.25, 0.0)))
+		for y_pos in [0.65, 1.36]:
+			sleeve_transforms.append(Transform3D(Basis.IDENTITY, Vector3(x_pos, y_pos, 0.0)))
+		cap_transforms.append(Transform3D(Basis.IDENTITY.scaled(Vector3(0.072, 0.046, 0.072)), Vector3(x_pos, 2.225, 0.0)))
+		cap_transforms.append(Transform3D(Basis.IDENTITY.scaled(Vector3(0.065, 0.035, 0.065)), Vector3(x_pos, 0.285, 0.0)))
+
+	_add_multimesh_batch("Gate_Vertical_Round_Pickets_Batch", picket_mesh, picket_transforms)
+	_add_multimesh_batch("Gate_Picket_Cross_Rail_Sleeves_Batch", sleeve_mesh, sleeve_transforms)
+	_add_multimesh_batch("Gate_Flat_Round_Picket_Caps_Batch", cap_mesh, cap_transforms)
+
+func _build_rear_brace() -> void:
+	# A restrained diagonal brace sits on the reverse face; it is structural, not decorative texture.
+	_add_beam_between(
+		"Gate_Rear_Diagonal_Structural_Brace",
+		Vector2(0.27, 0.30),
+		Vector2(5.33, 2.17),
+		0.075,
+		0.075,
+		_recess_material,
+		0.125
+	)
+	_add_box("Gate_Rear_Brace_Hinge_End_Pad", Vector3(0.24, 0.22, 0.025), Vector3(0.31, 0.34, 0.169), _frame_material)
+	_add_box("Gate_Rear_Brace_Latch_End_Pad", Vector3(0.24, 0.22, 0.025), Vector3(5.29, 2.12, 0.169), _frame_material)
+
+func _build_hinges() -> void:
+	# Two gate-mounted hinge assemblies. No wall, fence or support posts are created.
+	for hinge_index in range(2):
+		var y_pos := 0.53 if hinge_index == 0 else 1.92
+		_add_box("Gate_Hinge_Leaf_Plate_%02d" % hinge_index, Vector3(0.27, 0.36, 0.045), Vector3(0.105, y_pos, -0.145), _face_material)
+		_add_box("Gate_Hinge_Plate_Recess_%02d" % hinge_index, Vector3(0.17, 0.25, 0.018), Vector3(0.105, y_pos, -0.174), _recess_material)
+		_add_cylinder_y("Gate_Hinge_Knuckle_%02d" % hinge_index, 0.058, 0.48, Vector3(-0.045, y_pos, -0.005), _frame_material)
+		for cap_offset in [-0.215, 0.215]:
+			_add_cylinder_y("Gate_Hinge_Knuckle_End_Ring", 0.064, 0.026, Vector3(-0.045, y_pos + cap_offset, -0.005), _highlight_material)
+		_add_box("Gate_Hinge_Barrel_Seat_%02d" % hinge_index, Vector3(0.12, 0.20, 0.08), Vector3(0.005, y_pos, -0.02), _recess_material)
+
+func _build_latch_hardware() -> void:
+	# Fabricated latch plate, lock housing, spindle, handle and projecting latch tongue.
+	_add_box("Gate_Latch_Mounting_Plate", Vector3(0.25, 0.43, 0.045), Vector3(5.48, 1.24, -0.145), _face_material)
+	_add_box("Gate_Latch_Recessed_Centre_Plate", Vector3(0.16, 0.31, 0.020), Vector3(5.48, 1.24, -0.176), _recess_material)
+	_add_box("Gate_Latch_Lock_Housing", Vector3(0.13, 0.17, 0.085), Vector3(5.47, 1.22, -0.220), _frame_material)
+	_add_cylinder_z("Gate_Latch_Spindle_Rosette", 0.064, 0.035, Vector3(5.47, 1.36, -0.278), _highlight_material)
+	_add_cylinder_z("Gate_Latch_Spindle_Core", 0.027, 0.055, Vector3(5.47, 1.36, -0.314), _recess_material)
+	_add_cylinder_x("Gate_Latch_Lever_Grip", 0.027, 0.25, Vector3(5.59, 1.36, -0.335), _highlight_material)
+	_add_cylinder_x("Gate_Latch_Lever_End_Collar", 0.038, 0.045, Vector3(5.715, 1.36, -0.335), _recess_material)
+	_add_box("Gate_Latch_Tongue", Vector3(0.21, 0.075, 0.075), Vector3(5.61, 1.21, 0.005), _frame_material)
+	_add_box("Gate_Latch_Tongue_End", Vector3(0.045, 0.11, 0.09), Vector3(5.715, 1.21, 0.005), _highlight_material)
+	_add_cylinder_z("Gate_Key_Cylinder", 0.028, 0.026, Vector3(5.47, 1.09, -0.283), _highlight_material)
+	_add_cylinder_z("Gate_Keyhole_Recess", 0.010, 0.028, Vector3(5.47, 1.09, -0.304), _recess_material)
+
+func _build_corner_and_surface_details() -> void:
+	var fastener_mesh := SphereMesh.new()
+	fastener_mesh.radius = 0.5
+	fastener_mesh.height = 1.0
+	fastener_mesh.radial_segments = 12
+	fastener_mesh.rings = 6
+	fastener_mesh.material = _fastener_material
+	var fastener_transforms: Array[Transform3D] = []
+
+	# Four small headed fasteners on each corner plate.
+	for x_side in [0.12, GATE_WIDTH - 0.12]:
+		for y_pos in [0.31, 2.13]:
+			for x_offset in [-0.075, 0.075]:
+				for y_offset in [-0.045, 0.045]:
+					fastener_transforms.append(
+						Transform3D(
+							Basis.IDENTITY.scaled(Vector3(0.038, 0.038, 0.018)),
+							Vector3(x_side + x_offset, y_pos + y_offset, -0.124)
+						)
+					)
+
+	# Small rail-end fasteners and hinge/latch plate bolts.
+	for x_side in [0.34, GATE_WIDTH - 0.34]:
+		for y_pos in [0.65, 1.36]:
+			fastener_transforms.append(Transform3D(Basis.IDENTITY.scaled(Vector3(0.026, 0.026, 0.014)), Vector3(x_side, y_pos, -0.086)))
+	for y_pos in [0.40, 0.66, 1.79, 2.05]:
+		fastener_transforms.append(Transform3D(Basis.IDENTITY.scaled(Vector3(0.036, 0.036, 0.018)), Vector3(0.105, y_pos, -0.181)))
+	for y_pos in [1.08, 1.40]:
+		fastener_transforms.append(Transform3D(Basis.IDENTITY.scaled(Vector3(0.036, 0.036, 0.018)), Vector3(5.48, y_pos, -0.181)))
+
+	_add_multimesh_batch("Gate_Fabrication_Fasteners_Batch", fastener_mesh, fastener_transforms)
+
+	# Fine seam bars along the face of the lower rail and around the latch edge.
+	_add_box("Gate_Lower_Rail_Seam_Left", Vector3(2.20, 0.014, 0.012), Vector3(1.32, 0.185, -0.096), _recess_material)
+	_add_box("Gate_Lower_Rail_Seam_Right", Vector3(2.20, 0.014, 0.012), Vector3(4.28, 0.185, -0.096), _recess_material)
+	_add_box("Gate_Latch_Edge_Guard", Vector3(0.035, 1.55, 0.025), Vector3(5.595, 1.23, -0.106), _highlight_material)
+
+func _build_collision() -> void:
+	var body := StaticBody3D.new()
+	body.name = "Gate_Leaf_Collision"
+	body.collision_layer = 1
+	body.collision_mask = 1
+	var collision := CollisionShape3D.new()
+	collision.name = "Gate_Leaf_Bounds"
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(GATE_WIDTH, GATE_HEIGHT, 0.24)
+	collision.shape = shape
+	collision.position = Vector3(GATE_WIDTH * 0.5, GATE_HEIGHT * 0.5, 0.0)
+	body.add_child(collision)
+	add_child(body)
+
+func _add_box(node_name: String, dimensions: Vector3, location: Vector3, material: Material) -> void:
+	var mesh := BoxMesh.new()
+	mesh.size = dimensions
+	mesh.material = material
+	var visual := MeshInstance3D.new()
+	visual.name = node_name
+	visual.mesh = mesh
+	visual.position = location
+	visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	add_child(visual)
+	_geometry_component_count += 1
+
+func _add_cylinder_y(node_name: String, radius: float, height: float, location: Vector3, material: Material) -> void:
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = radius
+	mesh.bottom_radius = radius
+	mesh.height = height
+	mesh.radial_segments = 24
+	mesh.rings = 3
+	mesh.material = material
+	var visual := MeshInstance3D.new()
+	visual.name = node_name
+	visual.mesh = mesh
+	visual.position = location
+	visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	add_child(visual)
+	_geometry_component_count += 1
+
+func _add_cylinder_x(node_name: String, radius: float, height: float, location: Vector3, material: Material) -> void:
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = radius
+	mesh.bottom_radius = radius
+	mesh.height = height
+	mesh.radial_segments = 24
+	mesh.rings = 3
+	mesh.material = material
+	var visual := MeshInstance3D.new()
+	visual.name = node_name
+	visual.mesh = mesh
+	visual.position = location
+	visual.rotation.z = -PI * 0.5
+	visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	add_child(visual)
+	_geometry_component_count += 1
+
+func _add_cylinder_z(node_name: String, radius: float, height: float, location: Vector3, material: Material) -> void:
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = radius
+	mesh.bottom_radius = radius
+	mesh.height = height
+	mesh.radial_segments = 24
+	mesh.rings = 3
+	mesh.material = material
+	var visual := MeshInstance3D.new()
+	visual.name = node_name
+	visual.mesh = mesh
+	visual.position = location
+	visual.rotation.x = PI * 0.5
+	visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	add_child(visual)
+	_geometry_component_count += 1
+
+func _add_multimesh_batch(node_name: String, mesh: Mesh, transforms: Array[Transform3D]) -> void:
+	if transforms.is_empty():
+		return
+	var multi_mesh := MultiMesh.new()
+	multi_mesh.transform_format = MultiMesh.TRANSFORM_3D
+	multi_mesh.mesh = mesh
+	multi_mesh.instance_count = transforms.size()
+	for index in range(transforms.size()):
+		multi_mesh.set_instance_transform(index, transforms[index])
+	var visual := MultiMeshInstance3D.new()
+	visual.name = node_name
+	visual.multimesh = multi_mesh
+	visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	add_child(visual)
+	_geometry_component_count += 1
+	_batch_count += 1
+
+func _add_beam_between(node_name: String, start: Vector2, finish: Vector2, thickness: float, depth: float, material: Material, z_depth: float) -> void:
+	var direction := finish - start
+	var mesh := BoxMesh.new()
+	mesh.size = Vector3(direction.length(), thickness, depth)
+	mesh.material = material
+	var visual := MeshInstance3D.new()
+	visual.name = node_name
+	visual.mesh = mesh
+	visual.position = Vector3((start.x + finish.x) * 0.5, (start.y + finish.y) * 0.5, z_depth)
+	visual.rotation.z = direction.angle()
+	visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	add_child(visual)
+	_geometry_component_count += 1
