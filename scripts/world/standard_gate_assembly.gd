@@ -176,7 +176,9 @@ func _build_vertex_colour_mesh(source_mesh: Mesh) -> ArrayMesh:
 		if source_vertices.size() < 3:
 			continue
 		var source_normals: PackedVector3Array = source_arrays[Mesh.ARRAY_NORMAL]
-		var source_indices: PackedInt32Array = source_arrays[Mesh.ARRAY_INDEX]
+		var source_indices := PackedInt32Array()
+		if source_arrays[Mesh.ARRAY_INDEX] is PackedInt32Array:
+			source_indices = source_arrays[Mesh.ARRAY_INDEX] as PackedInt32Array
 		var triangle_count := source_indices.size() if not source_indices.is_empty() else source_vertices.size()
 		var vertices := PackedVector3Array()
 		var normals := PackedVector3Array()
