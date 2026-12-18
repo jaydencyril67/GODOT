@@ -69,6 +69,12 @@ func _run_test() -> void:
 	if gate.find_children("Gate_Support_Pier", "MeshInstance3D", true, false).size() != 2 or gate.find_children("Gate_Pier_Collision", "StaticBody3D", true, false).size() != 2:
 		_fail("The Project Factory gate must include the two campus-matched structural support piers.")
 		return
+	if gate.find_children("Gate_Pier_Front_Panel_Recess", "MeshInstance3D", true, false).size() != 4 or gate.find_children("Gate_Pier_Hinge_Backplate", "MeshInstance3D", true, false).size() != 4:
+		_fail("Both gate piers must include detailed recessed panel geometry and reinforced hinge mounting plates.")
+		return
+	if str(gate.get_meta("gate_support_pier_detail_level", "")) != "high_structural_masonry_relief" or int(gate.get_meta("gate_support_pier_count", 0)) != 2:
+		_fail("Detailed support pier metadata is incomplete.")
+		return
 	if factory.find_children("*", "MeshInstance3D", true, false).size() < 50:
 		_fail("The Standard gate must contribute its detailed 3D mesh components.")
 		return
