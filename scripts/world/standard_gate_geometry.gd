@@ -112,7 +112,7 @@ func _build_rail_joint_hardware() -> void:
 	for x_side in [0.255, GATE_WIDTH - 0.255]:
 		for y_pos in [0.65, 1.36]:
 			for face_sign in [-1.0, 1.0]:
-				var face_z := face_sign * 0.092
+				var face_z: float = float(face_sign) * 0.092
 				_add_box("Gate_Cross_Rail_End_Bridge_Plate", Vector3(0.10, 0.22, 0.032), Vector3(x_side, y_pos, face_z), _face_material)
 				_add_box("Gate_Cross_Rail_End_Plate_Recess", Vector3(0.052, 0.13, 0.014), Vector3(x_side, y_pos, face_sign * 0.115), _recess_material)
 				for bolt_x in [-0.026, 0.026]:
@@ -121,7 +121,7 @@ func _build_rail_joint_hardware() -> void:
 
 	# A narrow formed rib follows each visible cross-rail edge and gives the steel section depth.
 	for face_sign in [-1.0, 1.0]:
-		var face_z := face_sign * 0.078
+		var face_z: float = float(face_sign) * 0.078
 		for y_pos in [0.595, 0.705, 1.305, 1.415]:
 			_add_box("Gate_Cross_Rail_Folded_Lip", Vector3(4.96, 0.018, 0.018), Vector3(2.80, y_pos, face_z), _highlight_material)
 
