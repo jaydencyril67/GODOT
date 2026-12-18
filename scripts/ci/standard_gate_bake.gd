@@ -34,6 +34,10 @@ func _run_bake() -> void:
 		_fail("The source assembly emitted completion without gate_ready=true.")
 		return
 	assembly.name = "GateModel_standard"
+	# Mirror the assembly metadata onto the StaticBody3D root, the public
+	# contract consumed by Project Factory and the campus gate manager.
+	for metadata_key in assembly.get_meta_list():
+		gate_body.set_meta(metadata_key, assembly.get_meta(metadata_key))
 
 	# The source assembly owns the visible geometry and pier bodies. The two
 	# moving-leaf colliders and interaction targets are authored at the gate root
@@ -69,12 +73,30 @@ func _run_bake() -> void:
 			_fail("Campus leaf collider is not a valid direct child of the gate root: " + side)
 			return
 
+	# Batch anonymous static mesh nodes per moving leaf and fixed assembly
+	# parent. Named fabrication parts, collisions and existing MultiMeshes stay
+	# intact. Source transforms, materials and vertex-colour arrays are retained.
+	var merged_source_components := 0
+	for side in ["Left", "Right"]:
+		var leaf_root := assembly.get_node("GateLeafPivot_" + side + "/Standard_Gate_Leaf") as Node3D
+		merged_source_components += _batch_generated_mesh_children(leaf_root)
+	merged_source_components += _batch_generated_mesh_children(assembly)
+	var triangles_before_batch := _count_total_triangles(assembly)
+	print("[STANDARD_GATE_BAKE] Geometry batching removed %d anonymous mesh nodes; triangles_before_batch=%d." % [merged_source_components, triangles_before_batch])
+
 	# Geometry is now complete and static. Strip generator scripts so loading the
 	# saved scene cannot regenerate duplicate geometry at runtime.
 	_strip_generation_scripts(assembly)
 	_set_owner_recursive(gate_body, gate_body)
 
 	var mesh_stats := _collect_mesh_stats(assembly)
+	var triangles_after_batch := _count_total_triangles(assembly)
+	if triangles_before_batch != triangles_after_batch:
+		_fail("Static geometry batching changed triangle count: before=%d after=%d." % [triangles_before_batch, triangles_after_batch])
+		return
+	if mesh_stats.mesh_count + mesh_stats.multimesh_count > 240:
+		_fail("Baked Standard Gate exceeds the 240-component mobile visual budget: meshes=%d multimeshes=%d." % [mesh_stats.mesh_count, mesh_stats.multimesh_count])
+		return
 	var source_triangles_before := int(assembly.get_meta("gate_vertex_colour_triangle_count_before", -1))
 	var source_triangles_after := int(assembly.get_meta("gate_vertex_colour_triangle_count_after", -1))
 	if source_triangles_before < 0 or source_triangles_before != source_triangles_after:
@@ -149,6 +171,10 @@ func _run_bake() -> void:
 		"leaf_height_metres": LEAF_HEIGHT,
 		"opening_width_metres": LEAF_WIDTH * 2.0,
 		"mesh_instance_count": mesh_stats.mesh_count,
+		"mobile_visual_component_count": mesh_stats.mesh_count + mesh_stats.multimesh_count,
+		"anonymous_mesh_components_batched": merged_source_components,
+		"triangle_count_before_static_batching": triangles_before_batch,
+		"triangle_count_after_static_batching": triangles_after_batch,
 		"multimesh_instance_count": mesh_stats.multimesh_count,
 		"vertex_colour_mesh_count": mesh_stats.vertex_colour_mesh_count,
 		"triangle_count_before_vertex_colours": source_triangles_before,
@@ -169,6 +195,95 @@ func _run_bake() -> void:
 	gate_body.queue_free()
 	print("STANDARD_GATE_BAKE_VALIDATION: PASS")
 	quit(0)
+
+func _batch_generated_mesh_children(parent: Node3D) -> int:
+	if not is_instance_valid(parent):
+		return 0
+	var groups: Dictionary = {}
+	var removed_count := 0
+	for child in parent.get_children():
+		if not child is MeshInstance3D:
+			continue
+		var instance := child as MeshInstance3D
+		if not String(instance.name).begins_with("@MeshInstance3D@") or instance.mesh == null:
+			continue
+		var stage := int(instance.get_meta("gate_assembly_stage", 4))
+		var cast_shadow := instance.cast_shadow
+		for surface_index in range(instance.mesh.get_surface_count()):
+			if instance.mesh.surface_get_primitive_type(surface_index) != Mesh.PRIMITIVE_TRIANGLES:
+				continue
+			var material: Material = instance.material_override
+			if material == null:
+				material = instance.mesh.surface_get_material(surface_index)
+			var group_key := "%s|stage=%d|visible=%s|shadow=%d" % [_material_batch_key(material), stage, str(instance.visible), cast_shadow]
+			var group: Dictionary = groups.get(group_key, {})
+			var surface_tool := group.get("tool") as SurfaceTool
+			if surface_tool == null:
+				surface_tool = SurfaceTool.new()
+				surface_tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+				surface_tool.set_material(material)
+				group = {"tool": surface_tool, "stage": stage, "visible": instance.visible, "cast_shadow": cast_shadow}
+				groups[group_key] = group
+			surface_tool.append_from(instance.mesh, surface_index, instance.transform)
+		instance.free()
+		removed_count += 1
+	var batch_index := 0
+	for group_value in groups.values():
+		var group: Dictionary = group_value
+		var surface_tool := group.get("tool") as SurfaceTool
+		if surface_tool == null:
+			continue
+		var merged_mesh := surface_tool.commit()
+		if merged_mesh == null or merged_mesh.get_surface_count() == 0:
+			push_error("[STANDARD_GATE_BAKE] Static mesh batch produced an empty ArrayMesh.")
+			continue
+		var batch := MeshInstance3D.new()
+		batch.name = "Gate_Static_Geometry_Batch_%02d" % batch_index
+		batch.mesh = merged_mesh
+		batch.cast_shadow = int(group.get("cast_shadow", GeometryInstance3D.SHADOW_CASTING_SETTING_ON))
+		batch.visible = bool(group.get("visible", true))
+		batch.set_meta("gate_assembly_stage", int(group.get("stage", 4)))
+		batch.set_meta("gate_static_geometry_batch", true)
+		parent.add_child(batch)
+		batch_index += 1
+	return removed_count
+
+
+func _material_batch_key(material: Material) -> String:
+	if material is StandardMaterial3D:
+		var standard := material as StandardMaterial3D
+		return "standard|%s|%.4f|%.4f|%d|%d|%d|%s|%s" % [
+			str(standard.albedo_color), standard.metallic, standard.roughness,
+			standard.shading_mode, standard.cull_mode, standard.transparency,
+			str(standard.vertex_color_use_as_albedo), str(standard.emission_enabled)
+		]
+	return "material_instance|%d" % (material.get_instance_id() if material != null else 0)
+
+
+func _count_total_triangles(node: Node) -> int:
+	var total := 0
+	for value in node.find_children("*", "MeshInstance3D", true, false):
+		var instance := value as MeshInstance3D
+		if instance.mesh != null:
+			total += _mesh_triangle_count(instance.mesh)
+	for value in node.find_children("*", "MultiMeshInstance3D", true, false):
+		var instance := value as MultiMeshInstance3D
+		if instance.multimesh != null and instance.multimesh.mesh != null:
+			total += _mesh_triangle_count(instance.multimesh.mesh)
+	return total
+
+
+func _mesh_triangle_count(mesh: Mesh) -> int:
+	var total := 0
+	for surface_index in range(mesh.get_surface_count()):
+		var arrays := mesh.surface_get_arrays(surface_index)
+		var indices := arrays[Mesh.ARRAY_INDEX] as PackedInt32Array if arrays[Mesh.ARRAY_INDEX] is PackedInt32Array else PackedInt32Array()
+		if not indices.is_empty():
+			total += int(indices.size() / 3)
+		elif arrays[Mesh.ARRAY_VERTEX] is PackedVector3Array:
+			total += int((arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() / 3)
+	return total
+
 
 func _remove_embedded_leaf_collisions(node: Node) -> int:
 	var removed := 0
