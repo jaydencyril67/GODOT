@@ -17,6 +17,8 @@ var _batch_count := 0
 var _beveled_box_mesh_cache: Dictionary = {}
 var _cylinder_mesh_cache: Dictionary = {}
 
+signal geometry_ready
+
 func _ready() -> void:
 	name = "Standard_Gate_Leaf"
 	set_meta("gate_tier", "standard")
@@ -34,22 +36,35 @@ func _ready() -> void:
 	set_meta("gate_leaf_width_metres", GATE_WIDTH)
 	set_meta("gate_leaf_height_metres", GATE_HEIGHT)
 	set_meta("gate_front_face_toward_camera", true)
-	_create_clay_materials()
-	_build_main_frame()
-	_build_centre_tie_rail()
-	_build_rail_joint_hardware()
-	_build_pickets_and_sleeves()
-	_build_rear_brace()
-	_build_secondary_rear_x_brace()
-	_build_hinges()
-	_build_latch_hardware()
-	_build_corner_and_surface_details()
-	_build_picket_joint_hardware()
-	_build_frame_saddle_plates()
-	_build_hinge_reinforcement()
-	_build_diagonal_brace_joinery()
-	_build_latch_guard_geometry()
-	_build_collision()
+	set_meta("gate_ready", false)
+	set_meta("gate_build_mode", "frame_budgeted_geometry_batches")
+	var stages := [
+		{"name": "materials", "call": Callable(self, "_create_clay_materials")},
+		{"name": "main_frame", "call": Callable(self, "_build_main_frame")},
+		{"name": "centre_tie_rail", "call": Callable(self, "_build_centre_tie_rail")},
+		{"name": "rail_joint_hardware", "call": Callable(self, "_build_rail_joint_hardware")},
+		{"name": "pickets_and_sleeves", "call": Callable(self, "_build_pickets_and_sleeves")},
+		{"name": "rear_brace", "call": Callable(self, "_build_rear_brace")},
+		{"name": "secondary_rear_brace", "call": Callable(self, "_build_secondary_rear_x_brace")},
+		{"name": "hinges", "call": Callable(self, "_build_hinges")},
+		{"name": "latch_hardware", "call": Callable(self, "_build_latch_hardware")},
+		{"name": "corner_and_surface_details", "call": Callable(self, "_build_corner_and_surface_details")},
+		{"name": "picket_joint_hardware", "call": Callable(self, "_build_picket_joint_hardware")},
+		{"name": "frame_saddle_plates", "call": Callable(self, "_build_frame_saddle_plates")},
+		{"name": "hinge_reinforcement", "call": Callable(self, "_build_hinge_reinforcement")},
+		{"name": "diagonal_brace_joinery", "call": Callable(self, "_build_diagonal_brace_joinery")},
+		{"name": "latch_guard", "call": Callable(self, "_build_latch_guard_geometry")},
+		{"name": "collision", "call": Callable(self, "_build_collision")}
+	]
+	var completed_stages := 0
+	for stage in stages:
+		(stage["call"] as Callable).call()
+		completed_stages += 1
+		set_meta("gate_build_stage", str(stage["name"]))
+		set_meta("gate_build_stages_completed", completed_stages)
+		set_meta("gate_build_stage_count", stages.size())
+		# Give rendering, input and physics a frame between geometry groups.
+		await get_tree().process_frame
 	set_meta("gate_geometry_component_count", _geometry_component_count)
 	set_meta("gate_geometry_batch_count", _batch_count)
 	set_meta("gate_structural_detail_level", "maximum_untextured_fabrication")
@@ -59,6 +74,7 @@ func _ready() -> void:
 	set_meta("gate_picket_fastener_count", PICKET_COUNT * 3 * 2)
 	set_meta("gate_picket_count", PICKET_COUNT)
 	set_meta("gate_ready", true)
+	geometry_ready.emit()
 
 func _create_clay_materials() -> void:
 	_frame_material = _clay_material("#C8CFD5")
