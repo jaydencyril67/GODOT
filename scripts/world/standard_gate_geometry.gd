@@ -44,6 +44,7 @@ func _ready() -> void:
 		{"name": "centre_tie_rail", "call": Callable(self, "_build_centre_tie_rail")},
 		{"name": "rail_joint_hardware", "call": Callable(self, "_build_rail_joint_hardware")},
 		{"name": "pickets_and_sleeves", "call": Callable(self, "_build_pickets_and_sleeves")},
+		{"name": "ornamental_diamond_lattice", "call": Callable(self, "_build_ornamental_diamond_lattice")},
 		{"name": "rear_brace", "call": Callable(self, "_build_rear_brace")},
 		{"name": "secondary_rear_brace", "call": Callable(self, "_build_secondary_rear_x_brace")},
 		{"name": "hinges", "call": Callable(self, "_build_hinges")},
@@ -73,6 +74,8 @@ func _ready() -> void:
 	set_meta("gate_picket_joint_count", PICKET_COUNT * 3)
 	set_meta("gate_picket_fastener_count", PICKET_COUNT * 3 * 2)
 	set_meta("gate_picket_count", PICKET_COUNT)
+	set_meta("gate_ornamental_diamond_count", 17)
+	set_meta("gate_ornamental_lattice_edge_count", 68)
 	set_meta("gate_ready", true)
 	geometry_ready.emit()
 
@@ -212,6 +215,60 @@ func _build_pickets_and_sleeves() -> void:
 	_add_multimesh_batch("Gate_Picket_Cross_Rail_Sleeves_Batch", sleeve_mesh, sleeve_transforms)
 	_add_multimesh_batch("Gate_Picket_Collar_Beads_Batch", collar_mesh, collar_transforms)
 	_add_multimesh_batch("Gate_Flat_Round_Picket_Caps_Batch", cap_mesh, cap_transforms)
+
+
+func _build_ornamental_diamond_lattice() -> void:
+	# A new authored grille detail sits in front of the existing pickets.
+	# It is one MultiMesh per leaf, not dozens of independent draw calls.
+	var lattice_mesh := BoxMesh.new()
+	lattice_mesh.size = Vector3.ONE
+	lattice_mesh.material = _highlight_material
+	var lattice_transforms: Array[Transform3D] = []
+
+	# Eight larger diamonds enrich the upper infill and eight smaller
+	# diamonds balance the lower infill. The spacing keeps every motif
+	# inside the existing perimeter and cross-rail boundaries.
+	for index in range(8):
+		var x_pos := 0.60 + float(index) * 0.63
+		_append_diamond_edges(
+			lattice_transforms, Vector2(x_pos, 1.85),
+			0.24, 0.29, 0.145, 0.020, 0.026
+		)
+		_append_diamond_edges(
+			lattice_transforms, Vector2(x_pos, 0.405),
+			0.22, 0.13, 0.145, 0.018, 0.024
+		)
+
+	# A final, compact diamond boss is centred on the middle tie rail.
+	_append_diamond_edges(
+		lattice_transforms, Vector2(2.80, 1.005),
+		0.18, 0.105, 0.151, 0.024, 0.030
+	)
+	_add_multimesh_batch("Gate_Ornamental_Diamond_Lattice_Batch", lattice_mesh, lattice_transforms)
+
+
+func _append_diamond_edges(
+	transforms: Array[Transform3D],
+	centre: Vector2,
+	half_width: float,
+	half_height: float,
+	z_depth: float,
+	thickness: float,
+	depth: float
+) -> void:
+	var points := [
+		Vector2(centre.x, centre.y + half_height),
+		Vector2(centre.x + half_width, centre.y),
+		Vector2(centre.x, centre.y - half_height),
+		Vector2(centre.x - half_width, centre.y)
+	]
+	for edge_index in range(4):
+		var start: Vector2 = points[edge_index]
+		var finish: Vector2 = points[(edge_index + 1) % 4]
+		var direction := finish - start
+		var rotation := Basis(Vector3.BACK, direction.angle())
+		var scaled_basis := rotation.scaled(Vector3(direction.length(), thickness, depth))
+		transforms.append(Transform3D(scaled_basis, Vector3((start.x + finish.x) * 0.5, (start.y + finish.y) * 0.5, z_depth)))
 
 func _build_rear_brace() -> void:
 	# A restrained diagonal brace sits on the reverse face; it is structural, not decorative texture.
