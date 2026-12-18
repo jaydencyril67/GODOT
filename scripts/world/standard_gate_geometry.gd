@@ -619,7 +619,15 @@ func _get_cached_cylinder_mesh(radius: float, height: float, material: Material)
 	var cached_mesh := _cylinder_mesh_cache.get(cache_key) as CylinderMesh
 	if cached_mesh != null:
 		return cached_mesh
-	var mesh := _get_cached_cylinder_mesh(radius, height, material)
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = radius
+	mesh.bottom_radius = radius
+	mesh.height = height
+	# Small fabrication cylinders do not need the default high radial count.
+	# Keep enough sides for clean silhouettes while reducing repeated detail cost.
+	mesh.radial_segments = 24 if radius > 0.04 else 12
+	mesh.rings = 1
+	mesh.material = material
 	_cylinder_mesh_cache[cache_key] = mesh
 	return mesh
 
