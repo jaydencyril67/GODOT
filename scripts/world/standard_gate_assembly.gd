@@ -312,20 +312,20 @@ func _build_vertex_colour_mesh(source_mesh: Mesh) -> ArrayMesh:
 	return output if output.get_surface_count() > 0 else null
 
 
-func _sample_multi_stop_gate_gradient(position: float) -> float:
+func _sample_multi_stop_gate_gradient(gradient_position: float) -> float:
 	# Seven smooth same-hue tonal stops create a visibly richer material
 	# gradient while preserving the source gold, bronze and black colour families.
-	if position <= 0.14:
-		return _smooth_gate_gradient_lerp(0.14, 0.64, 0.82, position)
-	if position <= 0.30:
-		return _smooth_gate_gradient_lerp(0.16, 0.82, 1.08, position - 0.14)
-	if position <= 0.48:
-		return _smooth_gate_gradient_lerp(0.18, 1.08, 0.91, position - 0.30)
-	if position <= 0.66:
-		return _smooth_gate_gradient_lerp(0.18, 0.91, 1.18, position - 0.48)
-	if position <= 0.84:
-		return _smooth_gate_gradient_lerp(0.18, 1.18, 0.78, position - 0.66)
-	return _smooth_gate_gradient_lerp(0.16, 0.78, 1.04, position - 0.84)
+	if gradient_position <= 0.14:
+		return _smooth_gate_gradient_lerp(0.14, 0.64, 0.82, gradient_position)
+	if gradient_position <= 0.30:
+		return _smooth_gate_gradient_lerp(0.16, 0.82, 1.08, gradient_position - 0.14)
+	if gradient_position <= 0.48:
+		return _smooth_gate_gradient_lerp(0.18, 1.08, 0.91, gradient_position - 0.30)
+	if gradient_position <= 0.66:
+		return _smooth_gate_gradient_lerp(0.18, 0.91, 1.18, gradient_position - 0.48)
+	if gradient_position <= 0.84:
+		return _smooth_gate_gradient_lerp(0.18, 1.18, 0.78, gradient_position - 0.66)
+	return _smooth_gate_gradient_lerp(0.16, 0.78, 1.04, gradient_position - 0.84)
 
 
 func _smooth_gate_gradient_lerp(segment_length: float, from_value: float, to_value: float, segment_position: float) -> float:
