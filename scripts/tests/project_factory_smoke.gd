@@ -50,8 +50,14 @@ func _run_test() -> void:
 	if str(gate.get_meta("gate_structural_detail_level", "")) != "maximum_untextured_fabrication":
 		_fail("The Standard gate must retain its maximum-detail, untextured fabrication geometry profile.")
 		return
-	if int(gate.get_meta("gate_picket_joint_count", 0)) != 72 or int(gate.get_meta("gate_picket_fastener_count", 0)) < 144:
-		_fail("The Standard gate must have mechanically detailed picket-to-rail joints on both faces.")
+	if int(gate.get_meta("gate_picket_joint_count", 0)) != 108 or int(gate.get_meta("gate_picket_fastener_count", 0)) < 216:
+		_fail("The Standard gate must have mechanically detailed picket-to-rail joints across all three rails on both faces.")
+		return
+	if int(gate.get_meta("gate_cross_rail_count", 0)) != 3 or int(gate.get_meta("gate_rear_x_brace_count", 0)) != 2:
+		_fail("The Standard gate must retain its three-level rail structure and opposing rear X-braces.")
+		return
+	if gate.find_child("Gate_Centre_Tie_Rail_Core", true, false) == null or gate.find_child("Gate_Secondary_Rear_Diagonal_Structural_Brace", true, false) == null or gate.find_child("Gate_Rear_X_Brace_Crossing_Plate", true, false) == null:
+		_fail("The reinforced centre rail and layered rear X-brace assembly must be present.")
 		return
 	if int(gate.get_meta("gate_geometry_batch_count", 0)) < 10 or gate.find_children("*", "MultiMeshInstance3D", true, false).size() < 10:
 		_fail("Repeated gate hardware must use the required optimized mesh batches.")
