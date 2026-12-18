@@ -44,11 +44,17 @@ func _run_test() -> void:
 	if not bool(gate.get_meta("gate_leaf_only", false)) or not bool(gate.get_meta("gate_swing_leaf", false)) or bool(gate.get_meta("gate_has_support_posts", true)):
 		_fail("The Standard gate must be a single swing leaf without support posts.")
 		return
-	if int(gate.get_meta("gate_picket_count", 0)) != 36 or int(gate.get_meta("gate_geometry_component_count", 0)) < 30:
-		_fail("The Standard gate geometry is missing its detailed pickets or fabricated components.")
+	if int(gate.get_meta("gate_picket_count", 0)) != 36 or int(gate.get_meta("gate_geometry_component_count", 0)) < 80:
+		_fail("The Standard gate geometry is missing its maximum-detail pickets or fabricated components.")
 		return
-	if gate.find_children("*", "MultiMeshInstance3D", true, false).size() < 5:
-		_fail("Repeated gate geometry must use the required optimized mesh batches.")
+	if str(gate.get_meta("gate_structural_detail_level", "")) != "maximum_untextured_fabrication":
+		_fail("The Standard gate must retain its maximum-detail, untextured fabrication geometry profile.")
+		return
+	if int(gate.get_meta("gate_picket_joint_count", 0)) != 72 or int(gate.get_meta("gate_picket_fastener_count", 0)) < 144:
+		_fail("The Standard gate must have mechanically detailed picket-to-rail joints on both faces.")
+		return
+	if int(gate.get_meta("gate_geometry_batch_count", 0)) < 10 or gate.find_children("*", "MultiMeshInstance3D", true, false).size() < 10:
+		_fail("Repeated gate hardware must use the required optimized mesh batches.")
 		return
 	if gate.find_child("Gate_Post", true, false) != null or gate.find_child("Gate_Support_Post", true, false) != null:
 		_fail("The Standard gate must not generate freestanding support posts.")
