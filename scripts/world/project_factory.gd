@@ -33,18 +33,19 @@ var mouse_look_dragging := false
 
 func _ready() -> void:
 	set_meta("project_factory_requires_account", false)
-	set_meta("project_factory_view", "walkable_first_person_campus_studio")
+	set_meta("project_factory_view", "empty_walkable_geometry_workspace")
 	set_meta("project_factory_environment_source", "company_campus._build_environment_batched")
 	set_meta("project_factory_ground_source", "company_campus._create_grass_texture_batched")
 	set_meta("project_factory_movement_source", "company_campus_first_person_character_controller")
 	set_meta("project_factory_uses_imported_assets", false)
 	_build_environment()
 	await _build_grass()
-	_build_studio()
 	_build_player()
 	_build_camera()
 	_build_controls()
 	_update_camera()
+	set_meta("project_factory_studio_geometry_removed", true)
+	set_meta("project_factory_world_labels_removed", true)
 	set_meta("project_factory_ready", true)
 	set_meta("project_factory_walkable_area_metres", Vector2(AREA, AREA))
 	set_meta("project_factory_walk_speed", WALK)
@@ -163,96 +164,6 @@ func _build_grass() -> void:
 	set_meta("project_factory_campus_grass_material_applied", true)
 	set_meta("project_factory_grass_texture_seed", 4817)
 
-func _build_studio() -> void:
-	var charcoal := _mat("#30383B", 0.72, 0.42)
-	var steel := _mat("#69777B", 0.38, 0.72)
-	var pale := _mat("#D5D9D6", 0.78, 0.0)
-	var timber := _mat("#B9A17D", 0.68, 0.0)
-	var dark := _mat("#20282B", 0.55, 0.32)
-	var gold := _mat("#C58A3A", 0.48, 0.24)
-	var concrete := _mat("#858D8D", 0.94, 0.0)
-	# Open-sided canopy with three walk-through work bays.
-	_add_box("Studio_Back_Beam", Vector3(40, 0.32, 0.38), Vector3(0, 5.4, -15), steel)
-	_add_box("Studio_Front_Beam", Vector3(40, 0.32, 0.38), Vector3(0, 5.4, -2), steel)
-	_add_box("Studio_Left_Beam", Vector3(0.38, 0.32, 13), Vector3(-20, 5.4, -8.5), steel)
-	_add_box("Studio_Right_Beam", Vector3(0.38, 0.32, 13), Vector3(20, 5.4, -8.5), steel)
-	_add_box("Studio_Canopy_Roof", Vector3(40, 0.18, 13), Vector3(0, 5.58, -8.5), charcoal, false)
-	for x in [-19.7, -7.0, 7.0, 19.7]:
-		_add_box("Studio_Pillar_%s" % str(x), Vector3(0.32, 5.35, 0.32), Vector3(x, 2.68, -14.8), steel)
-		_add_box("Studio_Front_Pillar_%s" % str(x), Vector3(0.32, 5.35, 0.32), Vector3(x, 2.68, -2.2), steel)
-	for i in range(3):
-		var cx := float(i - 1) * 13.0
-		_add_box("Project_Bay_%02d_Floor" % (i + 1), Vector3(11.4, 0.10, 9.2), Vector3(cx, 0.055, -8.5), concrete)
-		_add_bench(i + 1, cx - 2.2, -8.2, dark, steel, pale)
-		_add_bench(i + 1, cx + 2.2, -8.2, dark, steel, pale)
-		_add_box("Bay_%02d_Accent_Rail" % (i + 1), Vector3(0.12, 0.12, 8.4), Vector3(cx, 4.45, -8.5), gold, false)
-		var sign := Label3D.new()
-		sign.name = "Project_Bay_%02d_Title" % (i + 1)
-		sign.text = ["GEOMETRY & FORMS", "STRUCTURES & ASSEMBLY", "SURFACES & FINISHES"][i]
-		sign.font_size = 48
-		sign.pixel_size = 0.006
-		sign.position = Vector3(cx, 4.8, -1.78)
-		sign.modulate = Color("#F2F0E8")
-		sign.outline_size = 8
-		sign.outline_modulate = Color("#20282B")
-		add_child(sign)
-	for i in range(6):
-		var x := -22.5 + float(i) * 9.0
-		_add_box("Sample_Plinth_%02d" % i, Vector3(2.2, 0.42, 2.2), Vector3(x, 0.21, 9), charcoal)
-		_add_box("Sample_Top_%02d" % i, Vector3(2.12, 0.08, 2.12), Vector3(x, 0.46, 9), pale, false)
-		_add_box("Sample_Form_%02d" % i, Vector3(0.82, 1.1 + float(i % 3) * 0.35, 0.82), Vector3(x, 1.05 + float(i % 3) * 0.175, 9), timber, false)
-	_add_box("Welcome_Plinth", Vector3(9, 0.35, 1.8), Vector3(0, 0.175, 18), charcoal)
-	_add_box("Welcome_Inlay", Vector3(8.6, 0.06, 1.5), Vector3(0, 0.38, 18), gold, false)
-	var welcome := Label3D.new()
-	welcome.name = "Project_Factory_Welcome_Sign"
-	welcome.text = "PROJECT FACTORY"
-	welcome.font_size = 64
-	welcome.pixel_size = 0.008
-	welcome.position = Vector3(0, 1.65, 18)
-	welcome.modulate = Color("#F4F1E8")
-	welcome.outline_size = 10
-	welcome.outline_modulate = Color("#20282B")
-	add_child(welcome)
-	set_meta("project_factory_project_bay_count", 3)
-	set_meta("project_factory_procedural_studio_geometry", true)
-
-func _add_bench(i: int, x: float, z: float, top: Material, frame: Material, detail: Material) -> void:
-	_add_box("Bench_%02d_Top_%s" % [i, str(x)], Vector3(3, 0.16, 1.35), Vector3(x, 1, z), top)
-	for dx in [-1.28, 1.28]:
-		for dz in [-0.48, 0.48]:
-			_add_box("Bench_%02d_Leg_%s_%s" % [i, str(x), str(dx + dz)], Vector3(0.12, 0.92, 0.12), Vector3(x + dx, 0.46, z + dz), frame)
-	_add_box("Bench_%02d_Trim_%s" % [i, str(x)], Vector3(2.8, 0.045, 0.055), Vector3(x, 1.105, z - 0.62), detail, false)
-	_add_box("Bench_%02d_Sample_%s" % [i, str(x)], Vector3(0.72, 0.42, 0.52), Vector3(x, 1.29, z), detail, false)
-
-func _add_box(node_name: String, dimensions: Vector3, location: Vector3, material: Material, with_collision: bool = true) -> void:
-	var mesh := BoxMesh.new()
-	mesh.size = dimensions
-	mesh.material = material
-	var visual := MeshInstance3D.new()
-	visual.name = node_name
-	visual.mesh = mesh
-	visual.position = location
-	visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(visual)
-	if not with_collision:
-		return
-	var body := StaticBody3D.new()
-	body.name = node_name + "_Collision"
-	body.position = location
-	var collision := CollisionShape3D.new()
-	var shape := BoxShape3D.new()
-	shape.size = dimensions
-	collision.shape = shape
-	body.add_child(collision)
-	add_child(body)
-
-func _mat(hex: String, rough: float, metal: float) -> StandardMaterial3D:
-	var material := StandardMaterial3D.new()
-	material.albedo_color = Color(hex)
-	material.roughness = rough
-	material.metallic = metal
-	return material
-
 func _build_player() -> void:
 	player = CharacterBody3D.new()
 	player.name = "PlayerCharacter"
@@ -297,14 +208,6 @@ func _build_controls() -> void:
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(root)
-	var title := Label.new()
-	title.name = "FactoryTitle"
-	title.text = "PROJECT FACTORY"
-	title.position = Vector2(22, 16)
-	title.add_theme_font_size_override("font_size", 15)
-	title.add_theme_color_override("font_color", Color("#F2F0E8"))
-	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.add_child(title)
 	var back := Button.new()
 	back.name = "BackButton"
 	back.text = "BACK"
