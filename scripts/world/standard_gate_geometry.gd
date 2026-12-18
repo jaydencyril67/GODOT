@@ -30,9 +30,9 @@ func _ready() -> void:
 	set_meta("gate_textures_used", false)
 	set_meta("gate_texture_count", 0)
 	set_meta("gate_geometry_beveled_edges", true)
-	set_meta("gate_geometry_detail_tier", "maximum_structural")
-	set_meta("gate_surface_material_style", "untextured_white_grey_clay")
-	set_meta("gate_material_style", "untextured_white_grey_clay")
+	set_meta("gate_geometry_detail_tier", "maximum_structural_gold_black")
+	set_meta("gate_surface_material_style", "layered_gold_and_black_metal_finish")
+	set_meta("gate_material_style", "layered_gold_and_black_metal_finish")
 	set_meta("gate_leaf_width_metres", GATE_WIDTH)
 	set_meta("gate_leaf_height_metres", GATE_HEIGHT)
 	set_meta("gate_front_face_toward_camera", true)
@@ -77,17 +77,19 @@ func _ready() -> void:
 	geometry_ready.emit()
 
 func _create_clay_materials() -> void:
-	_frame_material = _clay_material("#C8CFD5")
-	_face_material = _clay_material("#D9DEE2")
-	_highlight_material = _clay_material("#EEF1F3")
-	_recess_material = _clay_material("#A3ADB5")
-	_fastener_material = _clay_material("#F5F6F7")
+	# A layered architectural finish: blackened steel carries the structure,
+	# while multiple gold alloys distinguish faces, edges and hardware.
+	_frame_material = _gate_material("#17191C", 0.72, 0.48)
+	_face_material = _gate_material("#B8872F", 0.62, 0.68)
+	_highlight_material = _gate_material("#E7C36B", 0.42, 0.78)
+	_recess_material = _gate_material("#090B0E", 0.82, 0.38)
+	_fastener_material = _gate_material("#D5A94F", 0.34, 0.82)
 
-func _clay_material(hex_colour: String) -> StandardMaterial3D:
+func _gate_material(hex_colour: String, roughness_value: float, metallic_value: float) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
 	material.albedo_color = Color(hex_colour)
-	material.roughness = 0.88
-	material.metallic = 0.0
+	material.roughness = roughness_value
+	material.metallic = metallic_value
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
 	material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR
 	return material
