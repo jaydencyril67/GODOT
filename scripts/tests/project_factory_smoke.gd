@@ -31,8 +31,30 @@ func _run_test() -> void:
 	if factory.get_node_or_null("Campus_Matched_Natural_Grass_Ground") == null:
 		_fail("The campus-matched grass ground must remain.")
 		return
-	if factory.find_children("*", "MeshInstance3D", true, false).size() != 1:
-		_fail("The Project Factory must contain only its ground mesh until geometry work begins.")
+	var gate := factory.get_node_or_null("Standard_Gate_Leaf") as Node3D
+	if gate == null or not bool(gate.get_meta("gate_ready", false)):
+		_fail("The procedural Standard gate must be placed in the Project Factory.")
+		return
+	if not bool(gate.get_meta("gate_geometry_only", false)) or bool(gate.get_meta("gate_textures_used", true)):
+		_fail("The Standard gate must use untextured geometry only.")
+		return
+	if not bool(gate.get_meta("gate_leaf_only", false)) or not bool(gate.get_meta("gate_swing_leaf", false)) or bool(gate.get_meta("gate_has_support_posts", true)):
+		_fail("The Standard gate must be a single swing leaf without support posts.")
+		return
+	if int(gate.get_meta("gate_picket_count", 0)) != 20 or int(gate.get_meta("gate_geometry_component_count", 0)) < 30:
+		_fail("The Standard gate geometry is missing its detailed pickets or fabricated components.")
+		return
+	if gate.find_children("*", "MultiMeshInstance3D", true, false).size() < 4:
+		_fail("Repeated gate geometry must use the required optimized mesh batches.")
+		return
+	if gate.find_child("Gate_Post", true, false) != null or gate.find_child("Gate_Support_Post", true, false) != null:
+		_fail("The Standard gate must not generate freestanding support posts.")
+		return
+	if factory.find_children("*", "MeshInstance3D", true, false).size() < 25:
+		_fail("The Standard gate must contribute its detailed 3D mesh components.")
+		return
+	if not bool(factory.get_meta("project_factory_standard_gate_present", false)) or bool(factory.get_meta("project_factory_standard_gate_has_support_posts", true)):
+		_fail("Project Factory gate placement metadata is incorrect.")
 		return
 	if factory.find_children("*", "Label3D", true, false).size() != 0:
 		_fail("World-space factory labels must be removed.")
