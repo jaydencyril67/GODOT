@@ -64,12 +64,16 @@ func _create_leaf(pivot_name: String, pivot_position: Vector3, horizontal_sign: 
 	var pivot := Node3D.new()
 	pivot.name = pivot_name
 	pivot.position = pivot_position
-	if horizontal_sign < 0.0:
-		pivot.rotation.y = PI
+	# Mirror the right leaf across its local hinge-to-latch axis without
+	# rotating its front/rear faces. A 180-degree Y rotation flips the rear
+	# X-bracing toward the camera on only one leaf, making the pair look
+	# like two differently assembled gates.
 	add_child(pivot)
 	var leaf := LeafGeometryScript.new() as Node3D
 	leaf.name = "Standard_Gate_Leaf"
-	leaf.scale = LEAF_SCALE
+	leaf.scale = Vector3(-LEAF_SCALE.x, LEAF_SCALE.y, LEAF_SCALE.z) if horizontal_sign < 0.0 else LEAF_SCALE
+	leaf.set_meta("gate_leaf_horizontal_mirrored", horizontal_sign < 0.0)
+	leaf.set_meta("gate_front_face_orientation_consistent", true)
 	leaf.set_meta("gate_leaf_width_metres", CAMPUS_LEAF_WIDTH)
 	leaf.set_meta("gate_leaf_height_metres", CAMPUS_LEAF_HEIGHT)
 	leaf.set_meta("gate_double_leaf_member", true)
@@ -231,7 +235,9 @@ func _apply_vertex_colour_finish() -> void:
 	set_meta("gate_vertex_colour_multimesh_batches_preserved", true)
 	set_meta("gate_vertex_colour_textures_used", false)
 	set_meta("gate_vertex_colour_style", "smooth_multi_stop_same_hue_material_gradients")
-	set_meta("gate_vertex_colour_gradient_stop_count", 5)
+	set_meta("gate_vertex_colour_gradient_stop_count", 7)
+	set_meta("gate_vertex_colour_gradient_factor_min", 0.64)
+	set_meta("gate_vertex_colour_gradient_factor_max", 1.18)
 	set_meta("gate_vertex_colour_gradient_axis_mode", "longest_surface_axis_with_face_orientation_response")
 
 func _build_vertex_colour_mesh(source_mesh: Mesh) -> ArrayMesh:
@@ -280,12 +286,12 @@ func _build_vertex_colour_mesh(source_mesh: Mesh) -> ArrayMesh:
 			# upward faces lift slightly, undersides and reverse faces stay deeper.
 			var face_response := (
 				1.0
-				+ maxf(normal.y, 0.0) * 0.035
-				- maxf(-normal.y, 0.0) * 0.025
-				+ maxf(normal.z, 0.0) * 0.025
-				- maxf(-normal.z, 0.0) * 0.012
+				+ maxf(normal.y, 0.0) * 0.060
+				- maxf(-normal.y, 0.0) * 0.045
+				+ maxf(normal.z, 0.0) * 0.045
+				- maxf(-normal.z, 0.0) * 0.030
 			)
-			var factor := clampf(gradient_factor * face_response, 0.72, 1.16)
+			var factor := clampf(gradient_factor * face_response, 0.58, 1.28)
 			colours[vertex_index] = Color(
 				clampf(base_colour.r * factor, 0.0, 1.0),
 				clampf(base_colour.g * factor, 0.0, 1.0),
@@ -307,15 +313,19 @@ func _build_vertex_colour_mesh(source_mesh: Mesh) -> ArrayMesh:
 
 
 func _sample_multi_stop_gate_gradient(position: float) -> float:
-	# Five smooth tonal stops keep each material in its own colour family:
-	# dark -> midtone -> lifted highlight -> darker transition -> light return.
-	if position <= 0.25:
-		return _smooth_gate_gradient_lerp(0.25, 0.80, 0.96, position)
-	if position <= 0.52:
-		return _smooth_gate_gradient_lerp(0.27, 0.96, 1.12, position - 0.25)
-	if position <= 0.78:
-		return _smooth_gate_gradient_lerp(0.26, 1.12, 0.90, position - 0.52)
-	return _smooth_gate_gradient_lerp(0.22, 0.90, 1.04, position - 0.78)
+	# Seven smooth same-hue tonal stops create a visibly richer material
+	# gradient while preserving the source gold, bronze and black colour families.
+	if position <= 0.14:
+		return _smooth_gate_gradient_lerp(0.14, 0.64, 0.82, position)
+	if position <= 0.30:
+		return _smooth_gate_gradient_lerp(0.16, 0.82, 1.08, position - 0.14)
+	if position <= 0.48:
+		return _smooth_gate_gradient_lerp(0.18, 1.08, 0.91, position - 0.30)
+	if position <= 0.66:
+		return _smooth_gate_gradient_lerp(0.18, 0.91, 1.18, position - 0.48)
+	if position <= 0.84:
+		return _smooth_gate_gradient_lerp(0.18, 1.18, 0.78, position - 0.66)
+	return _smooth_gate_gradient_lerp(0.16, 0.78, 1.04, position - 0.84)
 
 
 func _smooth_gate_gradient_lerp(segment_length: float, from_value: float, to_value: float, segment_position: float) -> float:
