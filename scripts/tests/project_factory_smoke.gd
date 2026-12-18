@@ -97,23 +97,28 @@ func _run_test() -> void:
 	for descendant in gate_descendants:
 		if descendant is MeshInstance3D:
 			var mesh_instance := descendant as MeshInstance3D
-			var is_support_pier := false
-			if mesh_instance.mesh != null:
-				# Vertex-colour baking intentionally converts BoxMesh resources to
-				# ArrayMesh while preserving their exact vertex bounds and topology.
-				# Validate the resulting mesh bounds rather than requiring BoxMesh.
-				var baked_dimensions := mesh_instance.mesh.get_aabb().size
-				is_support_pier = (
-					baked_dimensions.is_equal_approx(Vector3(0.54, 2.12, 0.62))
+			# Identify the two authored support-pier components by their stable
+			# node names. Vertex-colour baking changes BoxMesh into ArrayMesh, so
+			# the smoke test must not depend on the source resource class.
+			var is_support_pier := (
+				mesh_instance.name == "Gate_Support_Pier_Left"
+				or mesh_instance.name == "Gate_Support_Pier_Right"
+			)
+			if is_support_pier:
+				var baked_dimensions := mesh_instance.mesh.get_aabb().size if mesh_instance.mesh != null else Vector3.ZERO
+				var valid_pier := (
+					mesh_instance.mesh != null
+					and baked_dimensions.is_equal_approx(Vector3(0.54, 2.12, 0.62))
 					and is_equal_approx(mesh_instance.position.y, 1.42)
 					and is_equal_approx(absf(mesh_instance.position.x), 3.70)
 				)
-			if is_support_pier:
-				support_pier_mesh_count += 1
-				pier_diagnostics.append("MESH path=%s local=%s global=%s visible=%s mesh=%s size=%s" % [
+				if valid_pier:
+					support_pier_mesh_count += 1
+				pier_diagnostics.append("MESH path=%s local=%s global=%s visible=%s valid=%s mesh=%s size=%s" % [
 					str(gate.get_path_to(mesh_instance)), str(mesh_instance.position),
-					str(mesh_instance.global_position), str(mesh_instance.visible),
-					str(mesh_instance.mesh.get_class()), str((mesh_instance.mesh as BoxMesh).size)
+					str(mesh_instance.global_position), str(mesh_instance.visible), str(valid_pier),
+					str(mesh_instance.mesh.get_class() if mesh_instance.mesh != null else "NULL"),
+					str(baked_dimensions)
 				])
 		if descendant is StaticBody3D:
 			var pier_body := descendant as StaticBody3D
