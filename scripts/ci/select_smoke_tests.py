@@ -36,6 +36,7 @@ ALL_TEST_JOBS = (
     "api-client-session-smoke",
     "worker-character-assets-animation-smoke",
     "worker-model-factory-smoke",
+    "project-factory-smoke",
     "universal-worksite-component-smoke",
     "construction-skeleton-engine-smoke",
     "building-construction-integration-smoke",
@@ -62,6 +63,11 @@ RULES: dict[str, tuple[str, ...]] = {
         "scripts/world/worker_human_motion_layer.gd",
         "scenes/worker_model_factory.tscn",
         "scripts/tests/worker_model_factory_smoke.gd",
+    ),
+    "project-factory-smoke": (
+        "scripts/world/project_factory.gd",
+        "scenes/project_factory.tscn",
+        "scripts/tests/project_factory_smoke.gd",
     ),
     "building-worksite-square-only-smoke": (
         "scripts/world/building_cost_engine.gd",
@@ -619,6 +625,10 @@ def run_self_tests() -> None:
             {"construction-skeleton-engine-smoke"},
         ),
 
+        (
+            ["scripts/world/project_factory.gd", "scenes/project_factory.tscn", "scripts/tests/project_factory_smoke.gd"],
+            {"project-factory-smoke"},
+        ),
         (
             ["scripts/tests/building_worksite_smoke.gd"],
             {"building-worksite-square-only-smoke"},
