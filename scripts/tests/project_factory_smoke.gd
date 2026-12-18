@@ -51,8 +51,8 @@ func _run_test() -> void:
 	if gate == null or gate_model == null or not bool(gate.get_meta("gate_ready", false)) or int(gate.get_meta("gate_leaf_count", 0)) != 2:
 		_fail("The campus-matched double-leaf Standard gate must be placed in the Project Factory.")
 		return
-	if str(gate.get_meta("gate_build_mode", "")) != "frame_budgeted_geometry_batches" or str(gate.get_meta("gate_build_stage", "")) != "complete" or int(gate.get_meta("gate_build_batches_completed", 0)) < 5:
-		_fail("Both detailed gate leaves, piers and finish passes must complete through staged frame batches.")
+	if str(gate.get_meta("gate_build_mode", "")) != "authored_static_geometry" or str(gate.get_meta("gate_build_stage", "")) != "complete" or int(gate.get_meta("gate_build_batches_completed", 0)) < 5:
+		_fail("The directly loaded authored gate scene must be complete and must not depend on runtime geometry generation.")
 		return
 	for leaf_path in ["GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf", "GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf"]:
 		var leaf := gate.get_node_or_null(leaf_path) as Node3D

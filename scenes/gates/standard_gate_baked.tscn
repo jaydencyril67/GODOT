@@ -3291,11 +3291,9 @@ size = Vector3(7.05, 2.64, 0.38)
 
 [node name="AuthoredStandardGate" type="StaticBody3D" unique_id=869022297]
 metadata/gate_scene_design = "standard"
-metadata/gate_asset_geometry = "baked_from_project_factory_standard_gate_assembly"
-metadata/gate_bake_source = "scripts/world/standard_gate_assembly.gd"
-metadata/gate_bake_version = 1
+metadata/gate_asset_geometry = "authored_static_tscn_geometry"
 metadata/gate_ready = true
-metadata/gate_build_mode = "frame_budgeted_geometry_batches"
+metadata/gate_build_mode = "authored_static_geometry"
 metadata/gate_build_stage = "complete"
 metadata/gate_design_id = "standard"
 metadata/gate_leaf_count = 2
@@ -3347,7 +3345,7 @@ metadata/gate_build_batches_completed = 5
 
 [node name="GateModel_standard" type="Node3D" parent="." unique_id=974001658]
 metadata/gate_ready = true
-metadata/gate_build_mode = "frame_budgeted_geometry_batches"
+metadata/gate_build_mode = "authored_static_geometry"
 metadata/gate_build_stage = "complete"
 metadata/gate_design_id = "standard"
 metadata/gate_leaf_count = 2
@@ -3423,7 +3421,7 @@ metadata/gate_surface_material_style = "layered_gold_black_multi_gradient_finish
 metadata/gate_material_style = "layered_gold_black_multi_gradient_finish"
 metadata/gate_front_face_toward_camera = true
 metadata/gate_ready = true
-metadata/gate_build_mode = "frame_budgeted_geometry_batches"
+metadata/gate_build_mode = "authored_static_geometry"
 metadata/gate_build_stage = "collision"
 metadata/gate_build_stages_completed = 17
 metadata/gate_build_stage_count = 17
@@ -3946,7 +3944,7 @@ metadata/gate_surface_material_style = "layered_gold_black_multi_gradient_finish
 metadata/gate_material_style = "layered_gold_black_multi_gradient_finish"
 metadata/gate_front_face_toward_camera = true
 metadata/gate_ready = true
-metadata/gate_build_mode = "frame_budgeted_geometry_batches"
+metadata/gate_build_mode = "authored_static_geometry"
 metadata/gate_build_stage = "collision"
 metadata/gate_build_stages_completed = 17
 metadata/gate_build_stage_count = 17
