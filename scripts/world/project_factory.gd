@@ -134,7 +134,7 @@ func _build_grass() -> void:
 	image.generate_mipmaps()
 	var grass := StandardMaterial3D.new()
 	grass.albedo_texture = ImageTexture.create_from_image(image)
-	grass.uv1_scale = Vector3(3.36, 3.36, 1)
+	grass.uv1_scale = Vector3(6.72, 6.83, 1)
 	grass.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	grass.roughness = 1.0
 	grass.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
@@ -182,7 +182,7 @@ func _build_studio() -> void:
 		_add_box("Studio_Front_Pillar_%s" % str(x), Vector3(0.32, 5.35, 0.32), Vector3(x, 2.68, -2.2), steel)
 	for i in range(3):
 		var cx := float(i - 1) * 13.0
-		_add_box("Project_Bay_%02d_Floor" % (i + 1), Vector3(11.4, 0.10, 9.2), Vector3(cx, 0.055, -8.5), concrete, false)
+		_add_box("Project_Bay_%02d_Floor" % (i + 1), Vector3(11.4, 0.10, 9.2), Vector3(cx, 0.055, -8.5), concrete)
 		_add_bench(i + 1, cx - 2.2, -8.2, dark, steel, pale)
 		_add_bench(i + 1, cx + 2.2, -8.2, dark, steel, pale)
 		_add_box("Bay_%02d_Accent_Rail" % (i + 1), Vector3(0.12, 0.12, 8.4), Vector3(cx, 4.45, -8.5), gold, false)
