@@ -169,6 +169,26 @@ func _run_test() -> void:
 	if int(manager.get_meta("installed_entrance_gate_count", 0)) != 3:
 		_fail("Installed entrance gate totals must count physical gates, not only plot records.")
 		return
+	# Mobile geometry budget: all three simultaneously installed starter
+	# entrances must remain bounded while retaining independent gate models.
+	var campus_gate_visual_total := 0
+	for campus_gate in [installed_gate, second_gate, third_gate]:
+		var campus_gate_model := campus_gate.find_child("GateModel_standard", true, false) as Node3D
+		if campus_gate_model == null:
+			_fail("Every installed campus entrance must retain its authored standard gate model.")
+			return
+		var gate_mesh_count := campus_gate_model.find_children("*", "MeshInstance3D", true, false).size()
+		var gate_multimesh_count := campus_gate_model.find_children("*", "MultiMeshInstance3D", true, false).size()
+		var gate_visual_count := gate_mesh_count + gate_multimesh_count
+		if gate_visual_count <= 0 or gate_visual_count > 240:
+			_fail("An installed campus gate exceeds the mobile geometry-component budget.")
+			return
+		campus_gate_visual_total += gate_visual_count
+	if campus_gate_visual_total > 720:
+		_fail("Three simultaneously loaded campus gates exceed the combined mobile geometry budget.")
+		return
+	world.set_meta("campus_gate_mobile_visual_component_count", campus_gate_visual_total)
+	world.set_meta("campus_gate_mobile_tested_instance_count", 3)
 	var gate_collision_shapes := installed_gate.find_children("*", "CollisionShape3D", true, false)
 	var leaf_collision_shapes: Array[CollisionShape3D] = []
 	for gate_child in installed_gate.get_children():
