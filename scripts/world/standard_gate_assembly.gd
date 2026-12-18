@@ -231,9 +231,9 @@ func _count_mesh_triangles(mesh: Mesh) -> int:
 		var arrays := mesh.surface_get_arrays(surface_index)
 		var index_array := arrays[Mesh.ARRAY_INDEX] as PackedInt32Array if arrays[Mesh.ARRAY_INDEX] is PackedInt32Array else PackedInt32Array()
 		if not index_array.is_empty():
-			total += index_array.size() / 3
+			total += int(float(index_array.size()) / 3.0)
 		elif arrays[Mesh.ARRAY_VERTEX] is PackedVector3Array:
-			total += (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() / 3
+			total += int(float((arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()) / 3.0)
 	return total
 
 func _optimize_gate_shadow_casters() -> void:
