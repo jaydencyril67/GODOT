@@ -12,7 +12,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: standard-gate-bake-${{ github.ref }}
@@ -73,6 +73,20 @@ jobs:
             exit 1
           fi
           test -s scenes/gates/standard_gate_baked.tscn
+
+      - name: Commit validated authored Standard Gate scene
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add scenes/gates/standard_gate_baked.tscn
+          if git diff --cached --quiet; then
+            echo "Baked Standard Gate scene is already up to date."
+          else
+            git commit -m "Add validated baked Standard Gate scene"
+            git push origin HEAD:main
+          fi
 
       - name: Upload baked scene and validation evidence
         uses: actions/upload-artifact@v4
