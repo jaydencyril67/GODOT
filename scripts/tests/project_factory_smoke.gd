@@ -17,7 +17,7 @@ func _run_test() -> void:
 			break
 		await process_frame
 	if not ready:
-		_fail("Factory did not finish creating grass and studio.")
+		_fail("Factory did not finish creating the clean ground, environment and controls.")
 		return
 	if bool(factory.get_meta("project_factory_requires_account", true)) or not bool(factory.get_meta("project_factory_campus_grass_material_applied", false)):
 		_fail("Factory authentication or campus grass setup is incorrect.")
@@ -27,6 +27,15 @@ func _run_test() -> void:
 		return
 	if not bool(factory.get_meta("project_factory_studio_geometry_removed", false)) or not bool(factory.get_meta("project_factory_world_labels_removed", false)):
 		_fail("Project Factory must remain an empty geometry workspace without studio structures or labels.")
+		return
+	if factory.get_node_or_null("Campus_Matched_Natural_Grass_Ground") == null:
+		_fail("The campus-matched grass ground must remain.")
+		return
+	if factory.find_children("*", "MeshInstance3D", true, false).size() != 1:
+		_fail("The Project Factory must contain only its ground mesh until geometry work begins.")
+		return
+	if factory.find_children("*", "Label3D", true, false).size() != 0:
+		_fail("World-space factory labels must be removed.")
 		return
 	for obsolete_name in ["Studio_Canopy_Roof", "Project_Factory_Welcome_Sign", "FactoryTitle", "Project_Bay_01_Title", "Bench_01_Top_-2.2"]:
 		if factory.find_child(obsolete_name, true, false) != null:
