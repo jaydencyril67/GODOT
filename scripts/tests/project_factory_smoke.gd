@@ -1,4 +1,5 @@
 extends SceneTree
+# Validate the Project Factory against the committed, shared baked Standard Gate scene.
 const FactoryScene: PackedScene = preload("res://scenes/project_factory.tscn")
 
 func _initialize() -> void:
