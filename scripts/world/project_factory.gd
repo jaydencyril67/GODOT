@@ -66,7 +66,7 @@ func _build_standard_gate() -> void:
 	set_meta("project_factory_standard_gate_total_width_metres", 6.70)
 	set_meta("project_factory_standard_gate_leaf_width_metres", 3.35)
 	set_meta("project_factory_standard_gate_leaf_height_metres", 2.10)
-	set_meta("project_factory_standard_gate_has_support_posts", false)
+	set_meta("project_factory_standard_gate_has_support_posts", true)
 
 func _build_environment() -> void:
 	var env := Environment.new()
