@@ -313,10 +313,10 @@ func _build_picket_joint_hardware() -> void:
 	for index in range(PICKET_COUNT):
 		var x_pos := PICKET_FIRST_X + spacing * float(index)
 		for y_pos in [0.65, 1.36]:
-			washer_front.append(Transform3D(front_axis, Vector3(x_pos, y_pos, 0.091)))
-			washer_rear.append(Transform3D(rear_axis, Vector3(x_pos, y_pos, -0.091)))
-			bolt_front.append(Transform3D(front_axis, Vector3(x_pos, y_pos, 0.108)))
-			bolt_rear.append(Transform3D(rear_axis, Vector3(x_pos, y_pos, -0.108)))
+			washer_front.append(Transform3D(front_axis, Vector3(x_pos, y_pos, 0.076)))
+			washer_rear.append(Transform3D(rear_axis, Vector3(x_pos, y_pos, -0.076)))
+			bolt_front.append(Transform3D(front_axis, Vector3(x_pos, y_pos, 0.093)))
+			bolt_rear.append(Transform3D(rear_axis, Vector3(x_pos, y_pos, -0.093)))
 
 	_add_multimesh_batch("Gate_Picket_Fixing_Washers_Front_Batch", washer_mesh, washer_front)
 	_add_multimesh_batch("Gate_Picket_Fixing_Washers_Rear_Batch", washer_mesh, washer_rear)
@@ -340,11 +340,11 @@ func _build_frame_saddle_plates() -> void:
 
 	for y_pos in [0.65, 1.36]:
 		for x_pos in [0.25, GATE_WIDTH - 0.25]:
-			_add_box("Gate_Cross_Rail_End_Saddle_Front", Vector3(0.13, 0.23, 0.026), Vector3(x_pos, y_pos, 0.087), _face_material)
-			_add_box("Gate_Cross_Rail_End_Saddle_Rear", Vector3(0.13, 0.23, 0.026), Vector3(x_pos, y_pos, -0.087), _face_material)
+			_add_box("Gate_Cross_Rail_End_Saddle_Front", Vector3(0.13, 0.23, 0.026), Vector3(x_pos, y_pos, 0.078), _face_material)
+			_add_box("Gate_Cross_Rail_End_Saddle_Rear", Vector3(0.13, 0.23, 0.026), Vector3(x_pos, y_pos, -0.078), _face_material)
 			for y_offset in [-0.071, 0.071]:
-				front_bolts.append(Transform3D(front_axis, Vector3(x_pos, y_pos + y_offset, 0.112)))
-				rear_bolts.append(Transform3D(rear_axis, Vector3(x_pos, y_pos + y_offset, -0.112)))
+				front_bolts.append(Transform3D(front_axis, Vector3(x_pos, y_pos + y_offset, 0.101)))
+				rear_bolts.append(Transform3D(rear_axis, Vector3(x_pos, y_pos + y_offset, -0.101)))
 
 	_add_multimesh_batch("Gate_Cross_Rail_Saddle_Bolts_Front_Batch", bolt_mesh, front_bolts)
 	_add_multimesh_batch("Gate_Cross_Rail_Saddle_Bolts_Rear_Batch", bolt_mesh, rear_bolts)
@@ -384,14 +384,14 @@ func _build_diagonal_brace_joinery() -> void:
 	# its connection to the frame legible as fabricated structure.
 	_add_box("Gate_Diagonal_Brace_Hinge_Gusset", Vector3(0.30, 0.27, 0.045), Vector3(0.31, 0.34, -0.177), _face_material)
 	_add_box("Gate_Diagonal_Brace_Latch_Gusset", Vector3(0.30, 0.27, 0.045), Vector3(5.29, 2.12, -0.177), _face_material)
-	_add_box("Gate_Diagonal_Brace_Centre_Saddle", Vector3(0.36, 0.30, 0.050), Vector3(2.80, 1.235, -0.191), _frame_material)
-	_add_box("Gate_Diagonal_Brace_Centre_Saddle_Raised_Flange", Vector3(0.27, 0.045, 0.028), Vector3(2.80, 1.235, -0.229), _highlight_material)
+	_add_box("Gate_Diagonal_Brace_Centre_Saddle", Vector3(0.36, 0.30, 0.050), Vector3(2.80, 1.235, -0.145), _frame_material)
+	_add_box("Gate_Diagonal_Brace_Centre_Saddle_Raised_Flange", Vector3(0.27, 0.20, 0.028), Vector3(2.80, 1.235, -0.180), _highlight_material)
 	for x_pos in [0.22, 0.40, 5.20, 5.38]:
 		var y_pos := 0.30 + (x_pos / GATE_WIDTH) * 1.87
-		_add_cylinder_z("Gate_Diagonal_Brace_Gusset_Bolt", 0.026, 0.026, Vector3(x_pos, y_pos, -0.207), _highlight_material)
+		_add_cylinder_z("Gate_Diagonal_Brace_Gusset_Bolt", 0.026, 0.026, Vector3(x_pos, y_pos, -0.194), _highlight_material)
 	for x_offset in [-0.105, 0.105]:
 		for y_offset in [-0.075, 0.075]:
-			_add_cylinder_z("Gate_Diagonal_Brace_Centre_Bolt", 0.025, 0.028, Vector3(2.80 + x_offset, 1.235 + y_offset, -0.229), _highlight_material)
+			_add_cylinder_z("Gate_Diagonal_Brace_Centre_Bolt", 0.025, 0.028, Vector3(2.80 + x_offset, 1.235 + y_offset, -0.194), _highlight_material)
 
 func _build_latch_guard_geometry() -> void:
 	# A rear lock-case plate, raised edge guards and tongue guides protect the
