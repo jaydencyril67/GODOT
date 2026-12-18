@@ -87,7 +87,6 @@ func _create_support_piers() -> void:
 	var stone_light := _pier_material("#D2D9DD")
 	var stone_shadow := _pier_material("#7F8B93")
 	var metal := _pier_material("#687780")
-	var detail_count := 0
 	for side_value in [-1.0, 1.0]:
 		var side: float = float(side_value)
 		var x: float = side * 3.70
@@ -135,7 +134,6 @@ func _create_support_piers() -> void:
 		shape.shape = box
 		body.add_child(shape)
 		add_child(body)
-		detail_count += 1
 	_flush_pier_detail_batches()
 	set_meta("gate_support_pier_detail_level", "high_structural_masonry_relief")
 	set_meta("gate_support_pier_mesh_component_count", _pier_detail_component_count + _pier_structural_component_count)
