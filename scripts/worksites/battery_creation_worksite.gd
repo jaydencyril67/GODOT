@@ -14,7 +14,7 @@ var _strong_font: FontVariation
 
 func _ready() -> void:
 	_strong_font = _make_strong_font()
-	_component.back_requested.connect(_on_back_requested)
+	_component.connect("back_requested", Callable(self, "_on_back_requested"))
 	_component.call("configure", {
 		"display_title": "BATTERY DISPLAY",
 		"controls_title": "BATTERY WORKSPACE",
