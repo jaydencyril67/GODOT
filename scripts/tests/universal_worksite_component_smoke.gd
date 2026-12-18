@@ -3,6 +3,7 @@ extends SceneTree
 const COMPONENT_SCENE: PackedScene = preload("res://scenes/universal_worksite_component.tscn")
 const LAB_SCENE: PackedScene = preload("res://scenes/universal_worksite_lab.tscn")
 const SLIDER_SCENE: PackedScene = preload("res://scenes/universal_worksite_slider.tscn")
+const BATTERY_WORKSITE_SCENE: PackedScene = preload("res://scenes/battery_creation_worksite.tscn")
 
 
 func _initialize() -> void:
@@ -250,6 +251,55 @@ func _run_universal_worksite_component_test() -> void:
 
 	lab.queue_free()
 	await process_frame
+
+	var battery_worksite := BATTERY_WORKSITE_SCENE.instantiate() as Control
+	if battery_worksite == null:
+		_fail("The Battery Worksite could not be instantiated.")
+		return
+	root.add_child(battery_worksite)
+	await process_frame
+
+	var battery_component := battery_worksite.get_node_or_null("UniversalWorksiteComponent") as Control
+	if battery_component == null:
+		_fail("The Battery Worksite must mount the reusable Universal Worksite Component.")
+		return
+
+	var battery_display_host := battery_component.get_node_or_null("WorksiteRoot/WorksiteMainContent/DisplayRegion/DisplayContentHost") as Control
+	var battery_controls_host := battery_component.get_node_or_null("WorksiteRoot/WorksiteMainContent/ControlsRegion/ControlsScroll/ControlsContentHost") as Control
+	var battery_preview := battery_worksite.find_child("BatteryModulePreview", true, false) as PanelContainer
+	var battery_status := battery_worksite.find_child("BatteryFoundationStatus", true, false) as Label
+	if battery_display_host == null or battery_controls_host == null:
+		_fail("The Battery Worksite is missing one of the reusable Display/Controls regions.")
+		return
+	if battery_display_host.get_child_count() != 1 or battery_controls_host.get_child_count() != 1:
+		_fail("The Battery Worksite must mount its own preview and controls content.")
+		return
+	if battery_preview == null or battery_status == null or battery_status.text != "WORKSITE READY":
+		_fail("The Battery Worksite preview or foundation status is missing.")
+		return
+
+	var battery_progress := battery_component.get_node("WorksiteRoot/WorksiteProgress/ProgressNumber") as Label
+	var battery_previous := battery_component.get_node("WorksiteRoot/PreviousStepButton") as Button
+	var battery_next := battery_component.get_node("WorksiteRoot/NextStepButton") as Button
+	if battery_progress == null or battery_progress.text != "STEP 1 / 1":
+		_fail("The Battery Worksite must configure the shared step-progress display.")
+		return
+	if battery_previous == null or battery_next == null or not battery_previous.disabled or not battery_next.disabled:
+		_fail("The Battery Worksite must keep undefined step navigation disabled until its workflow is designed.")
+		return
+
+	var battery_back_events := {"count": 0}
+	battery_worksite.connect("back_requested", func() -> void:
+		battery_back_events["count"] += 1
+	)
+	battery_component.get_node("WorksiteRoot/WorksiteBackButton").emit_signal("pressed")
+	if int(battery_back_events["count"]) != 1:
+		_fail("The Battery Worksite did not forward the reusable shell's back request.")
+		return
+
+	battery_worksite.queue_free()
+	await process_frame
+
 	print("UNIVERSAL_WORKSITE_COMPONENT_SMOKE_TEST: PASS")
 	quit(0)
 

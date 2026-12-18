@@ -1,28 +1,6 @@
 name: Building Worksite and Facade Regression
 
 on:
-  push:
-    branches:
-      - main
-    paths:
-      - "scripts/world/building_runtime.gd"
-      - "scripts/world/skyscraper_facade_builder.gd"
-      - "scripts/tests/skyscraper_facade_panel_material_smoke.gd"
-      - "scripts/world/architectural_glass_library.gd"
-      - "shaders/architectural_glass.gdshader"
-      - "scripts/world/building_elevator_system.gd"
-      - "scripts/world/building_engine.gd"
-      - "scripts/world/building_worksite.gd"
-      - "scripts/tests/building_worksite_smoke.gd"
-      - "scripts/tests/building_worksite_theme_smoke.gd"
-      - "scripts/tests/building_internal_layout_smoke.gd"
-      - "scripts/world/building_internal_layout.gd"
-      - "scripts/tests/test_factory_smoke.gd"
-      - "scripts/tests/test_factory_lobby_facade_regression.gd"
-      - "scripts/tests/conventional_window_orientation_smoke.gd"
-      - "scripts/tests/test_factory_elevator_cabin_occlusion_smoke.gd"
-      - "scripts/digitalworld_game.gd"
-      - "scenes/building_runtime.tscn"
   workflow_dispatch:
 
 permissions:

@@ -57,6 +57,8 @@ RULES: dict[str, tuple[str, ...]] = {
         "scripts/worksites/universal_worksite_lab.gd",
         "scenes/universal_worksite_lab.tscn",
         "scripts/tests/universal_worksite_component_smoke.gd",
+        "scripts/worksites/battery_creation_worksite.gd",
+        "scenes/battery_creation_worksite.tscn",
     ),
     "worker-model-factory-smoke": (
         "scripts/world/worker_model_factory.gd",

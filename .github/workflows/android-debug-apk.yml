@@ -1,12 +1,6 @@
 name: DigitalWorld HQ Android Release APK
 
 on:
-  push:
-    branches:
-      - main
-    paths:
-      - '.github/workflows/android-debug-apk.yml'
-      - '.github/scripts/validate_android_export_log.py'
   workflow_dispatch:
     inputs:
       build_apk:
