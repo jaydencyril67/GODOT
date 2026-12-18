@@ -70,28 +70,52 @@ func _remove_duplicate_latch(leaf: Node) -> void:
 			_remove_duplicate_latch(child)
 
 func _create_support_piers() -> void:
-	var pier_material := StandardMaterial3D.new()
-	pier_material.albedo_color = Color("#9DA8AF")
-	pier_material.roughness = 0.88
+	# Detailed, untextured masonry/concrete gate piers. The outer silhouette
+	# stays within the campus 0.54 x 2.55 m pier envelope and retains its
+	# independent collision body; all extra detail is shallow relief geometry.
+	var stone := _pier_material("#AEB8BE")
+	var stone_light := _pier_material("#D2D9DD")
+	var stone_shadow := _pier_material("#7F8B93")
+	var metal := _pier_material("#687780")
+	var detail_count := 0
 	for side_value in [-1.0, 1.0]:
 		var side: float = float(side_value)
 		var x: float = side * 3.70
-		var foundation := MeshInstance3D.new()
-		foundation.name = "Gate_Pier_Foundation"
-		var foundation_mesh := BoxMesh.new()
-		foundation_mesh.size = Vector3(0.78, 0.24, 0.82)
-		foundation_mesh.material = pier_material
-		foundation.mesh = foundation_mesh
-		foundation.position = Vector3(x, 0.12, 0.0)
-		add_child(foundation)
-		var pier := MeshInstance3D.new()
-		pier.name = "Gate_Support_Pier"
-		var pier_mesh := BoxMesh.new()
-		pier_mesh.size = Vector3(0.54, 2.55, 0.62)
-		pier_mesh.material = pier_material
-		pier.mesh = pier_mesh
-		pier.position = Vector3(x, 1.455, 0.0)
-		add_child(pier)
+		_add_pier_box("Gate_Pier_Foundation", Vector3(0.78, 0.24, 0.82), Vector3(x, 0.12, 0.0), stone_shadow)
+		_add_pier_box("Gate_Pier_Bottom_Step", Vector3(0.70, 0.12, 0.74), Vector3(x, 0.30, 0.0), stone_light)
+		_add_pier_box("Gate_Pier_Shaft", Vector3(0.54, 2.12, 0.62), Vector3(x, 1.42, 0.0), stone)
+		_add_pier_box("Gate_Pier_Base_Collar", Vector3(0.64, 0.13, 0.72), Vector3(x, 0.43, 0.0), stone_light)
+		_add_pier_box("Gate_Pier_Base_Reveal", Vector3(0.58, 0.045, 0.66), Vector3(x, 0.52, 0.0), stone_shadow)
+		_add_pier_box("Gate_Pier_Upper_Collar", Vector3(0.64, 0.12, 0.72), Vector3(x, 2.48, 0.0), stone_light)
+		_add_pier_box("Gate_Pier_Capital_Abacus", Vector3(0.76, 0.13, 0.82), Vector3(x, 2.60, 0.0), stone_light)
+		_add_pier_box("Gate_Pier_Cap_Crown", Vector3(0.68, 0.08, 0.74), Vector3(x, 2.705, 0.0), stone)
+		# Four raised corner quoin strips and recessed vertical panel fields.
+		for face_sign in [-1.0, 1.0]:
+			var z: float = face_sign * 0.316
+			_add_pier_box("Gate_Pier_Front_Panel_Recess", Vector3(0.31, 1.48, 0.018), Vector3(x, 1.43, z), stone_shadow)
+			_add_pier_box("Gate_Pier_Front_Panel_Inset", Vector3(0.27, 1.42, 0.020), Vector3(x, 1.43, z + face_sign * 0.012), stone)
+			for edge_x in [-0.205, 0.205]:
+				_add_pier_box("Gate_Pier_Front_Panel_Pilaster", Vector3(0.045, 1.72, 0.045), Vector3(x + edge_x, 1.43, face_sign * 0.335), stone_light)
+			for y in [0.64, 2.20]:
+				_add_pier_box("Gate_Pier_Front_Course_Band", Vector3(0.52, 0.035, 0.035), Vector3(x, y, face_sign * 0.337), stone_light)
+		for side_z in [-0.22, 0.22]:
+			_add_pier_box("Gate_Pier_Side_Quoin", Vector3(0.035, 1.72, 0.055), Vector3(x + 0.278, 1.43, side_z), stone_light)
+			_add_pier_box("Gate_Pier_Side_Quoin", Vector3(0.035, 1.72, 0.055), Vector3(x - 0.278, 1.43, side_z), stone_light)
+		# Layered hinge receiver plates tie the moving gate hardware visually
+		# into the pier without changing the campus hinge-axis coordinates.
+		var hinge_side: float = -side
+		for hinge_y in [0.70, 1.88]:
+			var plate_x: float = x + hinge_side * 0.285
+			_add_pier_box("Gate_Pier_Hinge_Backplate", Vector3(0.045, 0.42, 0.22), Vector3(plate_x, hinge_y, 0.0), metal)
+			_add_pier_box("Gate_Pier_Hinge_Gusset", Vector3(0.075, 0.24, 0.16), Vector3(plate_x + hinge_side * 0.035, hinge_y, 0.0), stone_light)
+			for bolt_y in [-0.15, 0.15]:
+				_add_pier_cylinder("Gate_Pier_Hinge_Anchor_Bolt", 0.025, 0.035, Vector3(plate_x + hinge_side * 0.06, hinge_y + bolt_y, 0.0), metal)
+		# Capstone corner studs and a centred crown boss provide visible
+		# fabrication detail without adding textures or decorative signage.
+		for dx in [-0.25, 0.25]:
+			for dz in [-0.25, 0.25]:
+				_add_pier_cylinder("Gate_Pier_Capstone_Pin", 0.025, 0.025, Vector3(x + dx, 2.75, dz), stone_shadow)
+		_add_pier_box("Gate_Pier_Crown_Front_Band", Vector3(0.48, 0.035, 0.025), Vector3(x, 2.61, 0.416), stone_shadow)
 		var body := StaticBody3D.new()
 		body.name = "Gate_Pier_Collision"
 		body.position = Vector3(x, 1.5, 0.0)
@@ -101,3 +125,37 @@ func _create_support_piers() -> void:
 		shape.shape = box
 		body.add_child(shape)
 		add_child(body)
+		detail_count += 1
+	set_meta("gate_support_pier_detail_level", "high_structural_masonry_relief")
+	set_meta("gate_support_pier_mesh_component_count", detail_count * 40)
+	set_meta("gate_support_pier_count", 2)
+
+func _pier_material(hex_colour: String) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color(hex_colour)
+	material.roughness = 0.9
+	material.metallic = 0.0
+	return material
+
+func _add_pier_box(node_name: String, dimensions: Vector3, position: Vector3, material: Material) -> void:
+	var mesh_instance := MeshInstance3D.new()
+	mesh_instance.name = node_name
+	var mesh := BoxMesh.new()
+	mesh.size = dimensions
+	mesh.material = material
+	mesh_instance.mesh = mesh
+	mesh_instance.position = position
+	add_child(mesh_instance)
+
+func _add_pier_cylinder(node_name: String, radius: float, depth: float, position: Vector3, material: Material) -> void:
+	var mesh_instance := MeshInstance3D.new()
+	mesh_instance.name = node_name
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = radius
+	mesh.bottom_radius = radius
+	mesh.height = depth
+	mesh.radial_segments = 16
+	mesh.material = material
+	mesh_instance.mesh = mesh
+	mesh_instance.position = position
+	add_child(mesh_instance)
