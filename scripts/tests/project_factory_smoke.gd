@@ -53,7 +53,7 @@ func _run_test() -> void:
 	if not is_zero_approx(left_pivot.rotation.y) or not is_zero_approx(right_pivot.rotation.y):
 		_fail("Both gate leaves must keep the same front/rear orientation; the right leaf must not be flipped 180 degrees.")
 		return
-	if left_leaf.scale.x >= 0.0 or right_leaf.scale.x <= 0.0:
+	if left_leaf.scale.x <= 0.0 or right_leaf.scale.x >= 0.0:
 		_fail("The gate leaves must be mirrored horizontally so both front faces point toward the same side.")
 		return
 	if not bool(gate.get_meta("gate_geometry_only", false)) or bool(gate.get_meta("gate_textures_used", true)):
