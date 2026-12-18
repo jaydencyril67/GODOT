@@ -58,7 +58,6 @@ const LANDING_CAMPUS_SCENE_PATH := "res://scenes/landing_campus.tscn"
 const COMPANY_CAMPUS_SCENE_PATH := "res://scenes/company_campus.tscn"
 const WORLD_GLOBE_SCENE_PATH := "res://scenes/world_globe.tscn"
 const WORKER_MODEL_FACTORY_SCENE_PATH := "res://scenes/worker_model_factory.tscn"
-const ART_FACTORY_SCENE_PATH := "res://scenes/art_factory.tscn"
 const UNIVERSAL_WORKSITE_LAB_SCENE_PATH := "res://scenes/universal_worksite_lab.tscn"
 const CONFIRM_MODAL_SCRIPT_PATH := "res://scripts/ui/digitalworld_confirm_modal.gd"
 const APIClientScript = preload("res://scripts/network/api_client.gd")
@@ -868,8 +867,6 @@ func _show_menu() -> void:
 	# Local worker preview is deliberately available before account detection.
 	var worker_factory := _add_action_button(menu, "WORKER MODEL FACTORY", true, _open_worker_model_factory)
 	worker_factory.set_meta("requires_account", false)
-	var art_factory_button := _add_action_button(menu, "ART FACTORY", false, _open_art_factory)
-	art_factory_button.set_meta("requires_account", false)
 	var new_game := _add_action_button(menu, "NEW GAME", false, _start_new_game)
 	new_game.set_meta("requires_account", true)
 	var continue_game := _add_action_button(menu, "CONTINUE", false, _load_game_pressed)
@@ -880,7 +877,7 @@ func _show_menu() -> void:
 	settings.set_meta("requires_account", false)
 	var exit_game := _add_action_button(menu, "EXIT", false, _confirm_exit)
 	exit_game.set_meta("requires_account", false)
-	landing_menu_buttons = [worker_factory, art_factory_button, new_game, continue_game, account, settings, exit_game, universal_worksite_lab_button]
+	landing_menu_buttons = [worker_factory, new_game, continue_game, account, settings, exit_game, universal_worksite_lab_button]
 	for button in landing_menu_buttons:
 		button.custom_minimum_size = Vector2(0, 38 if compact else 54)
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -902,10 +899,6 @@ func _show_menu() -> void:
 
 func _open_worker_model_factory() -> void:
 	_open_local_world_tool(WORKER_MODEL_FACTORY_SCENE_PATH, "worker_model_factory", "Worker_Model_Factory", "Worker Model Factory")
-
-
-func _open_art_factory() -> void:
-	_open_local_world_tool(ART_FACTORY_SCENE_PATH, "art_factory", "Art_Factory", "Art Factory")
 
 
 func _open_local_world_tool(scene_path: String, screen_id: String, node_name: String, feature_name: String) -> void:

@@ -45,8 +45,6 @@ The R&D workflow is an active foundation. Automatic technical-result generation 
 ## Native project structure
 
 - **scenes/main.tscn** — Godot startup scene.
-- **scenes/art_factory.tscn** and **scripts/world/art_factory.gd** — standalone Art Factory for geometry-only GLB previews and procedural multicolor material studies.
-- **shaders/art_factory_painter.gdshader** — UV-independent object-space pigment variation for geometry-only test assets.
 - **scenes/company_campus.tscn** — generated career home world.
 - **scripts/digitalworld_game.gd** — main menu, founder setup, online account flow and cloud career loading/saving, campus generation, phone routing, worksite and staff/research integration.
 - **scripts/core/digital_world_cache.gd** — device-persistent career recovery, durable save outbox, generated-world snapshots, validated CDN asset downloads, and change-aware runtime refresh signatures. Authored TSCN files load directly through Godot's ResourceLoader.
