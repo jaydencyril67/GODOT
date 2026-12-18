@@ -38,13 +38,16 @@ func _run_test() -> void:
 	if not bool(gate.get_meta("gate_geometry_only", false)) or bool(gate.get_meta("gate_textures_used", true)):
 		_fail("The Standard gate must use untextured geometry only.")
 		return
+	if int(gate.get_meta("gate_texture_count", -1)) != 0 or not bool(gate.get_meta("gate_geometry_beveled_edges", false)):
+		_fail("The Standard gate must use zero textures and real beveled structural geometry.")
+		return
 	if not bool(gate.get_meta("gate_leaf_only", false)) or not bool(gate.get_meta("gate_swing_leaf", false)) or bool(gate.get_meta("gate_has_support_posts", true)):
 		_fail("The Standard gate must be a single swing leaf without support posts.")
 		return
-	if int(gate.get_meta("gate_picket_count", 0)) != 20 or int(gate.get_meta("gate_geometry_component_count", 0)) < 30:
+	if int(gate.get_meta("gate_picket_count", 0)) != 36 or int(gate.get_meta("gate_geometry_component_count", 0)) < 30:
 		_fail("The Standard gate geometry is missing its detailed pickets or fabricated components.")
 		return
-	if gate.find_children("*", "MultiMeshInstance3D", true, false).size() < 4:
+	if gate.find_children("*", "MultiMeshInstance3D", true, false).size() < 5:
 		_fail("Repeated gate geometry must use the required optimized mesh batches.")
 		return
 	if gate.find_child("Gate_Post", true, false) != null or gate.find_child("Gate_Support_Post", true, false) != null:

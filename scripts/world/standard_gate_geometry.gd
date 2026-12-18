@@ -3,7 +3,7 @@ extends Node3D
 ## The root origin is the hinge pivot. The gate is deliberately built without support posts.
 const GATE_WIDTH := 5.60
 const GATE_HEIGHT := 2.45
-const PICKET_COUNT := 20
+const PICKET_COUNT := 36
 const PICKET_FIRST_X := 0.34
 const PICKET_LAST_X := 5.26
 
@@ -24,12 +24,17 @@ func _ready() -> void:
 	set_meta("gate_swing_axis_local", Vector3.ZERO)
 	set_meta("gate_geometry_only", true)
 	set_meta("gate_textures_used", false)
+	set_meta("gate_texture_count", 0)
+	set_meta("gate_geometry_beveled_edges", true)
+	set_meta("gate_geometry_detail_tier", "maximum_structural")
+	set_meta("gate_surface_material_style", "untextured_white_grey_clay")
 	set_meta("gate_material_style", "untextured_white_grey_clay")
 	set_meta("gate_leaf_width_metres", GATE_WIDTH)
 	set_meta("gate_leaf_height_metres", GATE_HEIGHT)
 	set_meta("gate_front_face_toward_camera", true)
 	_create_clay_materials()
 	_build_main_frame()
+	_build_rail_joint_hardware()
 	_build_pickets_and_sleeves()
 	_build_rear_brace()
 	_build_hinges()
@@ -94,44 +99,73 @@ func _build_main_frame() -> void:
 		for y_pos in [0.31, 2.13]:
 			_add_box("Gate_Corner_Gusset_Plate", Vector3(0.25, 0.19, 0.025), Vector3(x_side, y_pos, 0.105), _face_material)
 
+func _build_rail_joint_hardware() -> void:
+	# Layered end plates physically reinforce each cross-rail-to-stile connection.
+	for x_side in [0.255, GATE_WIDTH - 0.255]:
+		for y_pos in [0.65, 1.36]:
+			for face_sign in [-1.0, 1.0]:
+				var face_z := face_sign * 0.092
+				_add_box("Gate_Cross_Rail_End_Bridge_Plate", Vector3(0.10, 0.22, 0.032), Vector3(x_side, y_pos, face_z), _face_material)
+				_add_box("Gate_Cross_Rail_End_Plate_Recess", Vector3(0.052, 0.13, 0.014), Vector3(x_side, y_pos, face_sign * 0.115), _recess_material)
+				for bolt_x in [-0.026, 0.026]:
+					for bolt_y in [-0.071, 0.071]:
+						_add_cylinder_z("Gate_Cross_Rail_End_Plate_Bolt", 0.014, 0.020, Vector3(x_side + bolt_x, y_pos + bolt_y, face_sign * 0.132), _fastener_material)
+
+	# A narrow formed rib follows each visible cross-rail edge and gives the steel section depth.
+	for face_sign in [-1.0, 1.0]:
+		var face_z := face_sign * 0.078
+		for y_pos in [0.595, 0.705, 1.305, 1.415]:
+			_add_box("Gate_Cross_Rail_Folded_Lip", Vector3(4.96, 0.018, 0.018), Vector3(2.80, y_pos, face_z), _highlight_material)
+
+
 func _build_pickets_and_sleeves() -> void:
 	var spacing := (PICKET_LAST_X - PICKET_FIRST_X) / float(PICKET_COUNT - 1)
 	var picket_mesh := CylinderMesh.new()
 	picket_mesh.top_radius = 0.027
 	picket_mesh.bottom_radius = 0.027
 	picket_mesh.height = 1.91
-	picket_mesh.radial_segments = 20
-	picket_mesh.rings = 3
+	picket_mesh.radial_segments = 36
+	picket_mesh.rings = 4
 	picket_mesh.material = _face_material
 
 	var sleeve_mesh := CylinderMesh.new()
 	sleeve_mesh.top_radius = 0.039
 	sleeve_mesh.bottom_radius = 0.039
 	sleeve_mesh.height = 0.052
-	sleeve_mesh.radial_segments = 20
-	sleeve_mesh.rings = 2
+	sleeve_mesh.radial_segments = 32
+	sleeve_mesh.rings = 4
 	sleeve_mesh.material = _recess_material
+
+	var collar_mesh := TorusMesh.new()
+	collar_mesh.inner_radius = 0.038
+	collar_mesh.outer_radius = 0.049
+	collar_mesh.rings = 10
+	collar_mesh.ring_segments = 28
+	collar_mesh.material = _highlight_material
 
 	var cap_mesh := SphereMesh.new()
 	cap_mesh.radius = 0.5
 	cap_mesh.height = 1.0
-	cap_mesh.radial_segments = 16
-	cap_mesh.rings = 8
+	cap_mesh.radial_segments = 32
+	cap_mesh.rings = 12
 	cap_mesh.material = _highlight_material
 
 	var picket_transforms: Array[Transform3D] = []
 	var sleeve_transforms: Array[Transform3D] = []
+	var collar_transforms: Array[Transform3D] = []
 	var cap_transforms: Array[Transform3D] = []
 	for index in range(PICKET_COUNT):
 		var x_pos := PICKET_FIRST_X + spacing * float(index)
 		picket_transforms.append(Transform3D(Basis.IDENTITY, Vector3(x_pos, 1.25, 0.0)))
 		for y_pos in [0.65, 1.36]:
 			sleeve_transforms.append(Transform3D(Basis.IDENTITY, Vector3(x_pos, y_pos, 0.0)))
+			collar_transforms.append(Transform3D(Basis.IDENTITY, Vector3(x_pos, y_pos, 0.0)))
 		cap_transforms.append(Transform3D(Basis.IDENTITY.scaled(Vector3(0.072, 0.046, 0.072)), Vector3(x_pos, 2.225, 0.0)))
 		cap_transforms.append(Transform3D(Basis.IDENTITY.scaled(Vector3(0.065, 0.035, 0.065)), Vector3(x_pos, 0.285, 0.0)))
 
 	_add_multimesh_batch("Gate_Vertical_Round_Pickets_Batch", picket_mesh, picket_transforms)
 	_add_multimesh_batch("Gate_Picket_Cross_Rail_Sleeves_Batch", sleeve_mesh, sleeve_transforms)
+	_add_multimesh_batch("Gate_Picket_Collar_Beads_Batch", collar_mesh, collar_transforms)
 	_add_multimesh_batch("Gate_Flat_Round_Picket_Caps_Batch", cap_mesh, cap_transforms)
 
 func _build_rear_brace() -> void:
@@ -148,16 +182,35 @@ func _build_rear_brace() -> void:
 	_add_box("Gate_Rear_Brace_Hinge_End_Pad", Vector3(0.24, 0.22, 0.025), Vector3(0.31, 0.34, -0.169), _frame_material)
 	_add_box("Gate_Rear_Brace_Latch_End_Pad", Vector3(0.24, 0.22, 0.025), Vector3(5.29, 2.12, -0.169), _frame_material)
 
+	# Reinforced reverse-face shoes distribute the diagonal brace load into both stiles.
+	for shoe in [
+		{"position": Vector3(0.31, 0.34, -0.190), "angle": -0.34},
+		{"position": Vector3(5.29, 2.12, -0.190), "angle": -0.34}
+	]:
+		_add_box("Gate_Rear_Brace_Load_Shoe", Vector3(0.34, 0.24, 0.035), shoe["position"], _face_material)
+		_add_box("Gate_Rear_Brace_Shoe_Recess", Vector3(0.23, 0.15, 0.014), Vector3(shoe["position"].x, shoe["position"].y, -0.213), _recess_material)
+		for x_offset in [-0.115, 0.115]:
+			for y_offset in [-0.065, 0.065]:
+				_add_cylinder_z("Gate_Rear_Brace_Shoe_Fastener", 0.016, 0.020, Vector3(shoe["position"].x + x_offset, shoe["position"].y + y_offset, -0.229), _fastener_material)
+
 func _build_hinges() -> void:
-	# Two gate-mounted hinge assemblies. No wall, fence or support posts are created.
+	# Two gate-mounted, multi-knuckle hinges. The pin and every plate remain on the leaf.
 	for hinge_index in range(2):
 		var y_pos := 0.53 if hinge_index == 0 else 1.92
 		_add_box("Gate_Hinge_Leaf_Plate_%02d" % hinge_index, Vector3(0.27, 0.36, 0.045), Vector3(0.105, y_pos, 0.115), _face_material)
 		_add_box("Gate_Hinge_Plate_Recess_%02d" % hinge_index, Vector3(0.17, 0.25, 0.018), Vector3(0.105, y_pos, 0.145), _recess_material)
-		_add_cylinder_y("Gate_Hinge_Knuckle_%02d" % hinge_index, 0.058, 0.48, Vector3(-0.045, y_pos, 0.005), _frame_material)
-		for cap_offset in [-0.215, 0.215]:
-			_add_cylinder_y("Gate_Hinge_Knuckle_End_Ring", 0.064, 0.026, Vector3(-0.045, y_pos + cap_offset, 0.005), _highlight_material)
+		for segment in range(5):
+			var segment_offset := (float(segment) - 2.0) * 0.10
+			_add_cylinder_y("Gate_Hinge_Knuckle_Segment_%02d" % segment, 0.058, 0.072, Vector3(-0.045, y_pos + segment_offset, 0.005), _frame_material)
+		_add_cylinder_y("Gate_Hinge_Pivot_Pin_Core", 0.018, 0.59, Vector3(-0.045, y_pos, 0.005), _recess_material)
+		for cap_offset in [-0.255, 0.255]:
+			_add_cylinder_y("Gate_Hinge_Thrust_Washer", 0.071, 0.026, Vector3(-0.045, y_pos + cap_offset, 0.005), _highlight_material)
+		for cap_offset in [-0.278, 0.278]:
+			_add_cylinder_y("Gate_Hinge_Pin_End_Cap", 0.034, 0.030, Vector3(-0.045, y_pos + cap_offset, 0.005), _frame_material)
 		_add_box("Gate_Hinge_Barrel_Seat_%02d" % hinge_index, Vector3(0.12, 0.20, 0.08), Vector3(0.005, y_pos, 0.02), _recess_material)
+		for bolt_x in [-0.082, 0.082]:
+			for bolt_y in [-0.115, 0.115]:
+				_add_cylinder_z("Gate_Hinge_Leaf_Plate_Bolt", 0.017, 0.024, Vector3(0.105 + bolt_x, y_pos + bolt_y, 0.172), _fastener_material)
 
 func _build_latch_hardware() -> void:
 	# Fabricated latch plate, lock housing, spindle, handle and projecting latch tongue.
@@ -172,6 +225,16 @@ func _build_latch_hardware() -> void:
 	_add_box("Gate_Latch_Tongue_End", Vector3(0.045, 0.11, 0.09), Vector3(5.715, 1.21, 0.005), _highlight_material)
 	_add_cylinder_z("Gate_Key_Cylinder", 0.028, 0.026, Vector3(5.47, 1.09, 0.250), _highlight_material)
 	_add_cylinder_z("Gate_Keyhole_Recess", 0.010, 0.028, Vector3(5.47, 1.09, 0.270), _recess_material)
+
+	# Reverse-face backing plate and through-bolted lock case make the latch a complete assembly.
+	_add_box("Gate_Latch_Backface_Reinforcement_Plate", Vector3(0.29, 0.48, 0.035), Vector3(5.48, 1.24, -0.112), _face_material)
+	_add_box("Gate_Latch_Backface_Recess", Vector3(0.17, 0.31, 0.014), Vector3(5.48, 1.24, -0.138), _recess_material)
+	for bolt_x in [-0.095, 0.095]:
+		for bolt_y in [-0.175, 0.175]:
+			_add_cylinder_z("Gate_Latch_Backplate_Through_Bolt", 0.016, 0.022, Vector3(5.48 + bolt_x, 1.24 + bolt_y, -0.164), _fastener_material)
+	_add_box("Gate_Latch_Bolt_Guide", Vector3(0.30, 0.10, 0.075), Vector3(5.42, 1.02, 0.015), _frame_material)
+	_add_box("Gate_Latch_Bolt_Guide_Cover", Vector3(0.23, 0.035, 0.018), Vector3(5.42, 1.075, 0.065), _highlight_material)
+	_add_cylinder_z("Gate_Latch_Lever_Pivot_Boss", 0.050, 0.030, Vector3(5.47, 1.36, 0.265), _frame_material)
 
 func _build_corner_and_surface_details() -> void:
 	var fastener_mesh := SphereMesh.new()
@@ -225,9 +288,7 @@ func _build_collision() -> void:
 	add_child(body)
 
 func _add_box(node_name: String, dimensions: Vector3, location: Vector3, material: Material) -> void:
-	var mesh := BoxMesh.new()
-	mesh.size = dimensions
-	mesh.material = material
+	var mesh := _create_beveled_box_mesh(dimensions, material)
 	var visual := MeshInstance3D.new()
 	visual.name = node_name
 	visual.mesh = mesh
@@ -236,12 +297,121 @@ func _add_box(node_name: String, dimensions: Vector3, location: Vector3, materia
 	add_child(visual)
 	_geometry_component_count += 1
 
+func _create_beveled_box_mesh(dimensions: Vector3, material: Material) -> ArrayMesh:
+	# Build the six planar faces, twelve chamfer strips and eight corner facets as real geometry.
+	var half_x := dimensions.x * 0.5
+	var half_y := dimensions.y * 0.5
+	var half_z := dimensions.z * 0.5
+	var smallest := minf(dimensions.x, minf(dimensions.y, dimensions.z))
+	var bevel := maxf(0.001, minf(0.024, smallest * 0.18))
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+
+	for sx_value in [-1.0, 1.0]:
+		var sx := float(sx_value)
+		_append_quad(surface,
+			Vector3(sx * half_x, -half_y + bevel, -half_z + bevel),
+			Vector3(sx * half_x, half_y - bevel, -half_z + bevel),
+			Vector3(sx * half_x, half_y - bevel, half_z - bevel),
+			Vector3(sx * half_x, -half_y + bevel, half_z - bevel),
+			Vector3(sx, 0.0, 0.0))
+	for sy_value in [-1.0, 1.0]:
+		var sy := float(sy_value)
+		_append_quad(surface,
+			Vector3(-half_x + bevel, sy * half_y, -half_z + bevel),
+			Vector3(half_x - bevel, sy * half_y, -half_z + bevel),
+			Vector3(half_x - bevel, sy * half_y, half_z - bevel),
+			Vector3(-half_x + bevel, sy * half_y, half_z - bevel),
+			Vector3(0.0, sy, 0.0))
+	for sz_value in [-1.0, 1.0]:
+		var sz := float(sz_value)
+		_append_quad(surface,
+			Vector3(-half_x + bevel, -half_y + bevel, sz * half_z),
+			Vector3(half_x - bevel, -half_y + bevel, sz * half_z),
+			Vector3(half_x - bevel, half_y - bevel, sz * half_z),
+			Vector3(-half_x + bevel, half_y - bevel, sz * half_z),
+			Vector3(0.0, 0.0, sz))
+
+	# Chamfers along the twelve long edges.
+	for sx_value in [-1.0, 1.0]:
+		var sx := float(sx_value)
+		for sy_value in [-1.0, 1.0]:
+			var sy := float(sy_value)
+			_append_quad(surface,
+				Vector3(sx * half_x, sy * (half_y - bevel), -half_z + bevel),
+				Vector3(sx * half_x, sy * (half_y - bevel), half_z - bevel),
+				Vector3(sx * (half_x - bevel), sy * half_y, half_z - bevel),
+				Vector3(sx * (half_x - bevel), sy * half_y, -half_z + bevel),
+				Vector3(sx, sy, 0.0).normalized())
+			for sz_value in [-1.0, 1.0]:
+				var sz := float(sz_value)
+				_append_quad(surface,
+					Vector3(sx * half_x, -half_y + bevel, sz * (half_z - bevel)),
+					Vector3(sx * half_x, half_y - bevel, sz * (half_z - bevel)),
+					Vector3(sx * (half_x - bevel), half_y - bevel, sz * half_z),
+					Vector3(sx * (half_x - bevel), -half_y + bevel, sz * half_z),
+					Vector3(sx, 0.0, sz).normalized())
+	for sy_value in [-1.0, 1.0]:
+		var sy := float(sy_value)
+		for sz_value in [-1.0, 1.0]:
+			var sz := float(sz_value)
+			_append_quad(surface,
+				Vector3(-half_x + bevel, sy * half_y, sz * (half_z - bevel)),
+				Vector3(half_x - bevel, sy * half_y, sz * (half_z - bevel)),
+				Vector3(half_x - bevel, sy * (half_y - bevel), sz * half_z),
+				Vector3(-half_x + bevel, sy * (half_y - bevel), sz * half_z),
+				Vector3(0.0, sy, sz).normalized())
+
+	# Triangular corner facets close the chamfers with a clean manifold silhouette.
+	for sx_value in [-1.0, 1.0]:
+		var sx := float(sx_value)
+		for sy_value in [-1.0, 1.0]:
+			var sy := float(sy_value)
+			for sz_value in [-1.0, 1.0]:
+				var sz := float(sz_value)
+				_append_triangle(surface,
+					Vector3(sx * half_x, sy * (half_y - bevel), sz * (half_z - bevel)),
+					Vector3(sx * (half_x - bevel), sy * half_y, sz * (half_z - bevel)),
+					Vector3(sx * (half_x - bevel), sy * (half_y - bevel), sz * half_z),
+					Vector3(sx, sy, sz).normalized())
+
+	var mesh := surface.commit()
+	mesh.surface_set_material(0, material)
+	return mesh
+
+func _append_quad(surface: SurfaceTool, first: Vector3, second: Vector3, third: Vector3, fourth: Vector3, normal: Vector3) -> void:
+	var ordered_second := second
+	var ordered_fourth := fourth
+	if (ordered_second - first).cross(third - first).dot(normal) < 0.0:
+		ordered_second = fourth
+		ordered_fourth = second
+	_append_vertex(surface, first, normal)
+	_append_vertex(surface, ordered_second, normal)
+	_append_vertex(surface, third, normal)
+	_append_vertex(surface, first, normal)
+	_append_vertex(surface, third, normal)
+	_append_vertex(surface, ordered_fourth, normal)
+
+func _append_triangle(surface: SurfaceTool, first: Vector3, second: Vector3, third: Vector3, normal: Vector3) -> void:
+	var ordered_second := second
+	var ordered_third := third
+	if (ordered_second - first).cross(ordered_third - first).dot(normal) < 0.0:
+		ordered_second = third
+		ordered_third = second
+	_append_vertex(surface, first, normal)
+	_append_vertex(surface, ordered_second, normal)
+	_append_vertex(surface, ordered_third, normal)
+
+func _append_vertex(surface: SurfaceTool, point: Vector3, normal: Vector3) -> void:
+	surface.set_normal(normal)
+	surface.add_vertex(point)
+
 func _add_cylinder_y(node_name: String, radius: float, height: float, location: Vector3, material: Material) -> void:
 	var mesh := CylinderMesh.new()
 	mesh.top_radius = radius
 	mesh.bottom_radius = radius
 	mesh.height = height
-	mesh.radial_segments = 24
+	mesh.radial_segments = 32
 	mesh.rings = 3
 	mesh.material = material
 	var visual := MeshInstance3D.new()
@@ -257,7 +427,7 @@ func _add_cylinder_x(node_name: String, radius: float, height: float, location: 
 	mesh.top_radius = radius
 	mesh.bottom_radius = radius
 	mesh.height = height
-	mesh.radial_segments = 24
+	mesh.radial_segments = 32
 	mesh.rings = 3
 	mesh.material = material
 	var visual := MeshInstance3D.new()
@@ -274,7 +444,7 @@ func _add_cylinder_z(node_name: String, radius: float, height: float, location: 
 	mesh.top_radius = radius
 	mesh.bottom_radius = radius
 	mesh.height = height
-	mesh.radial_segments = 24
+	mesh.radial_segments = 32
 	mesh.rings = 3
 	mesh.material = material
 	var visual := MeshInstance3D.new()
