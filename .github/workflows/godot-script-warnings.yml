@@ -64,6 +64,7 @@ jobs:
           trap - EXIT
           echo "Godot resource import passed. Continuing to GDScript checks."
 
+      # Always scan the checked-out main snapshot, including authored scenes committed by the bake workflow.
       - name: Scan every GDScript file for parse errors and warnings
         shell: bash
         run: |
