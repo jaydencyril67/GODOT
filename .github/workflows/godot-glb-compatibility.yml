@@ -1,6 +1,12 @@
 name: Godot GLB Compatibility
 
 on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'assets/**/*.glb'
+      - 'tools/convert_draco_glbs.mjs'
   workflow_dispatch:
 
 permissions:
