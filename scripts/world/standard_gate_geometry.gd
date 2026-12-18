@@ -152,8 +152,8 @@ func _build_hinges() -> void:
 	# Two gate-mounted hinge assemblies. No wall, fence or support posts are created.
 	for hinge_index in range(2):
 		var y_pos := 0.53 if hinge_index == 0 else 1.92
-		_add_box("Gate_Hinge_Leaf_Plate_%02d" % hinge_index, Vector3(0.27, 0.36, 0.045), Vector3(0.105, y_pos, 0.145), _face_material)
-		_add_box("Gate_Hinge_Plate_Recess_%02d" % hinge_index, Vector3(0.17, 0.25, 0.018), Vector3(0.105, y_pos, 0.174), _recess_material)
+		_add_box("Gate_Hinge_Leaf_Plate_%02d" % hinge_index, Vector3(0.27, 0.36, 0.045), Vector3(0.105, y_pos, 0.115), _face_material)
+		_add_box("Gate_Hinge_Plate_Recess_%02d" % hinge_index, Vector3(0.17, 0.25, 0.018), Vector3(0.105, y_pos, 0.145), _recess_material)
 		_add_cylinder_y("Gate_Hinge_Knuckle_%02d" % hinge_index, 0.058, 0.48, Vector3(-0.045, y_pos, 0.005), _frame_material)
 		for cap_offset in [-0.215, 0.215]:
 			_add_cylinder_y("Gate_Hinge_Knuckle_End_Ring", 0.064, 0.026, Vector3(-0.045, y_pos + cap_offset, 0.005), _highlight_material)
@@ -161,17 +161,17 @@ func _build_hinges() -> void:
 
 func _build_latch_hardware() -> void:
 	# Fabricated latch plate, lock housing, spindle, handle and projecting latch tongue.
-	_add_box("Gate_Latch_Mounting_Plate", Vector3(0.25, 0.43, 0.045), Vector3(5.48, 1.24, 0.145), _face_material)
-	_add_box("Gate_Latch_Recessed_Centre_Plate", Vector3(0.16, 0.31, 0.020), Vector3(5.48, 1.24, 0.176), _recess_material)
-	_add_box("Gate_Latch_Lock_Housing", Vector3(0.13, 0.17, 0.085), Vector3(5.47, 1.22, 0.220), _frame_material)
-	_add_cylinder_z("Gate_Latch_Spindle_Rosette", 0.064, 0.035, Vector3(5.47, 1.36, 0.278), _highlight_material)
-	_add_cylinder_z("Gate_Latch_Spindle_Core", 0.027, 0.055, Vector3(5.47, 1.36, 0.314), _recess_material)
-	_add_cylinder_x("Gate_Latch_Lever_Grip", 0.027, 0.25, Vector3(5.59, 1.36, 0.335), _highlight_material)
-	_add_cylinder_x("Gate_Latch_Lever_End_Collar", 0.038, 0.045, Vector3(5.715, 1.36, 0.335), _recess_material)
+	_add_box("Gate_Latch_Mounting_Plate", Vector3(0.25, 0.43, 0.045), Vector3(5.48, 1.24, 0.115), _face_material)
+	_add_box("Gate_Latch_Recessed_Centre_Plate", Vector3(0.16, 0.31, 0.020), Vector3(5.48, 1.24, 0.145), _recess_material)
+	_add_box("Gate_Latch_Lock_Housing", Vector3(0.13, 0.17, 0.085), Vector3(5.47, 1.22, 0.195), _frame_material)
+	_add_cylinder_z("Gate_Latch_Spindle_Rosette", 0.064, 0.035, Vector3(5.47, 1.36, 0.245), _highlight_material)
+	_add_cylinder_z("Gate_Latch_Spindle_Core", 0.027, 0.055, Vector3(5.47, 1.36, 0.280), _recess_material)
+	_add_cylinder_x("Gate_Latch_Lever_Grip", 0.027, 0.25, Vector3(5.59, 1.36, 0.310), _highlight_material)
+	_add_cylinder_x("Gate_Latch_Lever_End_Collar", 0.038, 0.045, Vector3(5.715, 1.36, 0.310), _recess_material)
 	_add_box("Gate_Latch_Tongue", Vector3(0.21, 0.075, 0.075), Vector3(5.61, 1.21, 0.005), _frame_material)
 	_add_box("Gate_Latch_Tongue_End", Vector3(0.045, 0.11, 0.09), Vector3(5.715, 1.21, 0.005), _highlight_material)
-	_add_cylinder_z("Gate_Key_Cylinder", 0.028, 0.026, Vector3(5.47, 1.09, 0.283), _highlight_material)
-	_add_cylinder_z("Gate_Keyhole_Recess", 0.010, 0.028, Vector3(5.47, 1.09, 0.304), _recess_material)
+	_add_cylinder_z("Gate_Key_Cylinder", 0.028, 0.026, Vector3(5.47, 1.09, 0.250), _highlight_material)
+	_add_cylinder_z("Gate_Keyhole_Recess", 0.010, 0.028, Vector3(5.47, 1.09, 0.270), _recess_material)
 
 func _build_corner_and_surface_details() -> void:
 	var fastener_mesh := SphereMesh.new()
@@ -199,9 +199,9 @@ func _build_corner_and_surface_details() -> void:
 		for y_pos in [0.65, 1.36]:
 			fastener_transforms.append(Transform3D(Basis.IDENTITY.scaled(Vector3(0.026, 0.026, 0.014)), Vector3(x_side, y_pos, 0.086)))
 	for y_pos in [0.40, 0.66, 1.79, 2.05]:
-		fastener_transforms.append(Transform3D(Basis.IDENTITY.scaled(Vector3(0.036, 0.036, 0.018)), Vector3(0.105, y_pos, 0.181)))
+		fastener_transforms.append(Transform3D(Basis.IDENTITY.scaled(Vector3(0.036, 0.036, 0.018)), Vector3(0.105, y_pos, 0.145)))
 	for y_pos in [1.08, 1.40]:
-		fastener_transforms.append(Transform3D(Basis.IDENTITY.scaled(Vector3(0.036, 0.036, 0.018)), Vector3(5.48, y_pos, 0.181)))
+		fastener_transforms.append(Transform3D(Basis.IDENTITY.scaled(Vector3(0.036, 0.036, 0.018)), Vector3(5.48, y_pos, 0.145)))
 
 	_add_multimesh_batch("Gate_Fabrication_Fasteners_Batch", fastener_mesh, fastener_transforms)
 
