@@ -14,6 +14,7 @@ var _pier_cylinder_mesh_cache: Dictionary = {}
 var _pier_detail_batches: Dictionary = {}
 var _pier_detail_component_count := 0
 var _pier_structural_component_count := 0
+var _pier_collision_count := 0
 
 signal build_completed
 
@@ -147,7 +148,12 @@ func _create_support_piers() -> void:
 		box.size = Vector3(0.60, 2.65, 0.68)
 		shape.shape = box
 		body.add_child(shape)
-		add_child(body)
+ 		add_child(body)
+		_pier_collision_count += 1
+		print("[Standard Gate Assembly] Pier side=%s x=%.3f mesh_added=%d collision_path=%s collision_size=%s" % [
+			"left" if side < 0.0 else "right", x, _pier_structural_component_count,
+			str(get_path_to(body)), str(box.size)
+		])
 		set_meta("gate_build_stage", "support_pier_%s" % ("left" if side < 0.0 else "right"))
 		await get_tree().process_frame
 	_flush_pier_detail_batches()
@@ -157,6 +163,11 @@ func _create_support_piers() -> void:
 	set_meta("gate_support_pier_detail_batch_count", _pier_detail_batches.size())
 	set_meta("gate_support_pier_structural_mesh_count", _pier_structural_component_count)
 	set_meta("gate_support_pier_count", 2)
+	set_meta("gate_support_pier_collision_count", _pier_collision_count)
+	print("[Standard Gate Assembly] Pier build complete: structural_meshes=%d detail_instances=%d detail_batches=%d collision_bodies=%d" % [
+		_pier_structural_component_count, _pier_detail_component_count,
+		_pier_detail_batches.size(), _pier_collision_count
+	])
 
 func _apply_vertex_colour_finish() -> void:
 	# Add subtle per-vertex colour data while retaining each source mesh's
