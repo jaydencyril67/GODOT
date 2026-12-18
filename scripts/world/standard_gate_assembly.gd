@@ -145,10 +145,10 @@ func _apply_vertex_colour_finish() -> void:
 		if instance == null or instance.mesh == null:
 			continue
 		var source_mesh := instance.mesh
+		triangle_count_before += _count_mesh_triangles(source_mesh)
 		var cache_key := source_mesh.get_instance_id()
 		var baked := baked_mesh_cache.get(cache_key) as ArrayMesh
 		if baked == null:
-			triangle_count_before += _count_mesh_triangles(source_mesh)
 			baked = _build_vertex_colour_mesh(source_mesh)
 			if baked != null:
 				baked_mesh_cache[cache_key] = baked
@@ -162,10 +162,10 @@ func _apply_vertex_colour_finish() -> void:
 		if instance == null or instance.multimesh == null or instance.multimesh.mesh == null:
 			continue
 		var source_mesh := instance.multimesh.mesh
+		triangle_count_before += _count_mesh_triangles(source_mesh)
 		var cache_key := source_mesh.get_instance_id()
 		var baked := baked_mesh_cache.get(cache_key) as ArrayMesh
 		if baked == null:
-			triangle_count_before += _count_mesh_triangles(source_mesh)
 			baked = _build_vertex_colour_mesh(source_mesh)
 			if baked != null:
 				baked_mesh_cache[cache_key] = baked
