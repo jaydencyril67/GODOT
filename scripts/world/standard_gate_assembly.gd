@@ -148,7 +148,7 @@ func _create_support_piers() -> void:
 		box.size = Vector3(0.60, 2.65, 0.68)
 		shape.shape = box
 		body.add_child(shape)
- 		add_child(body)
+		add_child(body)
 		_pier_collision_count += 1
 		print("[Standard Gate Assembly] Pier side=%s x=%.3f mesh_added=%d collision_path=%s collision_size=%s" % [
 			"left" if side < 0.0 else "right", x, _pier_structural_component_count,
