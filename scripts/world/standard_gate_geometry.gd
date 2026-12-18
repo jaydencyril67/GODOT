@@ -68,20 +68,20 @@ func _build_main_frame() -> void:
 	# Raised face beads create stepped edges without applying a finished material.
 	for x_side in [0.12, GATE_WIDTH - 0.12]:
 		for x_offset in [-0.069, 0.069]:
-			_add_box("Gate_Stile_Front_Bead", Vector3(0.022, 2.22, 0.025), Vector3(x_side + x_offset, 1.225, -0.102), _highlight_material)
-		_add_box("Gate_Stile_Back_Bead", Vector3(0.018, 2.18, 0.020), Vector3(x_side, 1.225, 0.102), _recess_material)
+			_add_box("Gate_Stile_Front_Bead", Vector3(0.022, 2.22, 0.025), Vector3(x_side + x_offset, 1.225, 0.102), _highlight_material)
+		_add_box("Gate_Stile_Back_Bead", Vector3(0.018, 2.18, 0.020), Vector3(x_side, 1.225, -0.102), _recess_material)
 
-	_add_box("Gate_Top_Face_Inlay", Vector3(5.25, 0.025, 0.024), Vector3(2.80, 2.315, -0.104), _highlight_material)
-	_add_box("Gate_Bottom_Face_Inlay", Vector3(5.23, 0.022, 0.024), Vector3(2.80, 0.135, -0.104), _highlight_material)
-	_add_box("Gate_Upper_Rail_Face_Inlay", Vector3(5.12, 0.018, 0.020), Vector3(2.80, 1.385, -0.079), _highlight_material)
-	_add_box("Gate_Lower_Rail_Face_Inlay", Vector3(5.12, 0.018, 0.020), Vector3(2.80, 0.675, -0.079), _highlight_material)
+	_add_box("Gate_Top_Face_Inlay", Vector3(5.25, 0.025, 0.024), Vector3(2.80, 2.315, 0.104), _highlight_material)
+	_add_box("Gate_Bottom_Face_Inlay", Vector3(5.23, 0.022, 0.024), Vector3(2.80, 0.135, 0.104), _highlight_material)
+	_add_box("Gate_Upper_Rail_Face_Inlay", Vector3(5.12, 0.018, 0.020), Vector3(2.80, 1.385, 0.079), _highlight_material)
+	_add_box("Gate_Lower_Rail_Face_Inlay", Vector3(5.12, 0.018, 0.020), Vector3(2.80, 0.675, 0.079), _highlight_material)
 
 	# Narrow stepped end caps and corner plates make the frame read as fabricated steelwork.
 	for x_side in [0.12, GATE_WIDTH - 0.12]:
 		_add_box("Gate_Top_Stile_Cap", Vector3(0.25, 0.045, 0.205), Vector3(x_side, 2.425, 0.0), _highlight_material)
 		_add_box("Gate_Bottom_Stile_Foot", Vector3(0.25, 0.055, 0.205), Vector3(x_side, 0.028, 0.0), _recess_material)
 		for y_pos in [0.31, 2.13]:
-			_add_box("Gate_Corner_Gusset_Plate", Vector3(0.25, 0.19, 0.025), Vector3(x_side, y_pos, -0.105), _face_material)
+			_add_box("Gate_Corner_Gusset_Plate", Vector3(0.25, 0.19, 0.025), Vector3(x_side, y_pos, 0.105), _face_material)
 
 func _build_pickets_and_sleeves() -> void:
 	var spacing := (PICKET_LAST_X - PICKET_FIRST_X) / float(PICKET_COUNT - 1)
@@ -134,33 +134,33 @@ func _build_rear_brace() -> void:
 		_recess_material,
 		0.125
 	)
-	_add_box("Gate_Rear_Brace_Hinge_End_Pad", Vector3(0.24, 0.22, 0.025), Vector3(0.31, 0.34, 0.169), _frame_material)
-	_add_box("Gate_Rear_Brace_Latch_End_Pad", Vector3(0.24, 0.22, 0.025), Vector3(5.29, 2.12, 0.169), _frame_material)
+	_add_box("Gate_Rear_Brace_Hinge_End_Pad", Vector3(0.24, 0.22, 0.025), Vector3(0.31, 0.34, -0.169), _frame_material)
+	_add_box("Gate_Rear_Brace_Latch_End_Pad", Vector3(0.24, 0.22, 0.025), Vector3(5.29, 2.12, -0.169), _frame_material)
 
 func _build_hinges() -> void:
 	# Two gate-mounted hinge assemblies. No wall, fence or support posts are created.
 	for hinge_index in range(2):
 		var y_pos := 0.53 if hinge_index == 0 else 1.92
-		_add_box("Gate_Hinge_Leaf_Plate_%02d" % hinge_index, Vector3(0.27, 0.36, 0.045), Vector3(0.105, y_pos, -0.145), _face_material)
-		_add_box("Gate_Hinge_Plate_Recess_%02d" % hinge_index, Vector3(0.17, 0.25, 0.018), Vector3(0.105, y_pos, -0.174), _recess_material)
-		_add_cylinder_y("Gate_Hinge_Knuckle_%02d" % hinge_index, 0.058, 0.48, Vector3(-0.045, y_pos, -0.005), _frame_material)
+		_add_box("Gate_Hinge_Leaf_Plate_%02d" % hinge_index, Vector3(0.27, 0.36, 0.045), Vector3(0.105, y_pos, 0.145), _face_material)
+		_add_box("Gate_Hinge_Plate_Recess_%02d" % hinge_index, Vector3(0.17, 0.25, 0.018), Vector3(0.105, y_pos, 0.174), _recess_material)
+		_add_cylinder_y("Gate_Hinge_Knuckle_%02d" % hinge_index, 0.058, 0.48, Vector3(-0.045, y_pos, 0.005), _frame_material)
 		for cap_offset in [-0.215, 0.215]:
-			_add_cylinder_y("Gate_Hinge_Knuckle_End_Ring", 0.064, 0.026, Vector3(-0.045, y_pos + cap_offset, -0.005), _highlight_material)
-		_add_box("Gate_Hinge_Barrel_Seat_%02d" % hinge_index, Vector3(0.12, 0.20, 0.08), Vector3(0.005, y_pos, -0.02), _recess_material)
+			_add_cylinder_y("Gate_Hinge_Knuckle_End_Ring", 0.064, 0.026, Vector3(-0.045, y_pos + cap_offset, 0.005), _highlight_material)
+		_add_box("Gate_Hinge_Barrel_Seat_%02d" % hinge_index, Vector3(0.12, 0.20, 0.08), Vector3(0.005, y_pos, 0.02), _recess_material)
 
 func _build_latch_hardware() -> void:
 	# Fabricated latch plate, lock housing, spindle, handle and projecting latch tongue.
-	_add_box("Gate_Latch_Mounting_Plate", Vector3(0.25, 0.43, 0.045), Vector3(5.48, 1.24, -0.145), _face_material)
-	_add_box("Gate_Latch_Recessed_Centre_Plate", Vector3(0.16, 0.31, 0.020), Vector3(5.48, 1.24, -0.176), _recess_material)
-	_add_box("Gate_Latch_Lock_Housing", Vector3(0.13, 0.17, 0.085), Vector3(5.47, 1.22, -0.220), _frame_material)
-	_add_cylinder_z("Gate_Latch_Spindle_Rosette", 0.064, 0.035, Vector3(5.47, 1.36, -0.278), _highlight_material)
-	_add_cylinder_z("Gate_Latch_Spindle_Core", 0.027, 0.055, Vector3(5.47, 1.36, -0.314), _recess_material)
-	_add_cylinder_x("Gate_Latch_Lever_Grip", 0.027, 0.25, Vector3(5.59, 1.36, -0.335), _highlight_material)
-	_add_cylinder_x("Gate_Latch_Lever_End_Collar", 0.038, 0.045, Vector3(5.715, 1.36, -0.335), _recess_material)
+	_add_box("Gate_Latch_Mounting_Plate", Vector3(0.25, 0.43, 0.045), Vector3(5.48, 1.24, 0.145), _face_material)
+	_add_box("Gate_Latch_Recessed_Centre_Plate", Vector3(0.16, 0.31, 0.020), Vector3(5.48, 1.24, 0.176), _recess_material)
+	_add_box("Gate_Latch_Lock_Housing", Vector3(0.13, 0.17, 0.085), Vector3(5.47, 1.22, 0.220), _frame_material)
+	_add_cylinder_z("Gate_Latch_Spindle_Rosette", 0.064, 0.035, Vector3(5.47, 1.36, 0.278), _highlight_material)
+	_add_cylinder_z("Gate_Latch_Spindle_Core", 0.027, 0.055, Vector3(5.47, 1.36, 0.314), _recess_material)
+	_add_cylinder_x("Gate_Latch_Lever_Grip", 0.027, 0.25, Vector3(5.59, 1.36, 0.335), _highlight_material)
+	_add_cylinder_x("Gate_Latch_Lever_End_Collar", 0.038, 0.045, Vector3(5.715, 1.36, 0.335), _recess_material)
 	_add_box("Gate_Latch_Tongue", Vector3(0.21, 0.075, 0.075), Vector3(5.61, 1.21, 0.005), _frame_material)
 	_add_box("Gate_Latch_Tongue_End", Vector3(0.045, 0.11, 0.09), Vector3(5.715, 1.21, 0.005), _highlight_material)
-	_add_cylinder_z("Gate_Key_Cylinder", 0.028, 0.026, Vector3(5.47, 1.09, -0.283), _highlight_material)
-	_add_cylinder_z("Gate_Keyhole_Recess", 0.010, 0.028, Vector3(5.47, 1.09, -0.304), _recess_material)
+	_add_cylinder_z("Gate_Key_Cylinder", 0.028, 0.026, Vector3(5.47, 1.09, 0.283), _highlight_material)
+	_add_cylinder_z("Gate_Keyhole_Recess", 0.010, 0.028, Vector3(5.47, 1.09, 0.304), _recess_material)
 
 func _build_corner_and_surface_details() -> void:
 	var fastener_mesh := SphereMesh.new()
@@ -179,25 +179,25 @@ func _build_corner_and_surface_details() -> void:
 					fastener_transforms.append(
 						Transform3D(
 							Basis.IDENTITY.scaled(Vector3(0.038, 0.038, 0.018)),
-							Vector3(x_side + x_offset, y_pos + y_offset, -0.124)
+							Vector3(x_side + x_offset, y_pos + y_offset, 0.124)
 						)
 					)
 
 	# Small rail-end fasteners and hinge/latch plate bolts.
 	for x_side in [0.34, GATE_WIDTH - 0.34]:
 		for y_pos in [0.65, 1.36]:
-			fastener_transforms.append(Transform3D(Basis.IDENTITY.scaled(Vector3(0.026, 0.026, 0.014)), Vector3(x_side, y_pos, -0.086)))
+			fastener_transforms.append(Transform3D(Basis.IDENTITY.scaled(Vector3(0.026, 0.026, 0.014)), Vector3(x_side, y_pos, 0.086)))
 	for y_pos in [0.40, 0.66, 1.79, 2.05]:
-		fastener_transforms.append(Transform3D(Basis.IDENTITY.scaled(Vector3(0.036, 0.036, 0.018)), Vector3(0.105, y_pos, -0.181)))
+		fastener_transforms.append(Transform3D(Basis.IDENTITY.scaled(Vector3(0.036, 0.036, 0.018)), Vector3(0.105, y_pos, 0.181)))
 	for y_pos in [1.08, 1.40]:
-		fastener_transforms.append(Transform3D(Basis.IDENTITY.scaled(Vector3(0.036, 0.036, 0.018)), Vector3(5.48, y_pos, -0.181)))
+		fastener_transforms.append(Transform3D(Basis.IDENTITY.scaled(Vector3(0.036, 0.036, 0.018)), Vector3(5.48, y_pos, 0.181)))
 
 	_add_multimesh_batch("Gate_Fabrication_Fasteners_Batch", fastener_mesh, fastener_transforms)
 
 	# Fine seam bars along the face of the lower rail and around the latch edge.
-	_add_box("Gate_Lower_Rail_Seam_Left", Vector3(2.20, 0.014, 0.012), Vector3(1.32, 0.185, -0.096), _recess_material)
-	_add_box("Gate_Lower_Rail_Seam_Right", Vector3(2.20, 0.014, 0.012), Vector3(4.28, 0.185, -0.096), _recess_material)
-	_add_box("Gate_Latch_Edge_Guard", Vector3(0.035, 1.55, 0.025), Vector3(5.595, 1.23, -0.106), _highlight_material)
+	_add_box("Gate_Lower_Rail_Seam_Left", Vector3(2.20, 0.014, 0.012), Vector3(1.32, 0.185, 0.096), _recess_material)
+	_add_box("Gate_Lower_Rail_Seam_Right", Vector3(2.20, 0.014, 0.012), Vector3(4.28, 0.185, 0.096), _recess_material)
+	_add_box("Gate_Latch_Edge_Guard", Vector3(0.035, 1.55, 0.025), Vector3(5.595, 1.23, 0.106), _highlight_material)
 
 func _build_collision() -> void:
 	var body := StaticBody3D.new()
