@@ -35,19 +35,20 @@ func _run_test() -> void:
 		_fail("The campus-matched grass ground must remain.")
 		return
 	var gate := factory.get_node_or_null("Standard_Gate_Leaf") as Node3D
-	if gate == null or not bool(gate.get_meta("gate_ready", false)) or int(gate.get_meta("gate_leaf_count", 0)) != 2:
+	var gate_model := gate.get_node_or_null("GateModel_standard") as Node3D if gate != null else null
+	if gate == null or gate_model == null or not bool(gate.get_meta("gate_ready", false)) or int(gate.get_meta("gate_leaf_count", 0)) != 2:
 		_fail("The campus-matched double-leaf Standard gate must be placed in the Project Factory.")
 		return
 	if str(gate.get_meta("gate_build_mode", "")) != "frame_budgeted_geometry_batches" or str(gate.get_meta("gate_build_stage", "")) != "complete" or int(gate.get_meta("gate_build_batches_completed", 0)) < 5:
 		_fail("Both detailed gate leaves, piers and finish passes must complete through staged frame batches.")
 		return
-	for leaf_path in ["GateLeafPivot_Left/Standard_Gate_Leaf", "GateLeafPivot_Right/Standard_Gate_Leaf"]:
+	for leaf_path in ["GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf", "GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf"]:
 		var leaf := gate.get_node_or_null(leaf_path) as Node3D
 		if leaf == null or not bool(leaf.get_meta("gate_ready", false)) or int(leaf.get_meta("gate_build_stages_completed", 0)) < 16:
 			_fail("Each gate leaf must finish every staged geometry group before the factory reports ready.")
 			return
-	var left_pivot := gate.get_node("GateLeafPivot_Left") as Node3D
-	var right_pivot := gate.get_node("GateLeafPivot_Right") as Node3D
+	var left_pivot := gate_model.get_node("GateLeafPivot_Left") as Node3D
+	var right_pivot := gate_model.get_node("GateLeafPivot_Right") as Node3D
 	var left_leaf := left_pivot.get_node("Standard_Gate_Leaf") as Node3D
 	var right_leaf := right_pivot.get_node("Standard_Gate_Leaf") as Node3D
 	if not is_zero_approx(left_pivot.rotation.y) or not is_zero_approx(right_pivot.rotation.y):
@@ -66,7 +67,7 @@ func _run_test() -> void:
 		_fail("The Project Factory Standard gate must contain two independently hinged leaves and no duplicate support posts.")
 	if not is_equal_approx(float(gate.get_meta("gate_total_opening_width_metres", 0.0)), 6.70) or not is_equal_approx(float(gate.get_meta("gate_leaf_width_metres", 0.0)), 3.35) or not is_equal_approx(float(gate.get_meta("gate_leaf_height_metres", 0.0)), 2.10):
 		_fail("Project Factory gate dimensions must match the campus standard gate.")
-	if gate.get_node_or_null("GateLeafPivot_Left/Standard_Gate_Leaf") == null or gate.get_node_or_null("GateLeafPivot_Right/Standard_Gate_Leaf") == null:
+	if gate_model.get_node_or_null("GateLeafPivot_Left/Standard_Gate_Leaf") == null or gate_model.get_node_or_null("GateLeafPivot_Right/Standard_Gate_Leaf") == null:
 		_fail("Both campus-matched swing leaves must be present.")
 		return
 	if int(gate.get_meta("gate_picket_count", 0)) != 72 or int(gate.get_meta("gate_geometry_component_count", 0)) < 80:
