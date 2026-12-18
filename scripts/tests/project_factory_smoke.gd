@@ -80,10 +80,10 @@ func _run_test() -> void:
 	var support_pier_mesh_count := 0
 	var support_pier_collision_count := 0
 	for pier_mesh in gate.find_children("*", "MeshInstance3D", true, false):
-		if pier_mesh.name == "Gate_Support_Pier":
+		if String(pier_mesh.name).begins_with("Gate_Support_Pier"):
 			support_pier_mesh_count += 1
 	for pier_collision in gate.find_children("*", "StaticBody3D", true, false):
-		if pier_collision.name == "Gate_Pier_Collision":
+		if String(pier_collision.name).begins_with("Gate_Pier_Collision"):
 			support_pier_collision_count += 1
 	if support_pier_mesh_count != 2 or support_pier_collision_count != 2:
 		_fail("The Project Factory gate must include two support piers and collisions. Meshes=%d Collisions=%d StructuralMeta=%d" % [support_pier_mesh_count, support_pier_collision_count, int(gate.get_meta("gate_support_pier_structural_mesh_count", 0))])
