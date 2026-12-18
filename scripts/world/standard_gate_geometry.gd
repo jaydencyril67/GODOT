@@ -619,13 +619,7 @@ func _get_cached_cylinder_mesh(radius: float, height: float, material: Material)
 	var cached_mesh := _cylinder_mesh_cache.get(cache_key) as CylinderMesh
 	if cached_mesh != null:
 		return cached_mesh
-	var mesh := CylinderMesh.new()
-	mesh.top_radius = radius
-	mesh.bottom_radius = radius
-	mesh.height = height
-	mesh.radial_segments = 32
-	mesh.rings = 3
-	mesh.material = material
+	var mesh := _get_cached_cylinder_mesh(radius, height, material)
 	_cylinder_mesh_cache[cache_key] = mesh
 	return mesh
 
@@ -640,13 +634,7 @@ func _add_cylinder_y(node_name: String, radius: float, height: float, location: 
 	_geometry_component_count += 1
 
 func _add_cylinder_x(node_name: String, radius: float, height: float, location: Vector3, material: Material) -> void:
-	var mesh := CylinderMesh.new()
-	mesh.top_radius = radius
-	mesh.bottom_radius = radius
-	mesh.height = height
-	mesh.radial_segments = 32
-	mesh.rings = 3
-	mesh.material = material
+	var mesh := _get_cached_cylinder_mesh(radius, height, material)
 	var visual := MeshInstance3D.new()
 	visual.name = node_name
 	visual.mesh = mesh
@@ -657,13 +645,7 @@ func _add_cylinder_x(node_name: String, radius: float, height: float, location: 
 	_geometry_component_count += 1
 
 func _add_cylinder_z(node_name: String, radius: float, height: float, location: Vector3, material: Material) -> void:
-	var mesh := CylinderMesh.new()
-	mesh.top_radius = radius
-	mesh.bottom_radius = radius
-	mesh.height = height
-	mesh.radial_segments = 32
-	mesh.rings = 3
-	mesh.material = material
+	var mesh := _get_cached_cylinder_mesh(radius, height, material)
 	var visual := MeshInstance3D.new()
 	visual.name = node_name
 	visual.mesh = mesh
