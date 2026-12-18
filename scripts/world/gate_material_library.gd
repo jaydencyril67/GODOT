@@ -7,12 +7,22 @@ extends RefCounted
 
 const TEXTURE_SIZE := 128
 const MATERIAL_PIPELINE := "shared_128px_multi_profile_mipmapped_surface_materials"
+const STANDARD_AUTHORED_PIPELINE := "authored_vertex_colour_finish_preserved"
 static var _texture_cache: Dictionary = {}
 static var _material_cache: Dictionary = {}
 
 
 static func apply_to_gate_model(model: Node3D) -> int:
 	if not is_instance_valid(model):
+		return 0
+	# Standard Gate already owns its textureless, seven-stop vertex-colour finish.
+	# Do not replace its authored materials with campus texture materials.
+	if model.name == "GateModel_standard":
+		var vertex_colour_surface_count := _preserve_standard_vertex_colour_finish(model)
+		model.set_meta("gate_material_pipeline", STANDARD_AUTHORED_PIPELINE)
+		model.set_meta("gate_textured_surface_count", 0)
+		model.set_meta("gate_material_profile_count", 0)
+		model.set_meta("gate_vertex_colour_surface_count", vertex_colour_surface_count)
 		return 0
 	var applied_count := 0
 	for mesh_value in model.find_children("*", "MeshInstance3D", true, false):
@@ -142,3 +152,29 @@ static func _get_shared_texture(profile: String) -> Texture2D:
 	texture.resource_name = "CampusGateTexture_" + profile
 	_texture_cache[profile] = texture
 	return texture
+
+
+static func _preserve_standard_vertex_colour_finish(model: Node3D) -> int:
+	var verified_surface_count := 0
+	for node_type in ["MeshInstance3D", "MultiMeshInstance3D"]:
+		for value in model.find_children("*", node_type, true, false):
+			var mesh: Mesh
+			if node_type == "MeshInstance3D":
+				mesh = (value as MeshInstance3D).mesh
+			else:
+				var multi := value as MultiMeshInstance3D
+				mesh = multi.multimesh.mesh if multi.multimesh != null else null
+			if mesh == null:
+				continue
+			for surface_index in range(mesh.get_surface_count()):
+				var material := mesh.surface_get_material(surface_index) as StandardMaterial3D
+				if material == null:
+					continue
+				# Duplicate only when correction is required, avoiding mutation of
+				# materials shared by other scenes or gate designs.
+				if not material.vertex_color_use_as_albedo:
+					material = material.duplicate() as StandardMaterial3D
+					material.vertex_color_use_as_albedo = true
+					mesh.surface_set_material(surface_index, material)
+				verified_surface_count += 1
+	return verified_surface_count
