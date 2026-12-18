@@ -52,6 +52,23 @@ func _run_bake() -> void:
 		_fail("The generated assembly is missing one or both support-pier collision bodies.")
 		return
 
+	# The source leaf generator embeds a StaticBody3D inside each moving leaf.
+	# Campus already owns one root-level collider per hinge and updates those
+	# transforms from the matching pivot. Keeping both sets would double every
+	# leaf's collision volume, so remove only the two embedded duplicate bodies.
+	var embedded_leaf_collision_count := _remove_embedded_leaf_collisions(assembly)
+	if embedded_leaf_collision_count != 2:
+		_fail("Expected exactly two embedded source leaf colliders to remove; found %d." % embedded_leaf_collision_count)
+		return
+	for side in ["Left", "Right"]:
+		var pivot := assembly.get_node("GateLeafPivot_" + side) as Node3D
+		var collision := gate_body.get_node("GateLeafCollision_" + side) as CollisionShape3D
+		var centre_offset := Vector3(1.675 if side == "Left" else -1.675, 1.12, 0.0)
+		collision.transform = assembly.transform * pivot.transform * Transform3D(Basis.IDENTITY, centre_offset)
+		if collision.get_parent() != gate_body or collision.shape == null:
+			_fail("Campus leaf collider is not a valid direct child of the gate root: " + side)
+			return
+
 	# Geometry is now complete and static. Strip generator scripts so loading the
 	# saved scene cannot regenerate duplicate geometry at runtime.
 	_strip_generation_scripts(assembly)
@@ -103,6 +120,19 @@ func _run_bake() -> void:
 	if probe.get_node_or_null("GateInteractionFront") == null or probe.get_node_or_null("GateInteractionRear") == null:
 		_fail("Reloaded scene lost one or both interaction targets.")
 		return
+	if _count_named_nodes(probe_model, "Gate_Leaf_Collision") != 0:
+		_fail("Reloaded scene contains duplicate leaf colliders inside the moving pivots.")
+		return
+	for side in ["Left", "Right"]:
+		var pivot := probe_model.get_node("GateLeafPivot_" + side) as Node3D
+		var collision := probe.get_node("GateLeafCollision_" + side) as CollisionShape3D
+		if collision.get_parent() != probe or collision.shape == null:
+			_fail("Reloaded campus leaf collider is not attached directly to the gate root: " + side)
+			return
+		var expected_centre := probe_model.transform * pivot.transform * Transform3D(Basis.IDENTITY, Vector3(1.675 if side == "Left" else -1.675, 1.12, 0.0))
+		if not collision.transform.is_equal_approx(expected_centre):
+			_fail("Reloaded leaf collider does not align with its hinge pivot: " + side)
+			return
 	if probe_model.find_children("*", "MultiMeshInstance3D", true, false).size() < 1:
 		_fail("Reloaded scene lost its MultiMesh batches.")
 		return
@@ -125,6 +155,7 @@ func _run_bake() -> void:
 		"triangle_count_after_vertex_colours": source_triangles_after,
 		"support_pier_collision_count": 2,
 		"leaf_collision_count": 2,
+		"embedded_duplicate_leaf_collision_bodies_removed": embedded_leaf_collision_count,
 		"interaction_target_count": 2,
 		"runtime_generator_script_count": 0,
 		"scene_reload_validation": "PASS"
@@ -138,6 +169,22 @@ func _run_bake() -> void:
 	gate_body.queue_free()
 	print("STANDARD_GATE_BAKE_VALIDATION: PASS")
 	quit(0)
+
+func _remove_embedded_leaf_collisions(node: Node) -> int:
+	var removed := 0
+	for child in node.get_children():
+		if child is StaticBody3D and child.name == "Gate_Leaf_Collision":
+			child.free()
+			removed += 1
+		else:
+			removed += _remove_embedded_leaf_collisions(child)
+	return removed
+
+func _count_named_nodes(node: Node, target_name: String) -> int:
+	var count := 1 if node.name == target_name else 0
+	for child in node.get_children():
+		count += _count_named_nodes(child, target_name)
+	return count
 
 func _add_leaf_collision(parent: StaticBody3D, node_name: String, position_value: Vector3) -> void:
 	var collision := CollisionShape3D.new()
