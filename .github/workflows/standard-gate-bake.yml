@@ -34,6 +34,24 @@ jobs:
           use-dotnet: false
           include-templates: false
 
+      - name: Prepare isolated headless bake configuration
+        shell: bash
+        run: |
+          set -euo pipefail
+          # The gate bake does not load UI scenes. The repository's global theme
+          # references a font asset absent from this checkout, so disable only
+          # that project-level UI setting in this disposable runner workspace.
+          # No project source setting is committed or changed by this workflow.
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path("project.godot")
+          source = path.read_text(encoding="utf-8")
+          target = 'theme/custom="res://themes/digitalworld_theme.tres"'
+          if target not in source:
+              raise SystemExit("Expected project theme setting was not found; refusing an unverified edit.")
+          path.write_text(source.replace(target, '; temporarily disabled for isolated headless gate bake', 1), encoding="utf-8")
+          PY
+
       - name: Import project resources
         shell: bash
         run: |
