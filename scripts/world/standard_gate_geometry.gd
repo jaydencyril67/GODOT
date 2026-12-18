@@ -14,6 +14,8 @@ var _recess_material: StandardMaterial3D
 var _fastener_material: StandardMaterial3D
 var _geometry_component_count := 0
 var _batch_count := 0
+var _beveled_box_mesh_cache: Dictionary = {}
+var _cylinder_mesh_cache: Dictionary = {}
 
 func _ready() -> void:
 	name = "Standard_Gate_Leaf"
@@ -492,6 +494,11 @@ func _add_box(node_name: String, dimensions: Vector3, location: Vector3, materia
 	_geometry_component_count += 1
 
 func _create_beveled_box_mesh(dimensions: Vector3, material: Material) -> ArrayMesh:
+	# Identical static fabricated parts share one immutable mesh resource.
+	var cache_key := "%s:%d" % [str(dimensions), material.get_instance_id()]
+	var cached_mesh := _beveled_box_mesh_cache.get(cache_key) as ArrayMesh
+	if cached_mesh != null:
+		return cached_mesh
 	# Build six planar faces, twelve chamfer strips and eight corner facets as real geometry.
 	var half_x := dimensions.x * 0.5
 	var half_y := dimensions.y * 0.5
@@ -575,7 +582,9 @@ func _create_beveled_box_mesh(dimensions: Vector3, material: Material) -> ArrayM
 					Vector3(sx_corner * (half_x - bevel), sy_corner * (half_y - bevel), sz_corner * half_z),
 					Vector3(sx_corner, sy_corner, sz_corner).normalized())
 
-	return surface.commit()
+	var built_mesh := surface.commit()
+	_beveled_box_mesh_cache[cache_key] = built_mesh
+	return built_mesh
 
 func _append_quad(surface: SurfaceTool, first: Vector3, second: Vector3, third: Vector3, fourth: Vector3, normal: Vector3) -> void:
 	var ordered_second := second
@@ -605,7 +614,11 @@ func _append_vertex(surface: SurfaceTool, point: Vector3, normal: Vector3) -> vo
 	surface.set_normal(normal)
 	surface.add_vertex(point)
 
-func _add_cylinder_y(node_name: String, radius: float, height: float, location: Vector3, material: Material) -> void:
+func _get_cached_cylinder_mesh(radius: float, height: float, material: Material) -> CylinderMesh:
+	var cache_key := "%.5f:%.5f:%d" % [radius, height, material.get_instance_id()]
+	var cached_mesh := _cylinder_mesh_cache.get(cache_key) as CylinderMesh
+	if cached_mesh != null:
+		return cached_mesh
 	var mesh := CylinderMesh.new()
 	mesh.top_radius = radius
 	mesh.bottom_radius = radius
@@ -613,6 +626,11 @@ func _add_cylinder_y(node_name: String, radius: float, height: float, location: 
 	mesh.radial_segments = 32
 	mesh.rings = 3
 	mesh.material = material
+	_cylinder_mesh_cache[cache_key] = mesh
+	return mesh
+
+func _add_cylinder_y(node_name: String, radius: float, height: float, location: Vector3, material: Material) -> void:
+	var mesh := _get_cached_cylinder_mesh(radius, height, material)
 	var visual := MeshInstance3D.new()
 	visual.name = node_name
 	visual.mesh = mesh
