@@ -1,19 +1,13 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/world.gd" id="1_world"]
 [ext_resource type="ArrayMesh" path="res://scenes/world/white_ground_relief_mesh.tres" id="2_relief"]
 
 [sub_resource type="StandardMaterial3D" id="SandGroundMaterial"]
-albedo_color = Color(0.78, 0.57, 0.30, 1)
+albedo_color = Color(0.68, 0.48, 0.29, 1)
 metallic = 0.0
 roughness = 1.0
 vertex_color_use_as_albedo = true
-
-[sub_resource type="PlaneMesh" id="SandGroundBaseMesh"]
-material = SubResource("SandGroundMaterial")
-size = Vector2(1000, 800)
-subdivide_width = 192
-subdivide_depth = 154
 
 [sub_resource type="BoxShape3D" id="WhiteFloorCollision"]
 size = Vector3(1000, 0.5, 800)
@@ -23,8 +17,8 @@ script = ExtResource("1_world")
 
 [node name="Sunlight" type="DirectionalLight3D" parent="."]
 rotation_degrees = Vector3(-45, -30, 0)
-light_energy = 2.0
-light_indirect_energy = 1.0
+light_energy = 1.15
+light_indirect_energy = 0.65
 light_angular_distance = 0.5
 shadow_enabled = true
 directional_shadow_max_distance = 600.0
@@ -35,11 +29,6 @@ shadow_normal_bias = 1.0
 position = Vector3(0, -0.25, 0)
 collision_layer = 1
 collision_mask = 1
-
-[node name="SandGroundBaseGeometry" type="MeshInstance3D" parent="WhiteFloor"]
-position = Vector3(0, 0.01, 0)
-mesh = SubResource("SandGroundBaseMesh")
-cast_shadow = 0
 
 [node name="RoughReliefGeometry" type="MeshInstance3D" parent="WhiteFloor"]
 position = Vector3(0, 0.25, 0)
