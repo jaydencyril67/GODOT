@@ -345,23 +345,23 @@ func _build_factory_grass_geometry(grass_floor: Node3D) -> void:
 	rng.seed = 4268127
 	var generated_instances := 0
 
-	# Four spatially culled fields share one texture-free tuft mesh. Outer edges
-	# receive a small inset; the internal quadrant seams stay unshifted so their
-	# overlapping turf facets meet without leaving a bare strip.
-	for quadrant in range(GRASS_FIELD_COUNT):
-		var start_x := -HALF if quadrant % 2 == 0 else 0.0
-		var start_z := -HALF if quadrant < 2 else 0.0
-		var columns := int(ceil(sqrt(float(GRASS_TUFTS_PER_FIELD))))
+	# Four spatially culled vertical strips share one texture-free tuft mesh.
+	# Each strip is 16 m wide and spans the full 64 m floor depth. This keeps
+	# every 4x4 coverage cell populated while allowing off-screen strips to cull.
+	for strip_index in range(GRASS_FIELD_COUNT):
+		var strip_width := AREA / float(GRASS_FIELD_COUNT)
+		var start_x := -HALF + strip_width * float(strip_index)
+		var columns := int(ceil(sqrt(float(GRASS_TUFTS_PER_FIELD) * 0.25)))
 		var rows := int(ceil(float(GRASS_TUFTS_PER_FIELD) / float(columns)))
-		var inset_x_start := GRASS_EDGE_INSET if start_x < 0.0 else 0.0
-		var inset_x_end := GRASS_EDGE_INSET if start_x >= 0.0 else 0.0
-		var inset_z_start := GRASS_EDGE_INSET if start_z < 0.0 else 0.0
-		var inset_z_end := GRASS_EDGE_INSET if start_z >= 0.0 else 0.0
-		var cell_x := (HALF - inset_x_start - inset_x_end) / float(columns)
-		var cell_z := (HALF - inset_z_start - inset_z_end) / float(rows)
+		var inset_x_start := GRASS_EDGE_INSET if strip_index == 0 else 0.0
+		var inset_x_end := GRASS_EDGE_INSET if strip_index == GRASS_FIELD_COUNT - 1 else 0.0
+		var inset_z_start := GRASS_EDGE_INSET
+		var inset_z_end := GRASS_EDGE_INSET
+		var cell_x := (strip_width - inset_x_start - inset_x_end) / float(columns)
+		var cell_z := (AREA - inset_z_start - inset_z_end) / float(rows)
 		var field_bounds := AABB(
-			Vector3(start_x - GRASS_PATCH_RADIUS, -0.01, start_z - GRASS_PATCH_RADIUS),
-			Vector3(HALF + GRASS_PATCH_RADIUS * 2.0, 0.11, HALF + GRASS_PATCH_RADIUS * 2.0)
+			Vector3(start_x - GRASS_PATCH_RADIUS, -0.01, -HALF - GRASS_PATCH_RADIUS),
+			Vector3(strip_width + GRASS_PATCH_RADIUS * 2.0, 0.11, AREA + GRASS_PATCH_RADIUS * 2.0)
 		)
 
 		var grass_multimesh := MultiMesh.new()
@@ -373,13 +373,13 @@ func _build_factory_grass_geometry(grass_floor: Node3D) -> void:
 		grass_multimesh.custom_aabb = field_bounds
 
 		var grass_field := MultiMeshInstance3D.new()
-		grass_field.name = "Grass_Blade_Field_%02d" % [quadrant + 1]
+		grass_field.name = "Grass_Blade_Field_%02d" % [strip_index + 1]
 		grass_field.multimesh = grass_multimesh
 		grass_field.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		grass_field.custom_aabb = field_bounds
 		grass_field.gi_mode = 0
 		grass_field.set_meta("shared_grass_mesh_resource", true)
-		grass_field.set_meta("grass_quadrant_index", quadrant)
+		grass_field.set_meta("grass_strip_index", strip_index)
 		grass_floor.add_child(grass_field)
 
 		for batch_start in range(0, GRASS_TUFTS_PER_FIELD, GRASS_BUILD_BATCH_SIZE):
@@ -388,7 +388,7 @@ func _build_factory_grass_geometry(grass_floor: Node3D) -> void:
 				var column := instance_index % columns
 				var grid_row := int(instance_index / columns)
 				var x := start_x + inset_x_start + (float(column) + rng.randf_range(0.40, 0.60)) * cell_x
-				var z := start_z + inset_z_start + (float(grid_row) + rng.randf_range(0.40, 0.60)) * cell_z
+				var z := -HALF + inset_z_start + (float(grid_row) + rng.randf_range(0.40, 0.60)) * cell_z
 
 				var tilt := Vector3(
 					rng.randf_range(-0.085, 0.085),
@@ -427,6 +427,7 @@ func _build_factory_grass_geometry(grass_floor: Node3D) -> void:
 	grass_floor.set_meta("grass_geometry_style", "dense_low_profile_shared_mesh_multimesh_lawn")
 	grass_floor.set_meta("grass_mesh_reused", true)
 	grass_floor.set_meta("grass_field_count", GRASS_FIELD_COUNT)
+	grass_floor.set_meta("grass_culling_layout", "four_vertical_strips")
 	grass_floor.set_meta("grass_geometry_instances", generated_instances)
 	grass_floor.set_meta("grass_blades_per_instance", 4)
 	grass_floor.set_meta("grass_ground_cover_facets_per_instance", 2)
