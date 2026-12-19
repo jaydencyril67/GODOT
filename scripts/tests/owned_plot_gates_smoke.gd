@@ -28,6 +28,32 @@ func _run_test() -> void:
 		_fail("The owned plot gate library must contain exactly four designs.")
 		return
 
+	# Repeated campus entrances must share immutable authored Mesh resources,
+	# while each gate keeps independent node transforms and controller state.
+	var shared_gate_a := GateAssetsScript.instantiate_gate_body("standard")
+	var shared_gate_b := GateAssetsScript.instantiate_gate_body("standard")
+	if shared_gate_a == null or shared_gate_b == null:
+		_fail("The Project Factory Standard Gate could not instantiate from the shared scene cache.")
+		return
+	var shared_model_a := shared_gate_a.get_node_or_null("GateModel_standard") as Node3D
+	var shared_model_b := shared_gate_b.get_node_or_null("GateModel_standard") as Node3D
+	var shared_mesh_a := shared_model_a.find_child("*", "MeshInstance3D", true, false) as MeshInstance3D if shared_model_a != null else null
+	var shared_mesh_b := shared_model_b.find_child("*", "MeshInstance3D", true, false) as MeshInstance3D if shared_model_b != null else null
+	var shared_pivot_a := shared_model_a.get_node_or_null("GateLeafPivot_Left") as Node3D if shared_model_a != null else null
+	var shared_pivot_b := shared_model_b.get_node_or_null("GateLeafPivot_Left") as Node3D if shared_model_b != null else null
+	if shared_mesh_a == null or shared_mesh_b == null or shared_mesh_a.mesh != shared_mesh_b.mesh:
+		_fail("Repeated campus entrances must reuse their Project Factory mesh resources instead of deep-copying every model.")
+		return
+	if shared_model_a == shared_model_b or shared_pivot_a == null or shared_pivot_b == null or shared_pivot_a == shared_pivot_b:
+		_fail("Each campus entrance must still own independent gate nodes and moving pivots.")
+		return
+	shared_pivot_a.rotation.y = PI * 0.25
+	if not is_zero_approx(shared_pivot_b.rotation.y):
+		_fail("Moving one campus gate must not rotate another entrance that shares its mesh resources.")
+		return
+	shared_gate_a.free()
+	shared_gate_b.free()
+
 	for expected in EXPECTED_GATES:
 		var design_id := str(expected["id"])
 		var design := GateAssetsScript.get_design(design_id)
