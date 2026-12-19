@@ -1,0 +1,11 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/world/grass_shrub_mesh.obj" id="1_mesh"]
+[ext_resource type="ShaderMaterial" path="res://materials/grass_shrub_gradient_material.tres" id="2_material"]
+
+[node name="GrassShrub" type="Node3D"]
+
+[node name="GrassShrubMesh" type="MeshInstance3D" parent="."]
+mesh = ExtResource("1_mesh")
+material_override = ExtResource("2_material")
+cast_shadow = 0
