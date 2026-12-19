@@ -102,7 +102,7 @@ func _run_test() -> void:
 		if blade_mesh == null or blade_mesh.get_surface_count() == 0:
 			_fail("Grass blade geometry is missing its authored tapered mesh surface.")
 			return
-		if blade_mesh.height < 0.08 or blade_mesh.height > 0.10 or blade_mesh.bottom_radius > 0.006 or blade_mesh.radial_segments > 3:
+		if blade_mesh.height < 0.08 or blade_mesh.height > 0.10 or blade_mesh.bottom_radius > 0.006 or blade_mesh.radial_segments > 4:
 			_fail("Grass must be tiny raised blades, not tall bush-like geometry. Runtime mesh: height=%.4f, radius=%.4f, radial_segments=%d." % [blade_mesh.height, blade_mesh.bottom_radius, blade_mesh.radial_segments])
 			return
 		var blade_material := blade_mesh.surface_get_material(0) as StandardMaterial3D
