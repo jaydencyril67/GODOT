@@ -1,16 +1,38 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/world.gd" id="1_world"]
-[ext_resource type="PackedScene" path="res://scenes/grass/GrassField.tscn" id="2_grass_field"]
+
+[sub_resource type="StandardMaterial3D" id="WhiteFloorMaterial"]
+albedo_color = Color(1, 1, 1, 1)
+metallic = 0.0
+roughness = 1.0
+
+[sub_resource type="BoxMesh" id="WhiteFloorMesh"]
+material = SubResource("WhiteFloorMaterial")
+size = Vector3(1000, 0.5, 800)
+
+[sub_resource type="BoxShape3D" id="WhiteFloorCollision"]
+size = Vector3(1000, 0.5, 800)
 
 [node name="World" type="Node3D"]
 script = ExtResource("1_world")
 
 [node name="Sunlight" type="DirectionalLight3D" parent="."]
 rotation_degrees = Vector3(-45, -30, 0)
-light_energy = 1.4
+light_energy = 2.0
+light_indirect_energy = 1.0
 light_angular_distance = 0.5
 shadow_enabled = true
 directional_shadow_max_distance = 250.0
 
-[node name="GrassField" parent="." instance=ExtResource("2_grass_field")]
+[node name="WhiteFloor" type="StaticBody3D" parent="."]
+position = Vector3(0, -0.25, 0)
+collision_layer = 1
+collision_mask = 1
+
+[node name="FloorGeometry" type="MeshInstance3D" parent="WhiteFloor"]
+mesh = SubResource("WhiteFloorMesh")
+cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+[node name="FloorCollision" type="CollisionShape3D" parent="WhiteFloor"]
+shape = SubResource("WhiteFloorCollision")
