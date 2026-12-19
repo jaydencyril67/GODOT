@@ -311,6 +311,8 @@ func _create_gate_body(plot_id: String, frame: Dictionary, design_id: String, un
 		if is_instance_valid(interaction):
 			interaction.set_meta("interaction_type", "owned_plot_gate")
 			interaction.set_meta("interaction_action", "Open" if under_construction else "Close")
+			interaction.monitoring = not under_construction
+			interaction.monitorable = not under_construction
 	_set_gate_interaction_action(gate_body, "Open" if under_construction else "Close")
 	for child in gate_body.get_children():
 		var collision := child as CollisionShape3D
