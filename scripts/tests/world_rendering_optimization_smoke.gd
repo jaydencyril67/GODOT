@@ -131,6 +131,11 @@ func _run_smoke_test() -> void:
 	if str(interlocked_ground.get_meta("ground_render_strategy", "")) != "single_bevelled_paver_mesh_multimesh_vertex_colours" or bool(interlocked_ground.get_meta("ground_uses_texture", true)):
 		_fail("Interlocked ground must declare its bevelled, texture-free MultiMesh rendering strategy.")
 		return
+	var paver_arrays := paver_instances.multimesh.mesh.surface_get_arrays(0)
+	var paver_colours: PackedColorArray = paver_arrays[Mesh.ARRAY_COLOR]
+	if paver_colours.is_empty():
+		_fail("Interlocked paver geometry must carry vertex-colour gradients.")
+		return
 	var paver_mesh_id := paver_instances.multimesh.mesh.get_instance_id()
 
 	_world_under_test.call("_toggle_ground_type")
