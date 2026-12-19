@@ -80,6 +80,35 @@ func _run_smoke_test() -> void:
 	if asphalt_arrays[Mesh.ARRAY_INDEX].size() != EXPECTED_INDEX_COUNT:
 		_fail("Asphalt index buffer has an unexpected size.")
 		return
+	var asphalt_material := asphalt_ground.mesh.surface_get_material(0) as StandardMaterial3D
+	if asphalt_material == null or asphalt_material.albedo_texture == null or not asphalt_material.vertex_color_use_as_albedo or not is_equal_approx(asphalt_material.roughness, 1.0):
+		_fail("Asphalt must combine its broad colour gradients with a dry, fully rough detail texture.")
+		return
+	var asphalt_texture := asphalt_material.albedo_texture as ImageTexture
+	var asphalt_image := asphalt_texture.get_image() if asphalt_texture != null else null
+	if asphalt_image == null or asphalt_image.get_width() != 256 or asphalt_image.get_height() != 256 or not asphalt_image.has_mipmaps():
+		_fail("Asphalt detail must use one compact 256-by-256 mipmapped texture.")
+		return
+	var asphalt_minimum := 1.0
+	var asphalt_maximum := 0.0
+	for sample_y in range(0, asphalt_image.get_height(), 4):
+		for sample_x in range(0, asphalt_image.get_width(), 4):
+			var sample := asphalt_image.get_pixel(sample_x, sample_y)
+			var tone := (sample.r + sample.g + sample.b) / 3.0
+			asphalt_minimum = minf(asphalt_minimum, tone)
+			asphalt_maximum = maxf(asphalt_maximum, tone)
+	if asphalt_maximum - asphalt_minimum < 0.08:
+		_fail("Asphalt detail texture is missing visible dirt, spots, mineral flecks and worn markings.")
+		return
+	var asphalt_vertices: PackedVector3Array = asphalt_arrays[Mesh.ARRAY_VERTEX]
+	var asphalt_uvs: PackedVector2Array = asphalt_arrays[Mesh.ARRAY_TEX_UV]
+	if asphalt_uvs.size() != EXPECTED_VERTEX_COUNT:
+		_fail("Asphalt detail texture coordinates are missing from the flat mesh.")
+		return
+	for vertex in asphalt_vertices:
+		if not is_zero_approx(vertex.y):
+			_fail("Asphalt ground must remain a perfectly flat plane.")
+			return
 	var cached_mesh_id := asphalt_ground.mesh.get_instance_id()
 
 	_world_under_test.call("_toggle_ground_type")

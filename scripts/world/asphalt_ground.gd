@@ -24,7 +24,7 @@ var _cool_noise: FastNoiseLite
 func _ready() -> void:
 	set_meta("ground_surface_type", "asphalt")
 	set_meta("ground_surface_style", "flat_multicolor_multigradient_asphalt")
-	set_meta("ground_render_strategy", "static_vertex_coloured_plane")
+	set_meta("ground_render_strategy", "flat_vertex_gradient_plane_with_baked_256px_mipmapped_wear_texture")
 
 
 func ensure_mesh_built() -> void:
@@ -108,5 +108,7 @@ func _build_asphalt_mesh() -> void:
 	asphalt_material.metallic = 0.0
 	asphalt_material.metallic_specular = 0.0
 	asphalt_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	asphalt_material.set_meta("ground_surface_detail", "periodic_dirt_spots_mineral_flecks_cracks_and_wear_lines")	
+	asphalt_material.set_meta("ground_render_strategy", "single_flat_mesh_vertex_gradients_plus_256px_mipmapped_texture")
 	asphalt_mesh.surface_set_material(0, asphalt_material)
 	mesh = asphalt_mesh
