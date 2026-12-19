@@ -185,7 +185,7 @@ use_custom_data = false
 mesh = SubResource("RoundedRodMesh")
 instance_count = 4
 visible_instance_count = -1
-transform_array = PackedVector3Array(-0.0411, 0.0912, 0, 3.06, 1.38, 0, 0, 0, 0.1, 1.675, 1.17, 0.172, 0.0411, 0.0912, 0, 3.06, -1.38, 0, 0, 0, 0.1, 1.675, 1.17, 0.172, -0.0411, 0.0912, 0, 3.06, 1.38, 0, 0, 0, 0.1, 1.675, 1.17, -0.172, 0.0411, 0.0912, 0, 3.06, -1.38, 0, 0, 0, 0.1, 1.675, 1.17, -0.172)
+transform_array = PackedVector3Array(-0.0411, 3.06, 0, 0.0912, 1.38, 0, 0, 0, 0.1, 1.675, 1.17, 0.172, 0.0411, 3.06, 0, 0.0912, -1.38, 0, 0, 0, 0.1, 1.675, 1.17, 0.172, -0.0411, 3.06, 0, 0.0912, 1.38, 0, 0, 0, 0.1, 1.675, 1.17, -0.172, 0.0411, 3.06, 0, 0.0912, -1.38, 0, 0, 0, 0.1, 1.675, 1.17, -0.172)
 
 [sub_resource type="MultiMesh" id="XCrossRosettesMultiMesh"]
 transform_format = 1
@@ -223,7 +223,7 @@ metadata/gate_curved_rosette_rings = 4
 metadata/gate_rounded_pier_collars = 4
 metadata/gate_total_picket_count = 72
 metadata/gate_x_cross_brace_count_per_leaf = 4
-metadata/gate_x_cross_transform_layout = "basis_axis_vectors_local_y_diagonal_members"
+metadata/gate_x_cross_transform_layout = "row_major_transform_matrix"
 metadata/gate_crossed_rod_design = "front_and_rear_full_x_braces"
 metadata/gate_mesh_batch_count = 12
 metadata/gate_white_geometry_only = false

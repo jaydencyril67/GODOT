@@ -8,6 +8,8 @@ func configure_gate_operation() -> bool:
 	if not is_instance_valid(model):
 		push_error("[StandardGate] Missing GateModel_standard.")
 		return false
+	if not _restore_x_cross_brace_transforms(model):
+		return false
 	for side in ["Left", "Right"]:
 		var pivot := model.get_node_or_null("GateLeafPivot_" + side) as Node3D
 		var collision := get_node_or_null("GateLeafCollision_" + side) as CollisionShape3D
@@ -28,6 +30,35 @@ func configure_gate_operation() -> bool:
 	set_meta("gate_leaf_collision_follows_hinge_animation", true)
 	_set_interaction_action("Open")
 	_configured = true
+	return true
+
+
+func _restore_x_cross_brace_transforms(model: Node3D) -> bool:
+	var transforms: Array[Transform3D] = [
+		Transform3D(
+			Basis(Vector3(-0.0411, 0.0912, 0.0), Vector3(3.06, 1.38, 0.0), Vector3(0.0, 0.0, 0.10)),
+			Vector3(1.675, 1.17, 0.172)
+		),
+		Transform3D(
+			Basis(Vector3(0.0411, 0.0912, 0.0), Vector3(3.06, -1.38, 0.0), Vector3(0.0, 0.0, 0.10)),
+			Vector3(1.675, 1.17, 0.172)
+		),
+		Transform3D(
+			Basis(Vector3(-0.0411, 0.0912, 0.0), Vector3(3.06, 1.38, 0.0), Vector3(0.0, 0.0, 0.10)),
+			Vector3(1.675, 1.17, -0.172)
+		),
+		Transform3D(
+			Basis(Vector3(0.0411, 0.0912, 0.0), Vector3(3.06, -1.38, 0.0), Vector3(0.0, 0.0, 0.10)),
+			Vector3(1.675, 1.17, -0.172)
+		)
+	]
+	for side in ["Left", "Right"]:
+		var batch := model.get_node_or_null("GateLeafPivot_" + side + "/Standard_Gate_Leaf/" + side + "_X_Cross_Braces_Batch") as MultiMeshInstance3D
+		if batch == null or batch.multimesh == null or batch.multimesh.instance_count != transforms.size():
+			push_error("[StandardGate] Missing authored " + side + " X-brace MultiMesh batch.")
+			return false
+		for instance_index in range(transforms.size()):
+			batch.multimesh.set_instance_transform(instance_index, transforms[instance_index])
 	return true
 
 func get_interaction_action() -> String:
