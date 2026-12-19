@@ -3,7 +3,7 @@ extends RefCounted
 ## The Project Factory is the single source of truth for campus gate geometry.
 ## Catalogue IDs are stable saved-purchase keys; player-facing tier names stay explicit below.
 const GateMaterialLibraryScript = preload("res://scripts/world/gate_material_library.gd")
-const CAMPUS_GATE_VISIBILITY_END := 205.0
+const CAMPUS_GATE_VISIBILITY_END := 180.0
 static var _packed_gate_scenes: Dictionary = {}
 
 static var _campus_standard_gate_visual_cache: Array[Dictionary] = []
@@ -244,6 +244,8 @@ static func apply_gate_render_budget(gate_root: Node) -> int:
 			continue
 		geometry.visibility_range_begin = 0.0
 		geometry.visibility_range_end = CAMPUS_GATE_VISIBILITY_END
+		geometry.visibility_range_end_margin = 12.0
+		geometry.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
 		geometry.ignore_occlusion_culling = false
 		geometry.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		geometry.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
@@ -252,6 +254,8 @@ static func apply_gate_render_budget(gate_root: Node) -> int:
 		optimized_count += 1
 	gate_root.set_meta("gate_render_budget_applied", true)
 	gate_root.set_meta("gate_render_visibility_end", CAMPUS_GATE_VISIBILITY_END)
+	gate_root.set_meta("gate_render_visibility_end_margin", 12.0)
+	gate_root.set_meta("gate_render_fade_mode", "disabled")
 	gate_root.set_meta("gate_frustum_culling", "godot_geometry_instance_bounds")
 	gate_root.set_meta("gate_occlusion_culling_allowed", true)
 	gate_root.set_meta("gate_shadow_casting_disabled", true)
