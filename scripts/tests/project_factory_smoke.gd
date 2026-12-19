@@ -85,33 +85,96 @@ func _run_test() -> void:
 	if not bool(grass_floor.get_meta("full_floor_geometry", false)) or not bool(grass_floor.get_meta("full_floor_walkable", false)):
 		_fail("The authored grass geometry and walkable collision must cover the full Project Factory floor.")
 		return
+	if not bool(grass_floor.get_meta("grass_generation_complete", false)):
+		_fail("The Project Factory must finish generating its full-floor grass before becoming ready.")
+		return
+	if not bool(grass_floor.get_meta("grass_mesh_reused", false)) or int(grass_floor.get_meta("grass_field_count", 0)) != 4:
+		_fail("The grass floor must reuse one shared blade mesh across four spatially culled fields.")
+		return
+	if int(grass_floor.get_meta("grass_geometry_instances", 0)) != 96000 or int(grass_floor.get_meta("grass_blade_instances", 0)) != 384000:
+		_fail("The grass floor must contain the full optimized lawn density.")
+		return
 
 	var blade_fields := grass_floor.find_children("*", "MultiMeshInstance3D", true, false)
-	if blade_fields.size() != 3:
-		_fail("The authored grass floor must use its three pre-authored, batched geometry fields.")
+	if blade_fields.size() != 4:
+		_fail("The Project Factory lawn must use four cullable MultiMesh fields.")
 		return
+
+	var shared_blade_mesh: ArrayMesh = null
+	var coverage := PackedInt32Array()
+	coverage.resize(16)
+	for coverage_index in range(16):
+		coverage[coverage_index] = 0
+
 	for blade_field_value in blade_fields:
 		var blade_field := blade_field_value as MultiMeshInstance3D
-		if blade_field == null or blade_field.multimesh == null or blade_field.multimesh.instance_count < 6000:
-			_fail("Every grass geometry field must contain pre-authored blade instances.")
+		if blade_field == null or blade_field.multimesh == null or blade_field.multimesh.instance_count != 24000:
+			_fail("Each grass field must contain 24,000 instanced grass tufts.")
+			return
+		if blade_field.multimesh.visible_instance_count != 24000:
+			_fail("All grass instances must be visible after the staged floor build.")
 			return
 		if blade_field.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_ON:
-			_fail("Grass blade geometry must cast directional shadows.")
+			_fail("Grass geometry must cast directional shadows.")
 			return
-		# Godot 4.8 clamps CylinderMesh.radial_segments to a minimum of four.
-		var blade_mesh := blade_field.multimesh.mesh as CylinderMesh
-		if blade_mesh == null or blade_mesh.get_surface_count() == 0:
-			_fail("Grass blade geometry is missing its authored tapered mesh surface.")
+		if not blade_field.multimesh.use_colors:
+			_fail("Shared grass tufts must support per-instance green shade variation.")
 			return
-		if blade_mesh.height < 0.08 or blade_mesh.height > 0.10 or blade_mesh.bottom_radius > 0.006 or blade_mesh.radial_segments > 4:
-			_fail("Grass must be tiny raised blades, not tall bush-like geometry. Runtime mesh: height=%.4f, radius=%.4f, radial_segments=%d." % [blade_mesh.height, blade_mesh.bottom_radius, blade_mesh.radial_segments])
+
+		var blade_mesh := blade_field.multimesh.mesh as ArrayMesh
+		if blade_mesh == null or blade_mesh.get_surface_count() != 1:
+			_fail("Grass fields must reuse one simple geometry-only tuft mesh.")
 			return
+		if shared_blade_mesh == null:
+			shared_blade_mesh = blade_mesh
+		elif blade_mesh != shared_blade_mesh:
+			_fail("Every field must reference the exact same shared grass mesh resource.")
+			return
+
 		var blade_material := blade_mesh.surface_get_material(0) as StandardMaterial3D
-		if blade_material == null or blade_material.albedo_texture != null:
-			_fail("Grass blade geometry must use untextured material surfaces.")
+		if blade_material == null or blade_material.albedo_texture != null or not blade_material.vertex_color_use_as_albedo:
+			_fail("Grass blades must use untextured vertex-colored geometry.")
 			return
-		if blade_material.albedo_color.g <= blade_material.albedo_color.r or blade_material.roughness > 0.82 or blade_material.metallic_specular < 0.30:
-			_fail("Grass blades must use natural green shades with subtle geometry-based reflections.")
+		if blade_material.cull_mode != BaseMaterial3D.CULL_DISABLED or blade_material.roughness > 0.90 or blade_material.metallic_specular < 0.25:
+			_fail("Grass geometry must retain lightweight double-sided shading and subtle reflections.")
+			return
+
+		var surface_arrays: Array = blade_mesh.surface_get_arrays(0)
+		var blade_vertices: PackedVector3Array = surface_arrays[Mesh.ARRAY_VERTEX]
+		var blade_colors: PackedColorArray = surface_arrays[Mesh.ARRAY_COLOR]
+		var blade_max_height := 0.0
+		var blade_max_width := 0.0
+		for vertex in blade_vertices:
+			blade_max_height = maxf(blade_max_height, vertex.y)
+			blade_max_width = maxf(blade_max_width, maxf(absf(vertex.x), absf(vertex.z)))
+		if blade_vertices.size() != 12 or blade_colors.size() != blade_vertices.size():
+			_fail("Each shared tuft must contain four small, vertex-colored blade triangles.")
+			return
+		if blade_max_height < 0.06 or blade_max_height > 0.09 or blade_max_width > 0.02:
+			_fail("Grass must remain tiny raised blades, not tall or bush-like geometry.")
+			return
+
+		var field_bounds: AABB = blade_field.custom_aabb
+		if field_bounds.size.x < 32.0 or field_bounds.size.z < 32.0 or field_bounds.size.y < 0.10:
+			_fail("Each MultiMesh field needs a correct full-quadrant culling bound.")
+			return
+
+		for instance_index in range(blade_field.multimesh.instance_count):
+			var blade_transform := blade_field.multimesh.get_instance_transform(instance_index)
+			var blade_position := blade_transform.origin
+			if blade_position.y > -0.0005 or blade_position.y < -0.0015:
+				_fail("Every grass tuft root must touch or slightly enter the ground plane, never float above it.")
+				return
+			if blade_position.x < -32.0 or blade_position.x > 32.0 or blade_position.z < -32.0 or blade_position.z > 32.0:
+				_fail("Grass roots must remain inside the walkable 64 x 64 m floor.")
+				return
+			var bin_x := clampi(int(floor((blade_position.x + 32.0) / 16.0)), 0, 3)
+			var bin_z := clampi(int(floor((blade_position.z + 32.0) / 16.0)), 0, 3)
+			coverage[bin_z * 4 + bin_x] += 1
+
+	for coverage_index in range(16):
+		if coverage[coverage_index] < 4000:
+			_fail("Grass coverage must be spread across every section of the 64 x 64 m floor, not one narrow strip.")
 			return
 
 	var ground_base := grass_floor.get_node_or_null("Ground_Base") as MeshInstance3D
