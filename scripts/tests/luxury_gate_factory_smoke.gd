@@ -41,6 +41,15 @@ func _run_test() -> void:
 	var collision := gate.get_node_or_null("GatePanelCollision") as CollisionShape3D
 	if panel == null or collision == null or collision.shape == null:
 		_fail("Luxury Gate is missing its authored panel or moving collider.")
+		return	if str(gate.get_meta("gate_rounded_member_system", "")) == "" or str(gate.get_meta("gate_colour_depth_system", "")) == "":
+		_fail("Luxury Gate must declare its rounded-member and layered paint-depth systems.")
+		return
+	var luxury_round_pier := model.get_node_or_null("GateSupportPier_Left/Left_Pier_Main_Shaft") as MeshInstance3D
+	var luxury_round_fin := panel.get_node_or_null("Panel_Vertical_Sculpted_Fin_13") as MeshInstance3D
+	var luxury_round_back_rod := panel.get_node_or_null("Panel_Back_Vertical_Rib_07") as MeshInstance3D
+	var luxury_crest_ring := panel.get_node_or_null("Panel_Crest_Ruby_Ring_Highlight") as MeshInstance3D
+	if luxury_round_pier == null or not (luxury_round_pier.mesh is CylinderMesh) or luxury_round_fin == null or not (luxury_round_fin.mesh is CylinderMesh) or luxury_round_back_rod == null or not (luxury_round_back_rod.mesh is CylinderMesh) or luxury_crest_ring == null or not (luxury_crest_ring.mesh is TorusMesh):
+		_fail("Luxury Gate supports, front fins, rear ribs and layered crest must use rounded geometry.")
 		return
 	if model.get_node_or_null("GateLeafPivot_Left") != null or model.get_node_or_null("GateLeafPivot_Right") != null:
 		_fail("Luxury Gate must not contain swing-gate leaf pivots.")
