@@ -163,10 +163,10 @@ func _run_test() -> void:
 		return
 	for side in ["Left", "Right"]:
 		var leaf_pivot := gate_model.get_node("GateLeafPivot_" + side) as Node3D
-		var leaf_shape := gate.get_node("GateLeafCollision_" + side) as CollisionShape3D
+		var moving_leaf_collision := gate.get_node("GateLeafCollision_" + side) as CollisionShape3D
 		var expected_offset := Vector3(1.675 if side == "Left" else -1.675, 1.05, 0.0)
 		var expected_transform := gate_model.transform * leaf_pivot.transform * Transform3D(Basis.IDENTITY, expected_offset)
-		if not leaf_shape.transform.is_equal_approx(expected_transform) or not bool(leaf_shape.get_meta("physics_shape_owner_synced", false)):
+		if not moving_leaf_collision.transform.is_equal_approx(expected_transform) or not bool(moving_leaf_collision.get_meta("physics_shape_owner_synced", false)):
 			_fail("The " + side + " leaf collider did not follow its moving hinge.")
 			return
 	if str((gate.get_node("GateInteractionFront") as Area3D).get_meta("interaction_action", "")) != "Close" or str((gate.get_node("GateInteractionRear") as Area3D).get_meta("interaction_action", "")) != "Close":
