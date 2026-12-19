@@ -44,7 +44,7 @@ func _height_at(x: float, z: float) -> float:
 	# Strong, overlapping height changes across the entire ground surface.
 	# Broad rises, broken ridges and uneven smaller rock forms all contribute;
 	# this deliberately avoids a mostly-flat surface with isolated rough lines.
-	return broad * 0.42 + ridge * 0.48 + (absf(detail) - 0.35) * 0.62
+	return broad * 0.38 + ridge * 0.43 + (absf(detail) - 0.35) * 0.55
 
 
 func _colour_at(x: float, z: float) -> Color:
