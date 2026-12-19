@@ -6,6 +6,8 @@ const AuthoredSceneLoader = preload("res://scripts/core/authored_scene_loader.gd
 ## It never edits the campus's locked/unowned property gates and has no machinery.
 
 const GateAssetsScript = preload("res://scripts/world/owned_plot_gate_assets.gd")
+const STARTER_PLOT_ID := "LAND-01"
+const STARTER_GATE_DESIGN_ID := "wooden"
 const WOODEN_GATE_SCENE_PATH := "res://scenes/gates/wooden_plot_gate.tscn"
 const GATE_WORKSITE_SCENE_PATH := "res://scenes/gate_installation_worksite.tscn"
 const REALISTIC_HUMAN_SCENE_PATH := "res://scenes/realistic_human_character.tscn"
@@ -234,13 +236,14 @@ func _sync_installed_gate_models() -> void:
 	var pending_plot_id := str(_pending.get("plot_id", ""))
 	var installed_plot_count := 0
 
-	# LAND-01 starts with a free wooden gate. This remains a rendering
-	# default rather than a saved purchase, so it is replaced by a real
-	# purchased upgrade without charging for or persisting the starter gate.
+	# The starter plot always receives its free wooden gate when it has no
+	# completed purchase. Keep this default out of the saved purchase map so
+	# the first paid catalogue gate replaces it only after installation.
 	var rendered_gates := _installed_gates.duplicate(true)
-	if not rendered_gates.has("LAND-01"):
-		rendered_gates["LAND-01"] = "wooden"
-	set_meta("starter_wooden_gate_active", str(rendered_gates.get("LAND-01", "")) == "wooden" and pending_plot_id != "LAND-01")
+	if not rendered_gates.has(STARTER_PLOT_ID):
+		rendered_gates[STARTER_PLOT_ID] = STARTER_GATE_DESIGN_ID
+	set_meta("starter_gate_default_design_id", STARTER_GATE_DESIGN_ID)
+	set_meta("starter_wooden_gate_active", str(rendered_gates.get(STARTER_PLOT_ID, "")) == STARTER_GATE_DESIGN_ID and pending_plot_id != STARTER_PLOT_ID)
 
 	for plot_id_value in rendered_gates.keys():
 		var plot_id := str(plot_id_value)
