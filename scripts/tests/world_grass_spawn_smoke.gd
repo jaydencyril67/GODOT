@@ -163,6 +163,7 @@ func _run_smoke_test() -> void:
 
 
 
+# Verify the selectable asphalt surface before checking authored shrub placement and draw-buffer data.
 func _verify_asphalt_ground(world: Node3D) -> bool:
 	var rocky_ground := world.get_node_or_null("RockyGround/GroundFloor") as MeshInstance3D
 	var asphalt_ground := world.get_node_or_null("RockyGround/AsphaltGround") as MeshInstance3D
