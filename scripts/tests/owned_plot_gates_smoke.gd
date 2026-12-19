@@ -91,7 +91,6 @@ func _run_test() -> void:
 		if str(authored_model.get_meta("gate_design_id", "")) != design_id:
 			_fail("The " + str(expected["name"]) + " model root must carry its exact catalogue ID.")
 			return
-			return
 		var operation_mode := str(design.get("operation_mode", ""))
 		if operation_mode == "single_panel_sliding":
 			var panel := authored_model.get_node_or_null(str(design.get("panel_node", ""))) as Node3D
