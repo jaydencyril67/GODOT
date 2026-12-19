@@ -6,7 +6,6 @@ const AuthoredSceneLoader = preload("res://scripts/core/authored_scene_loader.gd
 ## It never edits the campus's locked/unowned property gates and has no machinery.
 
 const GateAssetsScript = preload("res://scripts/world/owned_plot_gate_assets.gd")
-const GateMaterialLibraryScript = preload("res://scripts/world/gate_material_library.gd")
 const GATE_WORKSITE_SCENE_PATH := "res://scenes/gate_installation_worksite.tscn"
 const REALISTIC_HUMAN_SCENE_PATH := "res://scenes/realistic_human_character.tscn"
 const FenceWorkerActorScript = preload("res://scripts/world/fence_worker_actor.gd")
@@ -22,7 +21,6 @@ const CAMPUS_HALF_DEPTH := 300.0
 const CAMPUS_EDGE_MARGIN := 6.0
 const EXPECTED_WORKER_COUNT := 3
 const WORKER_STANDOFF := 1.8
-const GATE_TRANSITION_SECONDS := 0.62
 
 var _installed_gates: Dictionary = {}
 var _pending: Dictionary = {}
@@ -43,7 +41,6 @@ var _construction_gate_body: StaticBody3D
 var _construction_gate_model: Node3D
 var _gate_worksite_root: Node3D
 var _last_assembly_stage := -1
-var _gate_tweens: Dictionary = {}
 
 
 func initialize(installed_gates: Dictionary, pending_gate: Dictionary, game_date_unix: float) -> void:
@@ -222,11 +219,6 @@ func get_plot_gates(plot_id: String) -> Array[StaticBody3D]:
 func _sync_installed_gate_models() -> void:
 	if not is_instance_valid(_asset_root):
 		return
-	for tween_value in _gate_tweens.values():
-		var active_tween := tween_value as Tween
-		if is_instance_valid(active_tween) and active_tween.is_running():
-			active_tween.kill()
-	_gate_tweens.clear()
 	for child in _asset_root.get_children():
 		_asset_root.remove_child(child)
 		child.queue_free()
@@ -420,17 +412,6 @@ func _animate_gate(gate_body: StaticBody3D, open: bool) -> bool:
 	# Each transferred gate owns its own operation animation and matching collider.
 	return bool(gate_body.call("set_gate_open", open))
 
-func _finish_gate_transition(gate_body: StaticBody3D, open: bool, tween: Tween) -> void:
-	if not is_instance_valid(gate_body):
-		return
-	var gate_key := gate_body.get_instance_id()
-	if _gate_tweens.get(gate_key) != tween:
-		return
-	_gate_tweens.erase(gate_key)
-	gate_body.set_meta("gate_state", "open" if open else "closed")
-	gate_body.set_meta("gate_target_open", open)
-	gate_body.set_meta("gate_passage_clear", open)
-	_set_gate_interaction_action(gate_body, "Close" if open else "Open")
 
 
 func _set_gate_interaction_action(gate_body: StaticBody3D, action: String) -> void:
