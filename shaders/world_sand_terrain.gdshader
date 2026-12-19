@@ -1,0 +1,53 @@
+shader_type spatial;
+render_mode diffuse_burley, specular_schlick_ggx;
+
+uniform vec3 sand_base_color : source_color = vec3(0.48, 0.34, 0.22);
+uniform vec3 sand_light_color : source_color = vec3(0.57, 0.42, 0.28);
+uniform float terrain_height = 0.72;
+uniform float detail_height = 0.12;
+uniform float roughness_value : hint_range(0.0, 1.0) = 1.0;
+
+varying float terrain_elevation;
+varying vec2 terrain_uv;
+
+float hash21(vec2 p) {
+    p = fract(p * vec2(123.34, 456.21));
+    p += dot(p, p + 45.32);
+    return fract(p.x * p.y);
+}
+
+float value_noise(vec2 p) {
+    vec2 i = floor(p);
+    vec2 f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    float a = hash21(i);
+    float b = hash21(i + vec2(1.0, 0.0));
+    float c = hash21(i + vec2(0.0, 1.0));
+    float d = hash21(i + vec2(1.0, 1.0));
+    return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+}
+
+float sand_height(vec2 p) {
+    float broad = value_noise(p * 0.010) * 0.62;
+    float medium = value_noise(p * 0.038) * 0.27;
+    float fine = value_noise(p * 0.15) * 0.11;
+    float ridges = 1.0 - abs(value_noise(p * 0.065) * 2.0 - 1.0);
+    return ((broad + medium + fine) - 0.5) * terrain_height
+        + (ridges - 0.5) * detail_height;
+}
+
+void vertex() {
+    vec2 ground_position = VERTEX.xz;
+    terrain_elevation = sand_height(ground_position);
+    terrain_uv = ground_position;
+    VERTEX.y += terrain_elevation;
+}
+
+void fragment() {
+    float broad_color = value_noise(terrain_uv * 0.018);
+    float fine_color = value_noise(terrain_uv * 0.22);
+    float color_mix = clamp(0.28 + broad_color * 0.48 + fine_color * 0.16, 0.0, 1.0);
+    ALBEDO = mix(sand_base_color, sand_light_color, color_mix);
+    ROUGHNESS = roughness_value;
+    METALLIC = 0.0;
+}
