@@ -9,9 +9,9 @@ subdivide_depth = 1
 
 [sub_resource type="StandardMaterial3D" id="WorldFlatFloorMaterial"]
 albedo_color = Color(0.22, 0.23, 0.24, 1)
-roughness = 0.35
-metallic = 0.7
-metallic_specular = 0.5
+roughness = 0.95
+metallic = 0.12
+metallic_specular = 0.1
 
 [sub_resource type="BoxShape3D" id="WorldFloorCollision"]
 size = Vector3(790.569415, 0.5, 632.455532)
