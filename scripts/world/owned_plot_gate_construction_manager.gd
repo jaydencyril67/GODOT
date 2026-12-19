@@ -76,7 +76,7 @@ func configure_state(installed_gates: Dictionary, pending_gate: Dictionary, game
 	_game_date_unix = game_date_unix
 	_active_plot_id = str(_pending.get("plot_id", "LAND-01")) if not _pending.is_empty() else ""
 
-	if previous_installed_gates != _installed_gates or previous_pending != _pending:
+	if previous_installed_gates != _installed_gates or previous_pending != _pending or (is_instance_valid(_asset_root) and _asset_root.get_child_count() == 0):
 		_sync_installed_gate_models()
 
 	if not _pending.is_empty():
