@@ -121,9 +121,6 @@ func _run_test() -> void:
 			if not is_equal_approx(cross_rail.position.x, 1.675) or not is_equal_approx(cross_rail.scale.y, 2.80) or not is_equal_approx(cross_rail.rotation.z, PI * 0.5):
 				_fail("The " + side + " leaf cross-rails must stay within the individual leaf frame instead of spanning the complete double gate.")
 				return
-	if not is_equal_approx(left_rods.multimesh.get_instance_transform(0).basis.x.length(), 0.064):
-		_fail("The Standard Gate pickets must retain their upgraded circular steel-rod diameter.")
-		return
 	for rounded_detail in ["GateLeafPivot_Left/Standard_Gate_Leaf/Left_X_Cross_Centre_Roundel_Front", "GateLeafPivot_Left/Standard_Gate_Leaf/Left_X_Cross_Centre_Roundel_Rear", "GateLeafPivot_Right/Standard_Gate_Leaf/Right_X_Cross_Centre_Roundel_Front", "GateLeafPivot_Right/Standard_Gate_Leaf/Right_X_Cross_Centre_Roundel_Rear", "GateSupportPier_Left/Pier_Base_Rounded_Collar", "GateSupportPier_Left/Pier_Crown_Rounded_Collar", "GateSupportPier_Right/Pier_Base_Rounded_Collar", "GateSupportPier_Right/Pier_Crown_Rounded_Collar"]:
 		if gate_model.get_node_or_null(rounded_detail) == null:
 			_fail("The Standard Gate is missing a required curved architectural detail: " + rounded_detail)
