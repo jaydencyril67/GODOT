@@ -81,6 +81,9 @@ func _run_smoke_test() -> void:
 		if chunk.multimesh == null or chunk.multimesh.mesh == null:
 			_fail("Grass chunk has no authored MultiMesh mesh.")
 			return
+		if chunk.multimesh.transform_array.size() != chunk.multimesh.instance_count * 4:
+			_fail("Grass chunk transform data does not contain four Vector3 values per instance.")
+			return
 		if chunk.multimesh.mesh.get_surface_count() < 1:
 			_fail("Grass chunk mesh has no renderable surface.")
 			return
