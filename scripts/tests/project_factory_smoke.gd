@@ -71,8 +71,19 @@ func _run_test() -> void:
 	if not bool(grass_floor.get_meta("geometry_only_floor", false)) or bool(grass_floor.get_meta("uses_textures", true)):
 		_fail("The Project Factory grass floor must be geometry-only and texture-free.")
 		return
-	if grass_floor.get_node_or_null("GroundCollision") == null:
+	var ground_collision := grass_floor.get_node_or_null("GroundCollision") as StaticBody3D
+	if ground_collision == null:
 		_fail("The authored grass floor must provide a walkable collision base.")
+		return
+	var walkable_shape := ground_collision.get_node_or_null("CollisionShape3D") as CollisionShape3D
+	var collision_box: BoxShape3D = null
+	if walkable_shape != null:
+		collision_box = walkable_shape.shape as BoxShape3D
+	if collision_box == null or not collision_box.size.is_equal_approx(Vector3(64, 0.22, 64)):
+		_fail("The grass collision must cover the entire 64 x 64 m floor.")
+		return
+	if not bool(grass_floor.get_meta("full_floor_geometry", false)) or not bool(grass_floor.get_meta("full_floor_walkable", false)):
+		_fail("The authored grass geometry and walkable collision must cover the full Project Factory floor.")
 		return
 
 	var blade_fields := grass_floor.find_children("*", "MultiMeshInstance3D", true, false)
@@ -87,13 +98,19 @@ func _run_test() -> void:
 		if blade_field.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_ON:
 			_fail("Grass blade geometry must cast directional shadows.")
 			return
-		var blade_mesh := blade_field.multimesh.mesh
+		var blade_mesh := blade_field.multimesh.mesh as CylinderMesh
 		if blade_mesh == null or blade_mesh.get_surface_count() == 0:
-			_fail("Grass blade geometry is missing its authored mesh surface.")
+			_fail("Grass blade geometry is missing its authored tapered mesh surface.")
+			return
+		if blade_mesh.height < 0.08 or blade_mesh.height > 0.10 or blade_mesh.bottom_radius > 0.006 or blade_mesh.radial_segments > 3:
+			_fail("Grass must be tiny raised blades, not tall bush-like geometry.")
 			return
 		var blade_material := blade_mesh.surface_get_material(0) as StandardMaterial3D
 		if blade_material == null or blade_material.albedo_texture != null:
 			_fail("Grass blade geometry must use untextured material surfaces.")
+			return
+		if blade_material.albedo_color.g <= blade_material.albedo_color.r or blade_material.roughness > 0.82 or blade_material.specular < 0.30:
+			_fail("Grass blades must use natural green shades with subtle geometry-based reflections.")
 			return
 
 	var ground_base := grass_floor.get_node_or_null("Ground_Base") as MeshInstance3D
@@ -104,18 +121,39 @@ func _run_test() -> void:
 	if ground_material == null or ground_material.albedo_texture != null:
 		_fail("The factory base must not use a texture.")
 		return
+	var ground_box := ground_base.mesh as BoxMesh
+	if ground_box == null or not ground_box.size.is_equal_approx(Vector3(64, 0.22, 64)):
+		_fail("The visible grass base must cover the full 64 x 64 m work area.")
+		return
+	if ground_material.albedo_color.g <= ground_material.albedo_color.r or ground_material.roughness > 0.90 or ground_material.specular < 0.25:
+		_fail("The ground base must use a natural green, subtly reflective geometry-only finish.")
+		return
 
 	var factory_sun := factory.get_node_or_null("Campus_Matched_Soft_Daylight") as DirectionalLight3D
 	if factory_sun == null or not factory_sun.shadow_enabled:
 		_fail("The Project Factory must enable directional shadows for its geometry-only grass.")
 		return
-	if factory.get_node_or_null("PlayerCharacter") == null:
+	var player := factory.get_node_or_null("PlayerCharacter") as CharacterBody3D
+	if player == null:
 		_fail("The Project Factory must retain its walkable first-person work-scene controller.")
 		return
 	var hud := factory.find_child("ProjectFactoryHUD", true, false) as Control
 	var joystick := factory.find_child("MovementJoystick", true, false) as Control
 	if hud == null or joystick == null:
 		_fail("The empty Project Factory must retain its navigation and movement controls.")
+		return
+	for _frame in range(6):
+		await physics_frame
+	if not player.is_on_floor():
+		_fail("The character must stand on the grass floor collision without falling through.")
+		return
+	var start_position := player.global_position
+	joystick.set("_value", Vector2(0.0, 0.10))
+	for _frame in range(24):
+		await physics_frame
+	joystick.set("_value", Vector2.ZERO)
+	if not player.is_on_floor() or player.global_position.z >= start_position.z - 0.08 or player.global_position.y < -0.02:
+		_fail("The character must be able to walk across the tiny raised grass while staying grounded.")
 		return
 	if factory.get_node_or_null("Campus_Matched_World_Environment") == null:
 		_fail("The Project Factory must keep the shared campus environment while remaining empty.")
