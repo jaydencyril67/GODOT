@@ -1252,6 +1252,22 @@ rotation = Vector3(0, 0, 0)
 mesh = SubResource("EliteBoxMesh")
 material_override = SubResource("Elite_Gold_Core")
 cast_shadow = 0
+
+[node name="Panel_Gold_Shadow_Accent" type="MeshInstance3D" parent="GateModel_elite/GateSlidingPanel"]
+position = Vector3(-2.7, 2.3, 0.36)
+scale = Vector3(0.45, 0.06, 0.05)
+rotation = Vector3(0, 0, 0)
+mesh = SubResource("EliteBoxMesh")
+material_override = SubResource("Elite_Gold_Shadow")
+cast_shadow = 0
+
+[node name="Panel_Midnight_Blue_Accent" type="MeshInstance3D" parent="GateModel_elite/GateSlidingPanel"]
+position = Vector3(2.7, 2.3, 0.36)
+scale = Vector3(0.45, 0.06, 0.05)
+rotation = Vector3(0, 0, 0)
+mesh = SubResource("EliteBoxMesh")
+material_override = SubResource("Elite_Midnight_Blue")
+cast_shadow = 0
 [node name="Panel_Chevron_Gold_Left" type="MeshInstance3D" parent="GateModel_elite/GateSlidingPanel"]
 position = Vector3(-1.45, 1.45, 0.37)
 scale = Vector3(1.88, 0.105, 0.09)
