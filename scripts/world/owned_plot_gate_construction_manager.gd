@@ -270,7 +270,7 @@ func _sync_installed_gate_models() -> void:
 func _create_gate_body(plot_id: String, frame: Dictionary, design_id: String, under_construction: bool, primary_entrance: bool = false) -> StaticBody3D:
 	var design := GateAssetsScript.get_design(design_id)
 	var scene_path := str(design.get("scene_path", ""))
-	var gate_body := AuthoredSceneLoader.instantiate_scene(scene_path, "Owned plot " + design_id + " gate") as StaticBody3D
+	var gate_body := GateAssetsScript.instantiate_gate_body(design_id)
 	if not is_instance_valid(gate_body):
 		push_error("[OwnedPlotGate] Could not instantiate Project Factory gate scene: " + scene_path)
 		return null
