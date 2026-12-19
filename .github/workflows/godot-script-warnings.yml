@@ -90,7 +90,7 @@ jobs:
 
             script_log="$(mktemp)"
             if timeout --signal=TERM --kill-after=1s 10s \
-              godot --headless --path . --check-only --script "${resource_path}" --debug \
+              godot --headless --path . --script scripts/ci/gdscript_syntax_check.gd -- "${resource_path}" \
               > "$script_log" 2>&1; then
               script_status=0
             else
