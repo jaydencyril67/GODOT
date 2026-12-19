@@ -18,7 +18,8 @@ const GRASS_FIELD_COUNT := 4
 const GRASS_BUILD_BATCH_SIZE := 8000
 const GRASS_BLADE_HEIGHT := 0.042
 const GRASS_EMBED_DEPTH := 0.001
-const GRASS_PATCH_MARGIN := 0.13
+const GRASS_PATCH_RADIUS := 0.13
+const GRASS_EDGE_INSET := 0.065
 const JUMP := 4.8
 const LOOK_SENSITIVITY := 0.004675
 var player: CharacterBody3D
@@ -352,11 +353,11 @@ func _build_factory_grass_geometry(grass_floor: Node3D) -> void:
 		var start_z := -HALF if quadrant < 2 else 0.0
 		var columns := int(ceil(sqrt(float(GRASS_TUFTS_PER_FIELD))))
 		var rows := int(ceil(float(GRASS_TUFTS_PER_FIELD) / float(columns)))
-		var cell_x := (HALF - GRASS_PATCH_MARGIN * 2.0) / float(columns)
-		var cell_z := (HALF - GRASS_PATCH_MARGIN * 2.0) / float(rows)
+		var cell_x := (HALF - GRASS_EDGE_INSET * 2.0) / float(columns)
+		var cell_z := (HALF - GRASS_EDGE_INSET * 2.0) / float(rows)
 		var field_bounds := AABB(
-			Vector3(start_x - GRASS_PATCH_MARGIN, -0.01, start_z - GRASS_PATCH_MARGIN),
-			Vector3(HALF + GRASS_PATCH_MARGIN * 2.0, 0.11, HALF + GRASS_PATCH_MARGIN * 2.0)
+			Vector3(start_x - GRASS_PATCH_RADIUS, -0.01, start_z - GRASS_PATCH_RADIUS),
+			Vector3(HALF + GRASS_PATCH_RADIUS * 2.0, 0.11, HALF + GRASS_PATCH_RADIUS * 2.0)
 		)
 
 		var grass_multimesh := MultiMesh.new()
@@ -382,8 +383,8 @@ func _build_factory_grass_geometry(grass_floor: Node3D) -> void:
 			for instance_index in range(batch_start, batch_end):
 				var column := instance_index % columns
 				var grid_row := int(instance_index / columns)
-				var x := start_x + GRASS_PATCH_MARGIN + (float(column) + rng.randf_range(0.40, 0.60)) * cell_x
-				var z := start_z + GRASS_PATCH_MARGIN + (float(grid_row) + rng.randf_range(0.40, 0.60)) * cell_z
+				var x := start_x + GRASS_EDGE_INSET + (float(column) + rng.randf_range(0.40, 0.60)) * cell_x
+				var z := start_z + GRASS_EDGE_INSET + (float(grid_row) + rng.randf_range(0.40, 0.60)) * cell_z
 
 				var tilt := Vector3(
 					rng.randf_range(-0.085, 0.085),
@@ -419,7 +420,7 @@ func _build_factory_grass_geometry(grass_floor: Node3D) -> void:
 	grass_floor.set_meta("geometry_only_floor", true)
 	grass_floor.set_meta("uses_textures", false)
 	grass_floor.set_meta("authored_scene_only", false)
-	grass_floor.set_meta("grass_geometry_style", "tiny_raised_shared_mesh_multimesh_lawn")
+	grass_floor.set_meta("grass_geometry_style", "dense_low_profile_shared_mesh_multimesh_lawn")
 	grass_floor.set_meta("grass_mesh_reused", true)
 	grass_floor.set_meta("grass_field_count", GRASS_FIELD_COUNT)
 	grass_floor.set_meta("grass_geometry_instances", generated_instances)
