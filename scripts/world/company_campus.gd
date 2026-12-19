@@ -28,6 +28,7 @@ const FenceMaterialLibraryScript = preload("res://scripts/world/fence_material_l
 const TrackedExcavatorScene: PackedScene = preload("res://assets/machinery/tracked_excavator.glb")
 const TelehandlerScene: PackedScene = preload("res://assets/machinery/telehandler.glb")
 const CampusBuildingConstructionManagerScript = preload("res://scripts/world/campus_building_construction_manager.gd")
+const CampusEnvironmentProfile = preload("res://scripts/world/campus_environment_profile.gd")
 
 const CAMPUS_WIDTH := 800.0
 const CAMPUS_DEPTH := 600.0
@@ -42,7 +43,7 @@ const WALK_CAMERA_FOV := 78.0
 const RUN_CAMERA_FOV := 78.0
 const CAMERA_FOV_RESPONSE := 8.0
 const CAMPUS_CAMERA_FAR := 300.0
-const CAMPUS_FOG_START := 165.0
+const CAMPUS_FOG_START := 245.0
 const CAMPUS_FOG_END := 300.0
 const GRASS_CHUNK_VISIBILITY_END := 105.0
 const TREE_CHUNK_VISIBILITY_END := 270.0
@@ -1414,48 +1415,14 @@ func _ensure_building_construction_manager() -> bool:
 	return true
 
 func _build_environment_batched() -> void:
-	var world_environment := WorldEnvironment.new()
-	world_environment.name = "Campus_World_Environment"
-	var environment := Environment.new()
-	var sky_material := ProceduralSkyMaterial.new()
-	sky_material.sky_top_color = Color("#3e82bd")
-	sky_material.sky_horizon_color = Color("#b9d7ed")
-	sky_material.ground_bottom_color = Color("#34483b")
-	sky_material.ground_horizon_color = Color("#a9b9aa")
-	sky_material.sky_curve = 0.16
-	sky_material.sky_energy_multiplier = 1.08
-	var sky := Sky.new()
-	sky.sky_material = sky_material
-	environment.background_mode = Environment.BG_SKY
-	environment.sky = sky
-	environment.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	environment.ambient_light_energy = 0.82
-	environment.reflected_light_source = Environment.REFLECTION_SOURCE_BG
-	# A light distance fog blends the campus into the sky before the camera's
-	# far plane, avoiding hard horizon cut-offs on the large 800 x 600 m map.
-	environment.fog_enabled = true
-	environment.fog_light_color = Color("#AEC4D1")
-	environment.fog_light_energy = 0.74
-	environment.fog_sun_scatter = 0.0
-	environment.fog_depth_begin = CAMPUS_FOG_START
-	environment.fog_depth_end = CAMPUS_FOG_END
-	environment.fog_depth_curve = 1.25
-	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	environment.tonemap_exposure = 1.0
-	world_environment.environment = environment
-	add_child(world_environment)
-
-	var sun := DirectionalLight3D.new()
-	sun.name = "Soft_Daylight"
-	sun.rotation_degrees = Vector3(-43.0, -32.0, 0.0)
-	sun.light_color = Color("#FFF0D8")
-	sun.light_energy = 1.18
-	sun.light_indirect_energy = 0.62
-	# Real-time directional shadows are expensive on lower-end Android GPUs.
-	# Keep direct lighting, but avoid the extra shadow-map rendering pass.
-	sun.shadow_enabled = false
-	sun.directional_shadow_max_distance = 72.0
-	add_child(sun)
+	CampusEnvironmentProfile.add_to_scene(
+		self,
+		"Campus_World_Environment",
+		"Soft_Daylight",
+		true,
+		CAMPUS_FOG_START,
+		CAMPUS_FOG_END
+	)
 	setup_progress.emit("Preparing campus environment", 100.0)
 	await get_tree().process_frame
 
