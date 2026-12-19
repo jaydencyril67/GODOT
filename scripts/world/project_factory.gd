@@ -3,6 +3,7 @@ signal back_requested
 signal setup_completed
 const JoystickScript = preload("res://scripts/world/campus_joystick.gd")
 const StepUp = preload("res://scripts/world/humanoid_step_up_controller.gd")
+const CampusEnvironmentProfile = preload("res://scripts/world/campus_environment_profile.gd")
 const StandardGateScene: PackedScene = preload("res://scenes/gates/standard_gate.tscn")
 const PremiumGateScene: PackedScene = preload("res://scenes/gates/premium_gate.tscn")
 const LuxuryGateScene: PackedScene = preload("res://scenes/gates/luxury_gate.tscn")
@@ -48,14 +49,15 @@ const GRASS_BLADE_STROKES := 7000
 func _ready() -> void:
 	set_meta("project_factory_requires_account", false)
 	set_meta("project_factory_view", "walkable_campus_gate_design_workspace")
-	set_meta("project_factory_environment_source", "company_campus._build_environment_batched")
+	set_meta("project_factory_environment_source", "shared_campus_environment_profile")
 	set_meta("project_factory_ground_source", "company_campus._create_grass_texture_batched")
 	set_meta("project_factory_movement_source", "company_campus_first_person_character_controller")
 	set_meta("project_factory_uses_imported_assets", false)
 	set_meta("project_factory_ready", false)
 	set_meta("project_factory_build_mode", "frame_budgeted_staged_loading")
-	set_meta("project_factory_performance_profile", "mobile_realtime_light_without_shadow_maps")
+	set_meta("project_factory_performance_profile", "mobile_clear_midday_without_shadow_maps")
 	set_meta("project_factory_loading_stage", "environment")
+	set_meta("project_factory_uses_shared_campus_environment", true)
 	_build_environment()
 	await get_tree().process_frame
 	set_meta("project_factory_loading_stage", "grass_generation")
@@ -223,43 +225,13 @@ func _build_elite_gate_preview() -> void:
 	set_meta("project_factory_gate_count", 4)
 
 func _build_environment() -> void:
-	var env := Environment.new()
-	var sky_mat := ProceduralSkyMaterial.new()
-	sky_mat.sky_top_color = Color("#3e82bd")
-	sky_mat.sky_horizon_color = Color("#b9d7ed")
-	sky_mat.ground_bottom_color = Color("#34483b")
-	sky_mat.ground_horizon_color = Color("#a9b9aa")
-	sky_mat.sky_curve = 0.16
-	sky_mat.sky_energy_multiplier = 1.08
-	var sky := Sky.new()
-	sky.sky_material = sky_mat
-	env.background_mode = Environment.BG_SKY
-	env.sky = sky
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_energy = 0.82
-	env.reflected_light_source = Environment.REFLECTION_SOURCE_BG
-	env.fog_enabled = true
-	env.fog_light_color = Color("#AEC4D1")
-	env.fog_light_energy = 0.74
-	env.fog_sun_scatter = 0.0
-	env.fog_depth_begin = 48.0
-	env.fog_depth_end = 100.0
-	env.fog_depth_curve = 1.25
-	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env.tonemap_exposure = 1.0
-	var world := WorldEnvironment.new()
-	world.name = "Campus_Matched_World_Environment"
-	world.environment = env
-	add_child(world)
-	var sun := DirectionalLight3D.new()
-	sun.name = "Campus_Matched_Soft_Daylight"
-	sun.rotation_degrees = Vector3(-43, -32, 0)
-	sun.light_color = Color("#FFF0D8")
-	sun.light_energy = 1.18
-	sun.light_indirect_energy = 0.62
-	sun.shadow_enabled = false
-	sun.directional_shadow_max_distance = 24
-	add_child(sun)
+	# Reuse the exact campus midday profile; the smaller factory does not need fog.
+	CampusEnvironmentProfile.add_to_scene(
+		self,
+		"Campus_Matched_World_Environment",
+		"Campus_Matched_Soft_Daylight",
+		false
+	)
 
 func _build_grass() -> void:
 	# Reuses the campus plot's deterministic grass-noise and blade-stroke recipe.
