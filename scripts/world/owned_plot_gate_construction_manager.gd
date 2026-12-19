@@ -245,7 +245,7 @@ func _sync_installed_gate_models() -> void:
 		if not pending_plot_id.is_empty() and plot_id == pending_plot_id:
 			# Replace all entrances on the pending plot as one project.
 			continue
-		var design_id := str(_installed_gates[plot_id_value])
+		var design_id := GateAssetsScript.normalize_design_id(str(_installed_gates[plot_id_value]))
 		if GateAssetsScript.get_design(design_id).is_empty():
 			push_warning("[OwnedPlotGate] Ignoring unknown installed gate '%s' for %s." % [design_id, plot_id])
 			continue
@@ -256,6 +256,8 @@ func _sync_installed_gate_models() -> void:
 			if not is_instance_valid(gate_body):
 				continue
 			_asset_root.add_child(gate_body)
+			if gate_body.has_method("set_gate_open"):
+				gate_body.call("set_gate_open", true)
 			_gate_roots[str(frame["gate_id"])] = gate_body
 		if not frames.is_empty():
 			installed_plot_count += 1
@@ -268,9 +270,10 @@ func _sync_installed_gate_models() -> void:
 
 
 func _create_gate_body(plot_id: String, frame: Dictionary, design_id: String, under_construction: bool, primary_entrance: bool = false) -> StaticBody3D:
-	var design := GateAssetsScript.get_design(design_id)
+	var normalized_design_id := GateAssetsScript.normalize_design_id(design_id)
+	var design := GateAssetsScript.get_design(normalized_design_id)
 	var scene_path := str(design.get("scene_path", ""))
-	var gate_body := AuthoredSceneLoader.instantiate_scene(scene_path, "Owned plot " + design_id + " gate") as StaticBody3D
+	var gate_body := AuthoredSceneLoader.instantiate_scene(scene_path, "Owned plot " + normalized_design_id + " gate") as StaticBody3D
 	if not is_instance_valid(gate_body):
 		push_error("[OwnedPlotGate] Could not instantiate authored gate scene: " + scene_path)
 		return null
@@ -285,42 +288,46 @@ func _create_gate_body(plot_id: String, frame: Dictionary, design_id: String, un
 	gate_body.set_meta("entrance_id", gate_id)
 	gate_body.set_meta("entrance_index", int(frame.get("entrance_index", 0)))
 	gate_body.set_meta("is_primary_entrance", primary_entrance)
-	gate_body.set_meta("gate_design_id", design_id)
+	gate_body.set_meta("gate_design_id", normalized_design_id)
 	gate_body.set_meta("property_id", plot_id)
 	gate_body.set_meta("entrance_side", entrance_side)
 	gate_body.set_meta("gate_front_faces_internal_road", true)
-	gate_body.set_meta("gate_state", "under_construction" if under_construction else "open")
-	gate_body.set_meta("gate_target_open", true)
-	gate_body.set_meta("gate_passage_clear", true)
 	gate_body.set_meta("gate_passage_clear_when_open", true)
 	gate_body.set_meta("gate_motion_duration_seconds", GATE_TRANSITION_SECONDS)
 	gate_body.set_meta("construction_target", "owned_plot_entrance_only")
-	var model := gate_body.get_node_or_null("GateModel_" + design_id) as Node3D
+
+	var model_root_name := str(design.get("model_root", "GateModel_" + normalized_design_id))
+	var model := gate_body.get_node_or_null(model_root_name) as Node3D
 	if not is_instance_valid(model):
-		push_error("[OwnedPlotGate] Authored gate scene is missing its named model root.")
+		push_error("[OwnedPlotGate] Authored gate scene is missing its named model root: " + model_root_name)
 		gate_body.free()
 		return null
-	GateMaterialLibraryScript.apply_to_gate_model(model)
-	for side in ["Left", "Right"]:
-		var pivot := model.get_node_or_null("GateLeafPivot_" + side) as Node3D
-		var collision := gate_body.get_node_or_null("GateLeafCollision_" + side) as CollisionShape3D
-		if not is_instance_valid(pivot) or not is_instance_valid(collision):
-			push_error("[OwnedPlotGate] Authored gate scene is missing a hinge or leaf collider: " + side)
+	var textured_surface_count := GateMaterialLibraryScript.apply_project_factory_finish(model)
+	gate_body.set_meta("gate_textures_used", textured_surface_count > 0)
+	gate_body.set_meta("gate_textured_surface_count", textured_surface_count)
+	gate_body.set_meta("gate_material_pipeline", "shared_project_factory_gate_finish")
+
+	if not gate_body.has_method("configure_gate_operation") or not bool(gate_body.call("configure_gate_operation")):
+		push_error("[OwnedPlotGate] Gate controller could not initialize for design: " + normalized_design_id)
+		gate_body.free()
+		return null
+	var interaction_targets := 0
+	for interaction_name in ["GateInteractionFront", "GateInteractionRear"]:
+		var interaction := gate_body.get_node_or_null(interaction_name) as Area3D
+		if not is_instance_valid(interaction):
+			push_error("[OwnedPlotGate] Authored gate scene is missing interaction target: " + interaction_name)
 			gate_body.free()
 			return null
-		collision.set_meta("gate_leaf_collision", true)
-		collision.set_meta("gate_leaf_index", 0 if side == "Left" else 1)
-		collision.set_meta("gate_leaf_pivot", pivot)
-		collision.set_meta("gate_leaf_centre_offset", Vector3(1.675 if side == "Left" else -1.675, 1.12, 0.0))
-		pivot.set_meta("gate_leaf_collision_shape", collision)
-		pivot.rotation.y = PI * 0.5 if side == "Left" else -PI * 0.5
-		_update_gate_leaf_collision_transform(collision)
-	gate_body.set_meta("gate_leaf_collision_shape_count", 2)
-	gate_body.set_meta("gate_leaf_collision_follows_hinge_animation", true)
-	gate_body.set_meta("gate_interaction_enabled", true)
-	gate_body.set_meta("gate_interaction_target_count", 2)
-	gate_body.set_meta("gate_interaction_mode", "shared_camera_aimed_open_close")
-	_set_gate_interaction_action(gate_body, "Close")
+		interaction.set_meta("interaction_type", "owned_plot_gate")
+		interaction.set_meta("interaction_action", "Open")
+		interaction_targets += 1
+
+	gate_body.set_meta("gate_state", "under_construction" if under_construction else "closed")
+	gate_body.set_meta("gate_target_open", false)
+	gate_body.set_meta("gate_passage_clear", false)
+	gate_body.set_meta("gate_interaction_enabled", not under_construction)
+	gate_body.set_meta("gate_interaction_target_count", interaction_targets)
+	gate_body.set_meta("gate_interaction_mode", str(design.get("operation_mode", "controller_owned")))
 	GateAssetsScript.apply_assembly_stage(gate_body, 6 if not under_construction else 0)
 	return gate_body
 
@@ -384,7 +391,10 @@ func _sync_gate_leaf_collision_transforms() -> void:
 func get_gate_interaction_action(gate_body: StaticBody3D) -> String:
 	if not is_instance_valid(gate_body) or not bool(gate_body.get_meta("gate_interaction_enabled", false)):
 		return ""
-	return "Close" if bool(gate_body.get_meta("gate_target_open", true)) else "Open"
+	var controller_action := str(gate_body.call("get_interaction_action")) if gate_body.has_method("get_interaction_action") else ""
+	if not controller_action.is_empty():
+		return controller_action
+	return "Close" if bool(gate_body.get_meta("gate_target_open", false)) else "Open"
 
 
 func toggle_gate(gate_body: StaticBody3D) -> bool:
@@ -395,8 +405,9 @@ func toggle_gate(gate_body: StaticBody3D) -> bool:
 		return false
 	if str(gate_body.get_meta("gate_state", "")) == "under_construction":
 		return false
-	var target_open := not bool(gate_body.get_meta("gate_target_open", true))
-	return _animate_gate(gate_body, target_open)
+	if not gate_body.has_method("toggle_gate"):
+		return false
+	return bool(gate_body.call("toggle_gate"))
 
 
 func _animate_gate(gate_body: StaticBody3D, open: bool) -> bool:
@@ -469,7 +480,7 @@ func _sync_construction_gate_model() -> void:
 		_clear_gate_worksite()
 		return
 	var plot_id := str(_pending.get("plot_id", _active_plot_id))
-	var design_id := str(_pending.get("design_id", ""))
+	var design_id := GateAssetsScript.normalize_design_id(str(_pending.get("design_id", "")))
 	if GateAssetsScript.get_design(design_id).is_empty():
 		return
 	var frames := get_plot_entrance_transforms(plot_id)
