@@ -2,7 +2,7 @@ extends SceneTree
 
 const ProjectDashboardScene: PackedScene = preload("res://scenes/project_dashboard.tscn")
 const BuildingCostEngineScript = preload("res://scripts/world/building_cost_engine.gd")
-const EXPECTED_GATES := ["standard", "modern", "premium", "high_security"]
+const EXPECTED_GATES := ["standard", "premium", "luxury", "elite"]
 const EXPECTED_GATE_NAMES := ["Standard", "Premium", "Luxury", "Elite"]
 const EXPECTED_FENCES := ["wooden", "concrete_block", "modern_steel", "premium_architectural"]
 const EXPECTED_GROUNDS := ["natural_grass", "concrete_ground", "asphalt_ground", "interlock_tiles"]
