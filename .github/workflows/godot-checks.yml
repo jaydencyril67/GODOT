@@ -497,6 +497,21 @@ jobs:
           script_path: scripts/tests/world_globe_smoke.gd
           pass_marker: "WORLD_GLOBE_SMOKE_TEST: PASS"
           log_name: world-globe-smoke.log
+  world-grass-spawn-smoke:
+    needs: test-selection
+    if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'world-grass-spawn-smoke') }}
+    name: World spawn grass visibility and geometry
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+      - name: Run reusable Godot smoke test
+        uses: ./.github/actions/godot-smoke-test
+        with:
+          test_name: Two authored white grass clumps load and remain visible in front of spawn
+          script_path: scripts/tests/world_grass_spawn_smoke.gd
+          pass_marker: "WORLD_GRASS_SPAWN_SMOKE_TEST: PASS"
+          log_name: world-grass-spawn-smoke.log
   company-campus-smoke:
     needs: test-selection
     if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'company-campus-smoke') }}
