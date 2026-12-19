@@ -688,8 +688,8 @@ func _run_test_body() -> void:
 		_fail("The construction crew must pause its movement and machinery animations with the in-game clock.")
 		return
 	campus.call("update_career_hud", "UPDATED MOBILE CO", "$32,500", "3rd Jan 2020", false)
-	if not construction_manager.is_processing():
-		_fail("The construction crew must resume movement and machinery animations when the in-game clock resumes.")
+	if construction_manager.is_processing():
+		_fail("An idle fence manager must stay asleep after the in-game clock resumes.")
 		return
 	var construction_start := 1577836800.0
 	for schedule_case in [
@@ -711,6 +711,9 @@ func _run_test_body() -> void:
 	}
 	campus.call("configure_fence_upgrade_state", 1, test_upgrade, construction_start + 6.0 * 86400.0)
 	await process_frame
+	if not construction_manager.is_processing():
+		_fail("The fence manager must wake its animation callback during an active demolition or installation phase.")
+		return
 	var demolition_snapshot: Dictionary = construction_manager.call("get_construction_snapshot")
 	if str(demolition_snapshot.get("phase", "")) != "demolition" or not is_equal_approx(float(demolition_snapshot.get("progress", 0.0)), 0.20):
 		_fail("The first 40 percent of the upgrade calendar must drive the demolition stage.")
