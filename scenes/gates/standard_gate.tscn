@@ -350,54 +350,63 @@ position = Vector3(0, 0.14, 0)
 scale = Vector3(0.82, 0.28, 0.90)
 mesh = SubResource("UnitBarMesh")
 material_override = SubResource("GateMetal_Blackened")
+metadata/gate_assembly_stage = 1
 
 [node name="Pier_Main_Shaft" type="MeshInstance3D" parent="GateModel_standard/GateSupportPier_Left"]
 position = Vector3(0, 1.42, 0)
 scale = Vector3(0.60, 2.12, 0.68)
 mesh = SubResource("UnitBarMesh")
 material_override = SubResource("GateMetal_Pier")
+metadata/gate_assembly_stage = 2
 
 [node name="Pier_Cap_Upper" type="MeshInstance3D" parent="GateModel_standard/GateSupportPier_Left"]
 position = Vector3(0, 2.56, 0)
 scale = Vector3(0.82, 0.20, 0.90)
 mesh = SubResource("UnitBarMesh")
 material_override = SubResource("GateMetal_DeepGraphite")
+metadata/gate_assembly_stage = 3
 
 [node name="Pier_Front_Raised_Inset_Left" type="MeshInstance3D" parent="GateModel_standard/GateSupportPier_Left"]
 position = Vector3(-0.17, 1.42, 0.35)
 scale = Vector3(0.045, 1.72, 0.035)
 mesh = SubResource("UnitBarMesh")
 material_override = SubResource("GateMetal_PolishedSilver")
+metadata/gate_assembly_stage = 3
 
 [node name="Pier_Front_Raised_Inset_Right" type="MeshInstance3D" parent="GateModel_standard/GateSupportPier_Left"]
 position = Vector3(0.17, 1.42, 0.35)
 scale = Vector3(0.045, 1.72, 0.035)
 mesh = SubResource("UnitBarMesh")
 material_override = SubResource("GateMetal_MidSilver")
+metadata/gate_assembly_stage = 3
 
 [node name="Pier_Rear_Raised_Inset_Left" type="MeshInstance3D" parent="GateModel_standard/GateSupportPier_Left"]
 position = Vector3(-0.17, 1.42, -0.35)
 scale = Vector3(0.045, 1.72, 0.035)
 mesh = SubResource("UnitBarMesh")
 material_override = SubResource("GateMetal_PolishedSilver")
+metadata/gate_assembly_stage = 3
 
 [node name="Pier_Rear_Raised_Inset_Right" type="MeshInstance3D" parent="GateModel_standard/GateSupportPier_Left"]
 position = Vector3(0.17, 1.42, -0.35)
 scale = Vector3(0.045, 1.72, 0.035)
 mesh = SubResource("UnitBarMesh")
 material_override = SubResource("GateMetal_MidSilver")
+metadata/gate_assembly_stage = 3
 
 [node name="Pier_Base_Band" type="MeshInstance3D" parent="GateModel_standard/GateSupportPier_Left"]
 position = Vector3(0, 0.32, 0)
 scale = Vector3(0.70, 0.18, 0.78)
 mesh = SubResource("UnitBarMesh")
 material_override = SubResource("GateMetal_PatinaShadow")
+metadata/gate_assembly_stage = 1
 
 [node name="Pier_Crown_Band" type="MeshInstance3D" parent="GateModel_standard/GateSupportPier_Left"]
 position = Vector3(0, 2.42, 0)
 scale = Vector3(0.72, 0.09, 0.80)
 mesh = SubResource("UnitBarMesh")
 material_override = SubResource("GateMetal_Dark")
+metadata/gate_assembly_stage = 3
 
 
 
@@ -408,6 +417,7 @@ scale = Vector3(0.82, 0.82, 0.82)
 mesh = SubResource("GateRosetteRingMesh")
 material_override = SubResource("GateMetal_WeatheredSilver")
 cast_shadow = 0
+metadata/gate_assembly_stage = 1
 
 [node name="Pier_Crown_Rounded_Collar" type="MeshInstance3D" parent="GateModel_standard/GateSupportPier_Left"]
 position = Vector3(0, 2.42, 0)
@@ -416,6 +426,7 @@ scale = Vector3(0.82, 0.82, 0.82)
 mesh = SubResource("GateRosetteRingMesh")
 material_override = SubResource("GateMetal_PolishedSilver")
 cast_shadow = 0
+metadata/gate_assembly_stage = 3
 
 [node name="GateSupportPier_Right" type="Node3D" parent="GateModel_standard"]
 position = Vector3(3.7, 0, 0)
@@ -425,54 +436,63 @@ position = Vector3(0, 0.14, 0)
 scale = Vector3(0.82, 0.28, 0.90)
 mesh = SubResource("UnitBarMesh")
 material_override = SubResource("GateMetal_Blackened")
+metadata/gate_assembly_stage = 1
 
 [node name="Pier_Main_Shaft" type="MeshInstance3D" parent="GateModel_standard/GateSupportPier_Right"]
 position = Vector3(0, 1.42, 0)
 scale = Vector3(0.60, 2.12, 0.68)
 mesh = SubResource("UnitBarMesh")
 material_override = SubResource("GateMetal_Pier")
+metadata/gate_assembly_stage = 2
 
 [node name="Pier_Cap_Upper" type="MeshInstance3D" parent="GateModel_standard/GateSupportPier_Right"]
 position = Vector3(0, 2.56, 0)
 scale = Vector3(0.82, 0.20, 0.90)
 mesh = SubResource("UnitBarMesh")
 material_override = SubResource("GateMetal_DeepGraphite")
+metadata/gate_assembly_stage = 3
 
 [node name="Pier_Front_Raised_Inset_Left" type="MeshInstance3D" parent="GateModel_standard/GateSupportPier_Right"]
 position = Vector3(-0.17, 1.42, 0.35)
 scale = Vector3(0.045, 1.72, 0.035)
 mesh = SubResource("UnitBarMesh")
 material_override = SubResource("GateMetal_PolishedSilver")
+metadata/gate_assembly_stage = 3
 
 [node name="Pier_Front_Raised_Inset_Right" type="MeshInstance3D" parent="GateModel_standard/GateSupportPier_Right"]
 position = Vector3(0.17, 1.42, 0.35)
 scale = Vector3(0.045, 1.72, 0.035)
 mesh = SubResource("UnitBarMesh")
 material_override = SubResource("GateMetal_MidSilver")
+metadata/gate_assembly_stage = 3
 
 [node name="Pier_Rear_Raised_Inset_Left" type="MeshInstance3D" parent="GateModel_standard/GateSupportPier_Right"]
 position = Vector3(-0.17, 1.42, -0.35)
 scale = Vector3(0.045, 1.72, 0.035)
 mesh = SubResource("UnitBarMesh")
 material_override = SubResource("GateMetal_PolishedSilver")
+metadata/gate_assembly_stage = 3
 
 [node name="Pier_Rear_Raised_Inset_Right" type="MeshInstance3D" parent="GateModel_standard/GateSupportPier_Right"]
 position = Vector3(0.17, 1.42, -0.35)
 scale = Vector3(0.045, 1.72, 0.035)
 mesh = SubResource("UnitBarMesh")
 material_override = SubResource("GateMetal_MidSilver")
+metadata/gate_assembly_stage = 3
 
 [node name="Pier_Base_Band" type="MeshInstance3D" parent="GateModel_standard/GateSupportPier_Right"]
 position = Vector3(0, 0.32, 0)
 scale = Vector3(0.70, 0.18, 0.78)
 mesh = SubResource("UnitBarMesh")
 material_override = SubResource("GateMetal_PatinaShadow")
+metadata/gate_assembly_stage = 1
 
 [node name="Pier_Crown_Band" type="MeshInstance3D" parent="GateModel_standard/GateSupportPier_Right"]
 position = Vector3(0, 2.42, 0)
 scale = Vector3(0.72, 0.09, 0.80)
 mesh = SubResource("UnitBarMesh")
 material_override = SubResource("GateMetal_Dark")
+metadata/gate_assembly_stage = 3
 
 
 
@@ -483,6 +503,7 @@ scale = Vector3(0.82, 0.82, 0.82)
 mesh = SubResource("GateRosetteRingMesh")
 material_override = SubResource("GateMetal_WeatheredSilver")
 cast_shadow = 0
+metadata/gate_assembly_stage = 1
 
 [node name="Pier_Crown_Rounded_Collar" type="MeshInstance3D" parent="GateModel_standard/GateSupportPier_Right"]
 position = Vector3(0, 2.42, 0)
@@ -491,6 +512,7 @@ scale = Vector3(0.82, 0.82, 0.82)
 mesh = SubResource("GateRosetteRingMesh")
 material_override = SubResource("GateMetal_PolishedSilver")
 cast_shadow = 0
+metadata/gate_assembly_stage = 3
 
 [node name="GateLeafPivot_Left" type="Node3D" parent="GateModel_standard"]
 position = Vector3(-3.35, 0, 0)
