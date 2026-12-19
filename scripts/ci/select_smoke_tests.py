@@ -67,6 +67,7 @@ RULES: dict[str, tuple[str, ...]] = {
         "scripts/tests/worker_model_factory_smoke.gd",
     ),
     "project-factory-smoke": (
+        "scenes/gates/standard_gate.tscn",
         "scripts/world/project_factory.gd",
         "scenes/project_factory.tscn",
         "scripts/tests/project_factory_smoke.gd",
@@ -635,6 +636,10 @@ def run_self_tests() -> None:
         (
             ["scenes/gates/standard_gate_baked.tscn"],
             {"owned-plot-gates-smoke"},
+        ),
+        (
+            ["scenes/gates/standard_gate.tscn"],
+            {"project-factory-smoke"},
         ),
         (
             ["scripts/tests/building_worksite_smoke.gd"],
