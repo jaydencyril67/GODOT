@@ -69,6 +69,10 @@ func _run_smoke_test() -> void:
 	var total := 0
 	var patch_count := 0
 	var shrub_positions: Array[Vector3] = []
+	var min_patch_x := INF
+	var max_patch_x := -INF
+	var min_patch_z := INF
+	var max_patch_z := -INF
 	var min_scale := INF
 	var max_scale := 0.0
 	for child in field.get_children():
@@ -76,6 +80,10 @@ func _run_smoke_test() -> void:
 			_fail("The shrub field contains a non-MultiMesh child.")
 			return
 		var patch := child as MultiMeshInstance3D
+		min_patch_x = minf(min_patch_x, patch.position.x)
+		max_patch_x = maxf(max_patch_x, patch.position.x)
+		min_patch_z = minf(min_patch_z, patch.position.z)
+		max_patch_z = maxf(max_patch_z, patch.position.z)
 		if patch.multimesh == null or patch.multimesh.mesh == null:
 			_fail("A shrub patch is missing its authored MultiMesh mesh.")
 			return
@@ -111,6 +119,9 @@ func _run_smoke_test() -> void:
 		return
 	if total != EXPECTED_PATCH_COUNT * EXPECTED_SHRUBS_PER_PATCH:
 		_fail("Unexpected total shrub count: %d." % total)
+		return
+	if min_patch_x > -250.0 or max_patch_x < 250.0 or min_patch_z > -200.0 or max_patch_z < 200.0:
+		_fail("Shrub sections do not cover enough of the world ground (X %.1f..%.1f, Z %.1f..%.1f)." % [min_patch_x, max_patch_x, min_patch_z, max_patch_z])
 		return
 	if min_scale > 0.80 or max_scale < 1.25:
 		_fail("Shrubs do not have enough size variation (min %.2f, max %.2f)." % [min_scale, max_scale])
