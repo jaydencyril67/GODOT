@@ -76,6 +76,7 @@ RULES: dict[str, tuple[str, ...]] = {
         "scenes/gates/elite_gate.tscn",
         "scripts/world/elite_gate_operation_controller.gd",
         "scripts/tests/luxury_gate_factory_smoke.gd",
+        "scripts/tests/elite_gate_factory_smoke.gd",
         "scripts/world/owned_plot_gate_assets.gd",
         "scripts/world/gate_material_library.gd",
         "scripts/world/project_factory.gd",
