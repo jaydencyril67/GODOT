@@ -10,8 +10,10 @@ const MATERIAL_PIPELINE := "shared_128px_multi_profile_mipmapped_surface_materia
 const STANDARD_AUTHORED_PIPELINE := "authored_vertex_colour_finish_preserved"
 const PREMIUM_AUTHORED_PIPELINE := "authored_textureless_black_emerald_finish_preserved"
 const ELITE_AUTHORED_PIPELINE := "authored_textureless_black_gold_sapphire_finish_preserved"
+const FACTORY_SURFACE_PIPELINE := "shared_128px_mobile_factory_surface_finish"
 static var _texture_cache: Dictionary = {}
 static var _material_cache: Dictionary = {}
+static var _factory_material_cache: Dictionary = {}
 
 
 static func apply_to_gate_model(model: Node3D) -> int:
@@ -68,6 +70,157 @@ static func apply_to_gate_model(model: Node3D) -> int:
 	model.set_meta("gate_textured_surface_count", applied_count)
 	model.set_meta("gate_material_profile_count", 4)
 	return applied_count
+
+
+## Project Factory finish pass. Kept separate from the owned-plot catalogue.
+## Four tileable 128 px textures and cached material variants are shared.
+static func apply_project_factory_finish(model: Node3D) -> int:
+	if not is_instance_valid(model):
+		return 0
+
+	var applied_count := 0
+	var profile_counts: Dictionary = {}
+	for node_type in ["MeshInstance3D", "MultiMeshInstance3D"]:
+		for value in model.find_children("*", node_type, true, false):
+			var instance := value as GeometryInstance3D
+			if instance == null:
+				continue
+
+			var source: StandardMaterial3D = null
+			if node_type == "MeshInstance3D":
+				var mesh_instance := value as MeshInstance3D
+				if mesh_instance == null or mesh_instance.mesh == null:
+					continue
+				source = mesh_instance.get_active_material(0) as StandardMaterial3D
+			else:
+				var multi_instance := value as MultiMeshInstance3D
+				if multi_instance == null or multi_instance.multimesh == null or multi_instance.multimesh.mesh == null:
+					continue
+				source = multi_instance.material_override as StandardMaterial3D
+				if source == null and multi_instance.multimesh.mesh.get_surface_count() > 0:
+					source = multi_instance.multimesh.mesh.surface_get_material(0) as StandardMaterial3D
+
+			if source == null or not _is_factory_surface_eligible(instance.name, source):
+				continue
+
+			var profile := _get_factory_surface_profile(instance.name, source)
+			var material := _get_factory_shared_material(profile, instance.name, source)
+			if material == null:
+				continue
+			instance.material_override = material
+			instance.set_meta("gate_factory_surface_profile", profile)
+			instance.set_meta("gate_factory_surface_material", true)
+			applied_count += 1
+			profile_counts[profile] = int(profile_counts.get(profile, 0)) + 1
+
+	model.set_meta("gate_material_pipeline", FACTORY_SURFACE_PIPELINE)
+	model.set_meta("gate_factory_surface_finish_applied", applied_count > 0)
+	model.set_meta("gate_factory_textured_surface_count", applied_count)
+	model.set_meta("gate_factory_surface_profile_count", profile_counts.size())
+	model.set_meta("gate_factory_surface_profiles", profile_counts)
+	model.set_meta("gate_factory_surface_texture_resolution", Vector2i(TEXTURE_SIZE, TEXTURE_SIZE))
+	model.set_meta("gate_factory_surface_mobile_sampling", "one_shared_albedo_texture_no_normal_map_no_roughness_map_no_runtime_shader")
+	return applied_count
+
+
+static func _is_factory_surface_eligible(node_name: String, source: StandardMaterial3D) -> bool:
+	var key := (node_name + " " + source.resource_name).to_lower()
+	if key.contains("glass") or key.contains("glazing"):
+		return false
+	return source.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED and source.albedo_color.a >= 0.98
+
+
+static func _get_factory_surface_profile(node_name: String, source: StandardMaterial3D) -> String:
+	var key := (node_name + " " + source.resource_name).to_lower()
+	var tint := source.albedo_color
+	if source.metallic < 0.18 and (
+		key.contains("foundation") or key.contains("concrete") or key.contains("stone")
+		or key.contains("plaster") or key.contains("masonry")
+	):
+		return "plaster_stone"
+	if key.contains("bronze") or key.contains("brass") or key.contains("gold") or (
+		source.metallic >= 0.30 and tint.r > tint.b * 1.20
+	):
+		return "warm_bronze"
+	if key.contains("black") or key.contains("obsidian") or key.contains("graphite") or tint.get_luminance() < 0.22:
+		return "dark_composite"
+	if source.metallic >= 0.18:
+		return "brushed_steel"
+	return "plaster_stone"
+
+
+static func _get_factory_surface_roughness(node_name: String, source: StandardMaterial3D) -> float:
+	var key := (node_name + " " + source.resource_name).to_lower()
+	if key.contains("gold") or key.contains("brass") or key.contains("bronze"):
+		return clampf(source.roughness * 0.30 + 0.12, 0.20, 0.35)
+	if key.contains("polished") or key.contains("highlight") or key.contains("glint") or key.contains("chrome"):
+		return clampf(source.roughness * 0.36 + 0.13, 0.18, 0.28)
+	if (
+		key.contains("weather") or key.contains("lower") or key.contains("bottom")
+		or key.contains("base") or key.contains("foot") or key.contains("plinth")
+		or key.contains("track") or key.contains("ground") or key.contains("foundation")
+	):
+		return clampf(source.roughness * 0.28 + 0.66, 0.70, 0.88)
+	if (
+		key.contains("rod") or key.contains("bar") or key.contains("fin")
+		or key.contains("picket") or key.contains("blade") or key.contains("stile")
+	):
+		return clampf(source.roughness * 0.30 + 0.34, 0.40, 0.60)
+	return clampf(source.roughness * 0.32 + 0.34, 0.38, 0.56)
+
+
+static func _get_factory_surface_metallic(profile: String, source: StandardMaterial3D) -> float:
+	match profile:
+		"plaster_stone":
+			return clampf(source.metallic, 0.0, 0.10)
+		"warm_bronze":
+			return clampf(source.metallic, 0.78, 0.95)
+		"dark_composite":
+			return clampf(source.metallic * 0.90, 0.62, 0.86)
+		_:
+			return clampf(source.metallic, 0.62, 0.92)
+
+
+static func _get_factory_shared_material(
+	profile: String,
+	node_name: String,
+	source: StandardMaterial3D
+) -> StandardMaterial3D:
+	var tint := source.albedo_color
+	var roughness := _get_factory_surface_roughness(node_name, source)
+	var metallic := _get_factory_surface_metallic(profile, source)
+	var key := "%s:%s:%d:%d:%d:%d:%d:%d" % [
+		profile,
+		source.resource_name,
+		roundi(tint.r * 255.0),
+		roundi(tint.g * 255.0),
+		roundi(tint.b * 255.0),
+		roundi(roughness * 100.0),
+		roundi(metallic * 100.0),
+		roundi(source.metallic_specular * 100.0)
+	]
+	if _factory_material_cache.has(key):
+		return _factory_material_cache[key] as StandardMaterial3D
+
+	var material := source.duplicate() as StandardMaterial3D
+	if material == null:
+		return null
+	material.resource_name = (source.resource_name if not source.resource_name.is_empty() else "Gate") + "_FactorySurface"
+	material.albedo_color = tint
+	material.albedo_texture = _get_shared_texture(profile)
+	material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	material.uv1_triplanar = false
+	material.uv1_scale = Vector3(1.8, 1.8, 1.0)
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
+	material.metallic = metallic
+	material.roughness = roughness
+	material.set_meta("gate_factory_surface_material", true)
+	material.set_meta("gate_factory_surface_profile", profile)
+	material.set_meta("gate_factory_surface_roughness", roughness)
+	material.set_meta("gate_factory_surface_texture_resolution", Vector2i(TEXTURE_SIZE, TEXTURE_SIZE))
+	material.set_meta("gate_factory_surface_mobile_sampling", "one_shared_albedo_texture_no_normal_map_no_roughness_map_no_runtime_shader")
+	_factory_material_cache[key] = material
+	return material
 
 
 static func get_texture_resolution() -> Vector2i:
@@ -154,6 +307,8 @@ static func _get_shared_texture(profile: String) -> Texture2D:
 				+ sin((x_phase + y_phase) * 23.0) * 0.33
 				+ cos(x_phase * 7.0 - y_phase * 19.0) * 0.33
 			)
+			# Soft tileable directional grain: one albedo sample, no normal map.
+			var directional_scratch := sin(y_phase * 41.0 + sin(x_phase * 5.0) * 0.65)
 			var value := 0.92
 			match profile:
 				"plaster_stone":
@@ -161,14 +316,14 @@ static func _get_shared_texture(profile: String) -> Texture2D:
 					value = 0.966 + fine_noise * 0.014 + trowel_mottle * 0.008
 				"warm_bronze":
 					var satin := sin(y_phase * 8.0 + sin(x_phase * 3.0) * 0.6)
-					value = 0.925 + satin * 0.020 + fine_noise * 0.010
+					value = 0.922 + satin * 0.020 + fine_noise * 0.009 + directional_scratch * 0.003
 				"dark_composite":
 					var stipple := sin(x_phase * 29.0) * cos(y_phase * 31.0)
-					value = 0.915 + stipple * 0.018 + fine_noise * 0.015
+					value = 0.918 + stipple * 0.016 + fine_noise * 0.012 + directional_scratch * 0.002
 				_:
 					var brush := sin(y_phase * 11.0 + sin(x_phase * 3.0) * 0.65)
 					var micro_brush := sin(y_phase * 27.0 + x_phase * 5.0)
-					value = 0.928 + brush * 0.022 + micro_brush * 0.006 + fine_noise * 0.010
+					value = 0.926 + brush * 0.020 + micro_brush * 0.006 + fine_noise * 0.010 + directional_scratch * 0.002
 			value = clampf(value, 0.86, 0.995)
 			image.set_pixel(x, y, Color(value, value, value, 1.0))
 	image.generate_mipmaps()

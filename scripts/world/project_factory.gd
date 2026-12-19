@@ -4,6 +4,7 @@ signal setup_completed
 const JoystickScript = preload("res://scripts/world/campus_joystick.gd")
 const StepUp = preload("res://scripts/world/humanoid_step_up_controller.gd")
 const CampusEnvironmentProfile = preload("res://scripts/world/campus_environment_profile.gd")
+const GateMaterialLibraryScript = preload("res://scripts/world/gate_material_library.gd")
 const StandardGateScene: PackedScene = preload("res://scenes/gates/standard_gate.tscn")
 const PremiumGateScene: PackedScene = preload("res://scenes/gates/premium_gate.tscn")
 const LuxuryGateScene: PackedScene = preload("res://scenes/gates/luxury_gate.tscn")
@@ -104,8 +105,11 @@ func _build_standard_gate_preview() -> void:
 	standard_gate = gate
 	gate.position = Vector3(0.0, 0.0, 10.0)
 	add_child(gate)
-	if gate.get_node_or_null("GateModel_standard") == null:
+	var model := gate.get_node_or_null("GateModel_standard") as Node3D
+	if not is_instance_valid(model):
 		push_error("[Project Factory] The Standard Gate authored model hierarchy is incomplete.")
+		return
+	if not _apply_factory_gate_surface_finish(gate, model, "standard"):
 		return
 	if not gate.has_method("configure_gate_operation") or not bool(gate.call("configure_gate_operation")):
 		push_error("[Project Factory] The Standard Gate two-leaf operating mechanism could not initialize.")
@@ -134,8 +138,11 @@ func _build_premium_gate_preview() -> void:
 	gate.rotation.y = PI * 0.5
 	premium_gate = gate
 	add_child(gate)
-	if gate.get_node_or_null("GateModel_premium") == null:
+	var model := gate.get_node_or_null("GateModel_premium") as Node3D
+	if not is_instance_valid(model):
 		push_error("[Project Factory] The Premium Gate authored model hierarchy is incomplete.")
+		return
+	if not _apply_factory_gate_surface_finish(gate, model, "premium"):
 		return
 	if not gate.has_method("configure_gate_operation") or not bool(gate.call("configure_gate_operation")):
 		push_error("[Project Factory] The Premium Gate two-leaf operating mechanism could not initialize.")
@@ -151,7 +158,7 @@ func _build_premium_gate_preview() -> void:
 	set_meta("project_factory_premium_gate_leaf_height_metres", 2.10)
 	set_meta("project_factory_premium_gate_colour_profile", "painted_black_emerald_multitone")
 	set_meta("project_factory_premium_gate_material_tone_count", 13)
-	set_meta("project_factory_premium_gate_textures_used", false)
+	set_meta("project_factory_premium_gate_textures_used", true)
 	set_meta("project_factory_premium_gate_environment_reflections", true)
 	set_meta("project_factory_gate_count", 2)
 
@@ -165,8 +172,11 @@ func _build_luxury_gate_preview() -> void:
 	gate.rotation.y = -PI * 0.5
 	luxury_gate = gate
 	add_child(gate)
-	if gate.get_node_or_null("GateModel_luxury/GateSlidePanel") == null or gate.get_node_or_null("GatePanelCollision") == null:
+	var model := gate.get_node_or_null("GateModel_luxury") as Node3D
+	if not is_instance_valid(model) or model.get_node_or_null("GateSlidePanel") == null or gate.get_node_or_null("GatePanelCollision") == null:
 		push_error("[Project Factory] The Luxury Gate authored sliding-panel hierarchy or collider is incomplete.")
+		return
+	if not _apply_factory_gate_surface_finish(gate, model, "luxury"):
 		return
 	if not gate.has_method("configure_gate_operation") or not bool(gate.call("configure_gate_operation")):
 		push_error("[Project Factory] The Luxury Gate sliding mechanism could not initialize.")
@@ -185,7 +195,7 @@ func _build_luxury_gate_preview() -> void:
 	set_meta("project_factory_luxury_gate_slide_travel_metres", 8.55)
 	set_meta("project_factory_luxury_gate_colour_profile", "painted_black_crimson_multitone")
 	set_meta("project_factory_luxury_gate_material_tone_count", 13)
-	set_meta("project_factory_luxury_gate_textures_used", false)
+	set_meta("project_factory_luxury_gate_textures_used", true)
 	set_meta("project_factory_luxury_gate_environment_reflections", true)
 	set_meta("project_factory_gate_count", 3)
 
@@ -200,8 +210,11 @@ func _build_elite_gate_preview() -> void:
 	gate.rotation.y = PI
 	elite_gate = gate
 	add_child(gate)
-	if gate.get_node_or_null("GateModel_elite/GateSlidingPanel") == null or gate.get_node_or_null("GatePanelCollision") == null:
+	var model := gate.get_node_or_null("GateModel_elite") as Node3D
+	if not is_instance_valid(model) or model.get_node_or_null("GateSlidingPanel") == null or gate.get_node_or_null("GatePanelCollision") == null:
 		push_error("[Project Factory] The Elite Gate authored sliding-panel hierarchy or collider is incomplete.")
+		return
+	if not _apply_factory_gate_surface_finish(gate, model, "elite"):
 		return
 	if not gate.has_method("configure_gate_operation") or not bool(gate.call("configure_gate_operation")):
 		push_error("[Project Factory] The Elite Gate sliding mechanism could not initialize.")
@@ -220,9 +233,25 @@ func _build_elite_gate_preview() -> void:
 	set_meta("project_factory_elite_gate_slide_travel_metres", 8.35)
 	set_meta("project_factory_elite_gate_colour_profile", "painted_obsidian_gold_sapphire_multitone_gradient")
 	set_meta("project_factory_elite_gate_material_tone_count", 17)
-	set_meta("project_factory_elite_gate_textures_used", false)
+	set_meta("project_factory_elite_gate_textures_used", true)
 	set_meta("project_factory_elite_gate_environment_reflections", true)
 	set_meta("project_factory_gate_count", 4)
+
+func _apply_factory_gate_surface_finish(gate: StaticBody3D, model: Node3D, gate_id: String) -> bool:
+	var textured_surface_count := GateMaterialLibraryScript.apply_project_factory_finish(model)
+	if textured_surface_count <= 0:
+		push_error("[Project Factory] The " + gate_id + " gate did not receive its shared mobile surface finish.")
+		return false
+	gate.set_meta("gate_textures_used", true)
+	gate.set_meta("gate_textured_surface_count", textured_surface_count)
+	gate.set_meta("gate_material_pipeline", "shared_128px_mobile_factory_surface_finish")
+	gate.set_meta("gate_environment_reflections", true)
+	gate.set_meta("gate_factory_realtime_lights_added", 0)
+	model.set_meta("gate_textures_used", true)
+	set_meta("project_factory_" + gate_id + "_gate_textures_used", true)
+	set_meta("project_factory_" + gate_id + "_gate_textured_surface_count", textured_surface_count)
+	return true
+
 
 func _build_environment() -> void:
 	# Reuse the exact campus midday profile; the smaller factory does not need fog.

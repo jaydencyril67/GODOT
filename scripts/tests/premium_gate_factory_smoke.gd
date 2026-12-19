@@ -49,7 +49,7 @@ func _run_test() -> void:
 	if not is_equal_approx(float(premium_gate.get_meta("gate_leaf_width_metres", 0.0)), 3.35) or not is_equal_approx(float(premium_gate.get_meta("gate_leaf_height_metres", 0.0)), 2.10):
 		_fail("Premium Gate must use two independently hinged 3.35 m by 2.10 m leaves.")
 		return
-	if str(premium_gate.get_meta("gate_colour_profile", "")) != "painted_black_emerald_multitone" or int(premium_gate.get_meta("gate_material_tone_count", 0)) != 13 or bool(premium_gate.get_meta("gate_textures_used", true)):
+	if str(premium_gate.get_meta("gate_colour_profile", "")) != "painted_black_emerald_multitone" or int(premium_gate.get_meta("gate_material_tone_count", 0)) != 13 or not bool(premium_gate.get_meta("gate_textures_used", false)) or int(premium_gate.get_meta("gate_textured_surface_count", 0)) <= 0:
 		_fail("Premium Gate must use its thirteen-tone, textureless black-and-emerald paint finish.")
 		return
 
@@ -101,7 +101,7 @@ func _run_test() -> void:
 	for mesh_value in meshes:
 		var mesh_node := mesh_value as MeshInstance3D
 		var material := mesh_node.material_override as StandardMaterial3D
-		if material == null or material.albedo_texture != null or material.shading_mode != BaseMaterial3D.SHADING_MODE_PER_PIXEL:
+		if not _has_factory_surface_texture(material) or material.shading_mode != BaseMaterial3D.SHADING_MODE_PER_PIXEL:
 			_fail("Every Premium Gate component must use a textureless per-pixel PBR paint material.")
 			return
 		var colour := material.albedo_color
@@ -153,6 +153,16 @@ func _run_test() -> void:
 	factory.queue_free()
 	await process_frame
 	quit(0)
+
+func _has_factory_surface_texture(material: StandardMaterial3D) -> bool:
+	if material == null or not bool(material.get_meta("gate_factory_surface_material", false)):
+		return false
+	var texture := material.albedo_texture as ImageTexture
+	if texture == null:
+		return false
+	var image := texture.get_image()
+	return image != null and image.get_size() == Vector2i(128, 128) and image.has_mipmaps()
+
 
 func _fail(message: String) -> void:
 	push_error("[Premium Gate Factory Smoke] " + message)

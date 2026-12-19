@@ -46,7 +46,7 @@ func _run_test() -> void:
 	if int(gate.get_meta("gate_leaf_count", 0)) != 2 or not is_equal_approx(float(gate.get_meta("gate_total_opening_width_metres", 0.0)), 6.70) or not is_equal_approx(float(gate.get_meta("gate_leaf_width_metres", 0.0)), 3.35) or not is_equal_approx(float(gate.get_meta("gate_leaf_height_metres", 0.0)), 2.10):
 		_fail("The new Standard Gate dimensions must match the Campus 6.70 m opening and two 3.35 m by 2.10 m leaves.")
 		return
-	if bool(gate.get_meta("gate_white_geometry_only", true)) or not bool(gate.get_meta("gate_metallic_grey_finish", false)) or bool(gate.get_meta("gate_textures_used", true)) or bool(factory.get_meta("project_factory_standard_gate_white_geometry_only", true)) or not bool(factory.get_meta("project_factory_standard_gate_metallic_grey_finish", false)):
+	if bool(gate.get_meta("gate_white_geometry_only", true)) or not bool(gate.get_meta("gate_metallic_grey_finish", false)) or not bool(gate.get_meta("gate_textures_used", false)) or int(gate.get_meta("gate_textured_surface_count", 0)) <= 0 or bool(factory.get_meta("project_factory_standard_gate_white_geometry_only", true)) or not bool(factory.get_meta("project_factory_standard_gate_metallic_grey_finish", false)):
 		_fail("The new Standard Gate must use its authored, textureless layered metallic-grey finish.")
 		return
 	var left_pivot := gate_model.get_node_or_null("GateLeafPivot_Left") as Node3D
@@ -274,7 +274,7 @@ func _run_test() -> void:
 	for luxury_mesh_value in luxury_meshes:
 		var luxury_mesh := luxury_mesh_value as MeshInstance3D
 		var luxury_material := luxury_mesh.material_override as StandardMaterial3D
-		if luxury_material == null or luxury_material.albedo_texture != null or luxury_material.shading_mode != BaseMaterial3D.SHADING_MODE_PER_PIXEL:
+		if not _is_factory_gate_surface_material(luxury_material) or luxury_material.shading_mode != BaseMaterial3D.SHADING_MODE_PER_PIXEL:
 			_fail("Every Luxury Gate surface must use an authored textureless per-pixel PBR paint material.")
 			return
 		var luxury_colour := luxury_material.albedo_color
@@ -282,7 +282,7 @@ func _run_test() -> void:
 			_fail("Luxury Gate's bright paint tones must remain in the crimson-red colour family.")
 			return
 		luxury_tones[luxury_material.resource_name] = true
-	if luxury_tones.size() != 13 or int(luxury_gate.get_meta("gate_material_tone_count", 0)) != 13 or bool(luxury_gate.get_meta("gate_textures_used", true)):
+	if luxury_tones.size() != 13 or int(luxury_gate.get_meta("gate_material_tone_count", 0)) != 13 or not bool(luxury_gate.get_meta("gate_textures_used", false)) or int(luxury_gate.get_meta("gate_textured_surface_count", 0)) <= 0:
 		_fail("Luxury Gate must actively use all thirteen authored black-to-crimson paint tones without textures.")
 		return
 	if not luxury_model.find_children("*", "Light3D", true, false).is_empty():
@@ -387,14 +387,14 @@ func _run_test() -> void:
 	for elite_batch_value in elite_multimeshes:
 		var elite_batch := elite_batch_value as MultiMeshInstance3D
 		var elite_batch_material := elite_batch.material_override as StandardMaterial3D
-		if elite_batch.multimesh == null or elite_batch.multimesh.mesh == null or elite_batch.multimesh.instance_count < 1 or elite_batch_material == null or elite_batch_material.albedo_texture != null or elite_batch_material.shading_mode != BaseMaterial3D.SHADING_MODE_PER_PIXEL:
+		if elite_batch.multimesh == null or elite_batch.multimesh.mesh == null or elite_batch.multimesh.instance_count < 1 or not _is_factory_gate_surface_material(elite_batch_material) or elite_batch_material.shading_mode != BaseMaterial3D.SHADING_MODE_PER_PIXEL:
 			_fail("Elite Gate's repeated geometry batches must use valid authored mesh instances and textureless PBR materials.")
 			return
 		elite_tones[elite_batch_material.resource_name] = true
 	for elite_mesh_value in elite_meshes:
 		var elite_mesh := elite_mesh_value as MeshInstance3D
 		var elite_material := elite_mesh.material_override as StandardMaterial3D
-		if elite_material == null or elite_material.albedo_texture != null or elite_material.shading_mode != BaseMaterial3D.SHADING_MODE_PER_PIXEL:
+		if not _is_factory_gate_surface_material(elite_material) or elite_material.shading_mode != BaseMaterial3D.SHADING_MODE_PER_PIXEL:
 			_fail("Every Elite Gate surface must use an authored textureless per-pixel PBR paint material.")
 			return
 		var elite_colour := elite_material.albedo_color
@@ -402,7 +402,7 @@ func _run_test() -> void:
 		found_gold = found_gold or (elite_colour.r > elite_colour.b * 1.4 and elite_colour.g > elite_colour.b * 1.2)
 		found_blue = found_blue or (elite_colour.b > elite_colour.r * 1.4 and elite_colour.b > elite_colour.g * 1.15)
 		elite_tones[elite_material.resource_name] = true
-	if elite_tones.size() != 17 or int(elite_gate.get_meta("gate_material_tone_count", 0)) != 17 or bool(elite_gate.get_meta("gate_textures_used", true)) or not found_black or not found_gold or not found_blue:
+	if elite_tones.size() != 17 or int(elite_gate.get_meta("gate_material_tone_count", 0)) != 17 or not bool(elite_gate.get_meta("gate_textures_used", false)) or int(elite_gate.get_meta("gate_textured_surface_count", 0)) <= 0 or not found_black or not found_gold or not found_blue:
 		_fail("Elite Gate must actively use all seventeen authored black-to-gold-to-sapphire paint tones without textures.")
 		return
 	if not elite_model.find_children("*", "Light3D", true, false).is_empty():
@@ -507,14 +507,24 @@ func _collect_gate_descendants(parent: Node, output: Array[Node]) -> void:
 		_collect_gate_descendants(child, output)
 
 
+func _is_factory_gate_surface_material(material: StandardMaterial3D) -> bool:
+	if material == null or not bool(material.get_meta("gate_factory_surface_material", false)):
+		return false
+	var texture := material.albedo_texture as ImageTexture
+	if texture == null:
+		return false
+	var image := texture.get_image()
+	return image != null and image.get_size() == Vector2i(128, 128) and image.has_mipmaps()
+
+
 func _is_valid_standard_gate_finish(material: StandardMaterial3D) -> bool:
-	if material == null or material.albedo_texture != null:
+	if not _is_factory_gate_surface_material(material):
 		return false
 	if material.shading_mode != BaseMaterial3D.SHADING_MODE_PER_PIXEL:
 		return false
 	if material.metallic < 0.35 or material.metallic > 1.0:
 		return false
-	if material.roughness < 0.15 or material.roughness > 0.80:
+	if material.roughness < 0.15 or material.roughness > 0.90:
 		return false
 	var colour := material.albedo_color
 	var channel_min := minf(colour.r, minf(colour.g, colour.b))

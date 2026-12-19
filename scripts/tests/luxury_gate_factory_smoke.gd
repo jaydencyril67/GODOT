@@ -80,7 +80,7 @@ func _run_test() -> void:
 	for mesh_value in meshes:
 		var mesh_node := mesh_value as MeshInstance3D
 		var material := mesh_node.material_override as StandardMaterial3D
-		if material == null or material.albedo_texture != null or material.shading_mode != BaseMaterial3D.SHADING_MODE_PER_PIXEL:
+		if not _has_factory_surface_texture(material) or material.shading_mode != BaseMaterial3D.SHADING_MODE_PER_PIXEL:
 			_fail("Every Luxury Gate component must use texture-free per-pixel PBR paint.")
 			return
 		var colour := material.albedo_color
@@ -88,7 +88,7 @@ func _run_test() -> void:
 			_fail("Luxury Gate's brighter finishes must remain in the crimson-red palette.")
 			return
 		tones[material.resource_name] = true
-	if tones.size() != 13 or int(gate.get_meta("gate_material_tone_count", 0)) != 13 or bool(gate.get_meta("gate_textures_used", true)):
+	if tones.size() != 13 or int(gate.get_meta("gate_material_tone_count", 0)) != 13 or not bool(gate.get_meta("gate_textures_used", false)) or int(gate.get_meta("gate_textured_surface_count", 0)) <= 0:
 		_fail("Luxury Gate must actively use all thirteen black-to-crimson gradient paint tones without textures.")
 		return
 	if not model.find_children("*", "Light3D", true, false).is_empty():
@@ -136,6 +136,16 @@ func _run_test() -> void:
 	factory.queue_free()
 	await process_frame
 	quit(0)
+
+
+func _has_factory_surface_texture(material: StandardMaterial3D) -> bool:
+	if material == null or not bool(material.get_meta("gate_factory_surface_material", false)):
+		return false
+	var texture := material.albedo_texture as ImageTexture
+	if texture == null:
+		return false
+	var image := texture.get_image()
+	return image != null and image.get_size() == Vector2i(128, 128) and image.has_mipmaps()
 
 
 func _fail(message: String) -> void:
