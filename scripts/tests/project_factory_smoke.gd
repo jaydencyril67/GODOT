@@ -98,11 +98,12 @@ func _run_test() -> void:
 		return
 	for side in ["Left", "Right"]:
 		var leaf_path: String = "GateModel_standard/GateLeafPivot_" + side + "/Standard_Gate_Leaf"
+		var leaf_node := gate_model.get_node_or_null(leaf_path) as Node3D
 		var top_rail := gate_model.get_node_or_null(leaf_path + "/" + side + "_Top_Rail") as MeshInstance3D
 		var bottom_rail := gate_model.get_node_or_null(leaf_path + "/" + side + "_Bottom_Rail") as MeshInstance3D
 		var hinge_stile := gate_model.get_node_or_null(leaf_path + "/" + side + "_Hinge_Side_Stile") as MeshInstance3D
 		var meeting_stile := gate_model.get_node_or_null(leaf_path + "/" + side + "_Meeting_Side_Stile") as MeshInstance3D
-		if top_rail == null or bottom_rail == null or hinge_stile == null or meeting_stile == null:
+		if leaf_node == null or top_rail == null or bottom_rail == null or hinge_stile == null or meeting_stile == null:
 			_fail("The " + side + " leaf is missing its existing rounded perimeter frame members.")
 			return
 		if top_rail.mesh != rounded_rod_mesh or bottom_rail.mesh != rounded_rod_mesh or hinge_stile.mesh != rounded_rod_mesh or meeting_stile.mesh != rounded_rod_mesh:
@@ -111,6 +112,15 @@ func _run_test() -> void:
 		if not is_equal_approx(top_rail.rotation.z, PI * 0.5) or not is_equal_approx(bottom_rail.rotation.z, PI * 0.5) or not is_equal_approx(top_rail.scale.y, 3.35) or not is_equal_approx(bottom_rail.scale.y, 3.35):
 			_fail("The " + side + " leaf's horizontal tubular rails must retain their full-width aligned geometry.")
 			return
+		for rail_index in range(1, 5):
+			var rail_name := side + "_Structural_Cross_Rail_0" + str(rail_index)
+			var cross_rail := leaf_node.get_node_or_null(rail_name) as MeshInstance3D
+			if cross_rail == null or cross_rail.get_parent() != leaf_node or cross_rail.mesh != rounded_rod_mesh:
+				_fail("The " + side + " leaf must own its own independent rounded centre cross-rails.")
+				return
+			if not is_equal_approx(cross_rail.position.x, 1.675) or not is_equal_approx(cross_rail.scale.y, 2.80) or not is_equal_approx(cross_rail.rotation.z, PI * 0.5):
+				_fail("The " + side + " leaf cross-rails must stay within the individual leaf frame instead of spanning the complete double gate.")
+				return
 	if not is_equal_approx(left_rods.multimesh.get_instance_transform(0).basis.x.length(), 0.064):
 		_fail("The Standard Gate pickets must retain their upgraded circular steel-rod diameter.")
 		return
