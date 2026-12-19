@@ -1,7 +1,11 @@
 name: Import Idle Fence Machinery Assets
 
 on:
-  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/import-fence-machinery-assets.yml"
 
 permissions:
   contents: write
