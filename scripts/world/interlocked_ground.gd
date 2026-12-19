@@ -66,7 +66,12 @@ func _build_bevelled_tile_mesh() -> ArrayMesh:
 		_add_quad(surface, bottom[point], bottom[next], shoulder[next], shoulder[point], Color(0.48, 0.49, 0.50))
 		_add_quad(surface, shoulder[point], shoulder[next], top[next], top[point], Color(0.82, 0.84, 0.86))
 	for point in range(1, 7):
-		_add_triangle(surface, top[0], top[point + 1], top[point], Color(1.0, 1.0, 1.0))
+		_add_gradient_triangle(
+			surface,
+			top[0], Color(0.94, 0.96, 0.98),
+			top[point], Color(1.07, 1.04, 1.0),
+			top[point + 1], Color(0.98, 1.0, 1.05)
+		)
 	surface.generate_normals()
 	return surface.commit()
 
@@ -90,11 +95,15 @@ func _add_quad(surface: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vect
 
 
 func _add_triangle(surface: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, shade: Color) -> void:
-	surface.set_color(shade)
+	_add_gradient_triangle(surface, a, shade, b, shade, c, shade)
+
+
+func _add_gradient_triangle(surface: SurfaceTool, a: Vector3, colour_a: Color, b: Vector3, colour_b: Color, c: Vector3, colour_c: Color) -> void:
+	surface.set_color(colour_a)
 	surface.add_vertex(a)
-	surface.set_color(shade)
+	surface.set_color(colour_b)
 	surface.add_vertex(b)
-	surface.set_color(shade)
+	surface.set_color(colour_c)
 	surface.add_vertex(c)
 
 
