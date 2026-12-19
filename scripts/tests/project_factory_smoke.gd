@@ -113,7 +113,7 @@ func _run_test() -> void:
 			_fail("The " + side + " leaf's horizontal tubular rails must retain their full-width aligned geometry.")
 			return
 		for rail_index in range(1, 5):
-			var rail_name := side + "_Structural_Cross_Rail_0" + str(rail_index)
+			var rail_name: String = side + "_Structural_Cross_Rail_0" + str(rail_index)
 			var cross_rail := leaf_node.get_node_or_null(rail_name) as MeshInstance3D
 			if cross_rail == null or cross_rail.get_parent() != leaf_node or cross_rail.mesh != rounded_rod_mesh:
 				_fail("The " + side + " leaf must own its own independent rounded centre cross-rails.")
