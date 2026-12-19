@@ -26,15 +26,44 @@ func _run_smoke_test() -> void:
 
 	var rocky_ground := _world_under_test.get_node_or_null("RockyGround/GroundFloor") as MeshInstance3D
 	var asphalt_ground := _world_under_test.get_node_or_null("RockyGround/AsphaltGround") as MeshInstance3D
-	if rocky_ground == null or rocky_ground.mesh == null:
-		_fail("Rocky ground mesh did not build at World startup.")
+	if rocky_ground == null or not (rocky_ground.mesh is PlaneMesh):
+		_fail("The green ground must build as one flat plane at World startup.")
 		return
-	var rocky_arrays: Array = rocky_ground.mesh.surface_get_arrays(0)
-	if rocky_arrays[Mesh.ARRAY_VERTEX].size() != EXPECTED_VERTEX_COUNT:
-		_fail("Rocky ground is not using the expected shared grid vertex count.")
+	var green_plane := rocky_ground.mesh as PlaneMesh
+	if green_plane.size != Vector2(790.569415, 632.455532) or green_plane.subdivide_width != 1 or green_plane.subdivide_depth != 1:
+		_fail("The green ground plane must retain the World dimensions without terrain subdivisions.")
 		return
-	if rocky_arrays[Mesh.ARRAY_INDEX].size() != EXPECTED_INDEX_COUNT:
-		_fail("Rocky ground index buffer has an unexpected size.")
+	var green_material := rocky_ground.material_override as StandardMaterial3D
+	if green_material == null or green_material.albedo_texture == null or green_material.vertex_color_use_as_albedo or not is_equal_approx(green_material.roughness, 1.0):
+		_fail("The flat green ground must use its rough, textured natural-colour material.")
+		return
+	var green_texture := green_material.albedo_texture as ImageTexture
+	var green_image := green_texture.get_image() if green_texture != null else null
+	if green_image == null or green_image.get_width() != 256 or green_image.get_height() != 256 or not green_image.has_mipmaps():
+		_fail("The green ground must use its compact 256-by-256 mipmapped surface texture.")
+		return
+	var green_samples := 0
+	var dark_samples := 0
+	var pale_samples := 0
+	var minimum_luminance := INF
+	var maximum_luminance := -INF
+	for sample_y in range(0, green_image.get_height(), 4):
+		for sample_x in range(0, green_image.get_width(), 4):
+			var colour := green_image.get_pixel(sample_x, sample_y)
+			var luminance := colour.r * 0.2126 + colour.g * 0.7152 + colour.b * 0.0722
+			minimum_luminance = minf(minimum_luminance, luminance)
+			maximum_luminance = maxf(maximum_luminance, luminance)
+			if colour.g > colour.r * 1.05 and colour.g > colour.b * 1.02:
+				green_samples += 1
+			if luminance < 0.08:
+				dark_samples += 1
+			if luminance > 0.28:
+				pale_samples += 1
+	if green_samples < 1000 or dark_samples < 100 or pale_samples < 10 or maximum_luminance - minimum_luminance < 0.20:
+		_fail("The green ground is missing its green, near-black, whitish and multigradient colour variation.")
+		return
+	if str(rocky_ground.get_meta("ground_render_strategy", "")) != "single_flat_plane_shared_256px_mipmapped_texture":
+		_fail("The green ground must retain its single-plane, shared-texture rendering strategy.")
 		return
 
 	if asphalt_ground == null or asphalt_ground.mesh != null or asphalt_ground.visible:
@@ -62,7 +91,7 @@ func _run_smoke_test() -> void:
 		_fail("Asphalt ground was regenerated instead of reusing its cached mesh.")
 		return
 
-	print("WORLD_RENDERING_OPTIMIZATION_SMOKE_TEST: PASS (%d vertices and %d indices per ground; asphalt generated on first selection and cached)" % [EXPECTED_VERTEX_COUNT, EXPECTED_INDEX_COUNT])
+	print("WORLD_RENDERING_OPTIMIZATION_SMOKE_TEST: PASS (flat textured green plane; asphalt generated on first selection and cached)")
 	call_deferred("_cleanup_and_exit", 0)
 
 
