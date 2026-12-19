@@ -2396,8 +2396,8 @@ func _add_fence_multimesh(
 
 func _create_property_gates_for_parcel(gates_root: Node3D, section_center: Vector3, section_index: int, parcel_accessible: bool) -> int:
 	# LAND-01 is the player's starter plot. Its entrances are rendered and
-	# operated by Owned_Plot_Gate_Construction_Manager, including its default
-	# wooden gate, so it must never receive the inert locked-property barrier.
+	# operated by Owned_Plot_Gate_Construction_Manager, including its free
+	# Project Factory Standard Gate, so it must never receive an inert barrier.
 	if section_index == 0:
 		gates_root.set_meta("starter_plot_gate_managed_by", "owned_plot_gate_construction_manager")
 		return 0
@@ -2431,7 +2431,7 @@ func _build_locked_property_gate(gates_root: Node3D, section_center: Vector3, se
 	var parcel_id := "LAND-%02d" % (section_index + 1)
 	var gate := StaticBody3D.new()
 	if not is_instance_valid(gate):
-		push_error("[Campus] Could not instantiate the Project Factory Standard Gate scene.")
+		push_error("[Campus] Could not create the Project Factory Standard Gate barrier.")
 		return null
 	gate.name = "PropertyGate_%02d_%s" % [section_index + 1, side.capitalize()]
 	gate.collision_layer = 1
