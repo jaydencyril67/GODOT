@@ -28,6 +28,9 @@ func _run_smoke_test() -> void:
 	await process_frame
 	await process_frame
 
+	if not _verify_asphalt_ground(world):
+		return
+
 	if world.get_node_or_null("SingleTree") != null:
 		_fail("The old tree is still present.")
 		return
@@ -157,6 +160,79 @@ func _run_smoke_test() -> void:
 
 	print("WORLD_GRASS_SPAWN_SMOKE_TEST: PASS (%d spaced shrubs in %d independently culled patches; scale range %.2f–%.2f; minimum gap %.2f m)" % [total, patch_count, min_scale, max_scale, nearest_gap])
 	call_deferred("_cleanup_and_exit", 0)
+
+
+
+func _verify_asphalt_ground(world: Node3D) -> bool:
+	var rocky_ground := world.get_node_or_null("RockyGround/GroundFloor") as MeshInstance3D
+	var asphalt_ground := world.get_node_or_null("RockyGround/AsphaltGround") as MeshInstance3D
+	if rocky_ground == null or asphalt_ground == null:
+		_fail("World must retain rocky ground and include an AsphaltGround mesh.")
+		return false
+	if world.get_node_or_null("RockyGround/ConcreteGround") != null:
+		_fail("The old ConcreteGround node must be replaced by AsphaltGround.")
+		return false
+	if not rocky_ground.visible or asphalt_ground.visible:
+		_fail("Rocky ground should be visible by default with asphalt hidden.")
+		return false
+	if asphalt_ground.mesh == null or asphalt_ground.mesh.get_surface_count() != 1:
+		_fail("The flat asphalt mesh did not build one renderable surface.")
+		return false
+
+	var surface_arrays := asphalt_ground.mesh.surface_get_arrays(0)
+	var vertices: PackedVector3Array = surface_arrays[Mesh.ARRAY_VERTEX]
+	var colours: PackedColorArray = surface_arrays[Mesh.ARRAY_COLOR]
+	if vertices.is_empty() or colours.size() != vertices.size():
+		_fail("Every asphalt vertex must have a colour.")
+		return false
+	var distinct_colours := {}
+	var minimum_height := INF
+	var maximum_height := -INF
+	var minimum_luminance := INF
+	var maximum_luminance := -INF
+	for vertex_index in range(vertices.size()):
+		var vertex := vertices[vertex_index]
+		minimum_height = minf(minimum_height, vertex.y)
+		maximum_height = maxf(maximum_height, vertex.y)
+		var colour := colours[vertex_index]
+		var colour_key := "%d:%d:%d" % [roundi(colour.r * 255.0), roundi(colour.g * 255.0), roundi(colour.b * 255.0)]
+		distinct_colours[colour_key] = true
+		var luminance := colour.r * 0.2126 + colour.g * 0.7152 + colour.b * 0.0722
+		minimum_luminance = minf(minimum_luminance, luminance)
+		maximum_luminance = maxf(maximum_luminance, luminance)
+	if absf(minimum_height) > 0.0001 or absf(maximum_height) > 0.0001:
+		_fail("Asphalt ground must remain a completely flat plane.")
+		return false
+	if distinct_colours.size() < 24 or maximum_luminance - minimum_luminance < 0.035:
+		_fail("Asphalt is missing its multicolour, multigradient vertex finish.")
+		return false
+
+	var asphalt_material := asphalt_ground.mesh.surface_get_material(0) as StandardMaterial3D
+	if asphalt_material == null or not asphalt_material.vertex_color_use_as_albedo or asphalt_material.albedo_texture != null:
+		_fail("Asphalt must use vertex colours without a texture.")
+		return false
+	if not is_equal_approx(asphalt_material.roughness, 1.0) or not is_zero_approx(asphalt_material.metallic):
+		_fail("Asphalt must remain fully rough and non-metallic.")
+		return false
+
+	var floor_collision := world.get_node_or_null("RockyGround/FloorCollision") as CollisionShape3D
+	if floor_collision == null or not (floor_collision.shape is BoxShape3D):
+		_fail("Changing the ground visual must preserve the existing floor collision.")
+		return false
+
+	var ground_button := world.get_node_or_null("WorldControlsLayer/WorldControls/GroundTypeButton") as Button
+	if ground_button == null or ground_button.text != "GROUND: ROCKY":
+		_fail("The ground selector must remain available with rocky ground as its default.")
+		return false
+	ground_button.emit_signal("pressed")
+	if not asphalt_ground.visible or rocky_ground.visible or ground_button.text != "GROUND: ASPHALT":
+		_fail("The selector did not switch the World scene to asphalt.")
+		return false
+	ground_button.emit_signal("pressed")
+	if not rocky_ground.visible or asphalt_ground.visible or ground_button.text != "GROUND: ROCKY":
+		_fail("The selector did not switch back to rocky ground.")
+		return false
+	return true
 
 
 func _fail(reason: String) -> void:

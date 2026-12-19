@@ -24,9 +24,9 @@ var joystick: Control
 var jump_button: Button
 var run_button: Button
 var ground_button: Button
-var concrete_ground: MeshInstance3D
+var asphalt_ground: MeshInstance3D
 var rocky_ground: MeshInstance3D
-var concrete_selected := false
+var asphalt_selected := false
 var move_axis := Vector2.ZERO
 var yaw := 0.0
 var pitch := 0.0
@@ -96,7 +96,7 @@ func _ready() -> void:
 	set_meta("world_area_hectares", 50.0)
 	set_meta("world_area_square_metres", WORLD_WIDTH * WORLD_DEPTH)
 	set_meta("world_dimensions_metres", Vector2(WORLD_WIDTH, WORLD_DEPTH))
-	set_meta("ground_design", "authored_geometry_only_sculpted_sand")
+	set_meta("ground_design", "rocky_default_with_flat_multigradient_asphalt_option")
 	_build_sky()
 	_ensure_ground_references()
 	_build_player()
@@ -252,20 +252,20 @@ func _build_controls() -> void:
 
 func _ensure_ground_references() -> void:
 	rocky_ground = get_node_or_null("RockyGround/GroundFloor") as MeshInstance3D
-	concrete_ground = get_node_or_null("RockyGround/ConcreteGround") as MeshInstance3D
+	asphalt_ground = get_node_or_null("RockyGround/AsphaltGround") as MeshInstance3D
 	if is_instance_valid(rocky_ground):
 		rocky_ground.visible = true
-	if is_instance_valid(concrete_ground):
-		concrete_ground.visible = false
+	if is_instance_valid(asphalt_ground):
+		asphalt_ground.visible = false
 
 
 func _toggle_ground_type() -> void:
-	if not is_instance_valid(rocky_ground) or not is_instance_valid(concrete_ground):
+	if not is_instance_valid(rocky_ground) or not is_instance_valid(asphalt_ground):
 		return
-	concrete_selected = not concrete_selected
-	rocky_ground.visible = not concrete_selected
-	concrete_ground.visible = concrete_selected
-	ground_button.text = "GROUND: CONCRETE" if concrete_selected else "GROUND: ROCKY"
+	asphalt_selected = not asphalt_selected
+	rocky_ground.visible = not asphalt_selected
+	asphalt_ground.visible = asphalt_selected
+	ground_button.text = "GROUND: ASPHALT" if asphalt_selected else "GROUND: ROCKY"
 
 
 func _ensure_movement_input_actions() -> void:
