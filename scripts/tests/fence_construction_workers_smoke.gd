@@ -53,8 +53,8 @@ func _run_test() -> void:
 	construction_manager.name = "WorkerSpawnCoordinateTestManager"
 	world.add_child(construction_manager)
 	construction_manager.set("_fence_root", fence_anchor)
-	if not construction_manager.is_physics_processing():
-		_fail("The fence manager did not enable its physics-tick update queue.")
+	if construction_manager.is_physics_processing():
+		_fail("The idle fence manager should sleep until a render transform is queued.")
 		return
 
 	# Every supported upgrade duration must preserve the 40/50/10 schedule.
@@ -88,6 +88,9 @@ func _run_test() -> void:
 	if queued_updates.size() != 1:
 		_fail("A fence MultiMesh transform was not queued for the physics tick.")
 		return
+	if not construction_manager.is_physics_processing():
+		_fail("Queuing a fence render transform did not wake the one-shot physics flush.")
+		return
 	var queued_update: Dictionary = queued_updates.values()[0]
 	var queued_transform: Transform3D = queued_update.get("transform", Transform3D.IDENTITY)
 	if queued_transform.origin.y > -5.0 or queued_transform.basis.get_scale().length() < 0.99:
@@ -101,6 +104,9 @@ func _run_test() -> void:
 		return
 	if int(construction_manager.get_meta("last_multimesh_transform_flush_count", 0)) != 1:
 		_fail("The physics tick did not apply the queued MultiMesh transform.")
+		return
+	if construction_manager.is_physics_processing():
+		_fail("The fence manager did not return to sleep after flushing its render queue.")
 		return
 	construction_manager.set("_segments", [{
 		"start": Vector3(2.0, 0.0, 3.0),
