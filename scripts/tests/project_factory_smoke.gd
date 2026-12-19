@@ -104,6 +104,7 @@ func _run_test() -> void:
 		return
 
 	var shared_blade_mesh: ArrayMesh = null
+	var strip_indices := PackedInt32Array()
 	var coverage := PackedInt32Array()
 	coverage.resize(16)
 	for coverage_index in range(16):
@@ -167,9 +168,14 @@ func _run_test() -> void:
 			_fail("Grass must remain a short, fine lawn rather than tall or bush-like geometry.")
 			return
 
+		var strip_index := int(blade_field.get_meta("grass_strip_index", -1))
+		if strip_index < 0 or strip_index >= 4 or strip_indices.has(strip_index):
+			_fail("Each MultiMesh field must identify one unique vertical grass strip.")
+			return
+		strip_indices.append(strip_index)
 		var field_bounds: AABB = blade_field.custom_aabb
-		if field_bounds.size.x < 32.0 or field_bounds.size.z < 32.0 or field_bounds.size.y < 0.10:
-			_fail("Each MultiMesh field needs a correct full-quadrant culling bound.")
+		if field_bounds.size.x < 16.0 or field_bounds.size.z < 64.0 or field_bounds.size.y < 0.10:
+			_fail("Each MultiMesh field needs a correct 16 x 64 m vertical-strip culling bound.")
 			return
 
 		for instance_index in range(blade_field.multimesh.instance_count):
@@ -185,6 +191,9 @@ func _run_test() -> void:
 			var bin_z := clampi(int(floor((blade_position.z + 32.0) / 16.0)), 0, 3)
 			coverage[bin_z * 4 + bin_x] += 1
 
+	if strip_indices.size() != 4:
+		_fail("All four vertical grass strips must be present.")
+		return
 	for coverage_index in range(16):
 		if coverage[coverage_index] < 5000:
 			_fail("Grass coverage bin %d contains only %d tufts; expected at least 5,000 across the full floor." % [coverage_index, coverage[coverage_index]])
