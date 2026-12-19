@@ -1,10 +1,10 @@
 extends SceneTree
 
 const WORLD_SCENE := "res://scenes/World.tscn"
-const EXPECTED_GRASS_CLUMPS := 4096
-const EXPECTED_MIN_CHUNKS := 40
-const EXPECTED_SPAWN_PATCH_CLUMPS := 240
-const EXPECTED_SPAWN_CLUMPS := ["GrassClumpLeft", "GrassClumpRight"]
+const SHRUB_SCENE := "res://scenes/grass_shrub.tscn"
+const EXPECTED_PATCH_COUNT := 16
+const EXPECTED_SHRUBS_PER_PATCH := 36
+const MIN_SHRUB_SEPARATION := 3.0
 
 
 func _initialize() -> void:
@@ -27,93 +27,107 @@ func _run_smoke_test() -> void:
 	if world.get_node_or_null("SingleTree") != null:
 		_fail("The old tree is still present.")
 		return
-
-	for clump_name in EXPECTED_SPAWN_CLUMPS:
-		var spawn_clump := world.get_node_or_null(NodePath(clump_name)) as Node3D
-		if spawn_clump == null:
-			_fail("Missing original spawn clump: " + clump_name)
+	if world.get_node_or_null("GrassField") != null:
+		_fail("The old 4,096-instance grass field is still present.")
+		return
+	for old_node in ["GrassClumpLeft", "GrassClumpRight"]:
+		if world.get_node_or_null(old_node) != null:
+			_fail("A legacy spawn grass clump is still present: " + old_node)
+			return
+	for old_resource in [
+		"res://scenes/grass_clump.tscn",
+		"res://scenes/grass_field.tscn",
+		"res://assets/world/grass_clump_mesh.obj",
+		"res://materials/grass_gradient_material.tres"
+	]:
+		if ResourceLoader.exists(old_resource):
+			_fail("Legacy grass clump resource still exists: " + old_resource)
 			return
 
-	var source := load("res://scenes/grass_clump.tscn") as PackedScene
-	if source == null:
-		_fail("Reusable authored grass_clump.tscn could not be loaded.")
+	var shrub_source := load(SHRUB_SCENE) as PackedScene
+	if shrub_source == null:
+		_fail("Reusable authored grass_shrub.tscn could not be loaded.")
 		return
-	var clump := source.instantiate()
-	if clump.get_child_count() != 1:
-		_fail("Reusable grass clump must use one combined mesh for efficient rendering.")
+	var shrub := shrub_source.instantiate()
+	if shrub.get_child_count() != 1:
+		_fail("A shrub must render as one combined mesh for efficient drawing.")
 		return
-	var mesh_instance := clump.get_child(0) as MeshInstance3D
-	if mesh_instance == null or mesh_instance.mesh == null or mesh_instance.mesh.get_surface_count() < 1:
-		_fail("Reusable grass clump has no importable combined blade mesh.")
+	var shrub_mesh := shrub.get_child(0) as MeshInstance3D
+	if shrub_mesh == null or shrub_mesh.mesh == null or shrub_mesh.mesh.get_surface_count() < 1:
+		_fail("The authored shrub has no importable combined mesh.")
 		return
-	if not mesh_instance.material_override is ShaderMaterial:
-		_fail("Reusable grass clump lost its multigradient green material.")
+	if not shrub_mesh.material_override is ShaderMaterial:
+		_fail("The shrub lost its multigradient green material.")
 		return
-	if mesh_instance.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
-		_fail("Grass clump source must not cast shadows.")
+	if shrub_mesh.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
+		_fail("Grass shrubs must not cast shadows.")
 
-	var field := world.get_node_or_null("GrassField") as Node3D
+	var field := world.get_node_or_null("GrassShrubField") as Node3D
 	if field == null:
-		_fail("World-wide authored GrassField scene is missing.")
+		_fail("The authored GrassShrubField scene is missing.")
 		return
 	var total := 0
-	var chunks := 0
-	var spawn_patch := field.get_node_or_null("GrassSpawnPatch") as MultiMeshInstance3D
-	if spawn_patch == null or spawn_patch.multimesh == null:
-		_fail("A visible grass patch directly in front of the spawn is missing.")
-		return
-	if spawn_patch.multimesh.instance_count != EXPECTED_SPAWN_PATCH_CLUMPS:
-		_fail("Expected %d visible spawn patch clumps; found %d." % [EXPECTED_SPAWN_PATCH_CLUMPS, spawn_patch.multimesh.instance_count])
-		return
-	if spawn_patch.position.distance_to(Vector3(0, 0, -16)) > 0.01:
-		_fail("Spawn grass patch is not placed directly in front of the player.")
-		return
-	if spawn_patch.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
-		_fail("Spawn grass patch must not cast shadows.")
-		return
-	if spawn_patch.custom_aabb.size.x < 25.0 or spawn_patch.custom_aabb.size.z < 25.0:
-		_fail("Spawn grass patch culling bounds are too small.")
-		return
+	var patch_count := 0
+	var shrub_positions: Array[Vector3] = []
+	var min_scale := INF
+	var max_scale := 0.0
 	for child in field.get_children():
 		if not child is MultiMeshInstance3D:
-			_fail("Grass field contains a non-MultiMesh chunk.")
+			_fail("The shrub field contains a non-MultiMesh child.")
 			return
-		var chunk := child as MultiMeshInstance3D
-		if chunk == spawn_patch:
-			continue
-		if chunk.multimesh == null or chunk.multimesh.mesh == null:
-			_fail("Grass chunk has no authored MultiMesh mesh.")
+		var patch := child as MultiMeshInstance3D
+		if patch.multimesh == null or patch.multimesh.mesh == null:
+			_fail("A shrub patch is missing its authored MultiMesh mesh.")
 			return
-		if chunk.multimesh.transform_array.size() != chunk.multimesh.instance_count * 4:
-			_fail("Grass chunk transform data does not contain four Vector3 values per instance.")
+		if patch.multimesh.instance_count != EXPECTED_SHRUBS_PER_PATCH:
+			_fail("Expected %d shrubs in a patch; found %d." % [EXPECTED_SHRUBS_PER_PATCH, patch.multimesh.instance_count])
 			return
-		if chunk.multimesh.mesh.get_surface_count() < 1:
-			_fail("Grass chunk mesh has no renderable surface.")
+		if patch.multimesh.transform_array.size() != patch.multimesh.instance_count * 4:
+			_fail("A shrub patch has incomplete transform data.")
 			return
-		if chunk.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
-			_fail("Grass chunks must not cast shadows.")
+		if patch.multimesh.mesh.get_surface_count() < 1:
+			_fail("A shrub patch mesh has no renderable surface.")
 			return
-		if chunk.visibility_range_end <= 0.0:
-			_fail("Grass chunk must have a finite visibility range.")
+		if patch.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
+			_fail("Shrub patches must not cast shadows.")
 			return
-		if chunk.custom_aabb.size.x < 100.0 or chunk.custom_aabb.size.z < 100.0:
-			_fail("Grass chunk is missing a culling bound large enough for its distributed instances.")
+		if patch.visibility_range_end <= 0.0 or patch.visibility_range_end > 240.0:
+			_fail("A shrub patch is missing its distance visibility limit.")
 			return
-		if chunk.position.length() < 1.0:
-			_fail("Grass chunk is missing its own culling centre.")
+		if patch.custom_aabb.size.x < 22.0 or patch.custom_aabb.size.z < 22.0:
+			_fail("A shrub patch has a culling bound that is too small.")
 			return
-		total += chunk.multimesh.instance_count
-		chunks += 1
-	if total != EXPECTED_GRASS_CLUMPS:
-		_fail("Expected %d grass clumps; found %d." % [EXPECTED_GRASS_CLUMPS, total])
+		for instance_index in range(patch.multimesh.instance_count):
+			var transform := patch.multimesh.get_instance_transform(instance_index)
+			var instance_scale := transform.basis.get_scale().y
+			min_scale = minf(min_scale, instance_scale)
+			max_scale = maxf(max_scale, instance_scale)
+			shrub_positions.append(patch.position + transform.origin)
+		total += patch.multimesh.instance_count
+		patch_count += 1
+
+	if patch_count != EXPECTED_PATCH_COUNT:
+		_fail("Expected %d independently culled shrub patches; found %d." % [EXPECTED_PATCH_COUNT, patch_count])
 		return
-	if chunks < EXPECTED_MIN_CHUNKS:
-		_fail("Grass field is not sufficiently chunked.")
+	if total != EXPECTED_PATCH_COUNT * EXPECTED_SHRUBS_PER_PATCH:
+		_fail("Unexpected total shrub count: %d." % total)
 		return
-	print("WORLD_GRASS_SPAWN_SMOKE_TEST: PASS (%d world clumps + %d spawn clumps in %d MultiMesh chunks)" % [total, EXPECTED_SPAWN_PATCH_CLUMPS, chunks + 1])
+	if min_scale > 0.80 or max_scale < 1.25:
+		_fail("Shrubs do not have enough size variation (min %.2f, max %.2f)." % [min_scale, max_scale])
+		return
+
+	var nearest_gap := INF
+	for first_index in range(shrub_positions.size()):
+		for second_index in range(first_index + 1, shrub_positions.size()):
+			nearest_gap = minf(nearest_gap, shrub_positions[first_index].distance_to(shrub_positions[second_index]))
+	if nearest_gap < MIN_SHRUB_SEPARATION:
+		_fail("Shrubs are too tightly packed; nearest centre gap is %.2f m." % nearest_gap)
+		return
+
+	print("WORLD_GRASS_SHRUB_SMOKE_TEST: PASS (%d spaced shrubs in %d independently culled patches; scale range %.2f–%.2f; minimum gap %.2f m)" % [total, patch_count, min_scale, max_scale, nearest_gap])
 	quit(0)
 
 
 func _fail(reason: String) -> void:
-	push_error("WORLD_GRASS_FIELD_SMOKE_TEST: FAIL - " + reason)
+	push_error("WORLD_GRASS_SHRUB_SMOKE_TEST: FAIL - " + reason)
 	quit(1)
