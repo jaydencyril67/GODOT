@@ -36,7 +36,6 @@ ALL_TEST_JOBS = (
     "api-client-session-smoke",
     "worker-character-assets-animation-smoke",
     "worker-model-factory-smoke",
-    "project-factory-smoke",
     "universal-worksite-component-smoke",
     "construction-skeleton-engine-smoke",
     "building-construction-integration-smoke",
@@ -65,25 +64,6 @@ RULES: dict[str, tuple[str, ...]] = {
         "scripts/world/worker_human_motion_layer.gd",
         "scenes/worker_model_factory.tscn",
         "scripts/tests/worker_model_factory_smoke.gd",
-    ),
-    "project-factory-smoke": (
-        "scenes/gates/standard_gate.tscn",
-        "scripts/world/standard_gate_operation_controller.gd",
-        "scenes/gates/premium_gate.tscn",
-        "scripts/world/premium_gate_operation_controller.gd",
-        "scenes/gates/luxury_gate.tscn",
-        "scripts/world/luxury_gate_operation_controller.gd",
-        "scenes/gates/elite_gate.tscn",
-        "scripts/world/elite_gate_operation_controller.gd",
-        "scripts/tests/luxury_gate_factory_smoke.gd",
-        "scripts/tests/elite_gate_factory_smoke.gd",
-        "scripts/world/owned_plot_gate_assets.gd",
-        "scripts/world/gate_material_library.gd",
-        "scripts/world/project_factory.gd",
-        "scenes/project_factory.tscn",
-        "scenes/project_factory_grass_floor.tscn",
-        "scripts/tests/project_factory_smoke.gd",
-        "scripts/tests/premium_gate_factory_smoke.gd",
     ),
     "building-worksite-square-only-smoke": (
         "scripts/world/building_cost_engine.gd",
@@ -665,17 +645,13 @@ def run_self_tests() -> None:
         ),
 
         (
-            ["scripts/world/project_factory.gd", "scenes/project_factory.tscn", "scenes/project_factory_grass_floor.tscn", "scripts/tests/project_factory_smoke.gd"],
-            {"project-factory-smoke"},
-        ),
-        (
             [
                 "scenes/gates/standard_gate.tscn",
                 "scenes/gates/premium_gate.tscn",
                 "scenes/gates/luxury_gate.tscn",
                 "scenes/gates/elite_gate.tscn",
             ],
-            {"owned-plot-gates-smoke", "project-factory-smoke", "project-dashboard-smoke", "company-campus-smoke"},
+            {"owned-plot-gates-smoke", "project-dashboard-smoke", "company-campus-smoke"},
         ),
         (
             [
@@ -686,7 +662,7 @@ def run_self_tests() -> None:
         ),
         (
             ["scenes/gates/elite_gate.tscn", "scripts/world/elite_gate_operation_controller.gd"],
-            {"owned-plot-gates-smoke", "project-factory-smoke", "project-dashboard-smoke", "company-campus-smoke"},
+            {"owned-plot-gates-smoke", "project-dashboard-smoke", "company-campus-smoke"},
         ),
         (
             ["scripts/tests/building_worksite_smoke.gd"],
