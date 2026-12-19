@@ -7,9 +7,6 @@ uniform float terrain_height = 0.72;
 uniform float detail_height = 0.12;
 uniform float roughness_value : hint_range(0.0, 1.0) = 1.0;
 
-varying float terrain_elevation;
-varying vec2 terrain_uv;
-
 float hash21(vec2 p) {
     p = fract(p * vec2(123.34, 456.21));
     p += dot(p, p + 45.32);
@@ -38,9 +35,18 @@ float sand_height(vec2 p) {
 
 void vertex() {
     vec2 ground_position = VERTEX.xz;
-    terrain_elevation = sand_height(ground_position);
-    terrain_uv = ground_position;
+    float terrain_elevation = sand_height(ground_position);
     VERTEX.y += terrain_elevation;
+
+    // Store natural sand colour variation in the PlaneMesh vertex colours.
+    float broad_colour = value_noise(ground_position * 0.018);
+    float medium_colour = value_noise(ground_position * 0.055);
+    float vertex_sand_tint = clamp(
+        0.30 + broad_colour * 0.48 + medium_colour * 0.16,
+        0.0,
+        1.0
+    );
+    COLOR = vec4(vertex_sand_tint, vertex_sand_tint, vertex_sand_tint, 1.0);
 
     // Rebuild the surface normal from nearby height samples so the
     // displaced PlaneMesh receives real directional lighting and shadows.
@@ -57,10 +63,7 @@ void vertex() {
 }
 
 void fragment() {
-    float broad_color = value_noise(terrain_uv * 0.018);
-    float fine_color = value_noise(terrain_uv * 0.22);
-    float color_mix = clamp(0.28 + broad_color * 0.48 + fine_color * 0.16, 0.0, 1.0);
-    ALBEDO = mix(sand_base_color, sand_light_color, color_mix);
+    ALBEDO = mix(sand_base_color, sand_light_color, COLOR.r);
     ROUGHNESS = roughness_value;
     METALLIC = 0.0;
 }
