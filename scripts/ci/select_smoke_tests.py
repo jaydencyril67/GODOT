@@ -32,6 +32,7 @@ ALL_TEST_JOBS = (
     "os-boot-lock-screen-smoke",
     "world-globe-smoke",
     "world-grass-spawn-smoke",
+    "world-rendering-optimization-smoke",
     "company-campus-smoke",
     "fence-construction-workers-smoke",
     "api-client-session-smoke",
@@ -290,6 +291,13 @@ RULES: dict[str, tuple[str, ...]] = {
         "assets/world/grass_shrub_mesh.obj",
         "materials/grass_shrub_gradient_material.tres",
         "scripts/tests/world_grass_spawn_smoke.gd",
+    ),
+    "world-rendering-optimization-smoke": (
+        "scenes/World.tscn",
+        "scripts/world/world.gd",
+        "scripts/world/rocky_ground.gd",
+        "scripts/world/asphalt_ground.gd",
+        "scripts/tests/world_rendering_optimization_smoke.gd",
     ),
     "company-campus-smoke": (
         "scripts/core/digital_world_cache.gd",
