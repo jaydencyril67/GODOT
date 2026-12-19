@@ -60,8 +60,49 @@ func _run_test() -> void:
 		_fail("The Project Factory must contain no gate models, gate controls or gate-specific nodes.")
 		return
 
-	if factory.get_node_or_null("Campus_Matched_Natural_Grass_Ground") == null:
-		_fail("The empty Project Factory must retain its reusable grass work surface.")
+	if factory.get_node_or_null("Campus_Matched_Natural_Grass_Ground") != null:
+		_fail("The Project Factory must no longer reuse the campus grass material or runtime floor.")
+		return
+
+	var grass_floor := factory.get_node_or_null("Project_Factory_Grass_Geometry") as Node3D
+	if grass_floor == null or grass_floor.scene_file_path != "res://scenes/project_factory_grass_floor.tscn":
+		_fail("The Project Factory must instance its own fully authored grass-floor scene.")
+		return
+	if not bool(grass_floor.get_meta("geometry_only_floor", false)) or not bool(grass_floor.get_meta("uses_textures", true)) == false:
+		_fail("The Project Factory grass floor must be geometry-only and texture-free.")
+		return
+	if grass_floor.get_node_or_null("GroundCollision") == null:
+		_fail("The authored grass floor must provide a walkable collision base.")
+		return
+
+	var blade_fields := grass_floor.find_children("*", "MultiMeshInstance3D", true, false)
+	if blade_fields.size() != 3:
+		_fail("The authored grass floor must use its three pre-authored, batched geometry fields.")
+		return
+	for blade_field_value in blade_fields:
+		var blade_field := blade_field_value as MultiMeshInstance3D
+		if blade_field == null or blade_field.multimesh == null or blade_field.multimesh.instance_count <= 0:
+			_fail("Every grass geometry field must contain pre-authored blade instances.")
+			return
+		if blade_field.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_ON:
+			_fail("Grass blade geometry must cast directional shadows.")
+			return
+		var blade_mesh := blade_field.multimesh.mesh
+		if blade_mesh == null or blade_mesh.get_surface_count() == 0:
+			_fail("Grass blade geometry is missing its authored mesh surface.")
+			return
+		var blade_material := blade_mesh.surface_get_material(0) as StandardMaterial3D
+		if blade_material == null or blade_material.albedo_texture != null:
+			_fail("Grass blade geometry must use untextured material surfaces.")
+			return
+
+	var ground_base := grass_floor.get_node_or_null("Ground_Base") as MeshInstance3D
+	if ground_base == null or ground_base.mesh == null:
+		_fail("The authored floor must include its own geometric base.")
+		return
+	var ground_material := ground_base.mesh.surface_get_material(0) as StandardMaterial3D
+	if ground_material == null or ground_material.albedo_texture != null:
+		_fail("The factory base must not use a texture.")
 		return
 	if factory.get_node_or_null("PlayerCharacter") == null:
 		_fail("The Project Factory must retain its walkable first-person work-scene controller.")
