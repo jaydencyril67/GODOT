@@ -93,7 +93,7 @@ func _ready() -> void:
 	set_meta("world_area_hectares", 80.0)
 	set_meta("world_area_square_metres", WORLD_WIDTH * WORLD_DEPTH)
 	set_meta("world_dimensions_metres", Vector2(WORLD_WIDTH, WORLD_DEPTH))
-	set_meta("ground_design", "authored_geometry_only_white_floor")
+	set_meta("ground_design", "authored_geometry_only_sculpted_sand")
 	_build_sky()
 	_build_player()
 	_build_controls()
@@ -119,7 +119,7 @@ func _build_sky() -> void:
 	environment.sky = sky
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	environment.ambient_light_color = Color(1.0, 1.0, 1.0, 1.0)
-	environment.ambient_light_energy = 0.85
+	environment.ambient_light_energy = 0.42
 	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	var world_environment := WorldEnvironment.new()
 	world_environment.name = "WorldSky"
