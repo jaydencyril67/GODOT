@@ -154,6 +154,8 @@ RULES: dict[str, tuple[str, ...]] = {
         "scenes/gates/premium_gate.tscn",
         "scenes/gates/luxury_gate.tscn",
         "scenes/gates/elite_gate.tscn",
+        "scenes/gates/wooden_plot_gate.tscn",
+        "scripts/world/wooden_plot_gate_operation_controller.gd",
     ),
     "ground-construction-smoke": (
         "scripts/world/ground_construction_manager.gd",
