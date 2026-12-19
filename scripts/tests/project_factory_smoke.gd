@@ -467,12 +467,21 @@ func _run_test() -> void:
 			_fail("Missing required control: " + name)
 			return
 	var world := factory.get_node_or_null("Campus_Matched_World_Environment") as WorldEnvironment
-	if world == null or world.environment == null or not world.environment.fog_enabled:
-		_fail("Campus environment is missing.")
+	if world == null or world.environment == null or world.environment.fog_enabled:
+		_fail("Project Factory must use the clear campus-matched daylight profile without short-range fog.")
+		return
+	if str(world.get_meta("lighting_profile", "")) != "clear_midday_mobile" or not bool(factory.get_meta("project_factory_uses_shared_campus_environment", false)):
+		_fail("Project Factory must reuse the shared campus daylight profile rather than maintain a separate lighting setup.")
+		return
+	if world.environment.ambient_light_source != Environment.AMBIENT_SOURCE_SKY or not is_equal_approx(world.environment.ambient_light_energy, 0.92) or not is_equal_approx(world.environment.tonemap_exposure, 1.08):
+		_fail("Project Factory must use the same bright sky fill and clear-day exposure as the campus.")
 		return
 	var gate_key_light := factory.get_node_or_null("Campus_Matched_Soft_Daylight") as DirectionalLight3D
 	if gate_key_light == null or gate_key_light.shadow_enabled or world.environment.reflected_light_source != Environment.REFLECTION_SOURCE_BG:
-		_fail("The mobile Project Factory must retain real-time key lighting and sky reflections without expensive shadow maps.")
+		_fail("The mobile Project Factory must retain clear midday key lighting and sky reflections without expensive shadow maps.")
+		return
+	if not gate_key_light.rotation_degrees.is_equal_approx(Vector3(-58.0, -32.0, 0.0)) or not is_equal_approx(gate_key_light.light_energy, 1.28) or not is_equal_approx(gate_key_light.light_indirect_energy, 0.78):
+		_fail("Project Factory daylight must match the brighter, higher-angle campus sun profile.")
 		return
 	var factory_camera := factory.get_node_or_null("PlayerCamera") as Camera3D
 	var grass_ground := factory.get_node_or_null("Campus_Matched_Natural_Grass_Ground") as MeshInstance3D
