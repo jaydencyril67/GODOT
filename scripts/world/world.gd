@@ -307,7 +307,7 @@ func _request_jump() -> void:
 func _physics_process(delta: float) -> void:
 	if not is_instance_valid(player):
 		return
-	var keyboard_axis := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+	var keyboard_axis := Input.get_vector("move_left", "move_right", "move_back", "move_forward")
 	var direction_input := move_axis if move_axis.length_squared() > 0.0025 else keyboard_axis
 	var forward := Vector3(-sin(yaw), 0.0, -cos(yaw))
 	var right := Vector3(cos(yaw), 0.0, -sin(yaw))
