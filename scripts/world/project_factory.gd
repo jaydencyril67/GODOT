@@ -345,16 +345,20 @@ func _build_factory_grass_geometry(grass_floor: Node3D) -> void:
 	rng.seed = 4268127
 	var generated_instances := 0
 
-	# Four spatially culled fields share this one tiny, texture-free tuft mesh.
-	# Each tuft has four crossed blades; the field split keeps mobile rendering
-	# work local to the visible quarter of the floor.
+	# Four spatially culled fields share one texture-free tuft mesh. Outer edges
+	# receive a small inset; the internal quadrant seams stay unshifted so their
+	# overlapping turf facets meet without leaving a bare strip.
 	for quadrant in range(GRASS_FIELD_COUNT):
 		var start_x := -HALF if quadrant % 2 == 0 else 0.0
 		var start_z := -HALF if quadrant < 2 else 0.0
 		var columns := int(ceil(sqrt(float(GRASS_TUFTS_PER_FIELD))))
 		var rows := int(ceil(float(GRASS_TUFTS_PER_FIELD) / float(columns)))
-		var cell_x := (HALF - GRASS_EDGE_INSET * 2.0) / float(columns)
-		var cell_z := (HALF - GRASS_EDGE_INSET * 2.0) / float(rows)
+		var inset_x_start := GRASS_EDGE_INSET if start_x < 0.0 else 0.0
+		var inset_x_end := GRASS_EDGE_INSET if start_x >= 0.0 else 0.0
+		var inset_z_start := GRASS_EDGE_INSET if start_z < 0.0 else 0.0
+		var inset_z_end := GRASS_EDGE_INSET if start_z >= 0.0 else 0.0
+		var cell_x := (HALF - inset_x_start - inset_x_end) / float(columns)
+		var cell_z := (HALF - inset_z_start - inset_z_end) / float(rows)
 		var field_bounds := AABB(
 			Vector3(start_x - GRASS_PATCH_RADIUS, -0.01, start_z - GRASS_PATCH_RADIUS),
 			Vector3(HALF + GRASS_PATCH_RADIUS * 2.0, 0.11, HALF + GRASS_PATCH_RADIUS * 2.0)
@@ -383,8 +387,8 @@ func _build_factory_grass_geometry(grass_floor: Node3D) -> void:
 			for instance_index in range(batch_start, batch_end):
 				var column := instance_index % columns
 				var grid_row := int(instance_index / columns)
-				var x := start_x + GRASS_EDGE_INSET + (float(column) + rng.randf_range(0.40, 0.60)) * cell_x
-				var z := start_z + GRASS_EDGE_INSET + (float(grid_row) + rng.randf_range(0.40, 0.60)) * cell_z
+				var x := start_x + inset_x_start + (float(column) + rng.randf_range(0.40, 0.60)) * cell_x
+				var z := start_z + inset_z_start + (float(grid_row) + rng.randf_range(0.40, 0.60)) * cell_z
 
 				var tilt := Vector3(
 					rng.randf_range(-0.085, 0.085),
