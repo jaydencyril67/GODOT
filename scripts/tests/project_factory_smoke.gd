@@ -159,8 +159,8 @@ func _run_test() -> void:
 			return
 		gate_finish_shades[batch_material.resource_name] = true
 		var batch_channel_peak := maxf(batch_material.albedo_color.r, maxf(batch_material.albedo_color.g, batch_material.albedo_color.b))
-		darkest_finish = minf(darkest_finish, channel_peak)
-		brightest_finish = maxf(brightest_finish, channel_peak)
+		darkest_finish = minf(darkest_finish, batch_channel_peak)
+		brightest_finish = maxf(brightest_finish, batch_channel_peak)
 		roughness_floor = minf(roughness_floor, batch_material.roughness)
 		roughness_ceiling = maxf(roughness_ceiling, batch_material.roughness)
 		if batch.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
