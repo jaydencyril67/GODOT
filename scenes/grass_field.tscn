@@ -349,7 +349,7 @@ transform_array = PackedVector3Array(Vector3(-0.49636, 0.0, 0.74985), Vector3(0.
 
 [node name="GrassChunk_00_00" type="MultiMeshInstance3D" parent="."]
 position = Vector3(-345.28471, 0.0, -266.22777)
-custom_aabb = AABB(Vector3(-55, -2, -55), Vector3(110, 6, 110))
+custom_aabb = AABB(Vector3(-55.0, -2.0, -55.0), Vector3(110.0, 6.0, 110.0))
 multimesh = SubResource("GrassMultiMesh0")
 material_override = ExtResource("2_material")
 cast_shadow = 0
@@ -358,7 +358,7 @@ visibility_range_end_margin = 20.0
 
 [node name="GrassChunk_01_00" type="MultiMeshInstance3D" parent="."]
 position = Vector3(-245.28471, 0.0, -266.22777)
-custom_aabb = AABB(Vector3(-55, -2, -55), Vector3(110, 6, 110))
+custom_aabb = AABB(Vector3(-55.0, -2.0, -55.0), Vector3(110.0, 6.0, 110.0))
 multimesh = SubResource("GrassMultiMesh1")
 material_override = ExtResource("2_material")
 cast_shadow = 0
@@ -367,7 +367,7 @@ visibility_range_end_margin = 20.0
 
 [node name="GrassChunk_02_00" type="MultiMeshInstance3D" parent="."]
 position = Vector3(-145.28471, 0.0, -266.22777)
-custom_aabb = AABB(Vector3(-55, -2, -55), Vector3(110, 6, 110))
+custom_aabb = AABB(Vector3(-55.0, -2.0, -55.0), Vector3(110.0, 6.0, 110.0))
 multimesh = SubResource("GrassMultiMesh2")
 material_override = ExtResource("2_material")
 cast_shadow = 0
@@ -376,7 +376,7 @@ visibility_range_end_margin = 20.0
 
 [node name="GrassChunk_03_00" type="MultiMeshInstance3D" parent="."]
 position = Vector3(-45.28471, 0.0, -266.22777)
-custom_aabb = AABB(Vector3(-55, -2, -55), Vector3(110, 6, 110))
+custom_aabb = AABB(Vector3(-55.0, -2.0, -55.0), Vector3(110.0, 6.0, 110.0))
 multimesh = SubResource("GrassMultiMesh3")
 material_override = ExtResource("2_material")
 cast_shadow = 0
@@ -385,7 +385,7 @@ visibility_range_end_margin = 20.0
 
 [node name="GrassChunk_04_00" type="MultiMeshInstance3D" parent="."]
 position = Vector3(54.71529, 0.0, -266.22777)
-custom_aabb = AABB(Vector3(-55, -2, -55), Vector3(110, 6, 110))
+custom_aabb = AABB(Vector3(-55.0, -2.0, -55.0), Vector3(110.0, 6.0, 110.0))
 multimesh = SubResource("GrassMultiMesh4")
 material_override = ExtResource("2_material")
 cast_shadow = 0
@@ -394,7 +394,7 @@ visibility_range_end_margin = 20.0
 
 [node name="GrassChunk_05_00" type="MultiMeshInstance3D" parent="."]
 position = Vector3(154.71529, 0.0, -266.22777)
-custom_aabb = AABB(Vector3(-55, -2, -55), Vector3(110, 6, 110))
+custom_aabb = AABB(Vector3(-55.0, -2.0, -55.0), Vector3(110.0, 6.0, 110.0))
 multimesh = SubResource("GrassMultiMesh5")
 material_override = ExtResource("2_material")
 cast_shadow = 0
@@ -403,7 +403,7 @@ visibility_range_end_margin = 20.0
 
 [node name="GrassChunk_06_00" type="MultiMeshInstance3D" parent="."]
 position = Vector3(254.71529, 0.0, -266.22777)
-custom_aabb = AABB(Vector3(-55, -2, -55), Vector3(110, 6, 110))
+custom_aabb = AABB(Vector3(-55.0, -2.0, -55.0), Vector3(110.0, 6.0, 110.0))
 multimesh = SubResource("GrassMultiMesh6")
 material_override = ExtResource("2_material")
 cast_shadow = 0
@@ -412,7 +412,7 @@ visibility_range_end_margin = 20.0
 
 [node name="GrassChunk_07_00" type="MultiMeshInstance3D" parent="."]
 position = Vector3(350.00000, 0.0, -266.22777)
-custom_aabb = AABB(Vector3(-55, -2, -55), Vector3(110, 6, 110))
+custom_aabb = AABB(Vector3(-55.0, -2.0, -55.0), Vector3(110.0, 6.0, 110.0))
 multimesh = SubResource("GrassMultiMesh7")
 material_override = ExtResource("2_material")
 cast_shadow = 0
@@ -421,7 +421,7 @@ visibility_range_end_margin = 20.0
 
 [node name="GrassChunk_00_01" type="MultiMeshInstance3D" parent="."]
 position = Vector3(-345.28471, 0.0, -166.22777)
-custom_aabb = AABB(Vector3(-55, -2, -55), Vector3(110, 6, 110))
+custom_aabb = AABB(Vector3(-55.0, -2.0, -55.0), Vector3(110.0, 6.0, 110.0))
 multimesh = SubResource("GrassMultiMesh8")
 material_override = ExtResource("2_material")
 cast_shadow = 0
@@ -430,7 +430,7 @@ visibility_range_end_margin = 20.0
 
 [node name="GrassChunk_01_01" type="MultiMeshInstance3D" parent="."]
 position = Vector3(-245.28471, 0.0, -166.22777)
-custom_aabb = AABB(Vector3(-55, -2, -55), Vector3(110, 6, 110))
+custom_aabb = AABB(Vector3(-55.0, -2.0, -55.0), Vector3(110.0, 6.0, 110.0))
 multimesh = SubResource("GrassMultiMesh9")
 material_override = ExtResource("2_material")
 cast_shadow = 0
@@ -439,7 +439,7 @@ visibility_range_end_margin = 20.0
 
 [node name="GrassChunk_02_01" type="MultiMeshInstance3D" parent="."]
 position = Vector3(-145.28471, 0.0, -166.22777)
-custom_aabb = AABB(Vector3(-55, -2, -55), Vector3(110, 6, 110))
+custom_aabb = AABB(Vector3(-55.0, -2.0, -55.0), Vector3(110.0, 6.0, 110.0))
 multimesh = SubResource("GrassMultiMesh10")
 material_override = ExtResource("2_material")
 cast_shadow = 0
@@ -448,7 +448,7 @@ visibility_range_end_margin = 20.0
 
 [node name="GrassChunk_03_01" type="MultiMeshInstance3D" parent="."]
 position = Vector3(-45.28471, 0.0, -166.22777)
-custom_aabb = AABB(Vector3(-55, -2, -55), Vector3(110, 6, 110))
+custom_aabb = AABB(Vector3(-55.0, -2.0, -55.0), Vector3(110.0, 6.0, 110.0))
 multimesh = SubResource("GrassMultiMesh11")
 material_override = ExtResource("2_material")
 cast_shadow = 0
@@ -457,7 +457,7 @@ visibility_range_end_margin = 20.0
 
 [node name="GrassChunk_04_01" type="MultiMeshInstance3D" parent="."]
 position = Vector3(54.71529, 0.0, -166.22777)
-custom_aabb = AABB(Vector3(-55, -2, -55), Vector3(110, 6, 110))
+custom_aabb = AABB(Vector3(-55.0, -2.0, -55.0), Vector3(110.0, 6.0, 110.0))
 multimesh = SubResource("GrassMultiMesh12")
 material_override = ExtResource("2_material")
 cast_shadow = 0
@@ -466,7 +466,7 @@ visibility_range_end_margin = 20.0
 
 [node name="GrassChunk_05_01" type="MultiMeshInstance3D" parent="."]
 position = Vector3(154.71529, 0.0, -166.22777)
-custom_aabb = AABB(Vector3(-55, -2, -55), Vector3(110, 6, 110))
+custom_aabb = AABB(Vector3(-55.0, -2.0, -55.0), Vector3(110.0, 6.0, 110.0))
 multimesh = SubResource("GrassMultiMesh13")
 material_override = ExtResource("2_material")
 cast_shadow = 0
@@ -475,7 +475,7 @@ visibility_range_end_margin = 20.0
 
 [node name="GrassChunk_06_01" type="MultiMeshInstance3D" parent="."]
 position = Vector3(254.71529, 0.0, -166.22777)
-custom_aabb = AABB(Vector3(-55, -2, -55), Vector3(110, 6, 110))
+custom_aabb = AABB(Vector3(-55.0, -2.0, -55.0), Vector3(110.0, 6.0, 110.0))
 multimesh = SubResource("GrassMultiMesh14")
 material_override = ExtResource("2_material")
 cast_shadow = 0
@@ -484,7 +484,7 @@ visibility_range_end_margin = 20.0
 
 [node name="GrassChunk_07_01" type="MultiMeshInstance3D" parent="."]
 position = Vector3(350.00000, 0.0, -166.22777)
-custom_aabb = AABB(Vector3(-55, -2, -55), Vector3(110, 6, 110))
+custom_aabb = AABB(Vector3(-55.0, -2.0, -55.0), Vector3(110.0, 6.0, 110.0))
 multimesh = SubResource("GrassMultiMesh15")
 material_override = ExtResource("2_material")
 cast_shadow = 0
@@ -493,7 +493,7 @@ visibility_range_end_margin = 20.0
 
 [node name="GrassChunk_00_02" type="MultiMeshInstance3D" parent="."]
 position = Vector3(-345.28471, 0.0, -66.22777)
-custom_aabb = AABB(Vector3(-55, -2, -55), Vector3(110, 6, 110))
+custom_aabb = AABB(Vector3(-55.0, -2.0, -55.0), Vector3(110.0, 6.0, 110.0))
 multimesh = SubResource("GrassMultiMesh16")
 material_override = ExtResource("2_material")
 cast_shadow = 0
@@ -502,7 +502,7 @@ visibility_range_end_margin = 20.0
 
 [node name="GrassChunk_01_02" type="MultiMeshInstance3D" parent="."]
 position = Vector3(-245.28471, 0.0, -66.22777)
-custom_aabb = AABB(Vector3(-55, -2, -55), Vector3(110, 6, 110))
+custom_aabb = AABB(Vector3(-55.0, -2.0, -55.0), Vector3(110.0, 6.0, 110.0))
 multimesh = SubResource("GrassMultiMesh17")
 material_override = ExtResource("2_material")
 cast_shadow = 0
@@ -511,7 +511,7 @@ visibility_range_end_margin = 20.0
 
 [node name="GrassChunk_02_02" type="MultiMeshInstance3D" parent="."]
 position = Vector3(-145.28471, 0.0, -66.22777)
-custom_aabb = AABB(Vector3(-55, -2, -55), Vector3(110, 6, 110))
+custom_aabb = AABB(Vector3(-55.0, -2.0, -55.0), Vector3(110.0, 6.0, 110.0))
 multimesh = SubResource("GrassMultiMesh18")
 material_override = ExtResource("2_material")
 cast_shadow = 0
@@ -520,7 +520,7 @@ visibility_range_end_margin = 20.0
 
 [node name="GrassChunk_03_02" type="MultiMeshInstance3D" parent="."]
 position = Vector3(-45.28471, 0.0, -66.22777)
-custom_aabb = AABB(Vector3(-55, -2, -55), Vector3(110, 6, 110))
+custom_aabb = AABB(Vector3(-55.0, -2.0, -55.0), Vector3(110.0, 6.0, 110.0))
 multimesh = SubResource("GrassMultiMesh19")
 material_override = ExtResource("2_material")
 cast_shadow = 0
@@ -529,7 +529,7 @@ visibility_range_end_margin = 20.0
 
 [node name="GrassChunk_04_02" type="MultiMeshInstance3D" parent="."]
 position = Vector3(54.71529, 0.0, -66.22777)
-custom_aabb = AABB(Vector3(-55, -2, -55), Vector3(110, 6, 110))
+custom_aabb = AABB(Vector3(-55.0, -2.0, -55.0), Vector3(110.0, 6.0, 110.0))
 multimesh = SubResource("GrassMultiMesh20")
 material_override = ExtResource("2_material")
 cast_shadow = 0
@@ -538,7 +538,7 @@ visibility_range_end_margin = 20.0
 
 [node name="GrassChunk_05_02" type="MultiMeshInstance3D" parent="."]
 position = Vector3(154.71529, 0.0, -66.22777)
-custom_aabb = AABB(Vector3(-55, -2, -55), Vector3(110, 6, 110))
+custom_aabb = AABB(Vector3(-55.0, -2.0, -55.0), Vector3(110.0, 6.0, 110.0))
 multimesh = SubResource("GrassMultiMesh21")
 material_override = ExtResource("2_material")
 cast_shadow = 0
@@ -547,7 +547,7 @@ visibility_range_end_margin = 20.0
 
 [node name="GrassChunk_06_02" type="MultiMeshInstance3D" parent="."]
 position = Vector3(254.71529, 0.0, -66.22777)
-custom_aabb = AABB(Vector3(-55, -2, -55), Vector3(110, 6, 110))
+custom_aabb = AABB(Vector3(-55.0, -2.0, -55.0), Vector3(110.0, 6.0, 110.0))
 multimesh = SubResource("GrassMultiMesh22")
 material_override = ExtResource("2_material")
 cast_shadow = 0
@@ -556,7 +556,7 @@ visibility_range_end_margin = 20.0
 
 [node name="GrassChunk_07_02" type="MultiMeshInstance3D" parent="."]
 position = Vector3(350.00000, 0.0, -66.22777)
-custom_aabb = AABB(Vector3(-55, -2, -55), Vector3(110, 6, 110))
+custom_aabb = AABB(Vector3(-55.0, -2.0, -55.0), Vector3(110.0, 6.0, 110.0))
 multimesh = SubResource("GrassMultiMesh23")
 material_override = ExtResource("2_material")
 cast_shadow = 0
@@ -565,7 +565,7 @@ visibility_range_end_margin = 20.0
 
 [node name="GrassChunk_00_03" type="MultiMeshInstance3D" parent="."]
 position = Vector3(-345.28471, 0.0, 33.77223)
-custom_aabb = AABB(Vector3(-55, -2, -55), Vector3(110, 6, 110))
+custom_aabb = AABB(Vector3(-55.0, -2.0, -55.0), Vector3(110.0, 6.0, 110.0))
 multimesh = SubResource("GrassMultiMesh24")
 material_override = ExtResource("2_material")
 cast_shadow = 0
@@ -574,7 +574,7 @@ visibility_range_end_margin = 20.0
 
 [node name="GrassChunk_01_03" type="MultiMeshInstance3D" parent="."]
 position = Vector3(-245.28471, 0.0, 33.77223)
-custom_aabb = AABB(Vector3(-55, -2, -55), Vector3(110, 6, 110))
+custom_aabb = AABB(Vector3(-55.0, -2.0, -55.0), Vector3(110.0, 6.0, 110.0))
 multimesh = SubResource("GrassMultiMesh25")
 material_override = ExtResource("2_material")
 cast_shadow = 0
@@ -583,7 +583,7 @@ visibility_range_end_margin = 20.0
 
 [node name="GrassChunk_02_03" type="MultiMeshInstance3D" parent="."]
 position = Vector3(-145.28471, 0.0, 33.77223)
-custom_aabb = AABB(Vector3(-55, -2, -55), Vector3(110, 6, 110))
+custom_aabb = AABB(Vector3(-55.0, -2.0, -55.0), Vector3(110.0, 6.0, 110.0))
 multimesh = SubResource("GrassMultiMesh26")
 material_override = ExtResource("2_material")
 cast_shadow = 0
@@ -592,7 +592,7 @@ visibility_range_end_margin = 20.0
 
 [node name="GrassChunk_03_03" type="MultiMeshInstance3D" parent="."]
 position = Vector3(-45.28471, 0.0, 33.77223)
-custom_aabb = AABB(Vector3(-55, -2, -55), Vector3(110, 6, 110))
+custom_aabb = AABB(Vector3(-55.0, -2.0, -55.0), Vector3(110.0, 6.0, 110.0))
 multimesh = SubResource("GrassMultiMesh27")
 material_override = ExtResource("2_material")
 cast_shadow = 0
@@ -601,7 +601,7 @@ visibility_range_end_margin = 20.0
 
 [node name="GrassChunk_04_03" type="MultiMeshInstance3D" parent="."]
 position = Vector3(54.71529, 0.0, 33.77223)
-custom_aabb = AABB(Vector3(-55, -2, -55), Vector3(110, 6, 110))
+custom_aabb = AABB(Vector3(-55.0, -2.0, -55.0), Vector3(110.0, 6.0, 110.0))
 multimesh = SubResource("GrassMultiMesh28")
 material_override = ExtResource("2_material")
 cast_shadow = 0
@@ -610,7 +610,7 @@ visibility_range_end_margin = 20.0
 
 [node name="GrassChunk_05_03" type="MultiMeshInstance3D" parent="."]
 position = Vector3(154.71529, 0.0, 33.77223)
-custom_aabb = AABB(Vector3(-55, -2, -55), Vector3(110, 6, 110))
+custom_aabb = AABB(Vector3(-55.0, -2.0, -55.0), Vector3(110.0, 6.0, 110.0))
 multimesh = SubResource("GrassMultiMesh29")
 material_override = ExtResource("2_material")
 cast_shadow = 0
@@ -619,7 +619,7 @@ visibility_range_end_margin = 20.0
 
 [node name="GrassChunk_06_03" type="MultiMeshInstance3D" parent="."]
 position = Vector3(254.71529, 0.0, 33.77223)
-custom_aabb = AABB(Vector3(-55, -2, -55), Vector3(110, 6, 110))
+custom_aabb = AABB(Vector3(-55.0, -2.0, -55.0), Vector3(110.0, 6.0, 110.0))
 multimesh = SubResource("GrassMultiMesh30")
 material_override = ExtResource("2_material")
 cast_shadow = 0
@@ -628,7 +628,7 @@ visibility_range_end_margin = 20.0
 
 [node name="GrassChunk_07_03" type="MultiMeshInstance3D" parent="."]
 position = Vector3(350.00000, 0.0, 33.77223)
-custom_aabb = AABB(Vector3(-55, -2, -55), Vector3(110, 6, 110))
+custom_aabb = AABB(Vector3(-55.0, -2.0, -55.0), Vector3(110.0, 6.0, 110.0))
 multimesh = SubResource("GrassMultiMesh31")
 material_override = ExtResource("2_material")
 cast_shadow = 0
@@ -637,7 +637,7 @@ visibility_range_end_margin = 20.0
 
 [node name="GrassChunk_00_04" type="MultiMeshInstance3D" parent="."]
 position = Vector3(-345.28471, 0.0, 133.77223)
-custom_aabb = AABB(Vector3(-55, -2, -55), Vector3(110, 6, 110))
+custom_aabb = AABB(Vector3(-55.0, -2.0, -55.0), Vector3(110.0, 6.0, 110.0))
 multimesh = SubResource("GrassMultiMesh32")
 material_override = ExtResource("2_material")
 cast_shadow = 0
@@ -646,7 +646,7 @@ visibility_range_end_margin = 20.0
 
 [node name="GrassChunk_01_04" type="MultiMeshInstance3D" parent="."]
 position = Vector3(-245.28471, 0.0, 133.77223)
-custom_aabb = AABB(Vector3(-55, -2, -55), Vector3(110, 6, 110))
+custom_aabb = AABB(Vector3(-55.0, -2.0, -55.0), Vector3(110.0, 6.0, 110.0))
 multimesh = SubResource("GrassMultiMesh33")
 material_override = ExtResource("2_material")
 cast_shadow = 0
@@ -655,7 +655,7 @@ visibility_range_end_margin = 20.0
 
 [node name="GrassChunk_02_04" type="MultiMeshInstance3D" parent="."]
 position = Vector3(-145.28471, 0.0, 133.77223)
-custom_aabb = AABB(Vector3(-55, -2, -55), Vector3(110, 6, 110))
+custom_aabb = AABB(Vector3(-55.0, -2.0, -55.0), Vector3(110.0, 6.0, 110.0))
 multimesh = SubResource("GrassMultiMesh34")
 material_override = ExtResource("2_material")
 cast_shadow = 0
@@ -664,7 +664,7 @@ visibility_range_end_margin = 20.0
 
 [node name="GrassChunk_03_04" type="MultiMeshInstance3D" parent="."]
 position = Vector3(-45.28471, 0.0, 133.77223)
-custom_aabb = AABB(Vector3(-55, -2, -55), Vector3(110, 6, 110))
+custom_aabb = AABB(Vector3(-55.0, -2.0, -55.0), Vector3(110.0, 6.0, 110.0))
 multimesh = SubResource("GrassMultiMesh35")
 material_override = ExtResource("2_material")
 cast_shadow = 0
@@ -673,7 +673,7 @@ visibility_range_end_margin = 20.0
 
 [node name="GrassChunk_04_04" type="MultiMeshInstance3D" parent="."]
 position = Vector3(54.71529, 0.0, 133.77223)
-custom_aabb = AABB(Vector3(-55, -2, -55), Vector3(110, 6, 110))
+custom_aabb = AABB(Vector3(-55.0, -2.0, -55.0), Vector3(110.0, 6.0, 110.0))
 multimesh = SubResource("GrassMultiMesh36")
 material_override = ExtResource("2_material")
 cast_shadow = 0
@@ -682,7 +682,7 @@ visibility_range_end_margin = 20.0
 
 [node name="GrassChunk_05_04" type="MultiMeshInstance3D" parent="."]
 position = Vector3(154.71529, 0.0, 133.77223)
-custom_aabb = AABB(Vector3(-55, -2, -55), Vector3(110, 6, 110))
+custom_aabb = AABB(Vector3(-55.0, -2.0, -55.0), Vector3(110.0, 6.0, 110.0))
 multimesh = SubResource("GrassMultiMesh37")
 material_override = ExtResource("2_material")
 cast_shadow = 0
@@ -691,7 +691,7 @@ visibility_range_end_margin = 20.0
 
 [node name="GrassChunk_06_04" type="MultiMeshInstance3D" parent="."]
 position = Vector3(254.71529, 0.0, 133.77223)
-custom_aabb = AABB(Vector3(-55, -2, -55), Vector3(110, 6, 110))
+custom_aabb = AABB(Vector3(-55.0, -2.0, -55.0), Vector3(110.0, 6.0, 110.0))
 multimesh = SubResource("GrassMultiMesh38")
 material_override = ExtResource("2_material")
 cast_shadow = 0
@@ -700,7 +700,7 @@ visibility_range_end_margin = 20.0
 
 [node name="GrassChunk_07_04" type="MultiMeshInstance3D" parent="."]
 position = Vector3(350.00000, 0.0, 133.77223)
-custom_aabb = AABB(Vector3(-55, -2, -55), Vector3(110, 6, 110))
+custom_aabb = AABB(Vector3(-55.0, -2.0, -55.0), Vector3(110.0, 6.0, 110.0))
 multimesh = SubResource("GrassMultiMesh39")
 material_override = ExtResource("2_material")
 cast_shadow = 0
@@ -709,7 +709,7 @@ visibility_range_end_margin = 20.0
 
 [node name="GrassChunk_00_05" type="MultiMeshInstance3D" parent="."]
 position = Vector3(-345.28471, 0.0, 233.77223)
-custom_aabb = AABB(Vector3(-55, -2, -55), Vector3(110, 6, 110))
+custom_aabb = AABB(Vector3(-55.0, -2.0, -55.0), Vector3(110.0, 6.0, 110.0))
 multimesh = SubResource("GrassMultiMesh40")
 material_override = ExtResource("2_material")
 cast_shadow = 0
@@ -718,7 +718,7 @@ visibility_range_end_margin = 20.0
 
 [node name="GrassChunk_01_05" type="MultiMeshInstance3D" parent="."]
 position = Vector3(-245.28471, 0.0, 233.77223)
-custom_aabb = AABB(Vector3(-55, -2, -55), Vector3(110, 6, 110))
+custom_aabb = AABB(Vector3(-55.0, -2.0, -55.0), Vector3(110.0, 6.0, 110.0))
 multimesh = SubResource("GrassMultiMesh41")
 material_override = ExtResource("2_material")
 cast_shadow = 0
@@ -727,7 +727,7 @@ visibility_range_end_margin = 20.0
 
 [node name="GrassChunk_02_05" type="MultiMeshInstance3D" parent="."]
 position = Vector3(-145.28471, 0.0, 233.77223)
-custom_aabb = AABB(Vector3(-55, -2, -55), Vector3(110, 6, 110))
+custom_aabb = AABB(Vector3(-55.0, -2.0, -55.0), Vector3(110.0, 6.0, 110.0))
 multimesh = SubResource("GrassMultiMesh42")
 material_override = ExtResource("2_material")
 cast_shadow = 0
@@ -736,7 +736,7 @@ visibility_range_end_margin = 20.0
 
 [node name="GrassChunk_03_05" type="MultiMeshInstance3D" parent="."]
 position = Vector3(-45.28471, 0.0, 233.77223)
-custom_aabb = AABB(Vector3(-55, -2, -55), Vector3(110, 6, 110))
+custom_aabb = AABB(Vector3(-55.0, -2.0, -55.0), Vector3(110.0, 6.0, 110.0))
 multimesh = SubResource("GrassMultiMesh43")
 material_override = ExtResource("2_material")
 cast_shadow = 0
@@ -745,7 +745,7 @@ visibility_range_end_margin = 20.0
 
 [node name="GrassChunk_04_05" type="MultiMeshInstance3D" parent="."]
 position = Vector3(54.71529, 0.0, 233.77223)
-custom_aabb = AABB(Vector3(-55, -2, -55), Vector3(110, 6, 110))
+custom_aabb = AABB(Vector3(-55.0, -2.0, -55.0), Vector3(110.0, 6.0, 110.0))
 multimesh = SubResource("GrassMultiMesh44")
 material_override = ExtResource("2_material")
 cast_shadow = 0
@@ -754,7 +754,7 @@ visibility_range_end_margin = 20.0
 
 [node name="GrassChunk_05_05" type="MultiMeshInstance3D" parent="."]
 position = Vector3(154.71529, 0.0, 233.77223)
-custom_aabb = AABB(Vector3(-55, -2, -55), Vector3(110, 6, 110))
+custom_aabb = AABB(Vector3(-55.0, -2.0, -55.0), Vector3(110.0, 6.0, 110.0))
 multimesh = SubResource("GrassMultiMesh45")
 material_override = ExtResource("2_material")
 cast_shadow = 0
@@ -763,7 +763,7 @@ visibility_range_end_margin = 20.0
 
 [node name="GrassChunk_06_05" type="MultiMeshInstance3D" parent="."]
 position = Vector3(254.71529, 0.0, 233.77223)
-custom_aabb = AABB(Vector3(-55, -2, -55), Vector3(110, 6, 110))
+custom_aabb = AABB(Vector3(-55.0, -2.0, -55.0), Vector3(110.0, 6.0, 110.0))
 multimesh = SubResource("GrassMultiMesh46")
 material_override = ExtResource("2_material")
 cast_shadow = 0
@@ -772,7 +772,7 @@ visibility_range_end_margin = 20.0
 
 [node name="GrassChunk_07_05" type="MultiMeshInstance3D" parent="."]
 position = Vector3(350.00000, 0.0, 233.77223)
-custom_aabb = AABB(Vector3(-55, -2, -55), Vector3(110, 6, 110))
+custom_aabb = AABB(Vector3(-55.0, -2.0, -55.0), Vector3(110.0, 6.0, 110.0))
 multimesh = SubResource("GrassMultiMesh47")
 material_override = ExtResource("2_material")
 cast_shadow = 0
@@ -781,7 +781,7 @@ visibility_range_end_margin = 20.0
 
 [node name="GrassChunk_00_06" type="MultiMeshInstance3D" parent="."]
 position = Vector3(-345.28471, 0.0, 300.00000)
-custom_aabb = AABB(Vector3(-55, -2, -55), Vector3(110, 6, 110))
+custom_aabb = AABB(Vector3(-55.0, -2.0, -55.0), Vector3(110.0, 6.0, 110.0))
 multimesh = SubResource("GrassMultiMesh48")
 material_override = ExtResource("2_material")
 cast_shadow = 0
@@ -790,7 +790,7 @@ visibility_range_end_margin = 20.0
 
 [node name="GrassChunk_01_06" type="MultiMeshInstance3D" parent="."]
 position = Vector3(-245.28471, 0.0, 300.00000)
-custom_aabb = AABB(Vector3(-55, -2, -55), Vector3(110, 6, 110))
+custom_aabb = AABB(Vector3(-55.0, -2.0, -55.0), Vector3(110.0, 6.0, 110.0))
 multimesh = SubResource("GrassMultiMesh49")
 material_override = ExtResource("2_material")
 cast_shadow = 0
@@ -799,7 +799,7 @@ visibility_range_end_margin = 20.0
 
 [node name="GrassChunk_02_06" type="MultiMeshInstance3D" parent="."]
 position = Vector3(-145.28471, 0.0, 300.00000)
-custom_aabb = AABB(Vector3(-55, -2, -55), Vector3(110, 6, 110))
+custom_aabb = AABB(Vector3(-55.0, -2.0, -55.0), Vector3(110.0, 6.0, 110.0))
 multimesh = SubResource("GrassMultiMesh50")
 material_override = ExtResource("2_material")
 cast_shadow = 0
@@ -808,7 +808,7 @@ visibility_range_end_margin = 20.0
 
 [node name="GrassChunk_03_06" type="MultiMeshInstance3D" parent="."]
 position = Vector3(-45.28471, 0.0, 300.00000)
-custom_aabb = AABB(Vector3(-55, -2, -55), Vector3(110, 6, 110))
+custom_aabb = AABB(Vector3(-55.0, -2.0, -55.0), Vector3(110.0, 6.0, 110.0))
 multimesh = SubResource("GrassMultiMesh51")
 material_override = ExtResource("2_material")
 cast_shadow = 0
@@ -817,7 +817,7 @@ visibility_range_end_margin = 20.0
 
 [node name="GrassChunk_04_06" type="MultiMeshInstance3D" parent="."]
 position = Vector3(54.71529, 0.0, 300.00000)
-custom_aabb = AABB(Vector3(-55, -2, -55), Vector3(110, 6, 110))
+custom_aabb = AABB(Vector3(-55.0, -2.0, -55.0), Vector3(110.0, 6.0, 110.0))
 multimesh = SubResource("GrassMultiMesh52")
 material_override = ExtResource("2_material")
 cast_shadow = 0
@@ -826,7 +826,7 @@ visibility_range_end_margin = 20.0
 
 [node name="GrassChunk_05_06" type="MultiMeshInstance3D" parent="."]
 position = Vector3(154.71529, 0.0, 300.00000)
-custom_aabb = AABB(Vector3(-55, -2, -55), Vector3(110, 6, 110))
+custom_aabb = AABB(Vector3(-55.0, -2.0, -55.0), Vector3(110.0, 6.0, 110.0))
 multimesh = SubResource("GrassMultiMesh53")
 material_override = ExtResource("2_material")
 cast_shadow = 0
@@ -835,7 +835,7 @@ visibility_range_end_margin = 20.0
 
 [node name="GrassChunk_06_06" type="MultiMeshInstance3D" parent="."]
 position = Vector3(254.71529, 0.0, 300.00000)
-custom_aabb = AABB(Vector3(-55, -2, -55), Vector3(110, 6, 110))
+custom_aabb = AABB(Vector3(-55.0, -2.0, -55.0), Vector3(110.0, 6.0, 110.0))
 multimesh = SubResource("GrassMultiMesh54")
 material_override = ExtResource("2_material")
 cast_shadow = 0
@@ -844,7 +844,7 @@ visibility_range_end_margin = 20.0
 
 [node name="GrassChunk_07_06" type="MultiMeshInstance3D" parent="."]
 position = Vector3(350.00000, 0.0, 300.00000)
-custom_aabb = AABB(Vector3(-55, -2, -55), Vector3(110, 6, 110))
+custom_aabb = AABB(Vector3(-55.0, -2.0, -55.0), Vector3(110.0, 6.0, 110.0))
 multimesh = SubResource("GrassMultiMesh55")
 material_override = ExtResource("2_material")
 cast_shadow = 0
@@ -853,7 +853,7 @@ visibility_range_end_margin = 20.0
 
 [node name="GrassSpawnPatch" type="MultiMeshInstance3D" parent="."]
 position = Vector3(0.0, 0.0, -16.0)
-custom_aabb = AABB(Vector3(-16, -2, -18), Vector3(32, 6, 36))
+custom_aabb = AABB(Vector3(-16.0, -2.0, -18.0), Vector3(32.0, 6.0, 36.0))
 multimesh = SubResource("GrassSpawnPatch")
 material_override = ExtResource("2_material")
 cast_shadow = 0
