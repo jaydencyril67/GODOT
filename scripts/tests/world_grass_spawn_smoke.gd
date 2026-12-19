@@ -124,7 +124,7 @@ func _run_smoke_test() -> void:
 		_fail("Shrubs are too tightly packed; nearest centre gap is %.2f m." % nearest_gap)
 		return
 
-	print("WORLD_GRASS_SHRUB_SMOKE_TEST: PASS (%d spaced shrubs in %d independently culled patches; scale range %.2f–%.2f; minimum gap %.2f m)" % [total, patch_count, min_scale, max_scale, nearest_gap])
+	print("WORLD_GRASS_SPAWN_SMOKE_TEST: PASS (%d spaced shrubs in %d independently culled patches; scale range %.2f–%.2f; minimum gap %.2f m)" % [total, patch_count, min_scale, max_scale, nearest_gap])
 	quit(0)
 
 
