@@ -1,9 +1,6 @@
 name: Building Worksite and Facade Regression
 
 on:
-  push:
-    branches:
-      - main
   workflow_dispatch:
 
 permissions:
