@@ -370,6 +370,11 @@ func _build_factory_grass_geometry(grass_floor: Node3D) -> void:
 		grass_multimesh.mesh = shared_grass_mesh
 		grass_multimesh.instance_count = GRASS_TUFTS_PER_FIELD
 		grass_multimesh.custom_aabb = field_bounds
+		# One packed buffer stores each 3D transform (12 floats) plus vertex
+		# color (4 floats). Upload once after the staged CPU build rather than
+		# making 32,000 individual RenderingServer calls per strip.
+		var instance_buffer := PackedFloat32Array()
+		instance_buffer.resize(GRASS_TUFTS_PER_FIELD * 16)
 
 		var grass_field := MultiMeshInstance3D.new()
 		grass_field.name = "Grass_Blade_Field_%02d" % [strip_index + 1]
@@ -397,27 +402,41 @@ func _build_factory_grass_geometry(grass_floor: Node3D) -> void:
 					rng.randf_range(0.82, 1.10),
 					rng.randf_range(0.82, 1.16)
 				)
-				var blade_transform := Transform3D(
-					rotation_basis.scaled(blade_scale),
-					Vector3(x, -GRASS_EMBED_DEPTH, z)
+				var instance_basis := rotation_basis.scaled(blade_scale)
+				var instance_origin := Vector3(x, -GRASS_EMBED_DEPTH, z)
+				var buffer_offset := instance_index * 16
+				# Transform3D's row-major buffer order: X/Y/Z basis rows and origin.
+				instance_buffer[buffer_offset + 0] = instance_basis.x.x
+				instance_buffer[buffer_offset + 1] = instance_basis.y.x
+				instance_buffer[buffer_offset + 2] = instance_basis.z.x
+				instance_buffer[buffer_offset + 3] = instance_origin.x
+				instance_buffer[buffer_offset + 4] = instance_basis.x.y
+				instance_buffer[buffer_offset + 5] = instance_basis.y.y
+				instance_buffer[buffer_offset + 6] = instance_basis.z.y
+				instance_buffer[buffer_offset + 7] = instance_origin.y
+				instance_buffer[buffer_offset + 8] = instance_basis.x.z
+				instance_buffer[buffer_offset + 9] = instance_basis.y.z
+				instance_buffer[buffer_offset + 10] = instance_basis.z.z
+				instance_buffer[buffer_offset + 11] = instance_origin.z
+				var instance_color := Color(
+					rng.randf_range(0.82, 1.04),
+					rng.randf_range(0.89, 1.10),
+					rng.randf_range(0.78, 0.98),
+					1.0
 				)
-				grass_multimesh.set_instance_transform(instance_index, blade_transform)
-				grass_multimesh.set_instance_color(
-					instance_index,
-					Color(
-						rng.randf_range(0.82, 1.04),
-						rng.randf_range(0.89, 1.10),
-						rng.randf_range(0.78, 0.98),
-						1.0
-					)
-				)
+				instance_buffer[buffer_offset + 12] = instance_color.r
+				instance_buffer[buffer_offset + 13] = instance_color.g
+				instance_buffer[buffer_offset + 14] = instance_color.b
+				instance_buffer[buffer_offset + 15] = instance_color.a
 
 			generated_instances += batch_end - batch_start
 			# Spread the one-time build over frames while this strip remains hidden.
 			await get_tree().process_frame
 
+		# Upload the complete transform + color buffer in one operation.
+		grass_multimesh.buffer = instance_buffer
 		# Leave visible_instance_count at its Godot default (-1), which draws
-		# every allocated instance without mutating the finished transform buffer.
+		# every allocated instance.
 		var first_instance_position := grass_multimesh.get_instance_transform(0).origin
 		var last_instance_position := grass_multimesh.get_instance_transform(GRASS_TUFTS_PER_FIELD - 1).origin
 		if first_instance_position.distance_squared_to(Vector3.ZERO) < 0.000001 or last_instance_position.distance_squared_to(Vector3.ZERO) < 0.000001:
