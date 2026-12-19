@@ -20,6 +20,7 @@ const LOOK_SENSITIVITY := 0.0028
 
 var player: CharacterBody3D
 var camera: Camera3D
+var camera_pivot: Node3D
 var joystick: Control
 var jump_button: Button
 var run_button: Button
@@ -174,15 +175,22 @@ func _build_player() -> void:
 	collision.shape = capsule
 	collision.position.y = CAPSULE_HEIGHT * 0.5
 	player.add_child(collision)
+	camera_pivot = Node3D.new()
+	camera_pivot.name = "FirstPersonCameraPivot"
+	camera_pivot.position = Vector3(0.0, EYE_HEIGHT, 0.0)
+	player.add_child(camera_pivot)
 	camera = Camera3D.new()
 	camera.name = "PlayerCamera"
-	camera.position = Vector3(0.0, EYE_HEIGHT, 0.0)
-	camera.fov = 78.0
-	camera.near = 0.08
-	camera.far = 1200.0
-	camera.current = true
-	player.add_child(camera)
+	camera.position = Vector3.ZERO
+	camera.projection = Camera3D.PROJECTION_PERSPECTIVE
+	camera.fov = 75.0
+	camera.near = 0.1
+	# The plot diagonal is about 1,281 m; this range can see across the full site.
+	camera.far = 1400.0
+	camera.keep_aspect = Camera3D.KEEP_HEIGHT
+	camera_pivot.add_child(camera)
 	add_child(player)
+	camera.make_current()
 
 
 func _build_controls() -> void:
@@ -342,7 +350,7 @@ func _input(event: InputEvent) -> void:
 		elif not event.pressed and event.index == look_touch_index:
 			look_touch_index = -1
 	elif event is InputEventScreenDrag and event.index == look_touch_index:
-		var movement := event.position - last_look_position
+		var movement: Vector2 = event.position - last_look_position
 		last_look_position = event.position
 		_apply_look(movement)
 
@@ -352,8 +360,8 @@ func _apply_look(relative: Vector2) -> void:
 	pitch = clampf(pitch - relative.y * LOOK_SENSITIVITY, deg_to_rad(-85.0), deg_to_rad(85.0))
 	if is_instance_valid(player):
 		player.rotation.y = yaw
-	if is_instance_valid(camera):
-		camera.rotation.x = pitch
+	if is_instance_valid(camera_pivot):
+		camera_pivot.rotation.x = pitch
 
 
 func _on_back_pressed() -> void:
