@@ -13,6 +13,11 @@ const EYE := 1.62
 const BENT_EYE := 1.02
 const STAND_HEIGHT := 1.84
 const BENT_HEIGHT := 1.10
+const GRASS_TUFTS_PER_FIELD := 24000
+const GRASS_FIELD_COUNT := 4
+const GRASS_BUILD_BATCH_SIZE := 6000
+const GRASS_BLADE_HEIGHT := 0.078
+const GRASS_EMBED_DEPTH := 0.001
 const JUMP := 4.8
 const LOOK_SENSITIVITY := 0.004675
 var player: CharacterBody3D
@@ -39,7 +44,7 @@ func _ready() -> void:
 	set_meta("project_factory_ground_source", "res://scenes/project_factory_grass_floor.tscn")
 	set_meta("project_factory_ground_uses_textures", false)
 	set_meta("project_factory_ground_geometry_only", true)
-	set_meta("project_factory_ground_generation_at_runtime", false)
+	set_meta("project_factory_ground_generation_at_runtime", true)
 	set_meta("project_factory_uses_shared_campus_grass", false)
 	set_meta("project_factory_movement_source", "company_campus_first_person_character_controller")
 	set_meta("project_factory_uses_imported_assets", false)
@@ -48,15 +53,22 @@ func _ready() -> void:
 	set_meta("project_factory_gate_count", 0)
 	set_meta("project_factory_gate_previews_removed", true)
 	set_meta("project_factory_build_mode", "frame_budgeted_staged_loading")
-	set_meta("project_factory_performance_profile", "mobile_clear_midday_with_grass_geometry_shadows")
+	set_meta("project_factory_performance_profile", "mobile_clear_midday_with_shared_mesh_grass_shadows")
 	set_meta("project_factory_loading_stage", "environment")
 	set_meta("project_factory_uses_shared_campus_environment", true)
 	_build_environment()
 	await get_tree().process_frame
 	set_meta("project_factory_loading_stage", "authored_grass_geometry")
-	var authored_floor := get_node_or_null("Project_Factory_Grass_Geometry")
-	set_meta("project_factory_grass_floor_scene_loaded", is_instance_valid(authored_floor))
-	set_meta("project_factory_grass_floor_authored", is_instance_valid(authored_floor) and bool(authored_floor.get_meta("geometry_only_floor", false)))
+	var authored_floor := get_node_or_null("Project_Factory_Grass_Geometry") as Node3D
+	if not is_instance_valid(authored_floor):
+		push_error("[Project Factory] The authored walkable grass-floor scene could not be loaded.")
+		return
+	await _build_factory_grass_geometry(authored_floor)
+	set_meta("project_factory_grass_floor_scene_loaded", true)
+	set_meta("project_factory_grass_floor_authored", bool(authored_floor.get_meta("geometry_only_floor", false)))
+	set_meta("project_factory_grass_geometry_instances", int(authored_floor.get_meta("grass_geometry_instances", 0)))
+	set_meta("project_factory_grass_blade_instances", int(authored_floor.get_meta("grass_blade_instances", 0)))
+	set_meta("project_factory_grass_mesh_reused", bool(authored_floor.get_meta("grass_mesh_reused", false)))
 	await get_tree().process_frame
 	set_meta("project_factory_loading_stage", "player")
 	_build_player()
@@ -313,3 +325,147 @@ func _unhandled_input(event: InputEvent) -> void:
 		if total.length() >= 9.0:
 			_rotate_camera(total if not mouse_look_dragging else event.relative)
 			mouse_look_dragging = true
+
+
+func _build_factory_grass_geometry(grass_floor: Node3D) -> void:
+	var shared_grass_mesh := _create_factory_grass_tuft_mesh()
+	var grass_material := StandardMaterial3D.new()
+	grass_material.albedo_color = Color.WHITE
+	grass_material.vertex_color_use_as_albedo = true
+	grass_material.roughness = 0.84
+	grass_material.metallic = 0.0
+	grass_material.metallic_specular = 0.30
+	grass_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	grass_material.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX
+	shared_grass_mesh.surface_set_material(0, grass_material)
+
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 4268127
+	var generated_instances := 0
+
+	# Four spatially culled fields share this one tiny, texture-free tuft mesh.
+	# Each tuft has four crossed blades; the field split keeps mobile rendering
+	# work local to the visible quarter of the floor.
+	for quadrant in range(GRASS_FIELD_COUNT):
+		var start_x := -HALF if quadrant % 2 == 0 else 0.0
+		var start_z := -HALF if quadrant < 2 else 0.0
+		var columns := int(ceil(sqrt(float(GRASS_TUFTS_PER_FIELD))))
+		var rows := int(ceil(float(GRASS_TUFTS_PER_FIELD) / float(columns)))
+		var cell_x := HALF / float(columns)
+		var cell_z := HALF / float(rows)
+		var field_bounds := AABB(
+			Vector3(start_x - 0.02, -0.01, start_z - 0.02),
+			Vector3(HALF + 0.04, 0.11, HALF + 0.04)
+		)
+
+		var grass_multimesh := MultiMesh.new()
+		grass_multimesh.transform_format = MultiMesh.TRANSFORM_3D
+		grass_multimesh.use_colors = true
+		grass_multimesh.mesh = shared_grass_mesh
+		grass_multimesh.instance_count = GRASS_TUFTS_PER_FIELD
+		grass_multimesh.visible_instance_count = 0
+		grass_multimesh.custom_aabb = field_bounds
+
+		var grass_field := MultiMeshInstance3D.new()
+		grass_field.name = "Grass_Blade_Field_%02d" % [quadrant + 1]
+		grass_field.multimesh = grass_multimesh
+		grass_field.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		grass_field.custom_aabb = field_bounds
+		grass_field.gi_mode = 0
+		grass_field.set_meta("shared_grass_mesh_resource", true)
+		grass_field.set_meta("grass_quadrant_index", quadrant)
+		grass_floor.add_child(grass_field)
+
+		for batch_start in range(0, GRASS_TUFTS_PER_FIELD, GRASS_BUILD_BATCH_SIZE):
+			var batch_end := mini(batch_start + GRASS_BUILD_BATCH_SIZE, GRASS_TUFTS_PER_FIELD)
+			for instance_index in range(batch_start, batch_end):
+				var column := instance_index % columns
+				var grid_row := int(instance_index / columns)
+				var x := start_x + (float(column) + rng.randf_range(0.12, 0.88)) * cell_x
+				var z := start_z + (float(grid_row) + rng.randf_range(0.12, 0.88)) * cell_z
+
+				var tilt := Vector3(
+					rng.randf_range(-0.085, 0.085),
+					rng.randf_range(0.0, TAU),
+					rng.randf_range(-0.085, 0.085)
+				)
+				var rotation_basis := Basis.from_euler(tilt)
+				var blade_scale := Vector3(
+					rng.randf_range(0.82, 1.16),
+					rng.randf_range(0.82, 1.10),
+					rng.randf_range(0.82, 1.16)
+				)
+				var blade_transform := Transform3D(
+					rotation_basis.scaled(blade_scale),
+					Vector3(x, -GRASS_EMBED_DEPTH, z)
+				)
+				grass_multimesh.set_instance_transform(instance_index, blade_transform)
+				grass_multimesh.set_instance_color(
+					instance_index,
+					Color(
+						rng.randf_range(0.82, 1.04),
+						rng.randf_range(0.89, 1.10),
+						rng.randf_range(0.78, 0.98),
+						1.0
+					)
+				)
+
+			grass_multimesh.visible_instance_count = batch_end
+			generated_instances += batch_end - batch_start
+			# Spread the one-time build over frames to avoid a large mobile hitch.
+			await get_tree().process_frame
+
+	grass_floor.set_meta("geometry_only_floor", true)
+	grass_floor.set_meta("uses_textures", false)
+	grass_floor.set_meta("authored_scene_only", false)
+	grass_floor.set_meta("grass_geometry_style", "tiny_raised_shared_mesh_multimesh_lawn")
+	grass_floor.set_meta("grass_mesh_reused", true)
+	grass_floor.set_meta("grass_field_count", GRASS_FIELD_COUNT)
+	grass_floor.set_meta("grass_geometry_instances", generated_instances)
+	grass_floor.set_meta("grass_blades_per_instance", 4)
+	grass_floor.set_meta("grass_blade_instances", generated_instances * 4)
+	grass_floor.set_meta("grass_blade_height_max_m", GRASS_BLADE_HEIGHT * 1.10)
+	grass_floor.set_meta("grass_floor_width_m", AREA)
+	grass_floor.set_meta("grass_floor_depth_m", AREA)
+	grass_floor.set_meta("grass_roots_embedded_in_ground_m", GRASS_EMBED_DEPTH)
+	grass_floor.set_meta("full_floor_geometry", true)
+	grass_floor.set_meta("full_floor_walkable", true)
+	grass_floor.set_meta("grass_generation_complete", generated_instances == GRASS_TUFTS_PER_FIELD * GRASS_FIELD_COUNT)
+	set_meta("project_factory_grass_generation_complete", generated_instances == GRASS_TUFTS_PER_FIELD * GRASS_FIELD_COUNT)
+
+func _create_factory_grass_tuft_mesh() -> ArrayMesh:
+	var vertices := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var colors := PackedColorArray()
+
+	# Four slim triangular leaves cross at the root to create one reusable tuft.
+	for blade_index in range(4):
+		var angle := float(blade_index) * PI * 0.25
+		var direction := Vector3(cos(angle), 0.0, sin(angle))
+		var side := Vector3(-direction.z, 0.0, direction.x)
+		var left_root := -side * 0.0021
+		var right_root := side * 0.0021
+		var tip := direction * 0.006 + Vector3.UP * GRASS_BLADE_HEIGHT
+		var face_normal := (right_root - left_root).cross(tip - left_root).normalized()
+
+		vertices.append(left_root)
+		vertices.append(right_root)
+		vertices.append(tip)
+		normals.append(face_normal)
+		normals.append(face_normal)
+		normals.append(face_normal)
+		colors.append(Color(0.13, 0.31, 0.10, 1.0))
+		colors.append(Color(0.20, 0.43, 0.14, 1.0))
+		colors.append(Color(0.46, 0.73, 0.29, 1.0))
+
+	var arrays: Array = []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = vertices
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_COLOR] = colors
+
+	var grass_mesh := ArrayMesh.new()
+	grass_mesh.resource_name = "Project_Factory_Shared_Tiny_Grass_Tuft"
+	grass_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	grass_mesh.set_meta("geometry_only_grass_mesh", true)
+	return grass_mesh
