@@ -2,8 +2,8 @@ extends SceneTree
 
 const WORLD_SCENE := "res://scenes/World.tscn"
 const EXPECTED_GRASS_CLUMPS := 4096
-const EXPECTED_BLADE_MESH_VERTICES := 720
 const EXPECTED_MIN_CHUNKS := 40
+const EXPECTED_SPAWN_CLUMPS := ["GrassClumpLeft", "GrassClumpRight"]
 
 
 func _initialize() -> void:
@@ -26,6 +26,13 @@ func _run_smoke_test() -> void:
 	if world.get_node_or_null("SingleTree") != null:
 		_fail("The old tree is still present.")
 		return
+
+	for clump_name in EXPECTED_SPAWN_CLUMPS:
+		var spawn_clump := world.get_node_or_null(NodePath(clump_name)) as Node3D
+		if spawn_clump == null:
+			_fail("Missing original spawn clump: " + clump_name)
+			return
+
 	var source := load("res://scenes/grass_clump.tscn") as PackedScene
 	if source == null:
 		_fail("Reusable authored grass_clump.tscn could not be loaded.")
@@ -35,12 +42,15 @@ func _run_smoke_test() -> void:
 		_fail("Reusable grass clump must use one combined mesh for efficient rendering.")
 		return
 	var mesh_instance := clump.get_child(0) as MeshInstance3D
-	if mesh_instance == null or mesh_instance.mesh == null:
-		_fail("Reusable grass clump has no combined blade mesh.")
+	if mesh_instance == null or mesh_instance.mesh == null or mesh_instance.mesh.get_surface_count() < 1:
+		_fail("Reusable grass clump has no importable combined blade mesh.")
+		return
+	if not mesh_instance.material_override is ShaderMaterial:
+		_fail("Reusable grass clump lost its multigradient green material.")
 		return
 	if mesh_instance.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
 		_fail("Grass clump source must not cast shadows.")
-		return
+
 	var field := world.get_node_or_null("GrassField") as Node3D
 	if field == null:
 		_fail("World-wide authored GrassField scene is missing.")
@@ -55,11 +65,17 @@ func _run_smoke_test() -> void:
 		if chunk.multimesh == null or chunk.multimesh.mesh == null:
 			_fail("Grass chunk has no authored MultiMesh mesh.")
 			return
+		if chunk.multimesh.mesh.get_surface_count() < 1:
+			_fail("Grass chunk mesh has no renderable surface.")
+			return
 		if chunk.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
 			_fail("Grass chunks must not cast shadows.")
 			return
 		if chunk.visibility_range_end <= 0.0:
 			_fail("Grass chunk must have a finite visibility range.")
+			return
+		if chunk.position.length() < 1.0:
+			_fail("Grass chunk is missing its own culling centre.")
 			return
 		total += chunk.multimesh.instance_count
 		chunks += 1
