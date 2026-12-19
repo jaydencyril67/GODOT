@@ -1173,10 +1173,14 @@ func _run_test_body() -> void:
 	if terrain_material == null or terrain_material.albedo_color != Color.WHITE or terrain_material.albedo_texture == null or terrain_material.shading_mode != BaseMaterial3D.SHADING_MODE_PER_PIXEL or terrain_material.uv1_scale != Vector3(800.0 / 3.0, 600.0 / 3.0, 1.0):
 		_fail("The shared campus ground must use a textured dark asphalt-grey surface, not black charcoal.")
 		return
+	var terrain_plane := terrain_surface.mesh as PlaneMesh if terrain_surface != null else null
+	if terrain_plane == null or terrain_plane.size != Vector2(800.0, 600.0) or terrain_plane.subdivide_width != 1 or terrain_plane.subdivide_depth != 1:
+		_fail("The world asphalt ground must remain one completely flat, unsubdivided plane.")
+		return
 	if road_surface_material.albedo_texture != terrain_material.albedo_texture:
 		_fail("Campus roads and the shared terrain must reuse one asphalt texture resource to avoid duplicate texture memory.")
 		return
-	if str(terrain_surface.get_meta("ground_surface_style", "")) != "dense_tileable_bitumen_mineral_aggregate" or str(terrain_surface.get_meta("ground_base_color", "")) != "#34383A" or float(terrain_surface.get_meta("ground_texture_repeat_metres", 0.0)) != 3.0 or str(terrain_surface.get_meta("ground_render_strategy", "")) != "single_plane_shared_256px_mipmapped_texture":
+	if str(terrain_surface.get_meta("ground_surface_style", "")) != "dense_tileable_bitumen_mineral_aggregate" or str(terrain_surface.get_meta("ground_base_color", "")) != "#101214" or float(terrain_surface.get_meta("ground_texture_repeat_metres", 0.0)) != 3.0 or str(terrain_surface.get_meta("ground_render_strategy", "")) != "single_plane_shared_256px_mipmapped_texture":
 		_fail("The shared campus floor is missing its asphalt-grey surface style metadata.")
 		return
 	var asphalt_image := (terrain_material.albedo_texture as ImageTexture).get_image()
