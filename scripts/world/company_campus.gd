@@ -19,7 +19,6 @@ const CampusBuildingPlacementManagerScript = preload("res://scripts/world/campus
 const OSPhoneModelScript = preload("res://scripts/os_worksite_phone_model.gd")
 const OwnedPlotGateConstructionManagerScript = preload("res://scripts/world/owned_plot_gate_construction_manager.gd")
 const AuthoredSceneLoader = preload("res://scripts/core/authored_scene_loader.gd")
-const GateMaterialLibraryScript = preload("res://scripts/world/gate_material_library.gd")
 const CAMPUS_STANDARD_GATE_SCENE_PATH := "res://scenes/gates/standard_gate.tscn"
 const GROUND_CONSTRUCTION_WORKSITE_SCENE_PATH := "res://scenes/ground_construction_worksite.tscn"
 const CAMPUS_GROUND_BASE_SCENE_PATH := "res://scenes/campus_ground_base.tscn"
