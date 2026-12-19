@@ -20,35 +20,62 @@ float hash21(vec2 p) {
     return fract(p.x * p.y);
 }
 
-float value_noise(vec2 p) {
+// Evaluate value noise and its analytic gradient from the same four corner hashes.
+vec3 value_noise_gradient(vec2 p) {
     vec2 i = floor(p);
     vec2 f = fract(p);
-    f = f * f * (3.0 - 2.0 * f);
+    vec2 smooth_f = f * f * (3.0 - 2.0 * f);
+    vec2 smooth_gradient = 6.0 * f * (1.0 - f);
+
     float a = hash21(i);
     float b = hash21(i + vec2(1.0, 0.0));
     float c = hash21(i + vec2(0.0, 1.0));
     float d = hash21(i + vec2(1.0, 1.0));
-    return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+
+    float lower = mix(a, b, smooth_f.x);
+    float upper = mix(c, d, smooth_f.x);
+    float value = mix(lower, upper, smooth_f.y);
+    float gradient_x = mix(b - a, d - c, smooth_f.y) * smooth_gradient.x;
+    float gradient_y = (upper - lower) * smooth_gradient.y;
+    return vec3(value, gradient_x, gradient_y);
 }
 
-float sand_height(vec2 p) {
-    float broad = value_noise(p * 0.010) * 0.48;
-    float medium = value_noise(p * 0.032) * 0.32;
-    float rough = value_noise(p * 0.060) * 0.20;
+// Height and slope are derived together, avoiding four extra terrain samples
+// for the normal calculation at every displaced vertex.
+vec3 sand_height_gradient(vec2 p) {
+    vec3 broad_noise = value_noise_gradient(p * 0.010);
+    vec3 medium_noise = value_noise_gradient(p * 0.032);
+    vec3 rough_noise = value_noise_gradient(p * 0.060);
+
+    float broad = broad_noise.x * 0.48;
+    float medium = medium_noise.x * 0.32;
+    float rough = rough_noise.x * 0.20;
     float dark_bump_shape = 1.0 - abs(rough * 2.0 - 1.0);
-    return ((broad + medium + rough) - 0.5) * terrain_height
+
+    float height = ((broad + medium + rough) - 0.5) * terrain_height
         + (dark_bump_shape - 0.5) * detail_height;
+
+    float bump_slope = (rough >= 0.5) ? -2.0 : 2.0;
+    vec2 height_gradient = (
+        broad_noise.yz * (0.48 * 0.010)
+        + medium_noise.yz * (0.32 * 0.032)
+        + rough_noise.yz * (0.20 * 0.060)
+    ) * terrain_height;
+    height_gradient += rough_noise.yz * (0.20 * 0.060 * bump_slope * detail_height);
+
+    return vec3(height, height_gradient);
 }
 
 void vertex() {
     // Shared world coordinates keep displacement and colour continuous across chunks.
     vec3 world_vertex = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
     vec2 ground_position = world_vertex.xz;
-    VERTEX.y += sand_height(ground_position);
+    vec3 terrain_sample = sand_height_gradient(ground_position);
+    VERTEX.y += terrain_sample.x;
     terrain_world_position = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 
-    float broad_colour = value_noise(ground_position * 0.018);
-    float bump_colour = value_noise(ground_position * 0.070);
+    float broad_colour = value_noise_gradient(ground_position * 0.018).x;
+    float bump_colour = value_noise_gradient(ground_position * 0.070).x;
     float dark_bump_mask = smoothstep(0.42, 0.76, bump_colour);
     float vertex_sand_tint = clamp(
         0.10 + broad_colour * 0.32 + bump_colour * 0.14
@@ -58,15 +85,10 @@ void vertex() {
     );
     COLOR = vec4(vertex_sand_tint, vertex_sand_tint, vertex_sand_tint, 1.0);
 
-    float normal_step = 2.5;
-    float height_left = sand_height(ground_position - vec2(normal_step, 0.0));
-    float height_right = sand_height(ground_position + vec2(normal_step, 0.0));
-    float height_back = sand_height(ground_position - vec2(0.0, normal_step));
-    float height_front = sand_height(ground_position + vec2(0.0, normal_step));
     NORMAL = normalize(vec3(
-        height_left - height_right,
-        normal_step * 2.0,
-        height_back - height_front
+        -terrain_sample.y,
+        1.0,
+        -terrain_sample.z
     ));
 }
 
