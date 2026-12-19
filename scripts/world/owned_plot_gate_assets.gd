@@ -1,7 +1,7 @@
 extends RefCounted
 
 ## The Project Factory is the single source of truth for campus gate geometry.
-## Legacy catalogue IDs are retained so existing saved purchases remain valid.
+## Catalogue IDs are stable saved-purchase keys; player-facing tier names stay explicit below.
 const GateMaterialLibraryScript = preload("res://scripts/world/gate_material_library.gd")
 static var _packed_gate_scenes: Dictionary = {}
 
@@ -9,10 +9,10 @@ static var _campus_standard_gate_visual_cache: Array[Dictionary] = []
 static var _campus_standard_gate_fallback_material: StandardMaterial3D
 
 const DESIGNS := [
-	{"id":"standard","model_id":"standard","name":"Standard Gate","descriptor":"COMMERCIAL STEEL ENTRANCE","description":"The Project Factory's layered graphite-and-silver double-leaf entrance.","price":5000,"duration_days":15,"scene_path":"res://scenes/gates/standard_gate.tscn","operation_mode":"hinged_double_leaf","panel_node":""},
-	{"id":"modern","model_id":"premium","name":"Premium Gate","descriptor":"BLACK AND EMERALD ARCHITECTURAL ENTRANCE","description":"The Project Factory's sculpted black-and-emerald double-leaf entrance.","price":8000,"duration_days":20,"scene_path":"res://scenes/gates/premium_gate.tscn","operation_mode":"hinged_double_leaf","panel_node":""},
-	{"id":"premium","model_id":"luxury","name":"Luxury Gate","descriptor":"LUXURY SLIDING ARCHITECTURAL ENTRANCE","description":"The Project Factory's rich crimson architectural gate with a powered sliding panel.","price":12000,"duration_days":25,"scene_path":"res://scenes/gates/luxury_gate.tscn","operation_mode":"single_panel_sliding","panel_node":"GateSlidePanel"},
-	{"id":"high_security","model_id":"elite","name":"Elite Gate","descriptor":"ELITE GOLD AND SAPPHIRE SLIDING ENTRANCE","description":"The Project Factory's detailed obsidian, gold and sapphire sliding entrance.","price":15000,"duration_days":30,"scene_path":"res://scenes/gates/elite_gate.tscn","operation_mode":"single_panel_sliding","panel_node":"GateSlidingPanel"}
+	{"id":"standard","model_id":"standard","name":"Standard","descriptor":"COMMERCIAL STEEL ENTRANCE","description":"The Project Factory's layered graphite-and-silver double-leaf entrance.","price":5000,"duration_days":15,"scene_path":"res://scenes/gates/standard_gate.tscn","operation_mode":"hinged_double_leaf","panel_node":""},
+	{"id":"modern","model_id":"premium","name":"Premium","descriptor":"BLACK AND EMERALD ARCHITECTURAL ENTRANCE","description":"The Project Factory's sculpted black-and-emerald double-leaf entrance.","price":8000,"duration_days":20,"scene_path":"res://scenes/gates/premium_gate.tscn","operation_mode":"hinged_double_leaf","panel_node":""},
+	{"id":"premium","model_id":"luxury","name":"Luxury","descriptor":"LUXURY SLIDING ARCHITECTURAL ENTRANCE","description":"The Project Factory's rich crimson architectural gate with a powered sliding panel.","price":12000,"duration_days":25,"scene_path":"res://scenes/gates/luxury_gate.tscn","operation_mode":"single_panel_sliding","panel_node":"GateSlidePanel"},
+	{"id":"high_security","model_id":"elite","name":"Elite","descriptor":"ELITE GOLD AND SAPPHIRE SLIDING ENTRANCE","description":"The Project Factory's detailed obsidian, gold and sapphire sliding entrance.","price":15000,"duration_days":30,"scene_path":"res://scenes/gates/elite_gate.tscn","operation_mode":"single_panel_sliding","panel_node":"GateSlidingPanel"}
 ]
 
 static func get_designs() -> Array[Dictionary]:
