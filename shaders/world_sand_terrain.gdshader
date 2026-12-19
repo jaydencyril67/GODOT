@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode diffuse_burley, specular_schlick_ggx;
+render_mode diffuse_burley, specular_disabled;
 
 uniform vec3 sand_base_color : source_color = vec3(0.25, 0.17, 0.10);
 uniform vec3 sand_light_color : source_color = vec3(0.36, 0.25, 0.15);
