@@ -28,7 +28,6 @@ const GroundSurfaceLibraryScript = preload("res://scripts/world/ground_surface_l
 const FenceGeometryScript = preload("res://scripts/world/fence_geometry.gd")
 const FenceMaterialLibraryScript = preload("res://scripts/world/fence_material_library.gd")
 const GateAssetsScript = preload("res://scripts/world/owned_plot_gate_assets.gd")
-const StandardProjectFactoryGateScene: PackedScene = preload("res://scenes/gates/standard_gate.tscn")
 const TrackedExcavatorScene: PackedScene = preload("res://assets/machinery/tracked_excavator.glb")
 const TelehandlerScene: PackedScene = preload("res://assets/machinery/telehandler.glb")
 const CampusBuildingConstructionManagerScript = preload("res://scripts/world/campus_building_construction_manager.gd")
@@ -2424,10 +2423,7 @@ func _refresh_property_gate_counts(gates_root: Node3D) -> void:
 
 func _build_locked_property_gate(gates_root: Node3D, section_center: Vector3, section_index: int, side: String, parcel_accessible: bool) -> StaticBody3D:
 	var parcel_id := "LAND-%02d" % (section_index + 1)
-	var gate := AuthoredSceneLoader.instantiate_scene(
-		CAMPUS_STANDARD_GATE_SCENE_PATH,
-		"Campus Project Factory Standard Gate"
-	) as StaticBody3D
+	var gate := GateAssetsScript.instantiate_gate_body("standard")
 	if not is_instance_valid(gate):
 		push_error("[Campus] Could not instantiate the Project Factory Standard Gate scene.")
 		return null
@@ -2444,6 +2440,7 @@ func _build_locked_property_gate(gates_root: Node3D, section_center: Vector3, se
 	gate.set_meta("gate_design_id", "standard")
 	gate.set_meta("gate_model_id", "standard")
 	gate.set_meta("gate_asset_source", "project_factory_standard_gate")
+	gate.set_meta("gate_factory_scene_path", CAMPUS_STANDARD_GATE_SCENE_PATH)
 	gate.add_to_group("locked_land_gates")
 
 	var gate_offset := Vector3.ZERO
