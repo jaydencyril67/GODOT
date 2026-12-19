@@ -147,6 +147,9 @@ func _run_test() -> void:
 	if str(gate.get_meta("gate_colour_profile", "")) != "painted_black_silver_multitone" or int(gate.get_meta("gate_material_tone_count", 0)) != 13:
 		_fail("The Standard Gate must declare its authored 13-tone textureless black-and-silver paint finish.")
 		return
+	if str(gate.get_meta("gate_colour_depth_system", "")) == "":
+		_fail("The Standard Gate must declare its layered painted-metal shade and highlight system.")
+		return
 	for mesh_value in gate.find_children("*", "MeshInstance3D", true, false):
 		var mesh_node := mesh_value as MeshInstance3D
 		var mesh_material := mesh_node.material_override as StandardMaterial3D
@@ -340,9 +343,10 @@ func _run_test() -> void:
 		return
 	var elite_rounded_fin_batch := elite_panel.get_node_or_null("Panel_Sculpted_Fins_Batch_08") as MultiMeshInstance3D
 	var elite_rounded_frame := elite_panel.get_node_or_null("Panel_Front_Outer_Frame_Left") as MeshInstance3D
+	var elite_round_backplate := elite_panel.get_node_or_null("Panel_Centre_Ornament_Backplate") as MeshInstance3D
 	var elite_crest_ring := elite_panel.get_node_or_null("Panel_Centre_Crest_Gold_Ring") as MeshInstance3D
-	if elite_rounded_fin_batch == null or elite_rounded_fin_batch.multimesh == null or not (elite_rounded_fin_batch.multimesh.mesh is CylinderMesh) or elite_rounded_frame == null or not (elite_rounded_frame.mesh is CylinderMesh) or elite_crest_ring == null or not (elite_crest_ring.mesh is TorusMesh):
-		_fail("Elite Gate's batched fins, frame members and gold crest ring must use smooth cylindrical and toroidal geometry.")
+	if elite_rounded_fin_batch == null or elite_rounded_fin_batch.multimesh == null or not (elite_rounded_fin_batch.multimesh.mesh is CylinderMesh) or elite_rounded_frame == null or not (elite_rounded_frame.mesh is CylinderMesh) or elite_round_backplate == null or not (elite_round_backplate.mesh is CylinderMesh) or elite_crest_ring == null or not (elite_crest_ring.mesh is TorusMesh):
+		_fail("Elite Gate's batched fins, frame members, circular ornament and gold crest ring must use smooth cylindrical and toroidal geometry.")
 		return
 	if not is_equal_approx(float(elite_gate.get_meta("gate_total_opening_width_metres", 0.0)), 7.20) or not is_equal_approx(float(elite_gate.get_meta("gate_panel_width_metres", 0.0)), 7.90) or not is_equal_approx(float(elite_gate.get_meta("gate_panel_height_metres", 0.0)), 2.62) or not is_equal_approx(float(elite_gate.get_meta("gate_slide_travel_metres", 0.0)), 8.35):
 		_fail("Elite Gate opening, panel or sliding travel dimensions are incorrect.")
