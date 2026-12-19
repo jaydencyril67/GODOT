@@ -174,11 +174,22 @@ static func create_gate_model(design_id: String, leaves_open: bool = false) -> N
 ## Make a compact static campus visual from the exact authored Standard Gate model.
 ## Campus plot barriers never animate; merge same-material meshes once and reuse the
 ## cached ArrayMesh/MultiMesh resources across all parcel gates to keep mobile draw calls low.
-static func create_campus_standard_gate_visual(source_model: Node3D) -> Node3D:
-	if not is_instance_valid(source_model):
-		return null
+static func create_campus_standard_gate_visual(source_model: Node3D = null) -> Node3D:
+	var template_body: StaticBody3D
+	var model_source := source_model
+	if _campus_standard_gate_visual_cache.is_empty() and not is_instance_valid(model_source):
+		template_body = instantiate_gate_body("standard")
+		if not is_instance_valid(template_body):
+			return null
+		model_source = configure_gate_body(template_body, "standard", false, true)
 	if _campus_standard_gate_visual_cache.is_empty():
-		_build_campus_standard_gate_visual_cache(source_model)
+		if not is_instance_valid(model_source):
+			if is_instance_valid(template_body):
+				template_body.free()
+			return null
+		_build_campus_standard_gate_visual_cache(model_source)
+	if is_instance_valid(template_body):
+		template_body.free()
 	if _campus_standard_gate_visual_cache.is_empty():
 		push_error("[GateAssets] Could not build the shared compact Project Factory campus gate visual.")
 		return null
