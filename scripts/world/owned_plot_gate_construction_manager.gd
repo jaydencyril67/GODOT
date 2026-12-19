@@ -7,7 +7,8 @@ const AuthoredSceneLoader = preload("res://scripts/core/authored_scene_loader.gd
 
 const GateAssetsScript = preload("res://scripts/world/owned_plot_gate_assets.gd")
 const STARTER_PLOT_ID := "LAND-01"
-const STARTER_GATE_DESIGN_ID := "standard"
+const STARTER_GATE_DESIGN_ID := "wooden"
+const WOODEN_GATE_SCENE_PATH := "res://scenes/gates/wooden_plot_gate.tscn"
 const GATE_WORKSITE_SCENE_PATH := "res://scenes/gate_installation_worksite.tscn"
 const REALISTIC_HUMAN_SCENE_PATH := "res://scenes/realistic_human_character.tscn"
 const FenceWorkerActorScript = preload("res://scripts/world/fence_worker_actor.gd")
@@ -235,13 +236,13 @@ func _sync_installed_gate_models() -> void:
 	var pending_plot_id := str(_pending.get("plot_id", ""))
 	var installed_plot_count := 0
 
-	# The starter plot receives a free Project Factory Standard Gate when it
-	# has no completed purchase. This rendering default is not a saved purchase.
+	# The starter plot receives its free authored Wooden Gate until a paid
+	# Standard, Premium, Luxury or Elite upgrade is installed.
 	var rendered_gates := _installed_gates.duplicate(true)
 	if not rendered_gates.has(STARTER_PLOT_ID):
 		rendered_gates[STARTER_PLOT_ID] = STARTER_GATE_DESIGN_ID
 	set_meta("starter_gate_default_design_id", STARTER_GATE_DESIGN_ID)
-	set_meta("starter_standard_gate_active", str(rendered_gates.get(STARTER_PLOT_ID, "")) == STARTER_GATE_DESIGN_ID and pending_plot_id != STARTER_PLOT_ID)
+	set_meta("starter_wooden_gate_active", str(rendered_gates.get(STARTER_PLOT_ID, "")) == STARTER_GATE_DESIGN_ID and pending_plot_id != STARTER_PLOT_ID)
 
 	for plot_id_value in rendered_gates.keys():
 		var plot_id := str(plot_id_value)
@@ -249,11 +250,8 @@ func _sync_installed_gate_models() -> void:
 			# Replace all entrances on the pending plot as one project.
 			continue
 		var design_id := str(rendered_gates[plot_id_value])
-		# Upgrade old saves that recorded the retired starter model to Standard.
-		if design_id == "wooden":
-			design_id = "standard"
-			rendered_gates[plot_id_value] = design_id
-		if GateAssetsScript.get_design(design_id).is_empty():
+		# Wooden is the free starter identity; the four catalogue tiers are paid upgrades.
+		if design_id != "wooden" and GateAssetsScript.get_design(design_id).is_empty():
 			push_warning("[OwnedPlotGate] Ignoring unknown installed gate '%s' for %s." % [design_id, plot_id])
 			continue
 		var frames := get_plot_entrance_transforms(plot_id)
@@ -275,14 +273,28 @@ func _sync_installed_gate_models() -> void:
 
 
 func _create_gate_body(plot_id: String, frame: Dictionary, design_id: String, under_construction: bool, primary_entrance: bool = false) -> StaticBody3D:
-	var design := GateAssetsScript.get_design(design_id)
-	var scene_path := str(design.get("scene_path", ""))
-	var gate_body := GateAssetsScript.instantiate_gate_body(design_id)
-	if not is_instance_valid(gate_body):
-		push_error("[OwnedPlotGate] Could not instantiate Project Factory gate scene: " + scene_path)
-		return null
-	var model := GateAssetsScript.configure_gate_body(gate_body, design_id, not under_construction, true)
-	var model_id := GateAssetsScript.get_model_id(design_id)
+	var scene_path := WOODEN_GATE_SCENE_PATH if design_id == "wooden" else ""
+	var gate_body: StaticBody3D
+	var model: Node3D
+	var model_id := design_id
+	if design_id == "wooden":
+		gate_body = AuthoredSceneLoader.instantiate_scene(scene_path, "Owned Plot Wooden Gate") as StaticBody3D
+		if not is_instance_valid(gate_body):
+			push_error("[OwnedPlotGate] Could not instantiate the authored Wooden Gate scene: " + scene_path)
+			return null
+		if not bool(gate_body.call("configure_gate_operation", not under_construction)):
+			gate_body.free()
+			return null
+		model = gate_body.get_node_or_null("GateModel_wooden") as Node3D
+	else:
+		var design := GateAssetsScript.get_design(design_id)
+		scene_path = str(design.get("scene_path", ""))
+		gate_body = GateAssetsScript.instantiate_gate_body(design_id)
+		if not is_instance_valid(gate_body):
+			push_error("[OwnedPlotGate] Could not instantiate Project Factory gate scene: " + scene_path)
+			return null
+		model = GateAssetsScript.configure_gate_body(gate_body, design_id, not under_construction, true)
+		model_id = GateAssetsScript.get_model_id(design_id)
 	if not is_instance_valid(model):
 		gate_body.free()
 		return null
@@ -303,8 +315,9 @@ func _create_gate_body(plot_id: String, frame: Dictionary, design_id: String, un
 	gate_body.set_meta("gate_front_faces_internal_road", true)
 	gate_body.set_meta("gate_locked", false)
 	gate_body.set_meta("construction_target", "owned_plot_entrance_only")
+	gate_body.set_meta("gate_design_id", design_id)
 	gate_body.set_meta("gate_model_id", model_id)
-	gate_body.set_meta("gate_asset_source", "project_factory_authored_gate_scene")
+	gate_body.set_meta("gate_asset_source", "authored_wooden_plot_gate_scene" if design_id == "wooden" else "project_factory_authored_gate_scene")
 	gate_body.set_meta("gate_state", "under_construction" if under_construction else "open")
 	gate_body.set_meta("gate_target_open", not under_construction)
 	gate_body.set_meta("gate_passage_clear", not under_construction)
