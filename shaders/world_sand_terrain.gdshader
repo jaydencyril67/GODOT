@@ -105,45 +105,59 @@ void vertex() {
 }
 
 void fragment() {
-    // Tiny dark stones and grains are painted into the sand colour.
-    // They are not separate meshes or geometric objects.
-    vec2 particle_grid = terrain_world_position.xz * 1.65;
-    vec2 particle_cell = floor(particle_grid);
-    vec2 particle_local = fract(particle_grid);
-    float particle_seed = hash21(particle_cell + 17.2);
-    vec2 particle_center = vec2(
-        hash21(particle_cell + 21.7),
-        hash21(particle_cell + 31.4)
-    ) * 0.72 + 0.14;
-    float particle_radius = mix(0.035, 0.105, hash21(particle_cell + 43.8));
-    float particle_shape = 1.0 - smoothstep(
-        particle_radius * 0.58,
-        particle_radius,
-        length(particle_local - particle_center)
-    );
-    float particle_mask = particle_shape * step(0.72, particle_seed);
-
-    // A second, finer sparse layer creates tiny dark sand grains.
-    vec2 grain_cell = floor(terrain_world_position.xz * 5.2);
-    float grain_seed = hash21(grain_cell + 61.3);
-    float grain_mask = smoothstep(0.965, 0.995, grain_seed);
-
-    // Layer several differently scaled colour fields so the ground is made of
-    // many connected sand tones rather than large, uniform colour patches.
     vec2 colour_position = terrain_world_position.xz;
-    float broad_tone = value_noise(colour_position * 0.012);
-    float patch_tone = value_noise(colour_position * 0.045 + vec2(19.3, 7.1));
-    float fine_tone = value_noise(colour_position * 0.16 + vec2(4.7, 31.8));
-    float tone_mix = clamp(broad_tone * 0.34 + patch_tone * 0.46 + fine_tone * 0.20, 0.0, 1.0);
+    float camera_distance = distance(terrain_world_position, CAMERA_POSITION_WORLD);
 
-    vec3 warm_range = mix(sand_base_color, sand_ochre_color, smoothstep(0.12, 0.82, patch_tone));
-    vec3 varied_range = mix(sand_muted_color, sand_warm_color, smoothstep(0.18, 0.84, fine_tone));
-    vec3 painted_sand = mix(warm_range, varied_range, smoothstep(0.28, 0.76, broad_tone));
-    painted_sand = mix(painted_sand, sand_light_color, smoothstep(0.62, 0.94, tone_mix) * 0.42);
-    painted_sand = mix(painted_sand, sand_deep_color, smoothstep(0.08, 0.34, tone_mix) * (1.0 - smoothstep(0.34, 0.58, tone_mix)) * 0.48);
-    painted_sand = mix(painted_sand, sand_light_color, COLOR.r * 0.22);
-    painted_sand = mix(painted_sand, stone_dark_color, particle_mask * 0.92);
-    painted_sand = mix(painted_sand, stone_dark_color * 0.72, grain_mask * (1.0 - particle_mask) * 0.72);
+    // Keep the full sand detail close to the player. Farther away, skip
+    // costly particle/grain and fine-colour noise that cannot be resolved.
+    float broad_tone = value_noise(colour_position * 0.012);
+    vec3 painted_sand;
+
+    if (camera_distance < 70.0) {
+        vec2 particle_grid = colour_position * 1.65;
+        vec2 particle_cell = floor(particle_grid);
+        vec2 particle_local = fract(particle_grid);
+        float particle_seed = hash21(particle_cell + 17.2);
+        vec2 particle_center = vec2(
+            hash21(particle_cell + 21.7),
+            hash21(particle_cell + 31.4)
+        ) * 0.72 + 0.14;
+        float particle_radius = mix(0.035, 0.105, hash21(particle_cell + 43.8));
+        float particle_shape = 1.0 - smoothstep(
+            particle_radius * 0.58,
+            particle_radius,
+            length(particle_local - particle_center)
+        );
+        float particle_mask = particle_shape * step(0.72, particle_seed);
+
+        vec2 grain_cell = floor(colour_position * 5.2);
+        float grain_seed = hash21(grain_cell + 61.3);
+        float grain_mask = smoothstep(0.965, 0.995, grain_seed);
+
+        float patch_tone = value_noise(colour_position * 0.045 + vec2(19.3, 7.1));
+        float fine_tone = value_noise(colour_position * 0.16 + vec2(4.7, 31.8));
+        float tone_mix = clamp(broad_tone * 0.34 + patch_tone * 0.46 + fine_tone * 0.20, 0.0, 1.0);
+
+        vec3 warm_range = mix(sand_base_color, sand_ochre_color, smoothstep(0.12, 0.82, patch_tone));
+        vec3 varied_range = mix(sand_muted_color, sand_warm_color, smoothstep(0.18, 0.84, fine_tone));
+        painted_sand = mix(warm_range, varied_range, smoothstep(0.28, 0.76, broad_tone));
+        painted_sand = mix(painted_sand, sand_light_color, smoothstep(0.62, 0.94, tone_mix) * 0.42);
+        painted_sand = mix(painted_sand, sand_deep_color, smoothstep(0.08, 0.34, tone_mix) * (1.0 - smoothstep(0.34, 0.58, tone_mix)) * 0.48);
+        painted_sand = mix(painted_sand, sand_light_color, COLOR.r * 0.22);
+        painted_sand = mix(painted_sand, stone_dark_color, particle_mask * 0.92);
+        painted_sand = mix(painted_sand, stone_dark_color * 0.72, grain_mask * (1.0 - particle_mask) * 0.72);
+    } else if (camera_distance < 160.0) {
+        float patch_tone = value_noise(colour_position * 0.045 + vec2(19.3, 7.1));
+        float tone_mix = broad_tone * 0.42 + patch_tone * 0.58;
+        vec3 warm_range = mix(sand_base_color, sand_ochre_color, smoothstep(0.12, 0.82, patch_tone));
+        painted_sand = mix(warm_range, sand_muted_color, smoothstep(0.28, 0.76, broad_tone) * 0.45);
+        painted_sand = mix(painted_sand, sand_light_color, smoothstep(0.62, 0.94, tone_mix) * 0.32);
+        painted_sand = mix(painted_sand, sand_deep_color, smoothstep(0.08, 0.34, tone_mix) * (1.0 - smoothstep(0.34, 0.58, tone_mix)) * 0.38);
+    } else {
+        painted_sand = mix(sand_base_color, sand_ochre_color, smoothstep(0.25, 0.75, broad_tone));
+        painted_sand = mix(painted_sand, sand_muted_color, smoothstep(0.28, 0.76, broad_tone) * 0.35);
+    }
+
     ALBEDO = painted_sand;
     ROUGHNESS = roughness_value;
     METALLIC = 0.0;
