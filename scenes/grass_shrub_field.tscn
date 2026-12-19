@@ -102,7 +102,7 @@ transform_array = PackedVector3Array(Vector3(-0.94697, 0.0, -0.81322), Vector3(0
 [node name="GrassShrubField" type="Node3D"]
 
 [node name="ShrubPatch_0_0" type="MultiMeshInstance3D" parent="."]
-position = Vector3(-36.0, 0.2, -36.0)
+position = Vector3(-300.0, 0.2, -240.0)
 custom_aabb = AABB(Vector3(-11.5, -0.5, -11.5), Vector3(23.0, 2.5, 23.0))
 multimesh = SubResource("ShrubPatch0")
 material_override = ExtResource("2_material")
@@ -111,7 +111,7 @@ visibility_range_end = 220.0
 visibility_range_end_margin = 20.0
 
 [node name="ShrubPatch_0_1" type="MultiMeshInstance3D" parent="."]
-position = Vector3(-12.0, 0.2, -36.0)
+position = Vector3(-100.0, 0.2, -240.0)
 custom_aabb = AABB(Vector3(-11.5, -0.5, -11.5), Vector3(23.0, 2.5, 23.0))
 multimesh = SubResource("ShrubPatch1")
 material_override = ExtResource("2_material")
@@ -120,7 +120,7 @@ visibility_range_end = 220.0
 visibility_range_end_margin = 20.0
 
 [node name="ShrubPatch_0_2" type="MultiMeshInstance3D" parent="."]
-position = Vector3(12.0, 0.2, -36.0)
+position = Vector3(100.0, 0.2, -240.0)
 custom_aabb = AABB(Vector3(-11.5, -0.5, -11.5), Vector3(23.0, 2.5, 23.0))
 multimesh = SubResource("ShrubPatch2")
 material_override = ExtResource("2_material")
@@ -129,7 +129,7 @@ visibility_range_end = 220.0
 visibility_range_end_margin = 20.0
 
 [node name="ShrubPatch_0_3" type="MultiMeshInstance3D" parent="."]
-position = Vector3(36.0, 0.2, -36.0)
+position = Vector3(300.0, 0.2, -240.0)
 custom_aabb = AABB(Vector3(-11.5, -0.5, -11.5), Vector3(23.0, 2.5, 23.0))
 multimesh = SubResource("ShrubPatch3")
 material_override = ExtResource("2_material")
@@ -138,7 +138,7 @@ visibility_range_end = 220.0
 visibility_range_end_margin = 20.0
 
 [node name="ShrubPatch_1_0" type="MultiMeshInstance3D" parent="."]
-position = Vector3(-36.0, 0.2, -12.0)
+position = Vector3(-300.0, 0.2, -80.0)
 custom_aabb = AABB(Vector3(-11.5, -0.5, -11.5), Vector3(23.0, 2.5, 23.0))
 multimesh = SubResource("ShrubPatch4")
 material_override = ExtResource("2_material")
@@ -147,7 +147,7 @@ visibility_range_end = 220.0
 visibility_range_end_margin = 20.0
 
 [node name="ShrubPatch_1_1" type="MultiMeshInstance3D" parent="."]
-position = Vector3(-12.0, 0.2, -12.0)
+position = Vector3(-100.0, 0.2, -80.0)
 custom_aabb = AABB(Vector3(-11.5, -0.5, -11.5), Vector3(23.0, 2.5, 23.0))
 multimesh = SubResource("ShrubPatch5")
 material_override = ExtResource("2_material")
@@ -156,7 +156,7 @@ visibility_range_end = 220.0
 visibility_range_end_margin = 20.0
 
 [node name="ShrubPatch_1_2" type="MultiMeshInstance3D" parent="."]
-position = Vector3(12.0, 0.2, -12.0)
+position = Vector3(100.0, 0.2, -80.0)
 custom_aabb = AABB(Vector3(-11.5, -0.5, -11.5), Vector3(23.0, 2.5, 23.0))
 multimesh = SubResource("ShrubPatch6")
 material_override = ExtResource("2_material")
@@ -165,7 +165,7 @@ visibility_range_end = 220.0
 visibility_range_end_margin = 20.0
 
 [node name="ShrubPatch_1_3" type="MultiMeshInstance3D" parent="."]
-position = Vector3(36.0, 0.2, -12.0)
+position = Vector3(300.0, 0.2, -80.0)
 custom_aabb = AABB(Vector3(-11.5, -0.5, -11.5), Vector3(23.0, 2.5, 23.0))
 multimesh = SubResource("ShrubPatch7")
 material_override = ExtResource("2_material")
@@ -174,7 +174,7 @@ visibility_range_end = 220.0
 visibility_range_end_margin = 20.0
 
 [node name="ShrubPatch_2_0" type="MultiMeshInstance3D" parent="."]
-position = Vector3(-36.0, 0.2, 12.0)
+position = Vector3(-300.0, 0.2, 80.0)
 custom_aabb = AABB(Vector3(-11.5, -0.5, -11.5), Vector3(23.0, 2.5, 23.0))
 multimesh = SubResource("ShrubPatch8")
 material_override = ExtResource("2_material")
@@ -183,7 +183,7 @@ visibility_range_end = 220.0
 visibility_range_end_margin = 20.0
 
 [node name="ShrubPatch_2_1" type="MultiMeshInstance3D" parent="."]
-position = Vector3(-12.0, 0.2, 12.0)
+position = Vector3(-100.0, 0.2, 80.0)
 custom_aabb = AABB(Vector3(-11.5, -0.5, -11.5), Vector3(23.0, 2.5, 23.0))
 multimesh = SubResource("ShrubPatch9")
 material_override = ExtResource("2_material")
@@ -192,7 +192,7 @@ visibility_range_end = 220.0
 visibility_range_end_margin = 20.0
 
 [node name="ShrubPatch_2_2" type="MultiMeshInstance3D" parent="."]
-position = Vector3(12.0, 0.2, 12.0)
+position = Vector3(100.0, 0.2, 80.0)
 custom_aabb = AABB(Vector3(-11.5, -0.5, -11.5), Vector3(23.0, 2.5, 23.0))
 multimesh = SubResource("ShrubPatch10")
 material_override = ExtResource("2_material")
@@ -201,7 +201,7 @@ visibility_range_end = 220.0
 visibility_range_end_margin = 20.0
 
 [node name="ShrubPatch_2_3" type="MultiMeshInstance3D" parent="."]
-position = Vector3(36.0, 0.2, 12.0)
+position = Vector3(300.0, 0.2, 80.0)
 custom_aabb = AABB(Vector3(-11.5, -0.5, -11.5), Vector3(23.0, 2.5, 23.0))
 multimesh = SubResource("ShrubPatch11")
 material_override = ExtResource("2_material")
@@ -210,7 +210,7 @@ visibility_range_end = 220.0
 visibility_range_end_margin = 20.0
 
 [node name="ShrubPatch_3_0" type="MultiMeshInstance3D" parent="."]
-position = Vector3(-36.0, 0.2, 36.0)
+position = Vector3(-300.0, 0.2, 240.0)
 custom_aabb = AABB(Vector3(-11.5, -0.5, -11.5), Vector3(23.0, 2.5, 23.0))
 multimesh = SubResource("ShrubPatch12")
 material_override = ExtResource("2_material")
@@ -219,7 +219,7 @@ visibility_range_end = 220.0
 visibility_range_end_margin = 20.0
 
 [node name="ShrubPatch_3_1" type="MultiMeshInstance3D" parent="."]
-position = Vector3(-12.0, 0.2, 36.0)
+position = Vector3(-100.0, 0.2, 240.0)
 custom_aabb = AABB(Vector3(-11.5, -0.5, -11.5), Vector3(23.0, 2.5, 23.0))
 multimesh = SubResource("ShrubPatch13")
 material_override = ExtResource("2_material")
@@ -228,7 +228,7 @@ visibility_range_end = 220.0
 visibility_range_end_margin = 20.0
 
 [node name="ShrubPatch_3_2" type="MultiMeshInstance3D" parent="."]
-position = Vector3(12.0, 0.2, 36.0)
+position = Vector3(100.0, 0.2, 240.0)
 custom_aabb = AABB(Vector3(-11.5, -0.5, -11.5), Vector3(23.0, 2.5, 23.0))
 multimesh = SubResource("ShrubPatch14")
 material_override = ExtResource("2_material")
@@ -237,7 +237,7 @@ visibility_range_end = 220.0
 visibility_range_end_margin = 20.0
 
 [node name="ShrubPatch_3_3" type="MultiMeshInstance3D" parent="."]
-position = Vector3(36.0, 0.2, 36.0)
+position = Vector3(300.0, 0.2, 240.0)
 custom_aabb = AABB(Vector3(-11.5, -0.5, -11.5), Vector3(23.0, 2.5, 23.0))
 multimesh = SubResource("ShrubPatch15")
 material_override = ExtResource("2_material")
