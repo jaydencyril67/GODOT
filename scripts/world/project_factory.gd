@@ -33,7 +33,7 @@ var mouse_look_dragging := false
 
 func _ready() -> void:
 	set_meta("project_factory_requires_account", false)
-	set_meta("project_factory_view", "walkable_campus_standard_gate_geometry_workspace")
+	set_meta("project_factory_view", "walkable_campus_gate_design_workspace")
 	set_meta("project_factory_environment_source", "company_campus._build_environment_batched")
 	set_meta("project_factory_ground_source", "company_campus._create_grass_texture_batched")
 	set_meta("project_factory_movement_source", "company_campus_first_person_character_controller")
