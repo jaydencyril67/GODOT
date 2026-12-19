@@ -924,33 +924,20 @@ func _run_test_body() -> void:
 		_fail("The campus property gate root is missing during the fence upgrade test.")
 		return
 	var upgraded_gate := property_gates.get_node_or_null("PropertyGate_01_East") as StaticBody3D
-	var wooden_gate_mesh := upgraded_gate.get_node_or_null("GateMesh") as MeshInstance3D if is_instance_valid(upgraded_gate) else null
-	var concrete_gate_style := upgraded_gate.get_node_or_null("Upgraded_Gate_Level_02") as Node3D if is_instance_valid(upgraded_gate) else null
-	var concrete_gate_mesh := concrete_gate_style.get_node_or_null("GateStyleMesh") as MeshInstance3D if is_instance_valid(concrete_gate_style) else null
-	if wooden_gate_mesh == null or wooden_gate_mesh.visible or concrete_gate_style == null or not concrete_gate_style.visible or concrete_gate_mesh == null or concrete_gate_mesh.mesh == null:
-		_fail("The plot gates must adopt the selected concrete gate design while preserving their existing access and collision nodes.")
+	var upgraded_gate_model := upgraded_gate.get_node_or_null("GateModel_standard") as Node3D if is_instance_valid(upgraded_gate) else null
+	var upgraded_gate_collision := upgraded_gate.get_node_or_null("GateCollision") as CollisionShape3D if is_instance_valid(upgraded_gate) else null
+	if upgraded_gate == null or upgraded_gate.scene_file_path != "res://scenes/gates/standard_gate.tscn" or upgraded_gate_model == null or upgraded_gate_collision == null:
+		_fail("The campus must use the authored Project Factory Standard Gate scene at every parcel entrance.")
 		return
-
-	for gate_level in [2, 3, 4]:
-		var gate_style := upgraded_gate.get_node_or_null("Upgraded_Gate_Level_%02d" % gate_level) as Node3D
-		var gate_style_mesh := gate_style.get_node_or_null("GateStyleMesh") as MeshInstance3D if is_instance_valid(gate_style) else null
-		if gate_style_mesh == null or gate_style_mesh.mesh == null:
-			_fail("Every upgraded fence gate style must provide its authored 3D gate mesh.")
-			return
-		var gate_visual_height := gate_style_mesh.mesh.get_aabb().size.y
-		if absf(gate_visual_height - EXPECTED_CAMPUS_FENCE_HEIGHT_METRES) > 0.02:
-			_fail("Upgraded gate level %d is %.2f m high; it must match the %.2f m campus fence." % [gate_level, gate_visual_height, EXPECTED_CAMPUS_FENCE_HEIGHT_METRES])
-			return
-
-		if gate_level == 4:
-			var architectural_glass := gate_style.get_node_or_null("GateArchitecturalGlassPanel") as MeshInstance3D
-			if architectural_glass == null or architectural_glass.mesh == null:
-				_fail("The architectural gate must retain its full-height glass infill.")
-				return
-			var architectural_glass_height := architectural_glass.mesh.get_aabb().size.y
-			if absf(architectural_glass_height - (EXPECTED_CAMPUS_FENCE_HEIGHT_METRES - 0.30)) > 0.02:
-				_fail("The architectural gate glass infill must extend nearly the full 3 m fence height.")
-				return
+	if not bool(upgraded_gate_model.get_meta("gate_factory_surface_finish_applied", false)) or not bool(upgraded_gate_model.get_meta("gate_roughness_detail_enabled", false)):
+		_fail("The campus Standard Gate must keep the Project Factory textured and roughness finish.")
+		return
+	if upgraded_gate.get_node_or_null("GateMesh") != null or upgraded_gate.get_node_or_null("Upgraded_Gate_Level_02") != null or upgraded_gate.get_node_or_null("Upgraded_Gate_Level_03") != null or upgraded_gate.get_node_or_null("Upgraded_Gate_Level_04") != null:
+		_fail("Legacy primitive gate meshes and fence-specific gate overlays must not remain in the campus.")
+		return
+	if upgraded_gate_collision.shape == null or not is_equal_approx((upgraded_gate_collision.shape as BoxShape3D).size.y, EXPECTED_CAMPUS_FENCE_HEIGHT_METRES):
+		_fail("The Project Factory campus gate must preserve a full-height blocking access collider.")
+		return
 
 	if property_gates.get_child_count() != 104 or int(property_gates.get_meta("gate_count", 0)) != 104 or int(property_gates.get_meta("locked_gate_count", 0)) != 101:
 		_fail("The campus must have 104 road-facing plot gates, with Plot 1's three road entrances open.")
@@ -978,9 +965,10 @@ func _run_test_body() -> void:
 			var gate_name := "PropertyGate_%02d_%s" % [parcel_number, side.capitalize()]
 			var property_gate := property_gates.get_node_or_null(gate_name) as StaticBody3D
 			var gate_collision := property_gate.get_node_or_null("GateCollision") as CollisionShape3D if is_instance_valid(property_gate) else null
-			var gate_mesh := property_gate.get_node_or_null("GateMesh") as MeshInstance3D if is_instance_valid(property_gate) else null
-			if property_gate == null or gate_collision == null or gate_mesh == null or gate_mesh.mesh == null:
-				_fail("Plot %02d is missing its own physical 3D %s gate or blocking collision." % [parcel_number, side])
+			var gate_model := property_gate.get_node_or_null("GateModel_standard") as Node3D if is_instance_valid(property_gate) else null
+			var gate_meshes := gate_model.find_children("*", "MeshInstance3D", true, false) if is_instance_valid(gate_model) else []
+			if property_gate == null or property_gate.scene_file_path != "res://scenes/gates/standard_gate.tscn" or gate_collision == null or gate_model == null or gate_meshes.is_empty():
+				_fail("Plot %02d is missing its own Project Factory Standard Gate scene or blocking collision." % [parcel_number])
 				return
 			var should_be_locked := parcel_number != 1
 			if property_gate.visible != should_be_locked or gate_collision.disabled == should_be_locked:
