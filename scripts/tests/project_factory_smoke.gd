@@ -46,8 +46,8 @@ func _run_test() -> void:
 	if int(gate.get_meta("gate_leaf_count", 0)) != 2 or not is_equal_approx(float(gate.get_meta("gate_total_opening_width_metres", 0.0)), 6.70) or not is_equal_approx(float(gate.get_meta("gate_leaf_width_metres", 0.0)), 3.35) or not is_equal_approx(float(gate.get_meta("gate_leaf_height_metres", 0.0)), 2.10):
 		_fail("The new Standard Gate dimensions must match the Campus 6.70 m opening and two 3.35 m by 2.10 m leaves.")
 		return
-	if not bool(gate.get_meta("gate_white_geometry_only", false)) or bool(gate.get_meta("gate_textures_used", true)) or not bool(factory.get_meta("project_factory_standard_gate_white_geometry_only", false)):
-		_fail("The new Standard Gate must contain white untextured geometry only at this stage.")
+	if bool(gate.get_meta("gate_white_geometry_only", true)) or not bool(gate.get_meta("gate_metallic_grey_finish", false)) or bool(gate.get_meta("gate_textures_used", true)) or bool(factory.get_meta("project_factory_standard_gate_white_geometry_only", true)) or not bool(factory.get_meta("project_factory_standard_gate_metallic_grey_finish", false)):
+		_fail("The new Standard Gate must use its authored, textureless layered metallic-grey finish.")
 		return
 	var left_pivot := gate_model.get_node_or_null("GateLeafPivot_Left") as Node3D
 	var right_pivot := gate_model.get_node_or_null("GateLeafPivot_Right") as Node3D
@@ -92,21 +92,27 @@ func _run_test() -> void:
 	if gate.find_children("*", "MultiMeshInstance3D", true, false).size() < 12 or gate.find_children("*", "MeshInstance3D", true, false).size() < 40:
 		_fail("The authored Standard Gate does not contain the required high-detail mesh assembly.")
 		return
+	var gate_finish_shades: Dictionary = {}
 	for mesh_value in gate.find_children("*", "MeshInstance3D", true, false):
 		var mesh_node := mesh_value as MeshInstance3D
 		var mesh_material := mesh_node.material_override as StandardMaterial3D
-		if mesh_material == null or mesh_material.albedo_texture != null or not mesh_material.albedo_color.is_equal_approx(Color(0.76, 0.78, 0.80, 1.0)) or mesh_material.metallic < 0.6 or mesh_material.roughness > 0.55:
-			_fail("Every Standard Gate geometry component must use the shared metallic silver-grey, texture-free material.")
+		if not _is_valid_standard_gate_finish(mesh_material):
+			_fail("Every Standard Gate geometry component must use a shaded, textureless metallic-grey material.")
 			return
+		gate_finish_shades[mesh_material.resource_name] = true
 	for batch_value in gate.find_children("*", "MultiMeshInstance3D", true, false):
 		var batch := batch_value as MultiMeshInstance3D
 		var batch_material := batch.material_override as StandardMaterial3D
-		if batch_material == null or batch_material.albedo_texture != null or not batch_material.albedo_color.is_equal_approx(Color(0.76, 0.78, 0.80, 1.0)) or batch_material.metallic < 0.6 or batch_material.roughness > 0.55:
-			_fail("Every optimized Standard Gate mesh batch must use the shared metallic silver-grey, texture-free material.")
+		if not _is_valid_standard_gate_finish(batch_material):
+			_fail("Every optimized Standard Gate mesh batch must use a shaded, textureless metallic-grey material.")
 			return
+		gate_finish_shades[batch_material.resource_name] = true
 		if batch.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
 			_fail("Repeated decorative gate batches must not create unnecessary mobile shadow casters.")
 			return
+	if gate_finish_shades.size() < 5:
+		_fail("The Standard Gate must show at least five distinct metallic-grey material tones, not one flat colour.")
+		return
 	if not bool(gate.get_meta("gate_reduced_decorative_shadow_casters", false)):
 		_fail("The Standard Gate must keep its repeated decorative shadow casters reduced.")
 		return
@@ -164,3 +170,14 @@ func _collect_gate_descendants(parent: Node, output: Array[Node]) -> void:
 	for child in parent.get_children():
 		output.append(child)
 		_collect_gate_descendants(child, output)
+
+
+func _is_valid_standard_gate_finish(material: StandardMaterial3D) -> bool:
+	if material == null or material.albedo_texture != null:
+		return false
+	if material.shading_mode != BaseMaterial3D.SHADING_MODE_PER_PIXEL:
+		return false
+	if material.metallic < 0.75 or material.roughness < 0.28 or material.roughness > 0.42:
+		return false
+	var colour := material.albedo_color
+	return colour.r <= 0.60 and colour.g <= 0.63 and colour.b <= 0.66 and colour.r >= 0.25
