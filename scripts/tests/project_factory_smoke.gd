@@ -40,8 +40,8 @@ func _run_test() -> void:
 	if gate == null or gate.scene_file_path != "res://scenes/gates/standard_gate.tscn" or gate_model == null:
 		_fail("Project Factory must instantiate the new Standard Gate authored scene directly.")
 		return
-	if gate.get_script() != null or gate_model.get_script() != null or bool(gate.get_meta("gate_runtime_generation", true)):
-		_fail("The new Standard Gate must be a script-free authored scene, not a runtime geometry generator.")
+	if gate.get_script() == null or not gate.has_method("configure_gate_operation") or gate_model.get_script() != null or bool(gate.get_meta("gate_runtime_generation", true)):
+		_fail("The authored Standard Gate must use its dedicated operation controller without runtime geometry generation.")
 		return
 	if int(gate.get_meta("gate_leaf_count", 0)) != 2 or not is_equal_approx(float(gate.get_meta("gate_total_opening_width_metres", 0.0)), 6.70) or not is_equal_approx(float(gate.get_meta("gate_leaf_width_metres", 0.0)), 3.35) or not is_equal_approx(float(gate.get_meta("gate_leaf_height_metres", 0.0)), 2.10):
 		_fail("The new Standard Gate dimensions must match the Campus 6.70 m opening and two 3.35 m by 2.10 m leaves.")
@@ -129,6 +129,50 @@ func _run_test() -> void:
 	var pier_shape := pier_collision.shape as BoxShape3D if pier_collision != null else null
 	if pier_shape == null or not pier_shape.size.is_equal_approx(Vector3(0.6, 2.65, 0.68)):
 		_fail("The Standard Gate support-pier collision must preserve the Campus support envelope.")
+		return
+
+	if not bool(gate.get_meta("gate_interaction_enabled", false)) or str(gate.get_meta("gate_state", "")) != "closed":
+		_fail("Project Factory Standard Gate must initialize in a usable closed state.")
+		return
+	var operation_button := factory.find_child("StandardGateOpenCloseButton", true, false) as Button
+	if operation_button == null or operation_button.disabled or operation_button.text != "OPEN GATE":
+		_fail("Project Factory must expose an enabled Open/Close control for the Standard Gate.")
+		return
+	if not bool(gate.call("toggle_gate")):
+		_fail("The Standard Gate controller rejected its opening request.")
+		return
+	await create_timer(1.5).timeout
+	var left_open := gate_model.get_node("GateLeafPivot_Left") as Node3D
+	var right_open := gate_model.get_node("GateLeafPivot_Right") as Node3D
+	if str(gate.get_meta("gate_state", "")) != "open" or not bool(gate.get_meta("gate_passage_clear", false)):
+		_fail("The Standard Gate did not complete its open transition.")
+		return
+	if not is_equal_approx(left_open.rotation.y, PI * 0.5) or not is_equal_approx(right_open.rotation.y, -PI * 0.5):
+		_fail("Both Standard Gate leaves must swing outward to opposite 90-degree open positions.")
+		return
+	for side in ["Left", "Right"]:
+		var leaf_pivot := gate_model.get_node("GateLeafPivot_" + side) as Node3D
+		var leaf_shape := gate.get_node("GateLeafCollision_" + side) as CollisionShape3D
+		var expected_offset := Vector3(1.675 if side == "Left" else -1.675, 1.05, 0.0)
+		var expected_transform := gate_model.transform * leaf_pivot.transform * Transform3D(Basis.IDENTITY, expected_offset)
+		if not leaf_shape.transform.is_equal_approx(expected_transform) or not bool(leaf_shape.get_meta("physics_shape_owner_synced", false)):
+			_fail("The " + side + " leaf collider did not follow its moving hinge.")
+			return
+	if str((gate.get_node("GateInteractionFront") as Area3D).get_meta("interaction_action", "")) != "Close" or str((gate.get_node("GateInteractionRear") as Area3D).get_meta("interaction_action", "")) != "Close":
+		_fail("Both sides of the Standard Gate must offer Close while it is open.")
+		return
+	if not bool(gate.call("toggle_gate")):
+		_fail("The Standard Gate controller rejected its closing request.")
+		return
+	await create_timer(1.5).timeout
+	if str(gate.get_meta("gate_state", "")) != "closed" or bool(gate.get_meta("gate_passage_clear", true)):
+		_fail("The Standard Gate did not complete its closing transition.")
+		return
+	if not is_zero_approx(left_open.rotation.y) or not is_zero_approx(right_open.rotation.y):
+		_fail("Both Standard Gate leaves must return to their closed positions.")
+		return
+	if str((gate.get_node("GateInteractionFront") as Area3D).get_meta("interaction_action", "")) != "Open" or str((gate.get_node("GateInteractionRear") as Area3D).get_meta("interaction_action", "")) != "Open":
+		_fail("Both sides of the Standard Gate must offer Open while it is closed.")
 		return
 	if not bool(factory.get_meta("project_factory_standard_gate_present", false)):
 		_fail("Project Factory must report the new Standard Gate preview as present.")
