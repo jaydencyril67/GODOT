@@ -4,7 +4,7 @@ extends Node
 ## humanoid rest pose and the actor's measured physical state.
 
 const ENGINE_VERSION := "procedural_human_motion_6_global_pose_foot_ik"
-const STRIDE_LENGTH_METRES := 1.24
+const STRIDE_LENGTH_METRES := 1.0
 const WALK_STANCE_RATIO := 0.52
 const SWING_FOOT_LIFT_METRES := 0.14
 const REFERENCE_WALK_SPEED := 1.08
