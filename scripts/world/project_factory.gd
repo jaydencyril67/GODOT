@@ -474,7 +474,10 @@ func _build_factory_grass_geometry(grass_floor: Node3D) -> void:
 	grass_floor.set_meta("grass_culling_layout", "four_vertical_strips")
 	grass_floor.set_meta("grass_multimesh_buffer_uploaded_after_build", true)
 	grass_floor.set_meta("grass_coverage_bins", generated_coverage_bins)
-	grass_floor.set_meta("grass_coverage_total", generated_coverage_bins.reduce(func(total: int, count: int) -> int: return total + count, 0))
+	var generated_coverage_total := 0
+	for coverage_count in generated_coverage_bins:
+		generated_coverage_total += coverage_count
+	grass_floor.set_meta("grass_coverage_total", generated_coverage_total)
 	grass_floor.set_meta("grass_geometry_instances", generated_instances)
 	grass_floor.set_meta("grass_blades_per_instance", 4)
 	grass_floor.set_meta("grass_ground_cover_facets_per_instance", 2)
