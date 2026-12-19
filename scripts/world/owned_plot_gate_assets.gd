@@ -2,8 +2,11 @@ extends RefCounted
 
 ## The Project Factory is the single source of truth for campus gate geometry.
 ## Legacy catalogue IDs are retained so existing saved purchases remain valid.
-const AuthoredSceneLoader = preload("res://scripts/core/authored_scene_loader.gd")
 const GateMaterialLibraryScript = preload("res://scripts/world/gate_material_library.gd")
+const StandardGateScene: PackedScene = preload("res://scenes/gates/standard_gate.tscn")
+const PremiumGateScene: PackedScene = preload("res://scenes/gates/premium_gate.tscn")
+const LuxuryGateScene: PackedScene = preload("res://scenes/gates/luxury_gate.tscn")
+const EliteGateScene: PackedScene = preload("res://scenes/gates/elite_gate.tscn")
 
 const DESIGNS := [
 	{"id":"standard","model_id":"standard","name":"Standard Gate","descriptor":"COMMERCIAL STEEL ENTRANCE","description":"The Project Factory's layered graphite-and-silver double-leaf entrance.","price":5000,"duration_days":15,"scene_path":"res://scenes/gates/standard_gate.tscn","operation_mode":"hinged_double_leaf","panel_node":""},
@@ -31,6 +34,26 @@ static func get_model_id(design_id: String) -> String:
 	if design.is_empty():
 		return ""
 	return str(design.get("model_id", design_id))
+
+
+## Instantiate a fresh node tree from one shared authored PackedScene resource.
+## Mesh resources remain shared across repeated campus entrances, while node
+## transforms, collision shapes, controller state and material overrides remain per instance.
+static func instantiate_gate_body(design_id: String) -> StaticBody3D:
+	var model_id := get_model_id(design_id)
+	var packed_scene: PackedScene
+	match model_id:
+		"standard":
+			packed_scene = StandardGateScene
+		"premium":
+			packed_scene = PremiumGateScene
+		"luxury":
+			packed_scene = LuxuryGateScene
+		"elite":
+			packed_scene = EliteGateScene
+		_:
+			return null
+	return packed_scene.instantiate() as StaticBody3D
 
 
 ## Configure the exact authored Project Factory scene, apply its factory finish,
@@ -134,7 +157,7 @@ static func create_gate_model(design_id: String, leaves_open: bool = false) -> N
 	var design := get_design(design_id)
 	if design.is_empty():
 		return null
-	var gate_body := AuthoredSceneLoader.instantiate_scene(str(design.get("scene_path", "")), "Project Factory gate " + design_id) as StaticBody3D
+	var gate_body := instantiate_gate_body(design_id)
 	if not is_instance_valid(gate_body):
 		return null
 	var model := configure_gate_body(gate_body, design_id, leaves_open, true)
