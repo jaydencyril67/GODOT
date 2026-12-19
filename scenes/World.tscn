@@ -8,6 +8,7 @@ albedo_color = Color(0.68, 0.48, 0.29, 1)
 metallic = 0.0
 roughness = 1.0
 vertex_color_use_as_albedo = true
+cull_mode = 2
 
 [sub_resource type="BoxShape3D" id="WhiteFloorCollision"]
 size = Vector3(1000, 0.5, 800)
