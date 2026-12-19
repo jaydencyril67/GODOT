@@ -596,6 +596,14 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v7
 
+      - name: Run authored Luxury Gate factory smoke test
+        uses: ./.github/actions/godot-smoke-test
+        with:
+          test_name: Authored black-and-crimson Luxury sliding Gate and single-panel operation
+          script_path: scripts/tests/luxury_gate_factory_smoke.gd
+          pass_marker: "LUXURY_GATE_FACTORY_SMOKE_TEST: PASS"
+          log_name: luxury-gate-factory-smoke.log
+
       - name: Run authored Premium Gate factory smoke test
         uses: ./.github/actions/godot-smoke-test
         with:
