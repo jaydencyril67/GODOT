@@ -471,7 +471,17 @@ func _run_test() -> void:
 	var second_staged_gate := asset_root.get_node_or_null("OwnedPlotGate_LAND-01_South") as StaticBody3D
 	var second_staged_model := second_staged_gate.get_node_or_null("GateModel_standard") as Node3D if second_staged_gate != null else null
 	if staged_model == null or staged_foundation == null or staged_foundation.visible or second_staged_model == null or int(second_staged_gate.get_meta("gate_assembly_stage", -1)) != int(staged_gate.get_meta("gate_assembly_stage", -2)):
-		_fail("Every entrance must begin and advance through the same progressive construction stages.")
+		var stage_failure_details := "primary_gate=%s primary_model=%s primary_stage=%s foundation_visible=%s second_gate=%s second_model=%s second_stage=%s progress=%s" % [
+			is_instance_valid(staged_gate),
+			is_instance_valid(staged_model),
+			str(staged_gate.get_meta("gate_assembly_stage", "missing")) if is_instance_valid(staged_gate) else "missing",
+			str(staged_foundation.visible) if is_instance_valid(staged_foundation) else "missing",
+			is_instance_valid(second_staged_gate),
+			is_instance_valid(second_staged_model),
+			str(second_staged_gate.get_meta("gate_assembly_stage", "missing")) if is_instance_valid(second_staged_gate) else "missing",
+			str(manager.call("get_construction_snapshot").get("progress", -1.0))
+		]
+		_fail("Every entrance must begin and advance through the same progressive construction stages. " + stage_failure_details)
 		return
 	var profiles: Array[Dictionary] = FenceWorkerProfilesScript.get_profiles()
 	for worker_index in range(3):
