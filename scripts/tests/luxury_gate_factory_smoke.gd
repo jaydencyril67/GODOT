@@ -63,6 +63,18 @@ func _run_test() -> void:
 	if meshes.size() < 100:
 		_fail("Luxury Gate must retain its complete detailed authored geometry and hardware.")
 		return
+	var rounded_fin := model.get_node_or_null("GateSlidePanel/Panel_Vertical_Sculpted_Fin_01") as MeshInstance3D
+	var rounded_rail := model.get_node_or_null("GateSlidePanel/Panel_Top_Structural_Rail") as MeshInstance3D
+	var panel_roundel := model.get_node_or_null("GateSlidePanel/Panel_Roundel_Left") as MeshInstance3D
+	if rounded_fin == null or not (rounded_fin.mesh is CylinderMesh) or (rounded_fin.mesh as CylinderMesh).radial_segments < 48:
+		_fail("Luxury Gate's repeated crimson fins must use smooth rounded metal profiles.")
+		return
+	if rounded_rail == null or not (rounded_rail.mesh is CylinderMesh) or absf(rounded_rail.rotation.z - PI * 0.5) > 0.01:
+		_fail("Luxury Gate's structural rails must use correctly oriented rounded tubes.")
+		return
+	if panel_roundel == null or not (panel_roundel.mesh is TorusMesh):
+		_fail("Luxury Gate's panel must include its circular crest accents.")
+		return
 	var tones: Dictionary = {}
 	for mesh_value in meshes:
 		var mesh_node := mesh_value as MeshInstance3D
