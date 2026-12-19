@@ -9,9 +9,9 @@ const FenceWorkerProfilesScript = preload("res://scripts/world/fence_worker_prof
 
 const EXPECTED_GATES := [
 	{"id":"standard","name":"Standard","price":5000,"days":15},
-	{"id":"modern","name":"Premium","price":8000,"days":20},
-	{"id":"premium","name":"Luxury","price":12000,"days":25},
-	{"id":"high_security","name":"Elite","price":15000,"days":30}
+	{"id":"premium","name":"Premium","price":8000,"days":20},
+	{"id":"luxury","name":"Luxury","price":12000,"days":25},
+	{"id":"elite","name":"Elite","price":15000,"days":30}
 ]
 
 
