@@ -4,9 +4,10 @@
 [ext_resource type="ArrayMesh" path="res://scenes/world/white_ground_relief_mesh.tres" id="2_relief"]
 
 [sub_resource type="StandardMaterial3D" id="SandGroundMaterial"]
-albedo_color = Color(0.24, 0.135, 0.055, 1)
+albedo_color = Color(0.78, 0.57, 0.30, 1)
 metallic = 0.0
 roughness = 1.0
+vertex_color_use_as_albedo = true
 
 [sub_resource type="PlaneMesh" id="SandGroundBaseMesh"]
 material = SubResource("SandGroundMaterial")
@@ -26,7 +27,9 @@ light_energy = 2.0
 light_indirect_energy = 1.0
 light_angular_distance = 0.5
 shadow_enabled = true
-directional_shadow_max_distance = 250.0
+directional_shadow_max_distance = 600.0
+shadow_bias = 0.035
+shadow_normal_bias = 1.0
 
 [node name="WhiteFloor" type="StaticBody3D" parent="."]
 position = Vector3(0, -0.25, 0)
