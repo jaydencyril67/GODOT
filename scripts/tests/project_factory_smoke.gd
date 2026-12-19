@@ -68,7 +68,7 @@ func _run_test() -> void:
 	if grass_floor == null or grass_floor.scene_file_path != "res://scenes/project_factory_grass_floor.tscn":
 		_fail("The Project Factory must instance its own fully authored grass-floor scene.")
 		return
-	if not bool(grass_floor.get_meta("geometry_only_floor", false)) or not bool(grass_floor.get_meta("uses_textures", true)) == false:
+	if not bool(grass_floor.get_meta("geometry_only_floor", false)) or bool(grass_floor.get_meta("uses_textures", true)):
 		_fail("The Project Factory grass floor must be geometry-only and texture-free.")
 		return
 	if grass_floor.get_node_or_null("GroundCollision") == null:
@@ -103,6 +103,11 @@ func _run_test() -> void:
 	var ground_material := ground_base.mesh.surface_get_material(0) as StandardMaterial3D
 	if ground_material == null or ground_material.albedo_texture != null:
 		_fail("The factory base must not use a texture.")
+		return
+
+	var factory_sun := factory.get_node_or_null("Campus_Matched_Soft_Daylight") as DirectionalLight3D
+	if factory_sun == null or not factory_sun.shadow_enabled:
+		_fail("The Project Factory must enable directional shadows for its geometry-only grass.")
 		return
 	if factory.get_node_or_null("PlayerCharacter") == null:
 		_fail("The Project Factory must retain its walkable first-person work-scene controller.")
