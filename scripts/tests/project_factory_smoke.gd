@@ -95,14 +95,14 @@ func _run_test() -> void:
 	for mesh_value in gate.find_children("*", "MeshInstance3D", true, false):
 		var mesh_node := mesh_value as MeshInstance3D
 		var mesh_material := mesh_node.material_override as StandardMaterial3D
-		if mesh_material == null or mesh_material.albedo_texture != null or mesh_material.albedo_color.r < 0.9 or mesh_material.albedo_color.g < 0.9 or mesh_material.albedo_color.b < 0.9:
-			_fail("Every Standard Gate geometry component must use the same plain white, texture-free material.")
+		if mesh_material == null or mesh_material.albedo_texture != null or not mesh_material.albedo_color.is_equal_approx(Color(0.76, 0.78, 0.80, 1.0)) or mesh_material.metallic < 0.6 or mesh_material.roughness > 0.55:
+			_fail("Every Standard Gate geometry component must use the shared metallic silver-grey, texture-free material.")
 			return
 	for batch_value in gate.find_children("*", "MultiMeshInstance3D", true, false):
 		var batch := batch_value as MultiMeshInstance3D
 		var batch_material := batch.material_override as StandardMaterial3D
-		if batch_material == null or batch_material.albedo_texture != null or batch_material.albedo_color.r < 0.9 or batch_material.albedo_color.g < 0.9 or batch_material.albedo_color.b < 0.9:
-			_fail("Every optimized Standard Gate mesh batch must use the same plain white, texture-free material.")
+		if batch_material == null or batch_material.albedo_texture != null or not batch_material.albedo_color.is_equal_approx(Color(0.76, 0.78, 0.80, 1.0)) or batch_material.metallic < 0.6 or batch_material.roughness > 0.55:
+			_fail("Every optimized Standard Gate mesh batch must use the shared metallic silver-grey, texture-free material.")
 			return
 		if batch.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
 			_fail("Repeated decorative gate batches must not create unnecessary mobile shadow casters.")
