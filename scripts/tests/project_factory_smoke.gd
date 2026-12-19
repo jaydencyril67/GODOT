@@ -132,25 +132,42 @@ func _run_test() -> void:
 		_fail("The authored Standard Gate does not contain the required high-detail mesh assembly.")
 		return
 	var gate_finish_shades: Dictionary = {}
+	var darkest_finish := 1.0
+	var brightest_finish := 0.0
+	var roughness_floor := 1.0
+	var roughness_ceiling := 0.0
+	if str(gate.get_meta("gate_colour_profile", "")) != "painted_black_silver_multitone" or int(gate.get_meta("gate_material_tone_count", 0)) != 13:
+		_fail("The Standard Gate must declare its authored 13-tone textureless black-and-silver paint finish.")
+		return
 	for mesh_value in gate.find_children("*", "MeshInstance3D", true, false):
 		var mesh_node := mesh_value as MeshInstance3D
 		var mesh_material := mesh_node.material_override as StandardMaterial3D
 		if not _is_valid_standard_gate_finish(mesh_material):
-			_fail("Every Standard Gate geometry component must use a shaded, textureless metallic-grey material.")
+			_fail("Every Standard Gate geometry component must use a neutral, textureless black-or-silver PBR paint material.")
 			return
 		gate_finish_shades[mesh_material.resource_name] = true
+		var channel_peak := maxf(mesh_material.albedo_color.r, maxf(mesh_material.albedo_color.g, mesh_material.albedo_color.b))
+		darkest_finish = minf(darkest_finish, channel_peak)
+		brightest_finish = maxf(brightest_finish, channel_peak)
+		roughness_floor = minf(roughness_floor, mesh_material.roughness)
+		roughness_ceiling = maxf(roughness_ceiling, mesh_material.roughness)
 	for batch_value in gate.find_children("*", "MultiMeshInstance3D", true, false):
 		var batch := batch_value as MultiMeshInstance3D
 		var batch_material := batch.material_override as StandardMaterial3D
 		if not _is_valid_standard_gate_finish(batch_material):
-			_fail("Every optimized Standard Gate mesh batch must use a shaded, textureless metallic-grey material.")
+			_fail("Every optimized Standard Gate batch must use a neutral, textureless black-or-silver PBR paint material.")
 			return
 		gate_finish_shades[batch_material.resource_name] = true
+		var channel_peak := maxf(batch_material.albedo_color.r, maxf(batch_material.albedo_color.g, batch_material.albedo_color.b))
+		darkest_finish = minf(darkest_finish, channel_peak)
+		brightest_finish = maxf(brightest_finish, channel_peak)
+		roughness_floor = minf(roughness_floor, batch_material.roughness)
+		roughness_ceiling = maxf(roughness_ceiling, batch_material.roughness)
 		if batch.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
 			_fail("Repeated decorative gate batches must not create unnecessary mobile shadow casters.")
 			return
-	if gate_finish_shades.size() < 5:
-		_fail("The Standard Gate must show at least five distinct metallic-grey material tones, not one flat colour.")
+	if gate_finish_shades.size() < 10 or darkest_finish > 0.12 or brightest_finish < 0.78 or roughness_floor > 0.20 or roughness_ceiling < 0.72:
+		_fail("The Standard Gate must visibly span deep black, graphite and bright silver tones with both polished and matte paint finishes.")
 		return
 	if not bool(gate.get_meta("gate_reduced_decorative_shadow_casters", false)):
 		_fail("The Standard Gate must keep its repeated decorative shadow casters reduced.")
@@ -236,6 +253,10 @@ func _run_test() -> void:
 	if world == null or world.environment == null or not world.environment.fog_enabled:
 		_fail("Campus environment is missing.")
 		return
+	var gate_key_light := factory.get_node_or_null("Campus_Matched_Soft_Daylight") as DirectionalLight3D
+	if gate_key_light == null or not gate_key_light.shadow_enabled or world.environment.reflected_light_source != Environment.REFLECTION_SOURCE_BG:
+		_fail("The Standard Gate must receive real-time key-light shadows and sky-based PBR reflections.")
+		return
 	var main_script := FileAccess.get_file_as_string("res://scripts/digitalworld_game.gd")
 	if not main_script.contains("PROJECT_FACTORY_SCENE_PATH") or not main_script.contains("_open_project_factory") or not main_script.contains("PROJECT FACTORY"):
 		_fail("Landing page access is missing.")
@@ -260,7 +281,11 @@ func _is_valid_standard_gate_finish(material: StandardMaterial3D) -> bool:
 		return false
 	if material.shading_mode != BaseMaterial3D.SHADING_MODE_PER_PIXEL:
 		return false
-	if material.metallic < 0.65 or material.roughness < 0.28 or material.roughness > 0.42:
+	if material.metallic < 0.35 or material.metallic > 1.0:
+		return false
+	if material.roughness < 0.15 or material.roughness > 0.80:
 		return false
 	var colour := material.albedo_color
-	return colour.r <= 0.60 and colour.g <= 0.63 and colour.b <= 0.66 and colour.r >= 0.25
+	var channel_min := minf(colour.r, minf(colour.g, colour.b))
+	var channel_max := maxf(colour.r, maxf(colour.g, colour.b))
+	return channel_min >= 0.025 and channel_max <= 0.92 and channel_max - channel_min <= 0.10

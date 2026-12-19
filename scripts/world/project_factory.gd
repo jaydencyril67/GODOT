@@ -98,6 +98,8 @@ func _build_standard_gate_preview() -> void:
 	set_meta("project_factory_standard_gate_leaf_height_metres", 2.10)
 	set_meta("project_factory_standard_gate_white_geometry_only", false)
 	set_meta("project_factory_standard_gate_metallic_grey_finish", true)
+	set_meta("project_factory_standard_gate_colour_profile", "painted_black_silver_multitone")
+	set_meta("project_factory_standard_gate_environment_reflections", true)
 
 func _build_environment() -> void:
 	var env := Environment.new()
@@ -134,8 +136,8 @@ func _build_environment() -> void:
 	sun.light_color = Color("#FFF0D8")
 	sun.light_energy = 1.18
 	sun.light_indirect_energy = 0.62
-	sun.shadow_enabled = false
-	sun.directional_shadow_max_distance = 72
+	sun.shadow_enabled = true
+	sun.directional_shadow_max_distance = 48
 	add_child(sun)
 
 func _build_grass() -> void:
