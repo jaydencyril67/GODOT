@@ -1,7 +1,8 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/world.gd" id="1_world"]
 [ext_resource type="Script" path="res://scripts/world/rocky_ground.gd" id="2_rocky_ground"]
+[ext_resource type="Script" path="res://scripts/world/concrete_ground.gd" id="4_concrete_ground"]
 [ext_resource type="PackedScene" path="res://scenes/grass_shrub_field.tscn" id="3_grass_shrub_field"]
 
 [sub_resource type="BoxShape3D" id="WorldFloorCollision"]
@@ -29,6 +30,11 @@ collision_mask = 1
 [node name="GroundFloor" type="MeshInstance3D" parent="RockyGround"]
 position = Vector3(0, 0.25, 0)
 script = ExtResource("2_rocky_ground")
+
+[node name="ConcreteGround" type="MeshInstance3D" parent="RockyGround"]
+position = Vector3(0, 0.25, 0)
+visible = false
+script = ExtResource("4_concrete_ground")
 
 [node name="FloorCollision" type="CollisionShape3D" parent="RockyGround"]
 position = Vector3(0, 0.2, 0)
