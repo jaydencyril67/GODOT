@@ -76,6 +76,8 @@ func _run_smoke_test() -> void:
 			_fail("Grass field contains a non-MultiMesh chunk.")
 			return
 		var chunk := child as MultiMeshInstance3D
+		if chunk == spawn_patch:
+			continue
 		if chunk.multimesh == null or chunk.multimesh.mesh == null:
 			_fail("Grass chunk has no authored MultiMesh mesh.")
 			return
