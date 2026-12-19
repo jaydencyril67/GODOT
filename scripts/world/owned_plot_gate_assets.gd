@@ -6,7 +6,7 @@ const GateMaterialLibraryScript = preload("res://scripts/world/gate_material_lib
 const DESIGNS := [
 	{"id":"standard","name":"Standard Gate","descriptor":"COMMERCIAL STEEL ENTRANCE","description":"A practical double-leaf commercial entrance with powder-coated steel framing and close-spaced pickets.","price":5000,"duration_days":15,"scene_path":"res://scenes/gates/standard_gate_baked.tscn"},
 	{"id":"modern","name":"Modern Gate","descriptor":"CONTEMPORARY SLATTED ENTRANCE","description":"A contemporary steel entrance with horizontal blades and architectural accents.","price":8000,"duration_days":20,"scene_path":"res://scenes/gates/modern_gate.tscn"},
-	{"id":"premium","name":"Premium Gate","descriptor":"ARCHITECTURAL CORPORATE ENTRANCE","description":"A refined architectural entrance with stone piers, glass and warm metal accents.","price":12000,"duration_days":25,"scene_path":"res://scenes/gates/premium_gate.tscn"},
+	{"id":"premium","name":"Premium Gate","descriptor":"BLACK AND EMERALD ARCHITECTURAL ENTRANCE","description":"A sculpted double-leaf entrance with deep black structure, layered emerald paint, raised diamond geometry and a matching architectural crown.","price":12000,"duration_days":25,"scene_path":"res://scenes/gates/premium_gate.tscn"},
 	{"id":"high_security","name":"High-Security Gate","descriptor":"REINFORCED SECURITY ENTRANCE","description":"A reinforced industrial entrance with heavy framing and dense security bars.","price":15000,"duration_days":30,"scene_path":"res://scenes/gates/high_security_gate.tscn"}
 ]
 

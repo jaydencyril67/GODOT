@@ -68,9 +68,12 @@ RULES: dict[str, tuple[str, ...]] = {
     ),
     "project-factory-smoke": (
         "scenes/gates/standard_gate.tscn",
+        "scenes/gates/premium_gate.tscn",
+        "scripts/world/premium_gate_operation_controller.gd",
         "scripts/world/project_factory.gd",
         "scenes/project_factory.tscn",
         "scripts/tests/project_factory_smoke.gd",
+        "scripts/tests/premium_gate_factory_smoke.gd",
     ),
     "building-worksite-square-only-smoke": (
         "scripts/world/building_cost_engine.gd",
@@ -149,6 +152,7 @@ RULES: dict[str, tuple[str, ...]] = {
     ),
     "owned-plot-gates-smoke": (
         "scenes/gates/standard_gate_baked.tscn",
+        "scenes/gates/premium_gate.tscn",
         "scripts/world/owned_plot_gate_assets.gd",
         "scripts/world/gate_material_library.gd",
         "scripts/world/owned_plot_gate_construction_manager.gd",

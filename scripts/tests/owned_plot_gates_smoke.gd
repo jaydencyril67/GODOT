@@ -72,7 +72,8 @@ func _run_test() -> void:
 			_fail("The " + str(expected["id"]) + " gate did not build its original 3D geometry.")
 			return
 		var is_standard_gate := str(expected["id"]) == "standard"
-		var expected_pipeline := "authored_vertex_colour_finish_preserved" if is_standard_gate else "shared_128px_multi_profile_mipmapped_surface_materials"
+		var is_premium_gate := str(expected["id"]) == "premium"
+		var expected_pipeline := "authored_vertex_colour_finish_preserved" if is_standard_gate else "authored_textureless_black_emerald_finish_preserved" if is_premium_gate else "shared_128px_multi_profile_mipmapped_surface_materials"
 		if str(closed_model.get_meta("gate_material_pipeline", "")) != expected_pipeline:
 			_fail("The " + str(expected["id"]) + " gate did not receive its correct authored/shared material pipeline.")
 			return
@@ -85,6 +86,25 @@ func _run_test() -> void:
 			if not ornament_error.is_empty():
 				_fail("Standard Gate ornamental design: " + ornament_error)
 				return
+		if is_premium_gate:
+			if int(closed_model.get_meta("gate_authored_surface_count", 0)) < 40 or int(closed_model.get_meta("gate_material_tone_count", 0)) != 13:
+				_fail("Premium Gate must retain its complete authored 13-tone black-and-emerald finish.")
+				return
+			var premium_tones: Dictionary = {}
+			for premium_mesh_value in closed_model.find_children("*", "MeshInstance3D", true, false):
+				var premium_mesh := premium_mesh_value as MeshInstance3D
+				var premium_material := premium_mesh.material_override as StandardMaterial3D
+				if premium_material == null or premium_material.albedo_texture != null:
+					_fail("Premium Gate mesh surfaces must use authored PBR paint materials without textures.")
+					return
+				var premium_colour := premium_material.albedo_color
+				if premium_colour.g + 0.001 < premium_colour.r or premium_colour.g + 0.001 < premium_colour.b:
+					_fail("Premium Gate paint tones must stay within the black-and-green colour family.")
+					return
+				premium_tones[premium_material.resource_name] = true
+			if premium_tones.size() < 13:
+				_fail("Premium Gate must visibly use all thirteen authored colour-gradient tones.")
+				return
 		var textured_surface_count := 0
 		for mesh_value in closed_model.find_children("*", "MeshInstance3D", true, false):
 			var gate_mesh := mesh_value as MeshInstance3D
@@ -96,9 +116,9 @@ func _run_test() -> void:
 				_fail("The " + str(expected["id"]) + " gate contains a non-mipmapped or oversized material texture.")
 				return
 			textured_surface_count += 1
-		if is_standard_gate:
+		if is_standard_gate or is_premium_gate:
 			if textured_surface_count != 0 or int(closed_model.get_meta("gate_textured_surface_count", -1)) != 0:
-				_fail("Standard Gate must retain its textureless authored vertex-colour finish.")
+				_fail("Standard and Premium Gates must retain their authored textureless paint finishes.")
 				return
 		elif textured_surface_count < 15:
 			_fail("The " + str(expected["id"]) + " gate must use textured shared finishes on its main opaque surfaces.")

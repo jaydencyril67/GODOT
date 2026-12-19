@@ -8,6 +8,7 @@ extends RefCounted
 const TEXTURE_SIZE := 128
 const MATERIAL_PIPELINE := "shared_128px_multi_profile_mipmapped_surface_materials"
 const STANDARD_AUTHORED_PIPELINE := "authored_vertex_colour_finish_preserved"
+const PREMIUM_AUTHORED_PIPELINE := "authored_textureless_black_emerald_finish_preserved"
 static var _texture_cache: Dictionary = {}
 static var _material_cache: Dictionary = {}
 
@@ -23,6 +24,17 @@ static func apply_to_gate_model(model: Node3D) -> int:
 		model.set_meta("gate_textured_surface_count", 0)
 		model.set_meta("gate_material_profile_count", 0)
 		model.set_meta("gate_vertex_colour_surface_count", vertex_colour_surface_count)
+		return 0
+	# Premium Gate owns its 13-tone black-to-emerald PBR paint palette in the TSCN.
+	# Keep every authored colour and finish intact; never inject shared textures.
+	if model.name == "GateModel_premium":
+		var authored_surface_count := _count_premium_textureless_surfaces(model)
+		model.set_meta("gate_material_pipeline", PREMIUM_AUTHORED_PIPELINE)
+		model.set_meta("gate_textured_surface_count", 0)
+		model.set_meta("gate_material_profile_count", 0)
+		model.set_meta("gate_authored_surface_count", authored_surface_count)
+		model.set_meta("gate_colour_profile", "painted_black_emerald_multitone")
+		model.set_meta("gate_material_tone_count", 13)
 		return 0
 	var applied_count := 0
 	for mesh_value in model.find_children("*", "MeshInstance3D", true, false):
@@ -152,6 +164,24 @@ static func _get_shared_texture(profile: String) -> Texture2D:
 	texture.resource_name = "CampusGateTexture_" + profile
 	_texture_cache[profile] = texture
 	return texture
+
+
+static func _count_premium_textureless_surfaces(model: Node3D) -> int:
+	var authored_surface_count := 0
+	for node_type in ["MeshInstance3D", "MultiMeshInstance3D"]:
+		for value in model.find_children("*", node_type, true, false):
+			var material: StandardMaterial3D
+			if node_type == "MeshInstance3D":
+				material = (value as MeshInstance3D).material_override as StandardMaterial3D
+			else:
+				material = (value as MultiMeshInstance3D).material_override as StandardMaterial3D
+			if material == null:
+				continue
+			if material.albedo_texture != null:
+				push_error("[PremiumGate] Authored premium paint surfaces must remain textureless.")
+				return -1
+			authored_surface_count += 1
+	return authored_surface_count
 
 
 static func _preserve_standard_vertex_colour_finish(model: Node3D) -> int:

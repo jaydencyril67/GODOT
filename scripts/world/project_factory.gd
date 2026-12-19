@@ -4,6 +4,7 @@ signal setup_completed
 const JoystickScript = preload("res://scripts/world/campus_joystick.gd")
 const StepUp = preload("res://scripts/world/humanoid_step_up_controller.gd")
 const StandardGateScene: PackedScene = preload("res://scenes/gates/standard_gate.tscn")
+const PremiumGateScene: PackedScene = preload("res://scenes/gates/premium_gate.tscn")
 const AREA := 64.0
 const HALF := 32.0
 const WALK := 2.5
@@ -32,7 +33,9 @@ var mouse_look_start := Vector2.ZERO
 var mouse_look_active := false
 var mouse_look_dragging := false
 var standard_gate: StaticBody3D
+var premium_gate: StaticBody3D
 var gate_operation_button: Button
+var premium_gate_operation_button: Button
 const GRASS_TEXTURE_RESOLUTION := 384
 const GRASS_BLADE_STROKES := 7000
 
@@ -63,13 +66,16 @@ func _ready() -> void:
 	set_meta("project_factory_loading_stage", "standard_gate_authored_geometry")
 	_build_standard_gate_preview()
 	await get_tree().process_frame
+	set_meta("project_factory_loading_stage", "premium_gate_authored_geometry")
+	_build_premium_gate_preview()
+	await get_tree().process_frame
 	set_meta("project_factory_loading_stage", "finalizing")
 	_update_camera()
 	set_meta("project_factory_studio_geometry_removed", true)
 	set_meta("project_factory_world_labels_removed", true)
 	set_meta("project_factory_ready", true)
 	set_meta("project_factory_loading_stage", "complete")
-	set_meta("project_factory_build_batches_completed", 6)
+	set_meta("project_factory_build_batches_completed", 7)
 	set_meta("project_factory_walkable_area_metres", Vector2(AREA, AREA))
 	set_meta("project_factory_walk_speed", WALK)
 	set_meta("project_factory_run_speed", RUN)
@@ -103,6 +109,37 @@ func _build_standard_gate_preview() -> void:
 	set_meta("project_factory_standard_gate_metallic_grey_finish", true)
 	set_meta("project_factory_standard_gate_colour_profile", "painted_black_silver_multitone")
 	set_meta("project_factory_standard_gate_environment_reflections", true)
+
+func _build_premium_gate_preview() -> void:
+	var gate := PremiumGateScene.instantiate() as StaticBody3D
+	if not is_instance_valid(gate):
+		push_error("[Project Factory] The authored Premium Gate scene could not be instantiated.")
+		return
+	gate.name = "Premium_Gate_Preview"
+	gate.position = Vector3(17.0, 0.0, -10.0)
+	gate.rotation.y = PI * 0.5
+	premium_gate = gate
+	add_child(gate)
+	if gate.get_node_or_null("GateModel_premium") == null:
+		push_error("[Project Factory] The Premium Gate authored model hierarchy is incomplete.")
+		return
+	if not gate.has_method("configure_gate_operation") or not bool(gate.call("configure_gate_operation")):
+		push_error("[Project Factory] The Premium Gate two-leaf operating mechanism could not initialize.")
+		return
+	if is_instance_valid(premium_gate_operation_button):
+		premium_gate_operation_button.disabled = false
+		premium_gate_operation_button.text = "OPEN PREMIUM"
+	set_meta("project_factory_premium_gate_present", true)
+	set_meta("project_factory_premium_gate_scene_path", "res://scenes/gates/premium_gate.tscn")
+	set_meta("project_factory_premium_gate_leaf_count", 2)
+	set_meta("project_factory_premium_gate_opening_width_metres", 6.70)
+	set_meta("project_factory_premium_gate_leaf_width_metres", 3.35)
+	set_meta("project_factory_premium_gate_leaf_height_metres", 2.10)
+	set_meta("project_factory_premium_gate_colour_profile", "painted_black_emerald_multitone")
+	set_meta("project_factory_premium_gate_material_tone_count", 13)
+	set_meta("project_factory_premium_gate_textures_used", false)
+	set_meta("project_factory_premium_gate_environment_reflections", true)
+	set_meta("project_factory_gate_count", 2)
 
 func _build_environment() -> void:
 	var env := Environment.new()
@@ -295,6 +332,25 @@ func _build_controls() -> void:
 	gate_operation_button.disabled = true
 	gate_operation_button.pressed.connect(_toggle_standard_gate)
 	root.add_child(gate_operation_button)
+	premium_gate_operation_button = Button.new()
+	premium_gate_operation_button.name = "PremiumGateOpenCloseButton"
+	premium_gate_operation_button.text = "OPEN PREMIUM"
+	premium_gate_operation_button.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	premium_gate_operation_button.offset_left = -150.0
+	premium_gate_operation_button.offset_top = -58.0
+	premium_gate_operation_button.offset_right = -20.0
+	premium_gate_operation_button.offset_bottom = -8.0
+	premium_gate_operation_button.custom_minimum_size = Vector2(130.0, 50.0)
+	premium_gate_operation_button.focus_mode = Control.FOCUS_NONE
+	premium_gate_operation_button.mouse_filter = Control.MOUSE_FILTER_STOP
+	premium_gate_operation_button.add_theme_font_size_override("font_size", 12)
+	premium_gate_operation_button.add_theme_color_override("font_color", Color.WHITE)
+	premium_gate_operation_button.add_theme_stylebox_override("normal", _button_style(Color("#174735")))
+	premium_gate_operation_button.add_theme_stylebox_override("hover", _button_style(Color("#216448")))
+	premium_gate_operation_button.add_theme_stylebox_override("pressed", _button_style(Color("#2A8B57")))
+	premium_gate_operation_button.disabled = true
+	premium_gate_operation_button.pressed.connect(_toggle_premium_gate)
+	root.add_child(premium_gate_operation_button)
 	joystick = JoystickScript.new() as Control
 	joystick.name = "MovementJoystick"
 	joystick.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
@@ -329,6 +385,18 @@ func _toggle_standard_gate() -> void:
 		var gate_value: StaticBody3D = gate_ref.get_ref() as StaticBody3D
 		if is_instance_valid(gate_value) and is_instance_valid(gate_operation_button):
 			gate_operation_button.text = "CLOSE GATE" if bool(gate_value.get_meta("gate_target_open", false)) else "OPEN GATE"
+
+func _toggle_premium_gate() -> void:
+	if not is_instance_valid(premium_gate) or not premium_gate.has_method("toggle_gate"):
+		return
+	if bool(premium_gate.call("toggle_gate")):
+		var target_open := bool(premium_gate.get_meta("gate_target_open", false))
+		premium_gate_operation_button.text = "OPENING..." if target_open else "CLOSING..."
+		var gate_ref: WeakRef = weakref(premium_gate)
+		await get_tree().create_timer(1.45).timeout
+		var gate_value: StaticBody3D = gate_ref.get_ref() as StaticBody3D
+		if is_instance_valid(gate_value) and is_instance_valid(premium_gate_operation_button):
+			premium_gate_operation_button.text = "CLOSE PREMIUM" if bool(gate_value.get_meta("gate_target_open", false)) else "OPEN PREMIUM"
 
 func _action_button(caption: String, node_name: String, top: float) -> Button:
 	var button := Button.new()
