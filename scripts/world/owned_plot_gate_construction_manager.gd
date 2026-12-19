@@ -482,7 +482,7 @@ func _sync_construction_gate_model() -> void:
 	if assembly_stage == _last_assembly_stage:
 		return
 	_last_assembly_stage = assembly_stage
-	var assembly_states: Array[String] = ["site_preparation", "foundations", "support_piers", "caps_and_header", "leaf_frames", "gate_infill", "final_hardware"]
+	var assembly_states: Array[String] = ["site_preparation", "foundations", "support_piers", "caps_and_header", "leaf_frames", "gate_infill", "final_hardware", "commissioning"]
 	var assembly_state: String = assembly_states[assembly_stage]
 	for frame in frames:
 		var gate_id := str(frame.get("gate_id", ""))
