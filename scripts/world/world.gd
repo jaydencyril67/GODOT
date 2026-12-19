@@ -97,6 +97,7 @@ func _ready() -> void:
 	_build_black_physics_floor()
 	_build_player()
 	_build_controls()
+	_ensure_movement_input_actions()
 	set_process_input(true)
 	set_physics_process(true)
 	if not OS.has_feature("mobile"):
@@ -247,6 +248,22 @@ func _build_controls() -> void:
 	_style_button(run_button)
 	run_button.toggled.connect(_on_run_toggled)
 	root.add_child(run_button)
+
+
+func _ensure_movement_input_actions() -> void:
+	var bindings := {
+		"move_left": KEY_A,
+		"move_right": KEY_D,
+		"move_forward": KEY_W,
+		"move_back": KEY_S
+	}
+	for action_name in bindings:
+		if not InputMap.has_action(action_name):
+			InputMap.add_action(action_name)
+		var key_event := InputEventKey.new()
+		key_event.keycode = bindings[action_name]
+		if not InputMap.action_has_event(action_name, key_event):
+			InputMap.action_add_event(action_name, key_event)
 
 
 func _style_button(button: Button) -> void:
