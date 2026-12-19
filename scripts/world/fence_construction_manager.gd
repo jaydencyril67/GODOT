@@ -103,13 +103,14 @@ var _telehandler_yaw_offset := 0.0
 
 
 func _ready() -> void:
-	# Visual interpolation updates must be flushed on physics ticks even when
-	# the in-game construction clock is paused during campus initialization.
-	set_physics_process(true)
+	# Wake the physics callback only when render transforms are actually queued.
+	set_process(false)
+	set_physics_process(false)
 
 
 func _physics_process(_delta: float) -> void:
 	if _pending_multimesh_transforms.is_empty():
+		set_physics_process(false)
 		return
 	var queued_updates := _pending_multimesh_transforms
 	_pending_multimesh_transforms = {}
@@ -130,6 +131,7 @@ func _physics_process(_delta: float) -> void:
 		"total_multimesh_transform_flushes",
 		int(get_meta("total_multimesh_transform_flushes", 0)) + applied_update_count
 	)
+	set_physics_process(false)
 
 func initialize(fence_root: Node3D, installed_level: int, pending_upgrade: Dictionary, game_date_unix: float, active_section_index: int = 0) -> void:
 	_fence_root = fence_root
@@ -374,6 +376,7 @@ func configure_state(installed_level: int, pending_upgrade: Dictionary, game_dat
 		_machine_phase = ""
 		_machine_initial_sync_pending = is_instance_valid(_machinery_root)
 		_pending_multimesh_transforms.clear()
+		set_physics_process(false)
 	_active_section_index = next_section_index
 	_fence_root.set_meta("active_construction_section_index", _active_section_index)
 	_installed_level = next_level
@@ -398,13 +401,14 @@ func configure_state(installed_level: int, pending_upgrade: Dictionary, game_dat
 	# Synchronize the machines immediately with the newly calculated phase;
 	# do not leave them parked until a later idle process frame.
 	_update_machinery(0.0)
+	_sync_animation_process_state()
 	_fence_root.set_meta("current_fence_level", _installed_level)
 	_fence_root.set_meta("pending_fence_level", target_level if not _pending.is_empty() else 0)
 
 
 func set_clock_paused(should_pause: bool) -> void:
 	_clock_paused = should_pause
-	set_process(not should_pause)
+	_sync_animation_process_state()
 	for worker in _workers:
 		if is_instance_valid(worker):
 			worker.call("set_work_enabled", not should_pause and not _pending.is_empty())
@@ -618,6 +622,7 @@ func update_game_date(game_date_unix: float) -> void:
 	_game_date_unix = game_date_unix
 	_last_machine_update_game_date_unix = game_date_unix
 	if _pending.is_empty():
+		_sync_animation_process_state()
 		return
 	_update_construction_visuals()
 	# Derive elapsed real simulation seconds from the authoritative game clock.
@@ -626,6 +631,16 @@ func update_game_date(game_date_unix: float) -> void:
 	# behind the paid construction schedule.
 	var machine_delta := maxf((game_date_unix - previous_date) / 28800.0, 0.0)
 	_update_machinery(machine_delta)
+	_sync_animation_process_state()
+
+func _sync_animation_process_state() -> void:
+	var animation_needed := (
+		not _clock_paused
+		and not _pending.is_empty()
+		and _phase in ["demolition", "installation"]
+	)
+	set_process(animation_needed)
+
 
 func _set_crew_motion_target(segment_cursor: float, phase_name: String) -> void:
 	if _crew_motion_phase != phase_name:
@@ -775,6 +790,7 @@ func _queue_multimesh_transform(instance: MultiMeshInstance3D, instance_index: i
 		"index": instance_index,
 		"transform": instance_transform
 	}
+	set_physics_process(true)
 
 
 func _queue_old_visual_chunk_transform(segment_index: int, component_name: String, global_index: int, world_transform: Transform3D) -> void:
