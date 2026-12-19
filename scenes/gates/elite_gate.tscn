@@ -377,7 +377,7 @@ collision_layer = 1
 collision_mask = 1
 metadata/gate_scene_design = "elite"
 metadata/gate_asset_geometry = "authored_tscn"
-metadata/gate_design_id = "high_security"
+metadata/gate_design_id = "elite"
 metadata/gate_assembly_stage = 7
 metadata/gate_operation_mode = "single_panel_sliding"
 metadata/gate_leaf_count = 0
@@ -402,7 +402,7 @@ metadata/gate_visual_geometry_complete = true
 metadata/gate_environment_reflections = true
 
 [node name="GateModel_elite" type="Node3D" parent="."]
-metadata/gate_design_id = "high_security"
+metadata/gate_design_id = "elite"
 metadata/gate_asset_geometry = "authored_tscn"
 metadata/gate_operation_mode = "single_panel_sliding"
 metadata/gate_leaf_count = 0
