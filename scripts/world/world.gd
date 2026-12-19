@@ -93,7 +93,7 @@ func _ready() -> void:
 	set_meta("world_area_hectares", 80.0)
 	set_meta("world_area_square_metres", WORLD_WIDTH * WORLD_DEPTH)
 	set_meta("world_dimensions_metres", Vector2(WORLD_WIDTH, WORLD_DEPTH))
-	set_meta("ground_design", "authored_geometry_only_grass_field")
+	set_meta("ground_design", "authored_geometry_only_white_floor")
 	_build_sky()
 	_build_player()
 	_build_controls()
@@ -111,14 +111,15 @@ func _build_sky() -> void:
 	var sky_material := ProceduralSkyMaterial.new()
 	sky_material.sky_top_color = Color(0.20, 0.39, 0.62)
 	sky_material.sky_horizon_color = Color(0.70, 0.78, 0.86)
-	sky_material.ground_bottom_color = Color(0.055, 0.065, 0.08)
-	sky_material.ground_horizon_color = Color(0.38, 0.43, 0.48)
+	sky_material.ground_bottom_color = Color(0.82, 0.86, 0.9)
+	sky_material.ground_horizon_color = Color(0.78, 0.83, 0.88)
 	sky_material.sun_angle_max = 18.0
 	sky_material.sun_curve = 0.12
 	sky.sky_material = sky_material
 	environment.sky = sky
-	environment.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	environment.ambient_light_energy = 0.65
+	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	environment.ambient_light_color = Color(1.0, 1.0, 1.0, 1.0)
+	environment.ambient_light_energy = 0.85
 	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	var world_environment := WorldEnvironment.new()
 	world_environment.name = "WorldSky"
