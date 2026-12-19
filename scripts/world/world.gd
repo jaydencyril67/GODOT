@@ -158,7 +158,7 @@ func _build_player() -> void:
 	camera.fov = 75.0
 	camera.near = 0.1
 	# The plot diagonal is about 1,281 m; this range can see across the full site.
-	camera.far = 1400.0
+	camera.far = 450.0
 	camera.keep_aspect = Camera3D.KEEP_HEIGHT
 	camera_pivot.add_child(camera)
 	add_child(player)
