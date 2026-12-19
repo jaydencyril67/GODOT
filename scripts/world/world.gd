@@ -157,8 +157,9 @@ func _build_player() -> void:
 	camera.projection = Camera3D.PROJECTION_PERSPECTIVE
 	camera.fov = 75.0
 	camera.near = 0.1
-	# The plot diagonal is about 1,281 m; this range can see across the full site.
-	camera.far = 450.0
+	# Match the terrain chunks' 420 m visibility limit; Godot also frustum-culls
+	# mesh instances outside the camera's actual view automatically.
+	camera.far = 420.0
 	camera.keep_aspect = Camera3D.KEEP_HEIGHT
 	camera_pivot.add_child(camera)
 	add_child(player)
