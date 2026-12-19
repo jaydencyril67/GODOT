@@ -942,7 +942,7 @@ func _run_test_body() -> void:
 		return
 	for geometry_value in locked_gate_geometry:
 		var gate_geometry := geometry_value as GeometryInstance3D
-		if not is_equal_approx(gate_geometry.visibility_range_end, GateAssetsScript.CAMPUS_GATE_VISIBILITY_END) or gate_geometry.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or gate_geometry.ignore_occlusion_culling:
+		if not is_equal_approx(gate_geometry.visibility_range_end, GateAssetsScript.CAMPUS_GATE_VISIBILITY_END) or not is_equal_approx(gate_geometry.visibility_range_end_margin, 12.0) or gate_geometry.visibility_range_fade_mode != GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED or gate_geometry.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or gate_geometry.ignore_occlusion_culling:
 			_fail("Every locked gate render batch must be frustum/occlusion-cull eligible, distance-limited and shadow-free.")
 			return
 	if locked_example_collision.shape == null or not is_equal_approx((locked_example_collision.shape as BoxShape3D).size.y, EXPECTED_CAMPUS_FENCE_HEIGHT_METRES):
@@ -970,7 +970,7 @@ func _run_test_body() -> void:
 			return
 		for geometry_value in starter_gate_geometry:
 			var gate_geometry := geometry_value as GeometryInstance3D
-			if not is_equal_approx(gate_geometry.visibility_range_end, GateAssetsScript.CAMPUS_GATE_VISIBILITY_END) or gate_geometry.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
+			if not is_equal_approx(gate_geometry.visibility_range_end, GateAssetsScript.CAMPUS_GATE_VISIBILITY_END) or not is_equal_approx(gate_geometry.visibility_range_end_margin, 12.0) or gate_geometry.visibility_range_fade_mode != GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED or gate_geometry.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
 				_fail("Owned wooden gate meshes must use the same distance limit and avoid per-gate shadow passes.")
 				return
 		if str(starter_gate.get_meta("gate_state", "")) != "open" or not bool(starter_gate.get_meta("gate_target_open", false)):
