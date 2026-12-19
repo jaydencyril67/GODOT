@@ -495,8 +495,9 @@ func _sync_construction_gate_model() -> void:
 	var progress := _get_progress_ratio()
 	var assembly_stage := GateAssetsScript.get_assembly_stage(progress)
 	_ensure_gate_worksite()
-	if assembly_stage == _last_assembly_stage:
-		return
+	# Re-apply the current stage to every entrance. An entrance can be rebuilt
+	# while the plot remains on the same progress stage; skipping here would
+	# leave that new gate at its initial stage while its siblings have advanced.
 	_last_assembly_stage = assembly_stage
 	var assembly_states: Array[String] = ["site_preparation", "foundations", "support_piers", "caps_and_header", "leaf_frames", "gate_infill", "final_hardware", "commissioning"]
 	var assembly_state: String = assembly_states[assembly_stage]
