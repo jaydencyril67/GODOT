@@ -190,10 +190,17 @@ func _is_stance_phase(side: String, phase: float) -> bool:
 
 
 func _capture_foot_anchor(side: String) -> void:
-	var foot_world := _get_bone_world_position("foot_" + side)
-	var height_offset := float(_foot_anchor_height_offsets.get(side, foot_world.y - _actor.global_position.y))
-	foot_world.y = _actor.global_position.y + height_offset
-	_foot_anchors_world[side] = foot_world
+	# A stance anchor is derived from the actor's measured root position and
+	# the same half-step used when the initial stance is established. Do not
+	# recapture the animated foot pose here: any small IK residual would
+	# otherwise become the next stance's permanent world-space drift.
+	var actor_forward := -_actor.global_basis.z.normalized()
+	var actor_right := _actor.global_basis.x.normalized()
+	var half_step := STRIDE_LENGTH_METRES * WALK_STANCE_RATIO * 0.5
+	var lateral_offset := float(_foot_lateral_offsets.get(side, 0.0))
+	var anchor := _actor.global_position + actor_forward * half_step + actor_right * lateral_offset
+	anchor.y = _actor.global_position.y + float(_foot_anchor_height_offsets.get(side, 0.0))
+	_foot_anchors_world[side] = anchor
 
 
 func _get_swing_foot_target_world(side: String, side_phase: float) -> Vector3:
