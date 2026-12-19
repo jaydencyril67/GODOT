@@ -235,6 +235,12 @@ position = Vector3(-3.35, 0, 0)
 
 [node name="Standard_Gate_Leaf" type="Node3D" parent="GateModel_standard/GateLeafPivot_Left"]
 
+[node name="GateLeafPivot_Right" type="Node3D" parent="GateModel_standard"]
+position = Vector3(3.35, 0, 0)
+
+[node name="Standard_Gate_Leaf" type="Node3D" parent="GateModel_standard/GateLeafPivot_Right"]
+scale = Vector3(-1, 1, 1)
+
 [node name="Left_Hinge_Upper_Knuckle" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf"]
 position = Vector3(0.095, 1.72, 0.18)
 mesh = SubResource("HingeBarrelMesh")
@@ -576,12 +582,6 @@ scale = Vector3(0.12, 0.34, 0.06)
 mesh = SubResource("UnitBarMesh")
 material_override = SubResource("WhiteGeometry")
 cast_shadow = 1
-
-[node name="GateLeafPivot_Right" type="Node3D" parent="GateModel_standard"]
-position = Vector3(3.35, 0, 0)
-
-[node name="Standard_Gate_Leaf" type="Node3D" parent="GateModel_standard/GateLeafPivot_Right"]
-scale = Vector3(-1, 1, 1)
 
 
 [node name="Right_Hinge_Upper_Knuckle" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf"]
