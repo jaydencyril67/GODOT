@@ -41,7 +41,10 @@ func _height_at(x: float, z: float) -> float:
 	var broad := _shape_noise.get_noise_2d(x, z)
 	var ridge := _ridge_noise.get_noise_2d(x, z)
 	var detail := _detail_noise.get_noise_2d(x, z)
-	return broad * 0.24 + ridge * 0.17 + (absf(detail) - 0.5) * 0.20
+	# Strong, overlapping height changes across the entire ground surface.
+	# Broad rises, broken ridges and uneven smaller rock forms all contribute;
+	# this deliberately avoids a mostly-flat surface with isolated rough lines.
+	return broad * 0.42 + ridge * 0.48 + (absf(detail) - 0.35) * 0.62
 
 
 func _colour_at(x: float, z: float) -> Color:
