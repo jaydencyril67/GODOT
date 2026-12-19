@@ -110,15 +110,43 @@ func _run_smoke_test() -> void:
 	var cached_mesh_id := asphalt_ground.mesh.get_instance_id()
 
 	_world_under_test.call("_toggle_ground_type")
-	if not rocky_ground.visible or asphalt_ground.visible:
-		_fail("Switching back did not restore the rocky ground.")
+	var interlocked_ground := _world_under_test.get_node_or_null("RockyGround/InterlockedGround") as MeshInstance3D
+	if interlocked_ground == null or not interlocked_ground.visible:
+		_fail("Selecting the third ground mode did not reveal the interlocked surface.")
+		return
+	var paver_instances := interlocked_ground.get_node_or_null("InterlockingPaverInstances") as MultiMeshInstance3D
+	if paver_instances == null or paver_instances.multimesh == null or paver_instances.multimesh.instance_count < 100000:
+		_fail("Interlocked ground must use a high-count shared MultiMesh for efficient paver rendering.")
+		return
+	if not (paver_instances.multimesh.mesh is ArrayMesh):
+		_fail("Interlocked pavers must use one shared authored geometry mesh.")
+		return
+	var paver_material := paver_instances.material_override as StandardMaterial3D
+	if paver_material == null or paver_material.albedo_texture != null or not paver_material.vertex_color_use_as_albedo:
+		_fail("Interlocked pavers must use vertex colours without any texture maps.")
+		return
+	if not is_equal_approx(paver_material.roughness, 0.88):
+		_fail("Interlocked pavers must retain a clean, rough stone finish.")
+		return
+	if str(interlocked_ground.get_meta("ground_render_strategy", "")) != "single_bevelled_paver_mesh_multimesh_vertex_colours" or bool(interlocked_ground.get_meta("ground_uses_texture", true)):
+		_fail("Interlocked ground must declare its bevelled, texture-free MultiMesh rendering strategy.")
+		return
+	var paver_mesh_id := paver_instances.multimesh.mesh.get_instance_id()
+
+	_world_under_test.call("_toggle_ground_type")
+	if not rocky_ground.visible or asphalt_ground.visible or interlocked_ground.visible:
+		_fail("Switching from interlock did not restore the rocky ground.")
 		return
 	_world_under_test.call("_toggle_ground_type")
 	if asphalt_ground.mesh.get_instance_id() != cached_mesh_id:
 		_fail("Asphalt ground was regenerated instead of reusing its cached mesh.")
 		return
+	_world_under_test.call("_toggle_ground_type")
+	if not interlocked_ground.visible or paver_instances.multimesh.mesh.get_instance_id() != paver_mesh_id:
+		_fail("Interlocked paver geometry was regenerated instead of reusing its cached mesh.")
+		return
 
-	print("WORLD_RENDERING_OPTIMIZATION_SMOKE_TEST: PASS (flat textured green plane; asphalt generated on first selection and cached)")
+	print("WORLD_RENDERING_OPTIMIZATION_SMOKE_TEST: PASS (flat green plane; cached asphalt; bevelled texture-free interlocking pavers)")
 	call_deferred("_cleanup_and_exit", 0)
 
 
