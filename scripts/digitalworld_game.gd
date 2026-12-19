@@ -461,8 +461,6 @@ func _finish_authenticated_startup(keep_detection_modal: bool = false) -> void:
 	if not bool(response.get("ok", false)):
 		career = {}
 		pending_authenticated_action = ""
-		if current_screen != "menu":
-			_show_menu()
 		if keep_detection_modal:
 			_set_account_detection_state("career_unavailable")
 		else:
@@ -472,8 +470,9 @@ func _finish_authenticated_startup(keep_detection_modal: bool = false) -> void:
 		account_connection_online = false
 		_set_account_detection_state("offline_authenticated")
 	_hydrate_career_from_response(response)
-	if current_screen != "menu":
-		_show_menu()
+	# Account/career detection may finish after the player has opened another
+	# scene (for example, the account-free World scene). Background completion
+	# must update account data only; it must never force navigation to the menu.
 	if not keep_detection_modal:
 		_resume_pending_authenticated_action()
 
