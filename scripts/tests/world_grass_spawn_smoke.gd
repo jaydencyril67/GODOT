@@ -173,5 +173,5 @@ func _cleanup_and_exit(exit_code: int) -> void:
 		_world_under_test = null
 	await process_frame
 	await process_frame
-	RenderingServer.sync()
+	RenderingServer.force_sync()
 	quit(exit_code)
