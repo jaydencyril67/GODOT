@@ -25,8 +25,9 @@ var jump_button: Button
 var run_button: Button
 var ground_button: Button
 var asphalt_ground: MeshInstance3D
+var interlocked_ground: MeshInstance3D
 var rocky_ground: MeshInstance3D
-var asphalt_selected := false
+var ground_mode := 0
 var move_axis := Vector2.ZERO
 var yaw := 0.0
 var pitch := 0.0
@@ -96,7 +97,7 @@ func _ready() -> void:
 	set_meta("world_area_hectares", 50.0)
 	set_meta("world_area_square_metres", WORLD_WIDTH * WORLD_DEPTH)
 	set_meta("world_dimensions_metres", Vector2(WORLD_WIDTH, WORLD_DEPTH))
-	set_meta("ground_design", "rocky_default_with_flat_multigradient_asphalt_option")
+	set_meta("ground_design", "rocky_asphalt_and_bevelled_interlock_options")
 	_build_sky()
 	_ensure_ground_references()
 	_build_player()
@@ -253,21 +254,32 @@ func _build_controls() -> void:
 func _ensure_ground_references() -> void:
 	rocky_ground = get_node_or_null("RockyGround/GroundFloor") as MeshInstance3D
 	asphalt_ground = get_node_or_null("RockyGround/AsphaltGround") as MeshInstance3D
+	interlocked_ground = get_node_or_null("RockyGround/InterlockedGround") as MeshInstance3D
 	if is_instance_valid(rocky_ground):
 		rocky_ground.visible = true
 	if is_instance_valid(asphalt_ground):
 		asphalt_ground.visible = false
+	if is_instance_valid(interlocked_ground):
+		interlocked_ground.visible = false
 
 
 func _toggle_ground_type() -> void:
-	if not is_instance_valid(rocky_ground) or not is_instance_valid(asphalt_ground):
+	if not is_instance_valid(rocky_ground) or not is_instance_valid(asphalt_ground) or not is_instance_valid(interlocked_ground):
 		return
-	asphalt_selected = not asphalt_selected
-	if asphalt_selected:
+	ground_mode = (ground_mode + 1) % 3
+	if ground_mode == 1:
 		asphalt_ground.call("ensure_mesh_built")
-	rocky_ground.visible = not asphalt_selected
-	asphalt_ground.visible = asphalt_selected
-	ground_button.text = "GROUND: ASPHALT" if asphalt_selected else "GROUND: ROCKY"
+	elif ground_mode == 2:
+		interlocked_ground.call("ensure_mesh_built")
+	rocky_ground.visible = ground_mode == 0
+	asphalt_ground.visible = ground_mode == 1
+	interlocked_ground.visible = ground_mode == 2
+	if ground_mode == 0:
+		ground_button.text = "GROUND: ROCKY"
+	elif ground_mode == 1:
+		ground_button.text = "GROUND: ASPHALT"
+	else:
+		ground_button.text = "GROUND: INTERLOCK"
 
 
 func _ensure_movement_input_actions() -> void:
