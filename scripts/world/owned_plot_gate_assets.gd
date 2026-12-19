@@ -186,19 +186,19 @@ static func create_campus_standard_gate_visual(source_model: Node3D) -> Node3D:
 	visual.name = "GateModel_standard"
 	for entry in _campus_standard_gate_visual_cache:
 		if str(entry.get("kind", "")) == "multimesh":
-			var instance := MultiMeshInstance3D.new()
-			instance.multimesh = entry.get("multimesh") as MultiMesh
-			instance.material_override = entry.get("material") as Material
-			instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-			instance.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-			visual.add_child(instance)
+			var multi_visual := MultiMeshInstance3D.new()
+			multi_visual.multimesh = entry.get("multimesh") as MultiMesh
+			multi_visual.material_override = entry.get("material") as Material
+			multi_visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+			multi_visual.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+			visual.add_child(multi_visual)
 		else:
-			var instance := MeshInstance3D.new()
-			instance.mesh = entry.get("mesh") as Mesh
-			instance.material_override = entry.get("material") as Material
-			instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-			instance.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-			visual.add_child(instance)
+			var mesh_visual := MeshInstance3D.new()
+			mesh_visual.mesh = entry.get("mesh") as Mesh
+			multi_visual.material_override = entry.get("material") as Material
+			multi_visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+			multi_visual.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+			visual.add_child(multi_visual)
 	visual.set_meta("gate_model_id", "standard")
 	visual.set_meta("gate_asset_source", "project_factory_standard_gate")
 	visual.set_meta("gate_mobile_merged_mesh_batches", visual.get_child_count())
