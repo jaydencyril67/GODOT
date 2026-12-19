@@ -149,6 +149,11 @@ RULES: dict[str, tuple[str, ...]] = {
         "scripts/world/fence_material_library.gd",
         "scripts/world/ground_construction_manager.gd",
         "scripts/world/owned_plot_gate_construction_manager.gd",
+        "scripts/world/owned_plot_gate_assets.gd",
+        "scenes/gates/standard_gate.tscn",
+        "scenes/gates/premium_gate.tscn",
+        "scenes/gates/luxury_gate.tscn",
+        "scenes/gates/elite_gate.tscn",
     ),
     "ground-construction-smoke": (
         "scripts/world/ground_construction_manager.gd",
@@ -171,6 +176,8 @@ RULES: dict[str, tuple[str, ...]] = {
         "scripts/world/owned_plot_gate_assets.gd",
         "scripts/world/gate_material_library.gd",
         "scripts/world/owned_plot_gate_construction_manager.gd",
+        "scenes/gates/wooden_plot_gate.tscn",
+        "scripts/world/wooden_plot_gate_operation_controller.gd",
         "scripts/realistic_human_character.gd",
         "scripts/world/fence_worker_actor.gd",
         "scripts/world/worker_human_motion_layer.gd",
@@ -313,6 +320,12 @@ RULES: dict[str, tuple[str, ...]] = {
         "scripts/world/owned_plot_gate_assets.gd",
         "scripts/world/gate_material_library.gd",
         "scripts/world/owned_plot_gate_construction_manager.gd",
+        "scenes/gates/standard_gate.tscn",
+        "scenes/gates/premium_gate.tscn",
+        "scenes/gates/luxury_gate.tscn",
+        "scenes/gates/elite_gate.tscn",
+        "scenes/gates/wooden_plot_gate.tscn",
+        "scripts/world/wooden_plot_gate_operation_controller.gd",
     ),
     "fence-construction-workers-smoke": (
         "scripts/world/fence_construction_manager.gd",
@@ -660,6 +673,13 @@ def run_self_tests() -> None:
                 "scenes/gates/elite_gate.tscn",
             ],
             {"owned-plot-gates-smoke", "project-factory-smoke", "project-dashboard-smoke", "company-campus-smoke"},
+        ),
+        (
+            [
+                "scenes/gates/wooden_plot_gate.tscn",
+                "scripts/world/wooden_plot_gate_operation_controller.gd",
+            ],
+            {"owned-plot-gates-smoke", "project-dashboard-smoke", "company-campus-smoke"},
         ),
         (
             ["scenes/gates/elite_gate.tscn", "scripts/world/elite_gate_operation_controller.gd"],
