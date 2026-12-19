@@ -31,14 +31,16 @@ var camera_dragging := false
 var mouse_look_start := Vector2.ZERO
 var mouse_look_active := false
 var mouse_look_dragging := false
-const GRASS_TEXTURE_RESOLUTION := 384
-const GRASS_BLADE_STROKES := 7000
 
 func _ready() -> void:
 	set_meta("project_factory_requires_account", false)
 	set_meta("project_factory_view", "walkable_empty_project_work_area")
 	set_meta("project_factory_environment_source", "shared_campus_environment_profile")
-	set_meta("project_factory_ground_source", "company_campus._create_grass_texture_batched")
+	set_meta("project_factory_ground_source", "res://scenes/project_factory_grass_floor.tscn")
+	set_meta("project_factory_ground_uses_textures", false)
+	set_meta("project_factory_ground_geometry_only", true)
+	set_meta("project_factory_ground_generation_at_runtime", false)
+	set_meta("project_factory_uses_shared_campus_grass", false)
 	set_meta("project_factory_movement_source", "company_campus_first_person_character_controller")
 	set_meta("project_factory_uses_imported_assets", false)
 	set_meta("project_factory_ready", false)
@@ -46,13 +48,16 @@ func _ready() -> void:
 	set_meta("project_factory_gate_count", 0)
 	set_meta("project_factory_gate_previews_removed", true)
 	set_meta("project_factory_build_mode", "frame_budgeted_staged_loading")
-	set_meta("project_factory_performance_profile", "mobile_clear_midday_without_shadow_maps")
+	set_meta("project_factory_performance_profile", "mobile_clear_midday_with_grass_geometry_shadows")
 	set_meta("project_factory_loading_stage", "environment")
 	set_meta("project_factory_uses_shared_campus_environment", true)
 	_build_environment()
 	await get_tree().process_frame
-	set_meta("project_factory_loading_stage", "grass_generation")
-	await _build_grass()
+	set_meta("project_factory_loading_stage", "authored_grass_geometry")
+	var authored_floor := get_node_or_null("Project_Factory_Grass_Geometry")
+	set_meta("project_factory_grass_floor_scene_loaded", is_instance_valid(authored_floor))
+	set_meta("project_factory_grass_floor_authored", is_instance_valid(authored_floor) and bool(authored_floor.get_meta("geometry_only_floor", false)))
+	await get_tree().process_frame
 	set_meta("project_factory_loading_stage", "player")
 	_build_player()
 	await get_tree().process_frame
@@ -68,7 +73,7 @@ func _ready() -> void:
 	set_meta("project_factory_world_labels_removed", true)
 	set_meta("project_factory_ready", true)
 	set_meta("project_factory_loading_stage", "complete")
-	set_meta("project_factory_build_batches_completed", 6)
+	set_meta("project_factory_build_batches_completed", 5)
 	set_meta("project_factory_walkable_area_metres", Vector2(AREA, AREA))
 	set_meta("project_factory_walk_speed", WALK)
 	set_meta("project_factory_run_speed", RUN)
@@ -82,81 +87,12 @@ func _build_environment() -> void:
 		"Campus_Matched_Soft_Daylight",
 		false
 	)
-
-func _build_grass() -> void:
-	# Reuses the campus plot's deterministic grass-noise and blade-stroke recipe.
-	var image := Image.create(GRASS_TEXTURE_RESOLUTION, GRASS_TEXTURE_RESOLUTION, false, Image.FORMAT_RGB8)
-	var broad := FastNoiseLite.new()
-	broad.seed = 4817
-	broad.frequency = 0.012
-	broad.fractal_octaves = 4
-	var mid := FastNoiseLite.new()
-	mid.seed = 9127
-	mid.frequency = 0.075
-	mid.fractal_octaves = 3
-	var fine := FastNoiseLite.new()
-	fine.seed = 7319
-	fine.frequency = 0.34
-	for y in range(GRASS_TEXTURE_RESOLUTION):
-		for x in range(GRASS_TEXTURE_RESOLUTION):
-			var b := broad.get_noise_2d(float(x), float(y))
-			var m := mid.get_noise_2d(float(x), float(y))
-			var f := fine.get_noise_2d(float(x), float(y))
-			var patch := clampf(0.54 + b * 0.23 + m * 0.14, 0.0, 1.0)
-			var dry := maxf(0.0, m - 0.18) * 0.08
-			var micro := f * 0.025
-			image.set_pixel(x, y, Color(0.075 + patch * 0.050 + dry * 0.55 + micro * 0.42, 0.175 + patch * 0.115 - dry * 0.16 + micro, 0.038 + patch * 0.040 + dry * 0.16 + micro * 0.25))
-		if (y + 1) % 32 == 0:
-			await get_tree().process_frame
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 490217
-	for i in range(GRASS_BLADE_STROKES):
-		var sx := rng.randi_range(0, GRASS_TEXTURE_RESOLUTION - 1)
-		var sy := rng.randi_range(0, GRASS_TEXTURE_RESOLUTION - 1)
-		var length := rng.randi_range(3, 11)
-		var drift := rng.randf_range(-1.5, 1.5)
-		var tone := rng.randf_range(0.78, 1.22)
-		var light_blade := rng.randf() > 0.44
-		for step in range(length):
-			var px := wrapi(sx + roundi(drift * float(step) / float(length)), 0, GRASS_TEXTURE_RESOLUTION)
-			var py := wrapi(sy + step, 0, GRASS_TEXTURE_RESOLUTION)
-			var blade := Color(0.25, 0.38, 0.13) if light_blade else Color(0.08, 0.19, 0.035)
-			image.set_pixel(px, py, image.get_pixel(px, py).lerp(blade * tone, 0.42))
-		if (i + 1) % 1500 == 0:
-			await get_tree().process_frame
-	image.generate_mipmaps()
-	var grass := StandardMaterial3D.new()
-	grass.albedo_texture = ImageTexture.create_from_image(image)
-	grass.uv1_scale = Vector3(6.72, 6.83, 1)
-	grass.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	grass.roughness = 1.0
-	grass.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX
-	grass.set_meta("ground_type", "natural_grass")
-	grass.set_meta("ground_surface_style", "campus_plot_noise_and_hand_drawn_grass_blades")
-	grass.set_meta("campus_plot_material_match", true)
-	var plane := PlaneMesh.new()
-	plane.size = Vector2(AREA, AREA)
-	plane.material = grass
-	var ground := MeshInstance3D.new()
-	ground.name = "Campus_Matched_Natural_Grass_Ground"
-	ground.mesh = plane
-	ground.position.y = -0.025
-	ground.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	ground.set_meta("campus_plot_grass_material", true)
-	add_child(ground)
-	var ground_body := StaticBody3D.new()
-	ground_body.name = "GroundCollision"
-	ground_body.position.y = -0.5
-	var ground_shape := CollisionShape3D.new()
-	var box := BoxShape3D.new()
-	box.size = Vector3(AREA, 1, AREA)
-	ground_shape.shape = box
-	ground_body.add_child(ground_shape)
-	add_child(ground_body)
-	set_meta("project_factory_campus_grass_material_applied", true)
-	set_meta("project_factory_grass_texture_seed", 4817)
-	set_meta("project_factory_grass_texture_resolution", Vector2i(GRASS_TEXTURE_RESOLUTION, GRASS_TEXTURE_RESOLUTION))
-	set_meta("project_factory_grass_blade_strokes", GRASS_BLADE_STROKES)
+	# The factory grass is real geometry, so retain directional shadows here
+	# without changing the campus-wide mobile lighting profile.
+	var factory_sun := get_node_or_null("Campus_Matched_Soft_Daylight") as DirectionalLight3D
+	if is_instance_valid(factory_sun):
+		factory_sun.shadow_enabled = true
+		factory_sun.directional_shadow_max_distance = 64.0
 
 func _build_player() -> void:
 	player = CharacterBody3D.new()
