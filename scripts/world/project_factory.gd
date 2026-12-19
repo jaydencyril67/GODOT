@@ -345,6 +345,11 @@ func _build_factory_grass_geometry(grass_floor: Node3D) -> void:
 	rng.seed = 4268127
 	var generated_instances := 0
 
+	var generated_coverage_bins := PackedInt32Array()
+	generated_coverage_bins.resize(16)
+	for coverage_index in range(generated_coverage_bins.size()):
+		generated_coverage_bins[coverage_index] = 0
+
 	# Four spatially culled vertical strips share one texture-free tuft mesh.
 	# Each strip is 16 m wide and spans the full 64 m floor depth. This keeps
 	# every 4x4 coverage cell populated while allowing off-screen strips to cull.
@@ -383,6 +388,8 @@ func _build_factory_grass_geometry(grass_floor: Node3D) -> void:
 		grass_field.gi_mode = 0
 		grass_field.set_meta("shared_grass_mesh_resource", true)
 		grass_field.set_meta("grass_strip_index", strip_index)
+		var first_root_position := Vector3.ZERO
+		var last_root_position := Vector3.ZERO
 		for batch_start in range(0, GRASS_TUFTS_PER_FIELD, GRASS_BUILD_BATCH_SIZE):
 			var batch_end := mini(batch_start + GRASS_BUILD_BATCH_SIZE, GRASS_TUFTS_PER_FIELD)
 			for instance_index in range(batch_start, batch_end):
@@ -404,6 +411,16 @@ func _build_factory_grass_geometry(grass_floor: Node3D) -> void:
 				)
 				var instance_basis := rotation_basis.scaled(blade_scale)
 				var instance_origin := Vector3(x, -GRASS_EMBED_DEPTH, z)
+				if instance_index == 0:
+					first_root_position = instance_origin
+				if instance_index == GRASS_TUFTS_PER_FIELD - 1:
+					last_root_position = instance_origin
+				if x < -HALF or x > HALF or z < -HALF or z > HALF:
+					push_error("[Project Factory] Grass strip %d generated a root outside the walkable floor." % [strip_index])
+					return
+				var bin_x := clampi(int(floor((x + HALF) / 16.0)), 0, 3)
+				var bin_z := clampi(int(floor((z + HALF) / 16.0)), 0, 3)
+				generated_coverage_bins[bin_z * 4 + bin_x] += 1
 				var buffer_offset := instance_index * 16
 				# Transform3D's row-major buffer order: X/Y/Z basis rows and origin.
 				instance_buffer[buffer_offset + 0] = instance_basis.x.x
@@ -433,15 +450,16 @@ func _build_factory_grass_geometry(grass_floor: Node3D) -> void:
 			# Spread the one-time build over frames while this strip remains hidden.
 			await get_tree().process_frame
 
-		# Upload the complete transform + color buffer in one operation.
+		# Validate and upload the complete transform + color buffer in one operation.
+		if instance_buffer.size() != GRASS_TUFTS_PER_FIELD * 16:
+			push_error("[Project Factory] Grass strip %d has an invalid packed instance-buffer size." % [strip_index])
+			return
 		grass_multimesh.buffer = instance_buffer
+		grass_field.set_meta("grass_instance_buffer_float_count", instance_buffer.size())
+		grass_field.set_meta("grass_first_root_position", first_root_position)
+		grass_field.set_meta("grass_last_root_position", last_root_position)
 		# Leave visible_instance_count at its Godot default (-1), which draws
 		# every allocated instance.
-		var first_instance_position := grass_multimesh.get_instance_transform(0).origin
-		var last_instance_position := grass_multimesh.get_instance_transform(GRASS_TUFTS_PER_FIELD - 1).origin
-		if first_instance_position.distance_squared_to(Vector3.ZERO) < 0.000001 or last_instance_position.distance_squared_to(Vector3.ZERO) < 0.000001:
-			push_error("[Project Factory] Grass strip %d has an uninitialized MultiMesh transform." % [strip_index])
-			return
 		# Attach the finished MultiMesh only after its CPU-side instance buffer
 		# is complete, so the renderer receives one fully populated resource.
 		grass_field.multimesh = grass_multimesh
@@ -454,7 +472,9 @@ func _build_factory_grass_geometry(grass_floor: Node3D) -> void:
 	grass_floor.set_meta("grass_mesh_reused", true)
 	grass_floor.set_meta("grass_field_count", GRASS_FIELD_COUNT)
 	grass_floor.set_meta("grass_culling_layout", "four_vertical_strips")
-	grass_floor.set_meta("grass_visibility_published_after_transform_build", true)
+	grass_floor.set_meta("grass_multimesh_buffer_uploaded_after_build", true)
+	grass_floor.set_meta("grass_coverage_bins", generated_coverage_bins)
+	grass_floor.set_meta("grass_coverage_total", generated_coverage_bins.reduce(func(total: int, count: int) -> int: return total + count, 0))
 	grass_floor.set_meta("grass_geometry_instances", generated_instances)
 	grass_floor.set_meta("grass_blades_per_instance", 4)
 	grass_floor.set_meta("grass_ground_cover_facets_per_instance", 2)
