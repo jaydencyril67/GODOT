@@ -1426,7 +1426,14 @@ func _run_test_body() -> void:
 	# Standard Gate leaves animate over 1.35 seconds; allow the full authored transition.
 	await create_timer(1.40).timeout
 	if str(player_gate.get_meta("gate_state", "")) != "closed" or str(campus.call("_get_campus_world_interaction_action", player_gate_target)) != "Open":
-		_fail("Using the campus interaction button did not close the gate and change the next action to Open.")
+		var gate_transition_diagnostic := "state=%s target_open=%s action=%s left_rotation=%s right_rotation=%s" % [
+			str(player_gate.get_meta("gate_state", "missing")),
+			str(player_gate.get_meta("gate_target_open", "missing")),
+			str(campus.call("_get_campus_world_interaction_action", player_gate_target)),
+			str((player_gate.get_node("GateModel_standard/GateLeafPivot_Left") as Node3D).rotation.y),
+			str((player_gate.get_node("GateModel_standard/GateLeafPivot_Right") as Node3D).rotation.y)
+		]
+		_fail("Using the campus interaction button did not close the gate and change the next action to Open. " + gate_transition_diagnostic)
 		return
 	if not bool(campus.call("_handle_campus_world_interaction", player_gate_target)) or str(player_gate.get_meta("gate_state", "")) != "opening":
 		_fail("The campus contextual interaction handler did not start the gate opening animation.")
