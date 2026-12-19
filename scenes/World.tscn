@@ -1,6 +1,7 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/world.gd" id="1_world"]
+[ext_resource type="ArrayMesh" path="res://scenes/world/white_ground_relief_mesh.tres" id="2_relief"]
 
 [sub_resource type="StandardMaterial3D" id="WhiteFloorMaterial"]
 albedo_color = Color(1, 1, 1, 1)
@@ -33,6 +34,11 @@ collision_mask = 1
 [node name="FloorGeometry" type="MeshInstance3D" parent="WhiteFloor"]
 mesh = SubResource("WhiteFloorMesh")
 cast_shadow = 0
+
+[node name="RoughReliefGeometry" type="MeshInstance3D" parent="WhiteFloor"]
+position = Vector3(0, 0.25, 0)
+mesh = ExtResource("2_relief")
+material_override = SubResource("WhiteFloorMaterial")
 
 [node name="FloorCollision" type="CollisionShape3D" parent="WhiteFloor"]
 shape = SubResource("WhiteFloorCollision")
