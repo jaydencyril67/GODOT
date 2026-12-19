@@ -469,7 +469,7 @@ func _sync_construction_gate_model() -> void:
 		_clear_gate_worksite()
 		return
 	var plot_id := str(_pending.get("plot_id", _active_plot_id))
-	var design_id := GateAssetsScript.normalize_design_id(str(_pending.get("design_id", "")))
+	var design_id := str(_pending.get("design_id", ""))
 	if GateAssetsScript.get_design(design_id).is_empty():
 		return
 	var frames := get_plot_entrance_transforms(plot_id)
