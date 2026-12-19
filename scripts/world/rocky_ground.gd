@@ -51,12 +51,12 @@ func _colour_at(x: float, z: float) -> Color:
 	var earth := (_earth_noise.get_noise_2d(x, z) + 1.0) * 0.5
 	var cool := (_cool_noise.get_noise_2d(x, z) + 1.0) * 0.5
 
-	# Several dark mineral families blend into one another instead of using
-	# a single flat grey: charcoal, graphite, slate and muted earthy stone.
-	var colour := Color("#151719").lerp(Color("#292D30"), _soft_mask(tone, 0.12, 0.88))
-	colour = colour.lerp(Color("#3A3B38"), _soft_mask(mineral, 0.60, 0.96) * 0.58)
-	colour = colour.lerp(Color("#30271F"), _soft_mask(earth, 0.57, 0.94) * 0.48)
-	colour = colour.lerp(Color("#263039"), _soft_mask(cool, 0.55, 0.93) * 0.42)
+	# Several very dark green families blend together to keep the ground
+	# richly varied without becoming bright or competing with the grass.
+	var colour := Color("#031509").lerp(Color("#06210D"), _soft_mask(tone, 0.08, 0.92))
+	colour = colour.lerp(Color("#092A12"), _soft_mask(mineral, 0.48, 0.96) * 0.62)
+	colour = colour.lerp(Color("#0D3217"), _soft_mask(earth, 0.58, 0.97) * 0.38)
+	colour = colour.lerp(Color("#12391C"), _soft_mask(cool, 0.56, 0.95) * 0.28)
 	return colour
 
 
