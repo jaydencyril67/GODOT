@@ -97,7 +97,7 @@ func _run_test() -> void:
 		_fail("The Standard Gate round-tube profile must use a smooth, high-resolution cylindrical surface.")
 		return
 	for side in ["Left", "Right"]:
-		var leaf_path: String = "GateModel_standard/GateLeafPivot_" + side + "/Standard_Gate_Leaf"
+		var leaf_path: String = "GateLeafPivot_" + side + "/Standard_Gate_Leaf"
 		var leaf_node := gate_model.get_node_or_null(leaf_path) as Node3D
 		var top_rail := gate_model.get_node_or_null(leaf_path + "/" + side + "_Top_Rail") as MeshInstance3D
 		var bottom_rail := gate_model.get_node_or_null(leaf_path + "/" + side + "_Bottom_Rail") as MeshInstance3D
