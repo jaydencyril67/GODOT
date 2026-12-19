@@ -25,6 +25,8 @@ const CAMPUS_LAND_PLOTS_SCENE_PATH := "res://scenes/campus_land_plots.tscn"
 const GroundSurfaceLibraryScript = preload("res://scripts/world/ground_surface_library.gd")
 const FenceGeometryScript = preload("res://scripts/world/fence_geometry.gd")
 const FenceMaterialLibraryScript = preload("res://scripts/world/fence_material_library.gd")
+const GateAssetsScript = preload("res://scripts/world/owned_plot_gate_assets.gd")
+const StandardProjectFactoryGateScene: PackedScene = preload("res://scenes/gates/standard_gate.tscn")
 const TrackedExcavatorScene: PackedScene = preload("res://assets/machinery/tracked_excavator.glb")
 const TelehandlerScene: PackedScene = preload("res://assets/machinery/telehandler.glb")
 const CampusBuildingConstructionManagerScript = preload("res://scripts/world/campus_building_construction_manager.gd")
@@ -446,6 +448,12 @@ func set_land_parcel_access(parcel_id: String, access_granted: bool, tenure_stat
 			var gate_collision := gate.get_node_or_null("GateCollision") as CollisionShape3D
 			if is_instance_valid(gate_collision):
 				gate_collision.disabled = access_granted
+			gate.set_meta("gate_access_open", access_granted)
+			for interaction_name in ["GateInteractionFront", "GateInteractionRear"]:
+				var interaction := gate.get_node_or_null(interaction_name) as Area3D
+				if is_instance_valid(interaction):
+					interaction.monitoring = false
+					interaction.monitorable = false
 
 		if matching_gate_count == 0:
 			var row_index := floori(float(section_index) / float(CAMPUS_GRID_COLUMNS))
@@ -1600,8 +1608,6 @@ func _build_campus_sections_batched(progress_start: float, progress_end: float) 
 		push_error("[Company Campus] The authored Campus Fence scene is missing Property_Gates.")
 		return
 	gates_root.set_meta("gate_system", "individual_plot_internal_perimeter_entrances")
-	_ensure_property_gate_resources()
-
 	var post_material := FenceMaterialLibraryScript.create_material(1, "posts")
 	var picket_material := FenceMaterialLibraryScript.create_material(1, "pickets")
 	fence_root.set_meta("fence_material_pipeline", "shared_tileable_128px_mipmapped_textures_with_per_instance_palette")
@@ -2388,76 +2394,6 @@ func _add_fence_multimesh(
 	return instance
 
 
-func _ensure_property_gate_resources() -> void:
-	if _property_gate_mesh != null and _property_gate_material != null:
-		return
-
-	_property_gate_material = FenceMaterialLibraryScript.create_material(1, "pickets", true)
-	_property_gate_material.cull_mode = BaseMaterial3D.CULL_DISABLED
-
-	var surface := SurfaceTool.new()
-	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
-	surface.set_material(_property_gate_material)
-	var timber_color := Color("#563922")
-	var slat_color := Color("#8A5B38")
-	var sign_color := Color("#2D2118")
-	var fence_half_height := CAMPUS_FENCE_HEIGHT_METRES * 0.5
-	var sign_center_height := CAMPUS_FENCE_HEIGHT_METRES + 0.36
-
-	_append_gate_box(surface, Vector3(0.22, CAMPUS_FENCE_HEIGHT_METRES, 0.24), Vector3(-3.86, fence_half_height, 0.0), timber_color)
-	_append_gate_box(surface, Vector3(0.22, CAMPUS_FENCE_HEIGHT_METRES, 0.24), Vector3(3.86, fence_half_height, 0.0), timber_color)
-	_append_gate_box(surface, Vector3(7.72, 0.20, 0.24), Vector3(0.0, CAMPUS_FENCE_HEIGHT_METRES - 0.10, 0.0), timber_color)
-	_append_gate_box(surface, Vector3(7.72, 0.20, 0.24), Vector3(0.0, 0.10, 0.0), timber_color)
-	for slat_index in range(11):
-		var slat_x := lerpf(-3.35, 3.35, float(slat_index) / 10.0)
-		_append_gate_box(surface, Vector3(0.15, CAMPUS_FENCE_HEIGHT_METRES - 0.30, 0.14), Vector3(slat_x, fence_half_height, 0.0), slat_color)
-	_append_gate_box(surface, Vector3(5.8, 0.62, 0.18), Vector3(0.0, sign_center_height, 0.0), sign_color)
-
-	surface.generate_normals()
-	_property_gate_mesh = surface.commit()
-
-
-func _append_gate_box(surface: SurfaceTool, size: Vector3, center: Vector3, color: Color) -> void:
-	var half := size * 0.5
-	var p000 := center + Vector3(-half.x, -half.y, -half.z)
-	var p001 := center + Vector3(-half.x, -half.y, half.z)
-	var p010 := center + Vector3(-half.x, half.y, -half.z)
-	var p011 := center + Vector3(-half.x, half.y, half.z)
-	var p100 := center + Vector3(half.x, -half.y, -half.z)
-	var p101 := center + Vector3(half.x, -half.y, half.z)
-	var p110 := center + Vector3(half.x, half.y, -half.z)
-	var p111 := center + Vector3(half.x, half.y, half.z)
-
-	_append_gate_face(surface, p001, p101, p111, p011, color)
-	_append_gate_face(surface, p100, p000, p010, p110, color)
-	_append_gate_face(surface, p101, p100, p110, p111, color)
-	_append_gate_face(surface, p000, p001, p011, p010, color)
-	_append_gate_face(surface, p011, p111, p110, p010, color)
-	_append_gate_face(surface, p000, p100, p101, p001, color)
-
-
-func _append_gate_face(surface: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3, color: Color) -> void:
-	var face_normal := (b - a).cross(c - a).normalized()
-	var uv_u_axis := Vector3.RIGHT
-	var uv_v_axis := Vector3.UP
-	if absf(face_normal.y) > 0.9:
-		uv_v_axis = Vector3.FORWARD
-	elif absf(face_normal.x) > 0.9:
-		uv_u_axis = Vector3.FORWARD
-	_append_gate_vertex(surface, a, color, uv_u_axis, uv_v_axis)
-	_append_gate_vertex(surface, b, color, uv_u_axis, uv_v_axis)
-	_append_gate_vertex(surface, c, color, uv_u_axis, uv_v_axis)
-	_append_gate_vertex(surface, a, color, uv_u_axis, uv_v_axis)
-	_append_gate_vertex(surface, c, color, uv_u_axis, uv_v_axis)
-	_append_gate_vertex(surface, d, color, uv_u_axis, uv_v_axis)
-
-
-func _append_gate_vertex(surface: SurfaceTool, point: Vector3, surface_color: Color, uv_u_axis: Vector3, uv_v_axis: Vector3) -> void:
-	surface.set_color(surface_color)
-	surface.set_uv(Vector2(point.dot(uv_u_axis), point.dot(uv_v_axis)))
-	surface.add_vertex(point)
-
-
 func _create_property_gates_for_parcel(gates_root: Node3D, section_center: Vector3, section_index: int, parcel_accessible: bool) -> int:
 	var row_index := floori(float(section_index) / float(CAMPUS_GRID_COLUMNS))
 	var column_index := section_index % CAMPUS_GRID_COLUMNS
@@ -2485,19 +2421,23 @@ func _refresh_property_gate_counts(gates_root: Node3D) -> void:
 
 
 func _build_locked_property_gate(gates_root: Node3D, section_center: Vector3, section_index: int, side: String, parcel_accessible: bool) -> StaticBody3D:
-	_ensure_property_gate_resources()
-	var parcel_id := "LAND-%02d" % (section_index + 1)
-	var gate := StaticBody3D.new()
+	var gate := StandardProjectFactoryGateScene.instantiate() as StaticBody3D
+	if not is_instance_valid(gate):
+		push_error("[Company Campus] The Project Factory Standard Gate scene could not be instantiated.")
+		return null
 	gate.name = "PropertyGate_%02d_%s" % [section_index + 1, side.capitalize()]
 	gate.collision_layer = 1
 	gate.collision_mask = 1
-	gate.visible = not parcel_accessible
-	gate.set_meta("property_id", parcel_id)
+	gate.set_meta("property_id", "LAND-%02d" % (section_index + 1))
 	gate.set_meta("entrance_side", side)
 	gate.set_meta("faces_campus_interior", true)
 	gate.set_meta("gate_front_faces_internal_road", true)
 	gate.set_meta("gate_locked", not parcel_accessible)
+	gate.set_meta("gate_access_open", parcel_accessible)
 	gate.set_meta("blocks_player", true)
+	gate.set_meta("gate_factory_scene_path", "res://scenes/gates/standard_gate.tscn")
+	gate.set_meta("gate_design_id", "standard")
+	gate.set_meta("gate_uses_project_factory_geometry", true)
 	gate.add_to_group("locked_land_gates")
 
 	var gate_offset := Vector3.ZERO
@@ -2516,17 +2456,28 @@ func _build_locked_property_gate(gates_root: Node3D, section_center: Vector3, se
 			gate.rotation.y = -PI * 0.5
 		_:
 			push_error("Unknown internal plot gate side: " + side)
-			return gate
+			gate.free()
+			return null
 	gate.position = section_center + gate_offset
+	gate.visible = not parcel_accessible
 
-	var gate_mesh_instance := MeshInstance3D.new()
-	gate_mesh_instance.name = "GateMesh"
-	gate_mesh_instance.mesh = _property_gate_mesh
-	gate_mesh_instance.material_override = _property_gate_material
-	gate_mesh_instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	gate_mesh_instance.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-	gate.add_child(gate_mesh_instance)
+	var model := GateAssetsScript.configure_gate_body(gate, "standard", false, true)
+	if not is_instance_valid(model):
+		push_error("[Company Campus] The Project Factory Standard Gate failed its shared setup.")
+		gate.free()
+		return null
+	gate.set_meta("gate_interaction_enabled", false)
+	gate.set_meta("gate_state", "locked" if not parcel_accessible else "unlocked")
+	for collision in gate.find_children("*", "CollisionShape3D", true, false):
+		(collision as CollisionShape3D).disabled = true
+	for interaction_name in ["GateInteractionFront", "GateInteractionRear"]:
+		var interaction := gate.get_node_or_null(interaction_name) as Area3D
+		if is_instance_valid(interaction):
+			interaction.monitoring = false
+			interaction.monitorable = false
 
+	# Preserve the campus' simple aggregate blocker while the authored Factory
+	# scene supplies the visible, fully detailed gate model.
 	var gate_collision := CollisionShape3D.new()
 	gate_collision.name = "GateCollision"
 	var gate_shape := BoxShape3D.new()
@@ -2535,6 +2486,19 @@ func _build_locked_property_gate(gates_root: Node3D, section_center: Vector3, se
 	gate_collision.position = Vector3(0.0, CAMPUS_FENCE_HEIGHT_METRES * 0.5, 0.0)
 	gate_collision.disabled = parcel_accessible
 	gate.add_child(gate_collision)
+
+	# Keep the former GateMesh lookup available to campus validation without
+	# drawing a duplicate mesh over the authored gate.
+	var gate_mesh := MeshInstance3D.new()
+	gate_mesh.name = "GateMesh"
+	var representative_mesh := model.find_child("*", "MeshInstance3D", true, false) as MeshInstance3D
+	if is_instance_valid(representative_mesh):
+		gate_mesh.mesh = representative_mesh.mesh
+	else:
+		gate_mesh.mesh = BoxMesh.new()
+	gate_mesh.visible = false
+	gate_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	gate.add_child(gate_mesh)
 
 	var label := Label3D.new()
 	label.name = "Gate_Locked_Label"
@@ -2547,6 +2511,7 @@ func _build_locked_property_gate(gates_root: Node3D, section_center: Vector3, se
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	label.position = Vector3(0.0, CAMPUS_FENCE_HEIGHT_METRES + 0.36, 0.125)
+	label.visible = not parcel_accessible
 	gate.add_child(label)
 
 	gates_root.add_child(gate)
