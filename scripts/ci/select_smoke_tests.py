@@ -72,6 +72,8 @@ RULES: dict[str, tuple[str, ...]] = {
         "scripts/world/premium_gate_operation_controller.gd",
         "scenes/gates/luxury_gate.tscn",
         "scripts/world/luxury_gate_operation_controller.gd",
+        "scenes/gates/elite_gate.tscn",
+        "scripts/world/elite_gate_operation_controller.gd",
         "scripts/tests/luxury_gate_factory_smoke.gd",
         "scripts/world/project_factory.gd",
         "scenes/project_factory.tscn",
@@ -646,6 +648,10 @@ def run_self_tests() -> None:
         ),
         (
             ["scenes/gates/standard_gate.tscn"],
+            {"project-factory-smoke"},
+        ),
+        (
+            ["scenes/gates/elite_gate.tscn", "scripts/world/elite_gate_operation_controller.gd"],
             {"project-factory-smoke"},
         ),
         (
