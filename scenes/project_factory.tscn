@@ -1,6 +1,9 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/project_factory.gd" id="1_project_factory"]
+[ext_resource type="PackedScene" path="res://scenes/project_factory_grass_floor.tscn" id="2_factory_grass"]
 
 [node name="ProjectFactory" type="Node3D"]
 script = ExtResource("1_project_factory")
+
+[node name="Project_Factory_Grass_Geometry" parent="." instance=ExtResource("2_factory_grass")]
