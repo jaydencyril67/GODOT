@@ -6,4 +6,11 @@
 [node name="World" type="Node3D"]
 script = ExtResource("1_world")
 
+[node name="Sunlight" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-45, -30, 0)
+light_energy = 1.4
+light_angular_distance = 0.5
+shadow_enabled = true
+directional_shadow_max_distance = 250.0
+
 [node name="GrassField" parent="." instance=ExtResource("2_grass_field")]
