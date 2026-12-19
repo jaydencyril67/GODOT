@@ -86,8 +86,19 @@ func _run_test() -> void:
 	if left_bolts.multimesh == null or left_bolts.multimesh.instance_count != 24 or right_bolts.multimesh == null or right_bolts.multimesh.instance_count != 24 or left_rods.multimesh != right_rods.multimesh:
 		_fail("Repeated gate hardware must be batched and the identical rod mesh resources must be reused by both leaves.")
 		return
-	if left_rods.multimesh.mesh == null or left_x_braces.multimesh.mesh != left_rods.multimesh.mesh or left_collars.multimesh.mesh != left_rods.multimesh.mesh:
-		_fail("Repeated vertical, collar and diagonal components must reuse shared mesh resources.")
+	if left_rods.multimesh.mesh == null or left_collars.multimesh.mesh != left_rods.multimesh.mesh or left_x_braces.multimesh.mesh == left_rods.multimesh.mesh:
+		_fail("Vertical rods and collars must share the rounded profile mesh while diagonal braces retain their dedicated structural profile.")
+		return
+	var rounded_rod_mesh := left_rods.multimesh.mesh as CylinderMesh
+	if rounded_rod_mesh == null or rounded_rod_mesh.radial_segments < 12 or not bool(gate.get_meta("gate_rounded_rod_profile", false)):
+		_fail("The 36 pickets per leaf must use a genuinely rounded, sufficiently detailed cylindrical profile.")
+		return
+	for rounded_detail in ["Left_X_Cross_Centre_Roundel_Front", "Left_X_Cross_Centre_Roundel_Rear", "Right_X_Cross_Centre_Roundel_Front", "Right_X_Cross_Centre_Roundel_Rear", "GateSupportPier_Left/Pier_Base_Rounded_Collar", "GateSupportPier_Left/Pier_Crown_Rounded_Collar", "GateSupportPier_Right/Pier_Base_Rounded_Collar", "GateSupportPier_Right/Pier_Crown_Rounded_Collar"]:
+		if gate_model.get_node_or_null(rounded_detail) == null:
+			_fail("The Standard Gate is missing a required curved architectural detail: " + rounded_detail)
+			return
+	if int(gate.get_meta("gate_curved_rosette_rings", 0)) != 4 or int(gate.get_meta("gate_rounded_pier_collars", 0)) != 4:
+		_fail("The Standard Gate must retain four curved centre roundels and four rounded pier collars.")
 		return
 	if gate.find_children("*", "MultiMeshInstance3D", true, false).size() < 12 or gate.find_children("*", "MeshInstance3D", true, false).size() < 40:
 		_fail("The authored Standard Gate does not contain the required high-detail mesh assembly.")
