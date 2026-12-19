@@ -4,9 +4,9 @@
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_grass"]
 albedo_color = Color(0.58, 0.6, 0.62, 1)
-metallic = 0.88
-roughness = 0.38
-metallic_specular = 0.7
+metallic = 0.28
+roughness = 0.68
+metallic_specular = 0.55
 cull_mode = 2
 
 [sub_resource type="MultiMesh" id="MultiMesh_grass_patch"]
