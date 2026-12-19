@@ -233,6 +233,7 @@ metadata/gate_runtime_generation = false
 metadata/gate_colour_profile = "painted_black_silver_multitone"
 metadata/gate_material_tone_count = 13
 metadata/gate_surface_finish = "textureless_pbr_black_graphite_and_silver"
+metadata/gate_colour_depth_system = "13_tone_graphite_blackened_steel_weathered_silver_patina_and_polished_edge_highlights"
 metadata/gate_mesh_resource_reuse = true
 metadata/gate_reduced_decorative_shadow_casters = true
 metadata/gate_visual_geometry_complete = true
