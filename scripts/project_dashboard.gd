@@ -650,6 +650,23 @@ func _populate_marketplace_preview(selected_design: Dictionary) -> void:
 			var authored_model := GateAssetsScript.configure_gate_body(gate_model, design_id, true, true)
 			if not is_instance_valid(authored_model):
 				push_error("[Project Dashboard] The " + design_id + " Project Factory gate failed its shared setup.")
+	else:
+		environment.ambient_light_color = Color("#D8D0BE")
+		environment.ambient_light_energy = 0.68
+		preview_key_light.rotation_degrees = Vector3(-43.0, -32.0, 0.0)
+		preview_key_light.light_energy = 1.24
+		preview_fill_light.visible = false
+		preview_camera.look_at_from_position(Vector3(8.4, 5.8, 9.8), Vector3(0.0, 0.95, 0.0), Vector3.UP)
+		_add_preview_ground(preview_model_root)
+		match design_id:
+			"wooden":
+				_build_wooden_fence_preview(preview_model_root)
+			"concrete_block":
+				_build_plastered_concrete_fence_preview(preview_model_root)
+			"modern_steel":
+				_build_modern_steel_fence_preview(preview_model_root)
+			"premium_architectural":
+				_build_premium_fence_preview(preview_model_root)
 	marketplace_preview.set_meta("selected_design_id", design_id)
 	marketplace_preview.set_meta("marketplace_centered_preview", true)
 
