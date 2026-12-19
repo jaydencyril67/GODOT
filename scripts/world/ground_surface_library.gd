@@ -142,7 +142,7 @@ static func create_ground_image(ground_id: String, image_width: int = 256, image
 		"concrete_ground":
 			base = Color("#777B79")
 		"asphalt_ground":
-			base = Color("#34383A")
+			base = Color("#101214")
 		"interlock_tiles":
 			base = Color("#787D7B")
 		_:
@@ -239,11 +239,15 @@ static func create_ground_image(ground_id: String, image_width: int = 256, image
 				var mineral_fleck := _smooth_noise_threshold(aggregate_signal, 0.12, 0.78) * 0.040
 				var dark_binder := _smooth_noise_threshold(-aggregate_signal, 0.18, 0.82) * 0.018
 				var warm_stone := _smooth_noise_threshold(micro_noise, 0.60, 0.96) * 0.014
+				var cool_gradient := _smooth_noise_threshold(broad_mottle, -0.20, 0.85) * 0.010
+				var warm_gradient := _smooth_noise_threshold(-broad_mottle, 0.05, 0.90) * 0.008
 				var bitumen_variation := broad_mottle * 0.010 + aggregate_noise * 0.004
+				# Layer cool charcoal, warm carbon and mineral flecks over a near-black
+				# binder. Colour stays in the texture; the world floor remains planar.
 				colour = Color(
-					clampf(base.r + bitumen_variation * 0.65 + mineral_fleck * 0.68 + warm_stone * 0.16 - dark_binder * 0.48, 0.0, 1.0),
-					clampf(base.g + bitumen_variation * 0.78 + mineral_fleck * 0.75 + warm_stone * 0.07 - dark_binder * 0.42, 0.0, 1.0),
-					clampf(base.b + bitumen_variation * 0.84 + mineral_fleck * 0.80 - warm_stone * 0.02 - dark_binder * 0.34, 0.0, 1.0),
+					clampf(base.r + bitumen_variation * 0.55 + mineral_fleck * 0.48 + warm_stone * 0.18 + warm_gradient * 0.58 - dark_binder * 0.50, 0.0, 1.0),
+					clampf(base.g + bitumen_variation * 0.72 + mineral_fleck * 0.63 + warm_stone * 0.06 + warm_gradient * 0.22 + cool_gradient * 0.08 - dark_binder * 0.42, 0.0, 1.0),
+					clampf(base.b + bitumen_variation * 0.95 + mineral_fleck * 0.82 + cool_gradient * 0.48 - warm_stone * 0.02 - warm_gradient * 0.10 - dark_binder * 0.32, 0.0, 1.0),
 					1.0
 				)
 			elif ground_id == "concrete_ground":
