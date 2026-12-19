@@ -3,7 +3,7 @@
 [sub_resource type="CylinderMesh" id="BladeMesh"]
 top_radius = 0.002
 bottom_radius = 0.035
-height = 1.0
+height = 0.65
 radial_segments = 5
 rings = 2
 
@@ -16,7 +16,7 @@ metallic_specular = 0.0
 [node name="GrassClump" type="Node3D"]
 
 [node name="Blade01" type="MeshInstance3D" parent="."]
-position = Vector3(-0.04, 0.410, 0.03)
+position = Vector3(-0.04, 0.267, 0.03)
 rotation_degrees = Vector3(-8, 0, 4)
 scale = Vector3(1, 0.82, 1)
 mesh = SubResource("BladeMesh")
@@ -24,7 +24,7 @@ material_override = SubResource("WhiteGeometry")
 cast_shadow = 1
 
 [node name="Blade02" type="MeshInstance3D" parent="."]
-position = Vector3(0.08, 0.515, 0.02)
+position = Vector3(0.08, 0.335, 0.02)
 rotation_degrees = Vector3(10, 37, -5)
 scale = Vector3(1, 1.03, 1)
 mesh = SubResource("BladeMesh")
@@ -32,7 +32,7 @@ material_override = SubResource("WhiteGeometry")
 cast_shadow = 1
 
 [node name="Blade03" type="MeshInstance3D" parent="."]
-position = Vector3(-0.13, 0.475, 0.04)
+position = Vector3(-0.13, 0.309, 0.04)
 rotation_degrees = Vector3(-12, 74, -8)
 scale = Vector3(1, 0.95, 1)
 mesh = SubResource("BladeMesh")
@@ -40,7 +40,7 @@ material_override = SubResource("WhiteGeometry")
 cast_shadow = 1
 
 [node name="Blade04" type="MeshInstance3D" parent="."]
-position = Vector3(0.16, 0.440, -0.02)
+position = Vector3(0.16, 0.286, -0.02)
 rotation_degrees = Vector3(8, 111, 12)
 scale = Vector3(1, 0.88, 1)
 mesh = SubResource("BladeMesh")
@@ -48,7 +48,7 @@ material_override = SubResource("WhiteGeometry")
 cast_shadow = 1
 
 [node name="Blade05" type="MeshInstance3D" parent="."]
-position = Vector3(-0.22, 0.560, 0.08)
+position = Vector3(-0.22, 0.364, 0.08)
 rotation_degrees = Vector3(-5, 148, -14)
 scale = Vector3(1, 1.12, 1)
 mesh = SubResource("BladeMesh")
@@ -56,7 +56,7 @@ material_override = SubResource("WhiteGeometry")
 cast_shadow = 1
 
 [node name="Blade06" type="MeshInstance3D" parent="."]
-position = Vector3(0.24, 0.490, 0.04)
+position = Vector3(0.24, 0.319, 0.04)
 rotation_degrees = Vector3(14, 185, 8)
 scale = Vector3(1, 0.98, 1)
 mesh = SubResource("BladeMesh")
@@ -64,7 +64,7 @@ material_override = SubResource("WhiteGeometry")
 cast_shadow = 1
 
 [node name="Blade07" type="MeshInstance3D" parent="."]
-position = Vector3(-0.05, 0.590, -0.12)
+position = Vector3(-0.05, 0.384, -0.12)
 rotation_degrees = Vector3(-10, 222, 6)
 scale = Vector3(1, 1.18, 1)
 mesh = SubResource("BladeMesh")
@@ -72,7 +72,7 @@ material_override = SubResource("WhiteGeometry")
 cast_shadow = 1
 
 [node name="Blade08" type="MeshInstance3D" parent="."]
-position = Vector3(0.11, 0.430, -0.15)
+position = Vector3(0.11, 0.280, -0.15)
 rotation_degrees = Vector3(6, 259, -10)
 scale = Vector3(1, 0.86, 1)
 mesh = SubResource("BladeMesh")
@@ -80,7 +80,7 @@ material_override = SubResource("WhiteGeometry")
 cast_shadow = 1
 
 [node name="Blade09" type="MeshInstance3D" parent="."]
-position = Vector3(-0.19, 0.520, -0.12)
+position = Vector3(-0.19, 0.338, -0.12)
 rotation_degrees = Vector3(-14, 296, -4)
 scale = Vector3(1, 1.04, 1)
 mesh = SubResource("BladeMesh")
@@ -88,7 +88,7 @@ material_override = SubResource("WhiteGeometry")
 cast_shadow = 1
 
 [node name="Blade10" type="MeshInstance3D" parent="."]
-position = Vector3(0.21, 0.460, -0.13)
+position = Vector3(0.21, 0.299, -0.13)
 rotation_degrees = Vector3(12, 333, 15)
 scale = Vector3(1, 0.92, 1)
 mesh = SubResource("BladeMesh")
@@ -96,7 +96,7 @@ material_override = SubResource("WhiteGeometry")
 cast_shadow = 1
 
 [node name="Blade11" type="MeshInstance3D" parent="."]
-position = Vector3(-0.29, 0.450, 0.13)
+position = Vector3(-0.29, 0.293, 0.13)
 rotation_degrees = Vector3(-6, 10, -16)
 scale = Vector3(1, 0.90, 1)
 mesh = SubResource("BladeMesh")
@@ -104,7 +104,7 @@ material_override = SubResource("WhiteGeometry")
 cast_shadow = 1
 
 [node name="Blade12" type="MeshInstance3D" parent="."]
-position = Vector3(0.29, 0.550, 0.14)
+position = Vector3(0.29, 0.358, 0.14)
 rotation_degrees = Vector3(10, 47, 18)
 scale = Vector3(1, 1.10, 1)
 mesh = SubResource("BladeMesh")
@@ -112,7 +112,7 @@ material_override = SubResource("WhiteGeometry")
 cast_shadow = 1
 
 [node name="Blade13" type="MeshInstance3D" parent="."]
-position = Vector3(-0.02, 0.600, 0.19)
+position = Vector3(-0.02, 0.390, 0.19)
 rotation_degrees = Vector3(-18, 84, 0)
 scale = Vector3(1, 1.20, 1)
 mesh = SubResource("BladeMesh")
@@ -120,7 +120,7 @@ material_override = SubResource("WhiteGeometry")
 cast_shadow = 1
 
 [node name="Blade14" type="MeshInstance3D" parent="."]
-position = Vector3(0.03, 0.480, -0.23)
+position = Vector3(0.03, 0.312, -0.23)
 rotation_degrees = Vector3(16, 121, 2)
 scale = Vector3(1, 0.96, 1)
 mesh = SubResource("BladeMesh")
@@ -128,7 +128,7 @@ material_override = SubResource("WhiteGeometry")
 cast_shadow = 1
 
 [node name="Blade15" type="MeshInstance3D" parent="."]
-position = Vector3(-0.14, 0.435, 0.21)
+position = Vector3(-0.14, 0.283, 0.21)
 rotation_degrees = Vector3(-8, 158, 14)
 scale = Vector3(1, 0.87, 1)
 mesh = SubResource("BladeMesh")
@@ -136,7 +136,7 @@ material_override = SubResource("WhiteGeometry")
 cast_shadow = 1
 
 [node name="Blade16" type="MeshInstance3D" parent="."]
-position = Vector3(0.15, 0.540, 0.23)
+position = Vector3(0.15, 0.351, 0.23)
 rotation_degrees = Vector3(12, 195, -12)
 scale = Vector3(1, 1.08, 1)
 mesh = SubResource("BladeMesh")
@@ -144,7 +144,7 @@ material_override = SubResource("WhiteGeometry")
 cast_shadow = 1
 
 [node name="Blade17" type="MeshInstance3D" parent="."]
-position = Vector3(-0.32, 0.470, -0.04)
+position = Vector3(-0.32, 0.305, -0.04)
 rotation_degrees = Vector3(-12, 232, 8)
 scale = Vector3(1, 0.94, 1)
 mesh = SubResource("BladeMesh")
@@ -152,7 +152,7 @@ material_override = SubResource("WhiteGeometry")
 cast_shadow = 1
 
 [node name="Blade18" type="MeshInstance3D" parent="."]
-position = Vector3(0.33, 0.580, -0.02)
+position = Vector3(0.33, 0.377, -0.02)
 rotation_degrees = Vector3(14, 269, -6)
 scale = Vector3(1, 1.16, 1)
 mesh = SubResource("BladeMesh")
@@ -160,7 +160,7 @@ material_override = SubResource("WhiteGeometry")
 cast_shadow = 1
 
 [node name="Blade19" type="MeshInstance3D" parent="."]
-position = Vector3(-0.24, 0.500, -0.23)
+position = Vector3(-0.24, 0.325, -0.23)
 rotation_degrees = Vector3(-16, 306, -12)
 scale = Vector3(1, 1.00, 1)
 mesh = SubResource("BladeMesh")
@@ -168,7 +168,7 @@ material_override = SubResource("WhiteGeometry")
 cast_shadow = 1
 
 [node name="Blade20" type="MeshInstance3D" parent="."]
-position = Vector3(0.25, 0.420, -0.22)
+position = Vector3(0.25, 0.273, -0.22)
 rotation_degrees = Vector3(8, 343, 10)
 scale = Vector3(1, 0.84, 1)
 mesh = SubResource("BladeMesh")
@@ -176,7 +176,7 @@ material_override = SubResource("WhiteGeometry")
 cast_shadow = 1
 
 [node name="Blade21" type="MeshInstance3D" parent="."]
-position = Vector3(-0.08, 0.570, 0.29)
+position = Vector3(-0.08, 0.370, 0.29)
 rotation_degrees = Vector3(-8, 20, -5)
 scale = Vector3(1, 1.14, 1)
 mesh = SubResource("BladeMesh")
@@ -184,7 +184,7 @@ material_override = SubResource("WhiteGeometry")
 cast_shadow = 1
 
 [node name="Blade22" type="MeshInstance3D" parent="."]
-position = Vector3(0.1, 0.450, 0.3)
+position = Vector3(0.1, 0.293, 0.3)
 rotation_degrees = Vector3(11, 57, 4)
 scale = Vector3(1, 0.90, 1)
 mesh = SubResource("BladeMesh")
@@ -192,7 +192,7 @@ material_override = SubResource("WhiteGeometry")
 cast_shadow = 1
 
 [node name="Blade23" type="MeshInstance3D" parent="."]
-position = Vector3(0, 0.525, -0.32)
+position = Vector3(0, 0.341, -0.32)
 rotation_degrees = Vector3(0, 94, 14)
 scale = Vector3(1, 1.05, 1)
 mesh = SubResource("BladeMesh")
@@ -200,7 +200,7 @@ material_override = SubResource("WhiteGeometry")
 cast_shadow = 1
 
 [node name="Blade24" type="MeshInstance3D" parent="."]
-position = Vector3(0, 0.615, 0.02)
+position = Vector3(0, 0.400, 0.02)
 rotation_degrees = Vector3(-4, 131, -2)
 scale = Vector3(1, 1.23, 1)
 mesh = SubResource("BladeMesh")
