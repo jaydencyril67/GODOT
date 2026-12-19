@@ -211,6 +211,10 @@ const CAMPUS_FENCE_HEIGHT_METRES := 3.0
 @export_storage var configured_game_date_unix := 1577836800.0
 @export_storage var configured_game_clock_paused := false
 
+# Cache the view direction so a stationary camera does not rebuild its basis every frame.
+var _camera_look_direction_cached := Vector3.ZERO
+var _camera_look_direction_cache_valid := false
+
 @export_storage var camera_yaw := -PI * 0.5
 @export_storage var camera_pitch := 0.0
 @export_storage var camera_touch_index := -1
@@ -652,7 +656,7 @@ func _process(delta: float) -> void:
 		and Vector2(player.velocity.x, player.velocity.z).length() > 0.15
 	)
 	var target_fov := RUN_CAMERA_FOV if moving_and_running else WALK_CAMERA_FOV
-	if is_instance_valid(player_camera):
+	if is_instance_valid(player_camera) and not is_equal_approx(player_camera.fov, target_fov):
 		player_camera.fov = lerpf(
 			player_camera.fov,
 			target_fov,
@@ -723,13 +727,21 @@ func _update_camera() -> void:
 	if not is_instance_valid(player_camera) or not is_instance_valid(player):
 		return
 	var rendered_player_transform := player.get_global_transform_interpolated()
-	player_camera.global_position = rendered_player_transform.origin + Vector3.UP * camera_eye_height
+	var desired_camera_position := rendered_player_transform.origin + Vector3.UP * camera_eye_height
+	if not player_camera.global_position.is_equal_approx(desired_camera_position):
+		player_camera.global_position = desired_camera_position
+
 	var look_direction := Vector3(
 		sin(camera_yaw) * cos(camera_pitch),
 		-sin(camera_pitch),
 		-cos(camera_yaw) * cos(camera_pitch)
 	)
-	player_camera.look_at(player_camera.global_position + look_direction, Vector3.UP)
+	# Camera translation follows the player every rendered frame, but its
+	# orientation only changes when the player actually moves the view.
+	if not _camera_look_direction_cache_valid or not look_direction.is_equal_approx(_camera_look_direction_cached):
+		player_camera.look_at(desired_camera_position + look_direction, Vector3.UP)
+		_camera_look_direction_cached = look_direction
+		_camera_look_direction_cache_valid = true
 
 func _build_jump_and_bend_buttons(root: Control) -> void:
 	jump_button = _make_player_action_button("JUMP", "JumpButton", -290.0, "Tap to jump while grounded")
