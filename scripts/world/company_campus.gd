@@ -1731,10 +1731,13 @@ func _build_campus_sections_batched(progress_start: float, progress_end: float) 
 			})
 			segment_index += 1
 
-		for side in internal_sides:
-			_build_locked_property_gate(gates_root, center, section_index, side, parcel_accessible)
-		if not parcel_accessible:
-			locked_gate_count += internal_sides.size()
+		# LAND-01 uses its own operable wooden gates. Do not also create
+		# inert Property_Gates barriers for the same three entrances.
+		if section_index != 0:
+			for side in internal_sides:
+				_build_locked_property_gate(gates_root, center, section_index, side, parcel_accessible)
+			if not parcel_accessible:
+				locked_gate_count += internal_sides.size()
 		await get_tree().process_frame
 
 	var posts: MultiMeshInstance3D = await _add_fence_multimesh_batched(fence_root, "Fence_Posts", post_mesh, post_material, post_transforms, progress_start + (progress_end - progress_start) * 0.55, progress_start + (progress_end - progress_start) * 0.68, 1, "posts")
