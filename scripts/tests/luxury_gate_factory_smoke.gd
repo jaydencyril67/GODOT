@@ -41,7 +41,8 @@ func _run_test() -> void:
 	var collision := gate.get_node_or_null("GatePanelCollision") as CollisionShape3D
 	if panel == null or collision == null or collision.shape == null:
 		_fail("Luxury Gate is missing its authored panel or moving collider.")
-		return	if str(gate.get_meta("gate_rounded_member_system", "")) == "" or str(gate.get_meta("gate_colour_depth_system", "")) == "":
+		return
+	if str(gate.get_meta("gate_rounded_member_system", "")) == "" or str(gate.get_meta("gate_colour_depth_system", "")) == "":
 		_fail("Luxury Gate must declare its rounded-member and layered paint-depth systems.")
 		return
 	var luxury_round_pier := model.get_node_or_null("GateSupportPier_Left/Left_Pier_Main_Shaft") as MeshInstance3D
