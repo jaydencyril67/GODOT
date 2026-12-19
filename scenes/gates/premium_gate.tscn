@@ -154,7 +154,7 @@ collision_layer = 1
 collision_mask = 1
 metadata/gate_scene_design = "premium"
 metadata/gate_asset_geometry = "authored_tscn"
-metadata/gate_design_id = "modern"
+metadata/gate_design_id = "premium"
 metadata/gate_assembly_stage = 6
 metadata/gate_leaf_count = 2
 metadata/gate_support_pier_count = 2
@@ -179,7 +179,7 @@ metadata/gate_material_gradient_system = "13 authored black-to-emerald paint ton
 metadata/gate_environment_reflections = true
 
 [node name="GateModel_premium" type="Node3D" parent="."]
-metadata/gate_design_id = "modern"
+metadata/gate_design_id = "premium"
 metadata/gate_leaf_count = 2
 metadata/gate_total_opening_width_metres = 6.7
 metadata/gate_leaf_width_metres = 3.35
