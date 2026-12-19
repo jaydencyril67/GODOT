@@ -1,54 +1,89 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=15 format=3]
 
-[sub_resource type="CylinderMesh" id="TreeTrunkMesh"]
-top_radius = 0.16
-bottom_radius = 0.28
-height = 3.4
-radial_segments = 7
-rings = 1
+[ext_resource type="ArrayMesh" path="res://assets/world/tree_wood.obj" id="1_wood"]
+[ext_resource type="ArrayMesh" path="res://assets/world/tree_bark_dark.obj" id="2_bark_dark"]
+[ext_resource type="ArrayMesh" path="res://assets/world/tree_bark_highlights.obj" id="3_bark_light"]
+[ext_resource type="ArrayMesh" path="res://assets/world/tree_leaves_dark.obj" id="4_leaves_dark"]
+[ext_resource type="ArrayMesh" path="res://assets/world/tree_leaves_mid.obj" id="5_leaves_mid"]
+[ext_resource type="ArrayMesh" path="res://assets/world/tree_leaves_light.obj" id="6_leaves_light"]
+[ext_resource type="ArrayMesh" path="res://assets/world/tree_leaf_veins.obj" id="7_leaf_veins"]
 
-[sub_resource type="StandardMaterial3D" id="TreeTrunkMaterial"]
-albedo_color = Color(0.19, 0.12, 0.075, 1)
+[sub_resource type="StandardMaterial3D" id="WoodMaterial"]
+albedo_color = Color(0.24, 0.15, 0.09, 1)
 roughness = 1.0
+metallic = 0.0
+metallic_specular = 0.0
 
-[sub_resource type="SphereMesh" id="TreeCanopyMainMesh"]
-radius = 1.9
-height = 3.6
-radial_segments = 7
-rings = 4
-
-[sub_resource type="StandardMaterial3D" id="TreeCanopyMainMaterial"]
-albedo_color = Color(0.12, 0.23, 0.105, 1)
+[sub_resource type="StandardMaterial3D" id="BarkGrooveMaterial"]
+albedo_color = Color(0.075, 0.047, 0.027, 1)
 roughness = 1.0
+metallic = 0.0
+metallic_specular = 0.0
 
-[sub_resource type="SphereMesh" id="TreeCanopySideMesh"]
-radius = 1.35
-height = 2.5
-radial_segments = 7
-rings = 4
-
-[sub_resource type="StandardMaterial3D" id="TreeCanopySideMaterial"]
-albedo_color = Color(0.16, 0.28, 0.12, 1)
+[sub_resource type="StandardMaterial3D" id="BarkHighlightMaterial"]
+albedo_color = Color(0.34, 0.235, 0.14, 1)
 roughness = 1.0
+metallic = 0.0
+metallic_specular = 0.0
+
+[sub_resource type="StandardMaterial3D" id="DeepLeafMaterial"]
+albedo_color = Color(0.045, 0.15, 0.055, 1)
+roughness = 0.96
+metallic = 0.0
+cull_mode = 2
+
+[sub_resource type="StandardMaterial3D" id="NaturalLeafMaterial"]
+albedo_color = Color(0.09, 0.29, 0.105, 1)
+roughness = 0.96
+metallic = 0.0
+cull_mode = 2
+
+[sub_resource type="StandardMaterial3D" id="SunlitLeafMaterial"]
+albedo_color = Color(0.17, 0.37, 0.14, 1)
+roughness = 0.96
+metallic = 0.0
+cull_mode = 2
+
+[sub_resource type="StandardMaterial3D" id="LeafVeinMaterial"]
+albedo_color = Color(0.19, 0.34, 0.12, 1)
+roughness = 1.0
+metallic = 0.0
+metallic_specular = 0.0
+cull_mode = 2
 
 [node name="GeometryTree" type="Node3D"]
 
-[node name="Trunk" type="MeshInstance3D" parent="."]
-position = Vector3(0, 1.7, 0)
-mesh = SubResource("TreeTrunkMesh")
-material_override = SubResource("TreeTrunkMaterial")
+[node name="TrunkBranchesAndRoots" type="MeshInstance3D" parent="."]
+mesh = ExtResource("1_wood")
+material_override = SubResource("WoodMaterial")
+cast_shadow = 1
 
-[node name="MainCanopy" type="MeshInstance3D" parent="."]
-position = Vector3(0, 4.0, 0)
-mesh = SubResource("TreeCanopyMainMesh")
-material_override = SubResource("TreeCanopyMainMaterial")
+[node name="DeepBarkGroovesAndScars" type="MeshInstance3D" parent="."]
+mesh = ExtResource("2_bark_dark")
+material_override = SubResource("BarkGrooveMaterial")
+cast_shadow = 1
 
-[node name="LeftCanopy" type="MeshInstance3D" parent="."]
-position = Vector3(-1.05, 3.75, 0.12)
-mesh = SubResource("TreeCanopySideMesh")
-material_override = SubResource("TreeCanopySideMaterial")
+[node name="RaisedBarkHighlights" type="MeshInstance3D" parent="."]
+mesh = ExtResource("3_bark_light")
+material_override = SubResource("BarkHighlightMaterial")
+cast_shadow = 1
 
-[node name="RightCanopy" type="MeshInstance3D" parent="."]
-position = Vector3(1.05, 3.7, -0.08)
-mesh = SubResource("TreeCanopySideMesh")
-material_override = SubResource("TreeCanopyMainMaterial")
+[node name="DenseDeepLeaves" type="MeshInstance3D" parent="."]
+mesh = ExtResource("4_leaves_dark")
+material_override = SubResource("DeepLeafMaterial")
+cast_shadow = 1
+
+[node name="DenseNaturalLeaves" type="MeshInstance3D" parent="."]
+mesh = ExtResource("5_leaves_mid")
+material_override = SubResource("NaturalLeafMaterial")
+cast_shadow = 1
+
+[node name="SunlitLeafVariation" type="MeshInstance3D" parent="."]
+mesh = ExtResource("6_leaves_light")
+material_override = SubResource("SunlitLeafMaterial")
+cast_shadow = 1
+
+[node name="IndividualLeafMidribs" type="MeshInstance3D" parent="."]
+mesh = ExtResource("7_leaf_veins")
+material_override = SubResource("LeafVeinMaterial")
+cast_shadow = 1
