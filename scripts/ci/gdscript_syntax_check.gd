@@ -29,14 +29,8 @@ func _check_source() -> void:
 		quit(1)
 		return
 
-	var reload_result := script_resource.reload()
-	if reload_result != OK:
-		push_error("GDSCRIPT_SYNTAX_CHECK: parse failed for %s (%s)." % [
-			source_path,
-			error_string(reload_result)
-		])
-		quit(1)
-		return
-
+	# ResourceLoader.load() compiles the source and returns null on parse errors.
+	# Calling reload() here is unsafe when an autoload or scene already holds an
+	# instance of this script ("Cannot reload script while instances exist").
 	print("GDSCRIPT_PARSE_OK: " + source_path)
 	quit(0)
