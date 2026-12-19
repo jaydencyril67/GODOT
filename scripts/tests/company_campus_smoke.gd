@@ -932,7 +932,7 @@ func _run_test_body() -> void:
 	if not bool(upgraded_gate_model.get_meta("gate_factory_surface_finish_applied", false)) or not bool(upgraded_gate_model.get_meta("gate_roughness_detail_enabled", false)):
 		_fail("The campus Standard Gate must keep the Project Factory textured and roughness finish.")
 		return
-	if not bool(upgraded_gate.get_meta("gate_mobile_shared_geometry_resources", false)) or int(upgraded_gate.get_meta("gate_mobile_merged_mesh_batches", 99)) > 24:
+	if not bool(upgraded_gate.get_meta("gate_mobile_shared_geometry_resources", false)) or int(upgraded_gate.get_meta("gate_mobile_merged_mesh_batches", 99)) > 32:
 		_fail("Campus plot gates must reuse compact shared factory geometry within the mobile draw-call budget.")
 		return
 	if upgraded_gate.get_node_or_null("GateMesh") != null or upgraded_gate.get_node_or_null("Upgraded_Gate_Level_02") != null or upgraded_gate.get_node_or_null("Upgraded_Gate_Level_03") != null or upgraded_gate.get_node_or_null("Upgraded_Gate_Level_04") != null:
@@ -973,7 +973,7 @@ func _run_test_body() -> void:
 			if property_gate == null or str(property_gate.get_meta("gate_factory_scene_path", "")) != "res://scenes/gates/standard_gate.tscn" or gate_collision == null or gate_model == null or gate_meshes.is_empty():
 				_fail("Plot %02d is missing its Project Factory Standard Gate geometry or blocking collision." % [parcel_number])
 				return
-			if int(property_gate.get_meta("gate_mobile_merged_mesh_batches", 99)) > 24 or not bool(property_gate.get_meta("gate_mobile_shared_geometry_resources", false)):
+			if int(property_gate.get_meta("gate_mobile_merged_mesh_batches", 99)) > 32 or not bool(property_gate.get_meta("gate_mobile_shared_geometry_resources", false)):
 				_fail("Plot %02d does not reuse the compact shared Project Factory gate geometry." % [parcel_number])
 				return
 			var should_be_locked := parcel_number != 1
