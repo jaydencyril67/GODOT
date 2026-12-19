@@ -36,12 +36,12 @@ class WorldJoystick extends Control:
 	var axis := Vector2.ZERO
 	var touch_index := -1
 	var knob_position := Vector2.ZERO
-	var base_radius := 48.0
-	var knob_radius := 21.0
+	var base_radius := 96.0
+	var knob_radius := 42.0
 	var axis_changed: Callable
 
 	func _ready() -> void:
-		custom_minimum_size = Vector2(132.0, 132.0)
+		custom_minimum_size = Vector2(264.0, 264.0)
 		mouse_filter = Control.MOUSE_FILTER_STOP
 		knob_position = size * 0.5
 
@@ -220,8 +220,8 @@ func _build_controls() -> void:
 	joystick.anchor_right = 0.0
 	joystick.anchor_bottom = 1.0
 	joystick.offset_left = 22.0
-	joystick.offset_top = -158.0
-	joystick.offset_right = 154.0
+	joystick.offset_top = -290.0
+	joystick.offset_right = 286.0
 	joystick.offset_bottom = -26.0
 	joystick.axis_changed = _on_joystick_changed
 	root.add_child(joystick)
