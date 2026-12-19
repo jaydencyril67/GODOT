@@ -496,8 +496,7 @@ metadata/gate_assembly_stage = 4
 [node name="Left_Leaf_Top_Rail" type="MeshInstance3D" parent="GateModel_premium/GateLeafPivot_Left/GateLeaf_Left"]
 rotation = Vector3(0, 0, 1.5708)
 position = Vector3(1.675, 1.99, 0)
-rotation_degrees = Vector3(0, 0, 90)
-scale = Vector3(3.18, 0.2, 0.2)
+scale = Vector3(0.2, 3.18, 0.2)
 mesh = SubResource("PremiumCylinderMesh")
 material_override = SubResource("Premium_Obsidian_Black")
 cast_shadow = 1
@@ -515,8 +514,7 @@ metadata/gate_assembly_stage = 4
 [node name="Left_Leaf_Bottom_Rail" type="MeshInstance3D" parent="GateModel_premium/GateLeafPivot_Left/GateLeaf_Left"]
 rotation = Vector3(0, 0, 1.5708)
 position = Vector3(1.675, 0.12, 0)
-rotation_degrees = Vector3(0, 0, 90)
-scale = Vector3(3.18, 0.24, 0.24)
+scale = Vector3(0.24, 3.18, 0.24)
 mesh = SubResource("PremiumCylinderMesh")
 material_override = SubResource("Premium_Black_Satin")
 cast_shadow = 1
@@ -550,8 +548,7 @@ metadata/gate_assembly_stage = 3
 [node name="Left_Leaf_Centre_Structural_Rail" type="MeshInstance3D" parent="GateModel_premium/GateLeafPivot_Left/GateLeaf_Left"]
 rotation = Vector3(0, 0, 1.5708)
 position = Vector3(1.675, 1.05, 0)
-rotation_degrees = Vector3(0, 0, 90)
-scale = Vector3(3, 0.1, 0.1)
+scale = Vector3(0.1, 3, 0.1)
 mesh = SubResource("PremiumCylinderMesh")
 material_override = SubResource("Premium_Graphite_GreenShadow")
 cast_shadow = 1
@@ -560,8 +557,7 @@ metadata/gate_assembly_stage = 3
 [node name="Left_Leaf_Upper_Inset_Rail" type="MeshInstance3D" parent="GateModel_premium/GateLeafPivot_Left/GateLeaf_Left"]
 rotation = Vector3(0, 0, 1.5708)
 position = Vector3(1.675, 1.7, 0.16)
-rotation_degrees = Vector3(0, 0, 90)
-scale = Vector3(2.92, 0.055, 0.055)
+scale = Vector3(0.055, 2.92, 0.055)
 mesh = SubResource("PremiumCylinderMesh")
 material_override = SubResource("Premium_Emerald_Shadow")
 cast_shadow = 0
@@ -570,8 +566,7 @@ metadata/gate_assembly_stage = 4
 [node name="Left_Leaf_Lower_Inset_Rail" type="MeshInstance3D" parent="GateModel_premium/GateLeafPivot_Left/GateLeaf_Left"]
 rotation = Vector3(0, 0, 1.5708)
 position = Vector3(1.675, 0.43, 0.16)
-rotation_degrees = Vector3(0, 0, 90)
-scale = Vector3(2.92, 0.055, 0.055)
+scale = Vector3(0.055, 2.92, 0.055)
 mesh = SubResource("PremiumCylinderMesh")
 material_override = SubResource("Premium_Emerald_Core")
 cast_shadow = 0
@@ -1071,8 +1066,7 @@ metadata/gate_assembly_stage = 4
 [node name="Right_Leaf_Top_Rail" type="MeshInstance3D" parent="GateModel_premium/GateLeafPivot_Right/GateLeaf_Right"]
 rotation = Vector3(0, 0, 1.5708)
 position = Vector3(1.675, 1.99, 0)
-rotation_degrees = Vector3(0, 0, 90)
-scale = Vector3(3.18, 0.2, 0.2)
+scale = Vector3(0.2, 3.18, 0.2)
 mesh = SubResource("PremiumCylinderMesh")
 material_override = SubResource("Premium_Obsidian_Black")
 cast_shadow = 1
@@ -1090,8 +1084,7 @@ metadata/gate_assembly_stage = 4
 [node name="Right_Leaf_Bottom_Rail" type="MeshInstance3D" parent="GateModel_premium/GateLeafPivot_Right/GateLeaf_Right"]
 rotation = Vector3(0, 0, 1.5708)
 position = Vector3(1.675, 0.12, 0)
-rotation_degrees = Vector3(0, 0, 90)
-scale = Vector3(3.18, 0.24, 0.24)
+scale = Vector3(0.24, 3.18, 0.24)
 mesh = SubResource("PremiumCylinderMesh")
 material_override = SubResource("Premium_Black_Satin")
 cast_shadow = 1
@@ -1125,8 +1118,7 @@ metadata/gate_assembly_stage = 3
 [node name="Right_Leaf_Centre_Structural_Rail" type="MeshInstance3D" parent="GateModel_premium/GateLeafPivot_Right/GateLeaf_Right"]
 rotation = Vector3(0, 0, 1.5708)
 position = Vector3(1.675, 1.05, 0)
-rotation_degrees = Vector3(0, 0, 90)
-scale = Vector3(3, 0.1, 0.1)
+scale = Vector3(0.1, 3, 0.1)
 mesh = SubResource("PremiumCylinderMesh")
 material_override = SubResource("Premium_Graphite_GreenShadow")
 cast_shadow = 1
@@ -1135,8 +1127,7 @@ metadata/gate_assembly_stage = 3
 [node name="Right_Leaf_Upper_Inset_Rail" type="MeshInstance3D" parent="GateModel_premium/GateLeafPivot_Right/GateLeaf_Right"]
 rotation = Vector3(0, 0, 1.5708)
 position = Vector3(1.675, 1.7, 0.16)
-rotation_degrees = Vector3(0, 0, 90)
-scale = Vector3(2.92, 0.055, 0.055)
+scale = Vector3(0.055, 2.92, 0.055)
 mesh = SubResource("PremiumCylinderMesh")
 material_override = SubResource("Premium_Emerald_Shadow")
 cast_shadow = 0
@@ -1145,8 +1136,7 @@ metadata/gate_assembly_stage = 4
 [node name="Right_Leaf_Lower_Inset_Rail" type="MeshInstance3D" parent="GateModel_premium/GateLeafPivot_Right/GateLeaf_Right"]
 rotation = Vector3(0, 0, 1.5708)
 position = Vector3(1.675, 0.43, 0.16)
-rotation_degrees = Vector3(0, 0, 90)
-scale = Vector3(2.92, 0.055, 0.055)
+scale = Vector3(0.055, 2.92, 0.055)
 mesh = SubResource("PremiumCylinderMesh")
 material_override = SubResource("Premium_Emerald_Core")
 cast_shadow = 0
