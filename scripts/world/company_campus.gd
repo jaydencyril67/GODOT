@@ -19,6 +19,8 @@ const CampusBuildingPlacementManagerScript = preload("res://scripts/world/campus
 const OSPhoneModelScript = preload("res://scripts/os_worksite_phone_model.gd")
 const OwnedPlotGateConstructionManagerScript = preload("res://scripts/world/owned_plot_gate_construction_manager.gd")
 const AuthoredSceneLoader = preload("res://scripts/core/authored_scene_loader.gd")
+const GateMaterialLibraryScript = preload("res://scripts/world/gate_material_library.gd")
+const CAMPUS_STANDARD_GATE_SCENE_PATH := "res://scenes/gates/standard_gate.tscn"
 const GROUND_CONSTRUCTION_WORKSITE_SCENE_PATH := "res://scenes/ground_construction_worksite.tscn"
 const CAMPUS_GROUND_BASE_SCENE_PATH := "res://scenes/campus_ground_base.tscn"
 const CAMPUS_LAND_PLOTS_SCENE_PATH := "res://scenes/campus_land_plots.tscn"
@@ -2421,23 +2423,27 @@ func _refresh_property_gate_counts(gates_root: Node3D) -> void:
 
 
 func _build_locked_property_gate(gates_root: Node3D, section_center: Vector3, section_index: int, side: String, parcel_accessible: bool) -> StaticBody3D:
-	var gate := StandardProjectFactoryGateScene.instantiate() as StaticBody3D
+	var parcel_id := "LAND-%02d" % (section_index + 1)
+	var gate := AuthoredSceneLoader.instantiate_scene(
+		CAMPUS_STANDARD_GATE_SCENE_PATH,
+		"Campus Project Factory Standard Gate"
+	) as StaticBody3D
 	if not is_instance_valid(gate):
-		push_error("[Company Campus] The Project Factory Standard Gate scene could not be instantiated.")
+		push_error("[Campus] Could not instantiate the Project Factory Standard Gate scene.")
 		return null
 	gate.name = "PropertyGate_%02d_%s" % [section_index + 1, side.capitalize()]
 	gate.collision_layer = 1
 	gate.collision_mask = 1
-	gate.set_meta("property_id", "LAND-%02d" % (section_index + 1))
+	gate.visible = not parcel_accessible
+	gate.set_meta("property_id", parcel_id)
 	gate.set_meta("entrance_side", side)
 	gate.set_meta("faces_campus_interior", true)
 	gate.set_meta("gate_front_faces_internal_road", true)
 	gate.set_meta("gate_locked", not parcel_accessible)
-	gate.set_meta("gate_access_open", parcel_accessible)
 	gate.set_meta("blocks_player", true)
-	gate.set_meta("gate_factory_scene_path", "res://scenes/gates/standard_gate.tscn")
 	gate.set_meta("gate_design_id", "standard")
-	gate.set_meta("gate_uses_project_factory_geometry", true)
+	gate.set_meta("gate_model_id", "standard")
+	gate.set_meta("gate_asset_source", "project_factory_standard_gate")
 	gate.add_to_group("locked_land_gates")
 
 	var gate_offset := Vector3.ZERO
@@ -2459,25 +2465,29 @@ func _build_locked_property_gate(gates_root: Node3D, section_center: Vector3, se
 			gate.free()
 			return null
 	gate.position = section_center + gate_offset
-	gate.visible = not parcel_accessible
 
-	var model := GateAssetsScript.configure_gate_body(gate, "standard", false, true)
+	var model := gate.get_node_or_null("GateModel_standard") as Node3D
 	if not is_instance_valid(model):
-		push_error("[Company Campus] The Project Factory Standard Gate failed its shared setup.")
+		push_error("[Campus] The Project Factory Standard Gate is missing GateModel_standard.")
 		gate.free()
 		return null
-	gate.set_meta("gate_interaction_enabled", false)
-	gate.set_meta("gate_state", "locked" if not parcel_accessible else "unlocked")
-	for collision in gate.find_children("*", "CollisionShape3D", true, false):
-		(collision as CollisionShape3D).disabled = true
-	for interaction_name in ["GateInteractionFront", "GateInteractionRear"]:
-		var interaction := gate.get_node_or_null(interaction_name) as Area3D
-		if is_instance_valid(interaction):
-			interaction.monitoring = false
-			interaction.monitorable = false
+	GateMaterialLibraryScript.apply_project_factory_finish(model)
+	gate.set_meta("gate_material_pipeline", str(model.get_meta("gate_material_pipeline", "")))
+	gate.set_meta("gate_factory_finish_applied", bool(model.get_meta("gate_factory_surface_finish_applied", false)))
 
-	# Preserve the campus' simple aggregate blocker while the authored Factory
-	# scene supplies the visible, fully detailed gate model.
+	# These parcel gates are access-control barriers rather than interactive
+	# player-owned gates. Keep one simple broad blocker and disable the authored
+	# moving-leaf/pillar shapes and interaction areas.
+	for collision_value in gate.find_children("*", "CollisionShape3D", true, false):
+		var authored_collision := collision_value as CollisionShape3D
+		if is_instance_valid(authored_collision):
+			authored_collision.disabled = true
+	for area_value in gate.find_children("*", "Area3D", true, false):
+		var interaction_area := area_value as Area3D
+		if is_instance_valid(interaction_area):
+			interaction_area.monitoring = false
+			interaction_area.monitorable = false
+
 	var gate_collision := CollisionShape3D.new()
 	gate_collision.name = "GateCollision"
 	var gate_shape := BoxShape3D.new()
@@ -2486,19 +2496,6 @@ func _build_locked_property_gate(gates_root: Node3D, section_center: Vector3, se
 	gate_collision.position = Vector3(0.0, CAMPUS_FENCE_HEIGHT_METRES * 0.5, 0.0)
 	gate_collision.disabled = parcel_accessible
 	gate.add_child(gate_collision)
-
-	# Keep the former GateMesh lookup available to campus validation without
-	# drawing a duplicate mesh over the authored gate.
-	var gate_mesh := MeshInstance3D.new()
-	gate_mesh.name = "GateMesh"
-	var representative_mesh := model.find_child("*", "MeshInstance3D", true, false) as MeshInstance3D
-	if is_instance_valid(representative_mesh):
-		gate_mesh.mesh = representative_mesh.mesh
-	else:
-		gate_mesh.mesh = BoxMesh.new()
-	gate_mesh.visible = false
-	gate_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	gate.add_child(gate_mesh)
 
 	var label := Label3D.new()
 	label.name = "Gate_Locked_Label"
@@ -2511,12 +2508,10 @@ func _build_locked_property_gate(gates_root: Node3D, section_center: Vector3, se
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	label.position = Vector3(0.0, CAMPUS_FENCE_HEIGHT_METRES + 0.36, 0.125)
-	label.visible = not parcel_accessible
 	gate.add_child(label)
 
 	gates_root.add_child(gate)
 	return gate
-
 
 func _create_grass_texture_batched(progress_start: float, progress_end: float) -> Texture2D:
 	var image := Image.create(512, 512, false, Image.FORMAT_RGB8)
