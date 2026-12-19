@@ -92,12 +92,13 @@ func _run_test() -> void:
 		return
 	for blade_field_value in blade_fields:
 		var blade_field := blade_field_value as MultiMeshInstance3D
-		if blade_field == null or blade_field.multimesh == null or blade_field.multimesh.instance_count <= 0:
+		if blade_field == null or blade_field.multimesh == null or blade_field.multimesh.instance_count < 6000:
 			_fail("Every grass geometry field must contain pre-authored blade instances.")
 			return
 		if blade_field.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_ON:
 			_fail("Grass blade geometry must cast directional shadows.")
 			return
+		# Godot 4.8 clamps CylinderMesh.radial_segments to a minimum of four.
 		var blade_mesh := blade_field.multimesh.mesh as CylinderMesh
 		if blade_mesh == null or blade_mesh.get_surface_count() == 0:
 			_fail("Grass blade geometry is missing its authored tapered mesh surface.")
