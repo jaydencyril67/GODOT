@@ -114,8 +114,14 @@ void fragment() {
     vec2 colour_position = terrain_world_position.xz;
     float camera_distance = distance(terrain_world_position, CAMERA_POSITION_WORLD);
 
-    // Keep the full sand detail close to the player. Farther away, skip
-    // costly particle/grain and fine-colour noise that cannot be resolved.
+    // Foveated detail: preserve the sharpest sand work at screen centre and
+    // progressively reduce costly detail towards peripheral screen regions.
+    float screen_aspect = SCREEN_PIXEL_SIZE.y / SCREEN_PIXEL_SIZE.x;
+    vec2 centred_screen_uv = (SCREEN_UV - vec2(0.5)) * vec2(screen_aspect, 1.0);
+    float peripheral_factor = smoothstep(0.20, 0.70, length(centred_screen_uv));
+
+    // Keep the full sand detail close to the player. Farther away, and towards
+    // the screen edges, skip detail that is less visible or cannot be resolved.
     float broad_tone = value_noise(colour_position * 0.012);
     vec3 painted_sand;
 
@@ -129,7 +135,7 @@ void fragment() {
             fwidth(particle_grid.y)
         );
         float particle_mask = 0.0;
-        if (particle_pixel_footprint < 0.21) {
+        if (particle_pixel_footprint < 0.21 && peripheral_factor < 0.55) {
             vec2 particle_cell = floor(particle_grid);
             vec2 particle_local = fract(particle_grid);
             float particle_seed = hash21(particle_cell + 17.2);
@@ -154,15 +160,25 @@ void fragment() {
             fwidth(grain_grid.y)
         );
         float grain_mask = 0.0;
-        if (grain_pixel_footprint < 1.0) {
+        if (grain_pixel_footprint < 1.0 && peripheral_factor < 0.30) {
             vec2 grain_cell = floor(grain_grid);
             float grain_seed = hash21(grain_cell + 61.3);
             grain_mask = smoothstep(0.965, 0.995, grain_seed);
         }
 
         float patch_tone = value_noise(colour_position * 0.045 + vec2(19.3, 7.1));
-        float fine_tone = value_noise(colour_position * 0.16 + vec2(4.7, 31.8));
-        float tone_mix = clamp(broad_tone * 0.34 + patch_tone * 0.46 + fine_tone * 0.20, 0.0, 1.0);
+        float fine_tone = patch_tone;
+        if (peripheral_factor < 0.55) {
+            fine_tone = value_noise(colour_position * 0.16 + vec2(4.7, 31.8));
+        }
+        float fine_detail_weight = 0.20 * (1.0 - peripheral_factor);
+        float tone_mix = clamp(
+            broad_tone * (0.54 - fine_detail_weight)
+            + patch_tone * 0.46
+            + fine_tone * fine_detail_weight,
+            0.0,
+            1.0
+        );
 
         vec3 warm_range = mix(sand_base_color, sand_ochre_color, smoothstep(0.12, 0.82, patch_tone));
         vec3 varied_range = mix(sand_muted_color, sand_warm_color, smoothstep(0.18, 0.84, fine_tone));
