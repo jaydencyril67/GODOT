@@ -285,6 +285,9 @@ RULES: dict[str, tuple[str, ...]] = {
     ),
     "world-grass-spawn-smoke": (
         "scenes/World.tscn",
+        "scripts/world/world.gd",
+        "scripts/world/rocky_ground.gd",
+        "scripts/world/concrete_ground.gd",
         "scenes/grass_shrub.tscn",
         "scenes/grass_shrub_field.tscn",
         "assets/world/grass_shrub_mesh.obj",

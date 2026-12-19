@@ -263,6 +263,8 @@ func _toggle_ground_type() -> void:
 	if not is_instance_valid(rocky_ground) or not is_instance_valid(concrete_ground):
 		return
 	concrete_selected = not concrete_selected
+	if concrete_selected:
+		concrete_ground.call("ensure_mesh_built")
 	rocky_ground.visible = not concrete_selected
 	concrete_ground.visible = concrete_selected
 	ground_button.text = "GROUND: CONCRETE" if concrete_selected else "GROUND: ROCKY"

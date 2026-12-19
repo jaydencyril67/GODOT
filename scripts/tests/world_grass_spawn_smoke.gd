@@ -4,6 +4,8 @@ const WORLD_SCENE := "res://scenes/World.tscn"
 const SHRUB_SCENE := "res://scenes/grass_shrub.tscn"
 const EXPECTED_PATCH_COUNT := 16
 const EXPECTED_SHRUBS_PER_PATCH := 36
+const EXPECTED_GROUND_VERTEX_COUNT := (128 + 1) * (104 + 1)
+const EXPECTED_GROUND_INDEX_COUNT := 128 * 104 * 6
 const MIN_SHRUB_SEPARATION := 3.0
 
 
@@ -23,6 +25,37 @@ func _run_smoke_test() -> void:
 	root.add_child(world)
 	await process_frame
 	await process_frame
+
+	var rocky_ground := world.get_node_or_null("RockyGround/GroundFloor") as MeshInstance3D
+	var concrete_ground := world.get_node_or_null("RockyGround/ConcreteGround") as MeshInstance3D
+	if rocky_ground == null or rocky_ground.mesh == null:
+		_fail("The active rocky ground mesh did not build.")
+		return
+	var rocky_arrays: Array = rocky_ground.mesh.surface_get_arrays(0)
+	if rocky_arrays[Mesh.ARRAY_VERTEX].size() != EXPECTED_GROUND_VERTEX_COUNT:
+		_fail("Rocky ground must use a shared indexed grid (%d vertices expected)." % EXPECTED_GROUND_VERTEX_COUNT)
+		return
+	if rocky_arrays[Mesh.ARRAY_INDEX].size() != EXPECTED_GROUND_INDEX_COUNT:
+		_fail("Rocky ground index buffer has an unexpected triangle count.")
+		return
+	if concrete_ground == null or concrete_ground.mesh != null:
+		_fail("Hidden concrete ground should remain unbuilt until selected.")
+		return
+	world.call("_toggle_ground_type")
+	if not concrete_ground.visible or concrete_ground.mesh == null:
+		_fail("Selecting concrete must build and reveal its ground mesh.")
+		return
+	var concrete_arrays: Array = concrete_ground.mesh.surface_get_arrays(0)
+	if concrete_arrays[Mesh.ARRAY_VERTEX].size() != EXPECTED_GROUND_VERTEX_COUNT:
+		_fail("Concrete ground must use a shared indexed grid (%d vertices expected)." % EXPECTED_GROUND_VERTEX_COUNT)
+		return
+	if concrete_arrays[Mesh.ARRAY_INDEX].size() != EXPECTED_GROUND_INDEX_COUNT:
+		_fail("Concrete ground index buffer has an unexpected triangle count.")
+		return
+	world.call("_toggle_ground_type")
+	if not rocky_ground.visible or concrete_ground.visible:
+		_fail("Switching back must restore the rocky ground.")
+		return
 
 	if world.get_node_or_null("SingleTree") != null:
 		_fail("The old tree is still present.")
@@ -138,7 +171,7 @@ func _run_smoke_test() -> void:
 		_fail("Shrubs are too tightly packed; nearest centre gap is %.2f m." % nearest_gap)
 		return
 
-	print("WORLD_GRASS_SPAWN_SMOKE_TEST: PASS (%d spaced shrubs in %d independently culled patches; scale range %.2f–%.2f; minimum gap %.2f m)" % [total, patch_count, min_scale, max_scale, nearest_gap])
+	print("WORLD_GRASS_SPAWN_SMOKE_TEST: PASS (%d shared vertices per ground, lazy concrete generation, %d spaced shrubs in %d independently culled patches; scale range %.2f–%.2f; minimum gap %.2f m)" % [EXPECTED_GROUND_VERTEX_COUNT, total, patch_count, min_scale, max_scale, nearest_gap])
 	quit(0)
 
 

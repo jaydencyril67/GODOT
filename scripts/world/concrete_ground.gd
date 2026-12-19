@@ -12,7 +12,9 @@ var _patch_noise: FastNoiseLite
 var _grain_noise: FastNoiseLite
 
 
-func _ready() -> void:
+func ensure_mesh_built() -> void:
+	if mesh != null:
+		return
 	_broad_noise = _make_noise(307, 0.012, 3)
 	_patch_noise = _make_noise(419, 0.047, 2)
 	_grain_noise = _make_noise(523, 0.19, 2)
@@ -48,21 +50,32 @@ func _smooth_mask(value: float, low: float, high: float) -> float:
 func _build_concrete_mesh() -> void:
 	var surface := SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
-	surface.set_smooth_group(-1)
 	var step_x := WORLD_WIDTH / float(GRID_X)
 	var step_z := WORLD_DEPTH / float(GRID_Z)
+	var row_width := GRID_X + 1
+
+	# Keep the concrete perfectly flat while sharing each grid vertex.
+	for z_index in range(GRID_Z + 1):
+		var z := -WORLD_DEPTH * 0.5 + float(z_index) * step_z
+		for x_index in range(GRID_X + 1):
+			var x := -WORLD_WIDTH * 0.5 + float(x_index) * step_x
+			surface.set_smooth_group(0)
+			surface.set_color(_colour_at(x, z))
+			surface.add_vertex(Vector3(x, 0.0, z))
+
 	for z_index in range(GRID_Z):
 		for x_index in range(GRID_X):
-			var x0 := -WORLD_WIDTH * 0.5 + float(x_index) * step_x
-			var x1 := x0 + step_x
-			var z0 := -WORLD_DEPTH * 0.5 + float(z_index) * step_z
-			var z1 := z0 + step_z
-			var a := Vector3(x0, 0.0, z0)
-			var b := Vector3(x0, 0.0, z1)
-			var c := Vector3(x1, 0.0, z0)
-			var d := Vector3(x1, 0.0, z1)
-			_add_triangle(surface, a, b, c)
-			_add_triangle(surface, c, b, d)
+			var a := z_index * row_width + x_index
+			var b := (z_index + 1) * row_width + x_index
+			var c := a + 1
+			var d := b + 1
+			surface.add_index(a)
+			surface.add_index(b)
+			surface.add_index(c)
+			surface.add_index(c)
+			surface.add_index(b)
+			surface.add_index(d)
+
 	surface.generate_normals()
 	var concrete_mesh := surface.commit()
 	var concrete_material := StandardMaterial3D.new()
@@ -73,9 +86,3 @@ func _build_concrete_mesh() -> void:
 	concrete_material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	concrete_mesh.surface_set_material(0, concrete_material)
 	mesh = concrete_mesh
-
-
-func _add_triangle(surface: SurfaceTool, a: Vector3, b: Vector3, c: Vector3) -> void:
-	for vertex in [a, b, c]:
-		surface.set_color(_colour_at(vertex.x, vertex.z))
-		surface.add_vertex(vertex)
