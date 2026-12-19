@@ -3,6 +3,7 @@ extends RefCounted
 ## The Project Factory is the single source of truth for campus gate geometry.
 ## Catalogue IDs are stable saved-purchase keys; player-facing tier names stay explicit below.
 const GateMaterialLibraryScript = preload("res://scripts/world/gate_material_library.gd")
+const CAMPUS_GATE_VISIBILITY_END := 205.0
 static var _packed_gate_scenes: Dictionary = {}
 
 static var _campus_standard_gate_visual_cache: Array[Dictionary] = []
@@ -167,6 +168,7 @@ static func create_gate_model(design_id: String, leaves_open: bool = false) -> N
 		gate_body.free()
 		return null
 	gate_body.remove_child(model)
+	apply_gate_render_budget(model)
 	gate_body.free()
 	return model
 
@@ -200,14 +202,14 @@ static func create_campus_standard_gate_visual(source_model: Node3D = null) -> N
 			var multi_visual := MultiMeshInstance3D.new()
 			multi_visual.multimesh = entry.get("multimesh") as MultiMesh
 			multi_visual.material_override = entry.get("material") as Material
-			multi_visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+			multi_visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			multi_visual.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 			visual.add_child(multi_visual)
 		else:
 			var mesh_visual := MeshInstance3D.new()
 			mesh_visual.mesh = entry.get("mesh") as Mesh
 			mesh_visual.material_override = entry.get("material") as Material
-			mesh_visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+			mesh_visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			mesh_visual.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 			visual.add_child(mesh_visual)
 	visual.set_meta("gate_model_id", "standard")
@@ -217,7 +219,43 @@ static func create_campus_standard_gate_visual(source_model: Node3D = null) -> N
 	visual.set_meta("gate_factory_surface_finish_applied", true)
 	visual.set_meta("gate_roughness_detail_enabled", true)
 	visual.set_meta("gate_material_pipeline", GateMaterialLibraryScript.FACTORY_SURFACE_PIPELINE)
+	apply_gate_render_budget(visual)
 	return visual
+
+
+## Apply the same lightweight render policy to every gate family. Godot performs
+## frustum culling from each GeometryInstance3D AABB automatically; the explicit
+## range limit prevents distant gates from reaching the renderer at all. Physics,
+## colliders, interaction areas and gate controllers are intentionally untouched.
+static func apply_gate_render_budget(gate_root: Node) -> int:
+	if not is_instance_valid(gate_root):
+		return 0
+	var geometry_nodes: Array[Node] = []
+	if gate_root is GeometryInstance3D:
+		geometry_nodes.append(gate_root)
+	for geometry_value in gate_root.find_children("*", "GeometryInstance3D", true, false):
+		geometry_nodes.append(geometry_value as Node)
+	var optimized_count := 0
+	for geometry_value in geometry_nodes:
+		var geometry := geometry_value as GeometryInstance3D
+		if not is_instance_valid(geometry):
+			continue
+		geometry.visibility_range_begin = 0.0
+		geometry.visibility_range_end = CAMPUS_GATE_VISIBILITY_END
+		geometry.ignore_occlusion_culling = false
+		geometry.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		geometry.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+		geometry.set_meta("gate_render_budget_applied", true)
+		geometry.set_meta("gate_render_visibility_end", CAMPUS_GATE_VISIBILITY_END)
+		optimized_count += 1
+	gate_root.set_meta("gate_render_budget_applied", true)
+	gate_root.set_meta("gate_render_visibility_end", CAMPUS_GATE_VISIBILITY_END)
+	gate_root.set_meta("gate_frustum_culling", "godot_geometry_instance_bounds")
+	gate_root.set_meta("gate_occlusion_culling_allowed", true)
+	gate_root.set_meta("gate_shadow_casting_disabled", true)
+	gate_root.set_meta("gate_physics_left_untouched", true)
+	gate_root.set_meta("gate_render_geometry_count", optimized_count)
+	return optimized_count
 
 
 static func _build_campus_standard_gate_visual_cache(source_model: Node3D) -> void:
