@@ -156,8 +156,14 @@ RULES: dict[str, tuple[str, ...]] = {
         "scripts/tests/ground_construction_smoke.gd",
     ),
     "owned-plot-gates-smoke": (
-        "scenes/gates/standard_gate_baked.tscn",
+        "scenes/gates/standard_gate.tscn",
         "scenes/gates/premium_gate.tscn",
+        "scenes/gates/luxury_gate.tscn",
+        "scenes/gates/elite_gate.tscn",
+        "scripts/world/standard_gate_operation_controller.gd",
+        "scripts/world/premium_gate_operation_controller.gd",
+        "scripts/world/luxury_gate_operation_controller.gd",
+        "scripts/world/elite_gate_operation_controller.gd",
         "scripts/world/owned_plot_gate_assets.gd",
         "scripts/world/gate_material_library.gd",
         "scripts/world/owned_plot_gate_construction_manager.gd",
@@ -643,8 +649,13 @@ def run_self_tests() -> None:
             {"project-factory-smoke"},
         ),
         (
-            ["scenes/gates/standard_gate_baked.tscn"],
-            {"owned-plot-gates-smoke"},
+            [
+                "scenes/gates/standard_gate.tscn",
+                "scenes/gates/premium_gate.tscn",
+                "scenes/gates/luxury_gate.tscn",
+                "scenes/gates/elite_gate.tscn",
+            ],
+            {"owned-plot-gates-smoke", "project-factory-smoke"},
         ),
         (
             ["scenes/gates/standard_gate.tscn"],
