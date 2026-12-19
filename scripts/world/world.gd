@@ -23,6 +23,10 @@ var camera_pivot: Node3D
 var joystick: Control
 var jump_button: Button
 var run_button: Button
+var ground_button: Button
+var concrete_ground: MeshInstance3D
+var rocky_ground: MeshInstance3D
+var concrete_selected := false
 var move_axis := Vector2.ZERO
 var yaw := 0.0
 var pitch := 0.0
@@ -94,6 +98,7 @@ func _ready() -> void:
 	set_meta("world_dimensions_metres", Vector2(WORLD_WIDTH, WORLD_DEPTH))
 	set_meta("ground_design", "authored_geometry_only_sculpted_sand")
 	_build_sky()
+	_ensure_ground_references()
 	_build_player()
 	_build_controls()
 	_ensure_movement_input_actions()
@@ -185,6 +190,21 @@ func _build_controls() -> void:
 	back.pressed.connect(_on_back_pressed)
 	root.add_child(back)
 
+	ground_button = Button.new()
+	ground_button.name = "GroundTypeButton"
+	ground_button.text = "GROUND: ROCKY"
+	ground_button.anchor_left = 1.0
+	ground_button.anchor_top = 0.0
+	ground_button.anchor_right = 1.0
+	ground_button.anchor_bottom = 0.0
+	ground_button.offset_left = -174.0
+	ground_button.offset_top = 18.0
+	ground_button.offset_right = -18.0
+	ground_button.offset_bottom = 60.0
+	_style_button(ground_button)
+	ground_button.pressed.connect(_toggle_ground_type)
+	root.add_child(ground_button)
+
 	joystick = WorldJoystick.new()
 	joystick.name = "MovementJoystick"
 	joystick.anchor_left = 0.0
@@ -228,6 +248,24 @@ func _build_controls() -> void:
 	_style_button(run_button)
 	run_button.toggled.connect(_on_run_toggled)
 	root.add_child(run_button)
+
+
+func _ensure_ground_references() -> void:
+	rocky_ground = get_node_or_null("RockyGround/GroundFloor") as MeshInstance3D
+	concrete_ground = get_node_or_null("RockyGround/ConcreteGround") as MeshInstance3D
+	if is_instance_valid(rocky_ground):
+		rocky_ground.visible = true
+	if is_instance_valid(concrete_ground):
+		concrete_ground.visible = false
+
+
+func _toggle_ground_type() -> void:
+	if not is_instance_valid(rocky_ground) or not is_instance_valid(concrete_ground):
+		return
+	concrete_selected = not concrete_selected
+	rocky_ground.visible = not concrete_selected
+	concrete_ground.visible = concrete_selected
+	ground_button.text = "GROUND: CONCRETE" if concrete_selected else "GROUND: ROCKY"
 
 
 func _ensure_movement_input_actions() -> void:
