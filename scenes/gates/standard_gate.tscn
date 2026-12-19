@@ -241,6 +241,8 @@ metadata/gate_design_id = "standard"
 metadata/gate_leaf_count = 2
 metadata/gate_leaf_width_metres = 3.35
 metadata/gate_leaf_height_metres = 2.1
+metadata/gate_leaf_meeting_gap_metres = 0.08
+metadata/gate_horizontal_rails_owned_per_leaf = true
 metadata/gate_total_opening_width_metres = 6.7
 metadata/gate_picket_count_per_leaf = 36
 metadata/gate_x_cross_brace_count_per_leaf = 4
@@ -441,17 +443,17 @@ material_override = SubResource("GateMetal_Main")
 cast_shadow = 1
 
 [node name="Left_Top_Rail" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf"]
-position = Vector3(1.675, 1.94, 0)
+position = Vector3(1.655, 1.94, 0)
 rotation = Vector3(0, 0, 1.570796)
-scale = Vector3(0.16, 3.35, 0.16)
+scale = Vector3(0.16, 3.31, 0.16)
 mesh = SubResource("RoundedRodMesh")
 material_override = SubResource("GateMetal_MidSilver")
 cast_shadow = 1
 
 [node name="Left_Bottom_Rail" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf"]
-position = Vector3(1.675, 0.1, 0)
+position = Vector3(1.655, 0.1, 0)
 rotation = Vector3(0, 0, 1.570796)
-scale = Vector3(0.20, 3.35, 0.20)
+scale = Vector3(0.20, 3.31, 0.20)
 mesh = SubResource("RoundedRodMesh")
 material_override = SubResource("GateMetal_DustGraphite")
 cast_shadow = 1
@@ -628,17 +630,17 @@ material_override = SubResource("GateMetal_Main")
 cast_shadow = 1
 
 [node name="Right_Top_Rail" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf"]
-position = Vector3(1.675, 1.94, 0)
+position = Vector3(1.655, 1.94, 0)
 rotation = Vector3(0, 0, 1.570796)
-scale = Vector3(0.16, 3.35, 0.16)
+scale = Vector3(0.16, 3.31, 0.16)
 mesh = SubResource("RoundedRodMesh")
 material_override = SubResource("GateMetal_MidSilver")
 cast_shadow = 1
 
 [node name="Right_Bottom_Rail" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf"]
-position = Vector3(1.675, 0.1, 0)
+position = Vector3(1.655, 0.1, 0)
 rotation = Vector3(0, 0, 1.570796)
-scale = Vector3(0.20, 3.35, 0.20)
+scale = Vector3(0.20, 3.31, 0.20)
 mesh = SubResource("RoundedRodMesh")
 material_override = SubResource("GateMetal_DustGraphite")
 cast_shadow = 1
