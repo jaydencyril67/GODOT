@@ -40,6 +40,18 @@ vec3 value_noise_gradient(vec2 p) {
     return vec3(value, gradient_x, gradient_y);
 }
 
+// Scalar value noise remains available for colour and fragment details.
+float value_noise(vec2 p) {
+    vec2 i = floor(p);
+    vec2 f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    float a = hash21(i);
+    float b = hash21(i + vec2(1.0, 0.0));
+    float c = hash21(i + vec2(0.0, 1.0));
+    float d = hash21(i + vec2(1.0, 1.0));
+    return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+}
+
 // Height and slope are derived together, avoiding four extra terrain samples
 // for the normal calculation at every displaced vertex.
 vec3 sand_height_gradient(vec2 p) {
@@ -74,8 +86,8 @@ void vertex() {
     VERTEX.y += terrain_sample.x;
     terrain_world_position = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 
-    float broad_colour = value_noise_gradient(ground_position * 0.018).x;
-    float bump_colour = value_noise_gradient(ground_position * 0.070).x;
+    float broad_colour = value_noise(ground_position * 0.018);
+    float bump_colour = value_noise(ground_position * 0.070);
     float dark_bump_mask = smoothstep(0.42, 0.76, bump_colour);
     float vertex_sand_tint = clamp(
         0.10 + broad_colour * 0.32 + bump_colour * 0.14
