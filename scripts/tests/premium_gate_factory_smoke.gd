@@ -53,6 +53,18 @@ func _run_test() -> void:
 		_fail("Premium Gate must use its thirteen-tone, textureless black-and-emerald paint finish.")
 		return
 
+	var left_pivot := model.get_node_or_null("GateLeafPivot_Left") as Node3D		return
+	if str(premium_gate.get_meta("gate_rounded_member_system", "")) == "" or str(premium_gate.get_meta("gate_colour_depth_system", "")) == "":
+		_fail("Premium Gate must declare its rounded-member and layered paint-depth systems.")
+		return
+	var premium_round_fin := model.get_node_or_null("GateLeafPivot_Left/GateLeaf_Left/Left_Emerald_Vertical_Fin_01") as MeshInstance3D
+	var premium_round_pier := model.get_node_or_null("GateSupportPier_Left/Left_Pier_Main_Shaft") as MeshInstance3D
+	var premium_round_brace := model.get_node_or_null("GateLeafPivot_Left/GateLeaf_Left/Left_Front_Outer_Diamond_Bar_1") as MeshInstance3D
+	var premium_rosette := model.get_node_or_null("GateLeafPivot_Left/GateLeaf_Left/Left_Front_Diamond_Centre_Ring") as MeshInstance3D
+	if premium_round_fin == null or not (premium_round_fin.mesh is CylinderMesh) or premium_round_pier == null or not (premium_round_pier.mesh is CylinderMesh) or premium_round_brace == null or not (premium_round_brace.mesh is CylinderMesh) or premium_rosette == null or not (premium_rosette.mesh is TorusMesh):
+		_fail("Premium Gate fins, pier shafts, diagonal braces and rosette rings must use smooth rounded geometry.")
+		return
+
 	var left_pivot := model.get_node_or_null("GateLeafPivot_Left") as Node3D
 	var right_pivot := model.get_node_or_null("GateLeafPivot_Right") as Node3D
 	var left_leaf := model.get_node_or_null("GateLeafPivot_Left/GateLeaf_Left") as Node3D
