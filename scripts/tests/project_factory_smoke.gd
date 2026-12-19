@@ -104,6 +104,12 @@ func _run_test() -> void:
 		if batch_material == null or batch_material.albedo_texture != null or batch_material.albedo_color.r < 0.9 or batch_material.albedo_color.g < 0.9 or batch_material.albedo_color.b < 0.9:
 			_fail("Every optimized Standard Gate mesh batch must use the same plain white, texture-free material.")
 			return
+		if batch.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
+			_fail("Repeated decorative gate batches must not create unnecessary mobile shadow casters.")
+			return
+	if not bool(gate.get_meta("gate_reduced_decorative_shadow_casters", false)):
+		_fail("The Standard Gate must keep its repeated decorative shadow casters reduced.")
+		return
 	for required_node in ["GateLeafCollision_Left", "GateLeafCollision_Right", "GatePillarCollision_Left", "GatePillarCollision_Right", "GateInteractionFront", "GateInteractionRear"]:
 		if gate.get_node_or_null(required_node) == null:
 			_fail("The Standard Gate is missing its authored collision or interaction node: " + required_node)
