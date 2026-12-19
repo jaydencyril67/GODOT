@@ -146,9 +146,9 @@ func _run_test() -> void:
 			_fail("Every Standard Gate geometry component must use a neutral, textureless black-or-silver PBR paint material.")
 			return
 		gate_finish_shades[mesh_material.resource_name] = true
-		var channel_peak := maxf(mesh_material.albedo_color.r, maxf(mesh_material.albedo_color.g, mesh_material.albedo_color.b))
-		darkest_finish = minf(darkest_finish, channel_peak)
-		brightest_finish = maxf(brightest_finish, channel_peak)
+		var mesh_channel_peak := maxf(mesh_material.albedo_color.r, maxf(mesh_material.albedo_color.g, mesh_material.albedo_color.b))
+		darkest_finish = minf(darkest_finish, mesh_channel_peak)
+		brightest_finish = maxf(brightest_finish, mesh_channel_peak)
 		roughness_floor = minf(roughness_floor, mesh_material.roughness)
 		roughness_ceiling = maxf(roughness_ceiling, mesh_material.roughness)
 	for batch_value in gate.find_children("*", "MultiMeshInstance3D", true, false):
@@ -158,7 +158,7 @@ func _run_test() -> void:
 			_fail("Every optimized Standard Gate batch must use a neutral, textureless black-or-silver PBR paint material.")
 			return
 		gate_finish_shades[batch_material.resource_name] = true
-		var channel_peak := maxf(batch_material.albedo_color.r, maxf(batch_material.albedo_color.g, batch_material.albedo_color.b))
+		var batch_channel_peak := maxf(batch_material.albedo_color.r, maxf(batch_material.albedo_color.g, batch_material.albedo_color.b))
 		darkest_finish = minf(darkest_finish, channel_peak)
 		brightest_finish = maxf(brightest_finish, channel_peak)
 		roughness_floor = minf(roughness_floor, batch_material.roughness)
