@@ -2,6 +2,7 @@ extends SceneTree
 
 const FenceConstructionManagerScript = preload("res://scripts/world/fence_construction_manager.gd")
 const FenceMaterialLibraryScript = preload("res://scripts/world/fence_material_library.gd")
+const GateAssetsScript = preload("res://scripts/world/owned_plot_gate_assets.gd")
 const EXPECTED_CAMPUS_FENCE_HEIGHT_METRES := 3.0
 
 var _test_failed := false
@@ -935,6 +936,15 @@ func _run_test_body() -> void:
 	if not bool(locked_example_gate.get_meta("gate_mobile_shared_geometry_resources", false)) or int(locked_example_gate.get_meta("gate_mobile_merged_mesh_batches", 99)) > 32:
 		_fail("Locked campus plot gates must reuse compact shared factory geometry within the mobile draw-call budget.")
 		return
+	var locked_gate_geometry := locked_example_gate.find_children("*", "GeometryInstance3D", true, false)
+	if locked_gate_geometry.is_empty() or not bool(locked_example_gate.get_meta("gate_render_budget_applied", false)):
+		_fail("Locked campus gates must apply the shared view and distance render budget.")
+		return
+	for geometry_value in locked_gate_geometry:
+		var gate_geometry := geometry_value as GeometryInstance3D
+		if not is_equal_approx(gate_geometry.visibility_range_end, GateAssetsScript.CAMPUS_GATE_VISIBILITY_END) or gate_geometry.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or gate_geometry.ignore_occlusion_culling:
+			_fail("Every locked gate render batch must be frustum/occlusion-cull eligible, distance-limited and shadow-free.")
+			return
 	if locked_example_collision.shape == null or not is_equal_approx((locked_example_collision.shape as BoxShape3D).size.y, EXPECTED_CAMPUS_FENCE_HEIGHT_METRES):
 		_fail("The locked Project Factory campus gate must preserve a full-height blocking access collider.")
 		return
@@ -954,6 +964,15 @@ func _run_test_body() -> void:
 		if not starter_gate.visible or starter_gate.is_in_group("locked_land_gates") or bool(starter_gate.get_meta("gate_locked", true)) or not bool(starter_gate.get_meta("gate_interaction_enabled", false)):
 			_fail("The starter wooden gate must be visible, unlocked, and operable.")
 			return
+		var starter_gate_geometry := starter_gate.find_children("*", "GeometryInstance3D", true, false)
+		if starter_gate_geometry.is_empty() or not bool(starter_gate.get_meta("gate_render_budget_applied", false)):
+			_fail("Owned wooden gates must receive the campus gate rendering budget.")
+			return
+		for geometry_value in starter_gate_geometry:
+			var gate_geometry := geometry_value as GeometryInstance3D
+			if not is_equal_approx(gate_geometry.visibility_range_end, GateAssetsScript.CAMPUS_GATE_VISIBILITY_END) or gate_geometry.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
+				_fail("Owned wooden gate meshes must use the same distance limit and avoid per-gate shadow passes.")
+				return
 		if str(starter_gate.get_meta("gate_state", "")) != "open" or not bool(starter_gate.get_meta("gate_target_open", false)):
 			_fail("The starter wooden gate must begin open so the player can enter the owned plot.")
 			return
