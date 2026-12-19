@@ -1597,74 +1597,13 @@ func _refresh_restored_gate_materials(gates_root: Node3D) -> void:
 
 
 func _build_gate_visual_sets() -> void:
+	# The campus property gate nodes are now Project Factory Standard Gate scenes.
+	# Do not generate the retired primitive GateMesh/Upgraded_Gate_Level overlays.
 	var gates_root := _fence_root.get_node_or_null("Property_Gates") as Node3D
-	if not is_instance_valid(gates_root):
-		return
-	var materials: Dictionary = {}
-	for level in [2, 3, 4]:
-		var material := FenceMaterialLibraryScript.create_material(level, "posts", true)
-		material.cull_mode = BaseMaterial3D.CULL_DISABLED
-		materials[level] = material
-	for gate_value in gates_root.get_children():
-		var gate := gate_value as StaticBody3D
-		if not is_instance_valid(gate):
-			continue
-		var gate_styles: Dictionary = {}
-		for level in [2, 3, 4]:
-			var style_root := Node3D.new()
-			style_root.name = "Upgraded_Gate_Level_%02d" % level
-			style_root.visible = false
-			gate.add_child(style_root)
-			var surface := SurfaceTool.new()
-			surface.begin(Mesh.PRIMITIVE_TRIANGLES)
-			surface.set_material(materials[level])
-			style_root.set_meta("gate_height_metres", CAMPUS_FENCE_HEIGHT_METRES)
-			style_root.set_meta("gate_height_matches_fence", true)
-			match level:
-				2:
-					# Concrete piers and infill now rise to the same full height as
-					# the installed campus fence instead of stopping at ~2 metres.
-					_append_visual_box(surface, Vector3(0.30, CAMPUS_FENCE_HEIGHT_METRES, 0.28), Vector3(-3.72, CAMPUS_FENCE_HEIGHT_METRES * 0.5, 0.0), Color("#AEB4B7"))
-					_append_visual_box(surface, Vector3(0.30, CAMPUS_FENCE_HEIGHT_METRES, 0.28), Vector3(3.72, CAMPUS_FENCE_HEIGHT_METRES * 0.5, 0.0), Color("#AEB4B7"))
-					_append_visual_box(surface, Vector3(7.16, CAMPUS_FENCE_HEIGHT_METRES - 0.40, 0.20), Vector3(0.0, CAMPUS_FENCE_HEIGHT_METRES * 0.5, 0.0), Color("#C3C8C8"))
-					_append_visual_box(surface, Vector3(7.72, 0.15, 0.32), Vector3(0.0, CAMPUS_FENCE_HEIGHT_METRES - 0.075, 0.0), Color("#858D91"))
-				3:
-					# Steel uprights, rails and pickets share the fence's 3 m top line.
-					_append_visual_box(surface, Vector3(0.22, CAMPUS_FENCE_HEIGHT_METRES, 0.22), Vector3(-3.78, CAMPUS_FENCE_HEIGHT_METRES * 0.5, 0.0), Color("#303A40"))
-					_append_visual_box(surface, Vector3(0.22, CAMPUS_FENCE_HEIGHT_METRES, 0.22), Vector3(3.78, CAMPUS_FENCE_HEIGHT_METRES * 0.5, 0.0), Color("#303A40"))
-					_append_visual_box(surface, Vector3(7.72, 0.11, 0.14), Vector3(0.0, 0.10, 0.0), Color("#A6B1B5"))
-					_append_visual_box(surface, Vector3(7.72, 0.11, 0.14), Vector3(0.0, CAMPUS_FENCE_HEIGHT_METRES - 0.10, 0.0), Color("#A6B1B5"))
-					for bar_index in range(21):
-						var bar_x := lerpf(-3.52, 3.52, float(bar_index) / 20.0)
-						_append_visual_box(surface, Vector3(0.095, CAMPUS_FENCE_HEIGHT_METRES - 0.32, 0.095), Vector3(bar_x, CAMPUS_FENCE_HEIGHT_METRES * 0.5, 0.0), Color("#667780"))
-				4:
-					# Architectural piers and glass infill also meet the full fence line.
-					_append_visual_box(surface, Vector3(0.48, CAMPUS_FENCE_HEIGHT_METRES, 0.32), Vector3(-3.74, CAMPUS_FENCE_HEIGHT_METRES * 0.5, 0.0), Color("#D0C8B7"))
-					_append_visual_box(surface, Vector3(0.48, CAMPUS_FENCE_HEIGHT_METRES, 0.32), Vector3(3.74, CAMPUS_FENCE_HEIGHT_METRES * 0.5, 0.0), Color("#D0C8B7"))
-					_append_visual_box(surface, Vector3(7.72, 0.09, 0.18), Vector3(0.0, CAMPUS_FENCE_HEIGHT_METRES - 0.045, 0.0), Color("#292F32"))
-			surface.generate_normals()
-			var visual := MeshInstance3D.new()
-			visual.name = "GateStyleMesh"
-			visual.mesh = surface.commit()
-			visual.material_override = materials[level]
-			visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			visual.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-			style_root.add_child(visual)
-			if level == 4:
-				var glass_surface := SurfaceTool.new()
-				glass_surface.begin(Mesh.PRIMITIVE_TRIANGLES)
-				glass_surface.set_material(ArchitecturalGlassLibrary.create_material())
-				_append_visual_box(glass_surface, Vector3(7.08, CAMPUS_FENCE_HEIGHT_METRES - 0.30, 0.10), Vector3(0.0, CAMPUS_FENCE_HEIGHT_METRES * 0.5, 0.0), Color.WHITE)
-				glass_surface.generate_normals()
-				var glass_visual := MeshInstance3D.new()
-				glass_visual.name = "GateArchitecturalGlassPanel"
-				glass_visual.mesh = glass_surface.commit()
-				glass_visual.material_override = ArchitecturalGlassLibrary.create_material()
-				glass_visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-				glass_visual.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-				style_root.add_child(glass_visual)
-			gate_styles[level] = style_root
-		_gate_visual_roots[str(gate.name)] = gate_styles
+	_gate_visual_roots.clear()
+	if is_instance_valid(gates_root):
+		gates_root.set_meta("gate_visual_source", "project_factory_standard_gate")
+		gates_root.set_meta("legacy_gate_style_overlays_removed", true)
 
 
 func _append_visual_box(surface: SurfaceTool, size: Vector3, center: Vector3, color: Color) -> void:
