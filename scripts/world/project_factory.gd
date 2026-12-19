@@ -3,7 +3,6 @@ signal back_requested
 signal setup_completed
 const JoystickScript = preload("res://scripts/world/campus_joystick.gd")
 const StepUp = preload("res://scripts/world/humanoid_step_up_controller.gd")
-const StandardGateScene = preload("res://scenes/gates/standard_gate_baked.tscn")
 const AREA := 64.0
 const HALF := 32.0
 const WALK := 2.5
@@ -55,42 +54,17 @@ func _ready() -> void:
 	set_meta("project_factory_loading_stage", "controls")
 	_build_controls()
 	await get_tree().process_frame
-	set_meta("project_factory_loading_stage", "gate_geometry_batches")
-	_build_standard_gate()
-	var gate := get_node_or_null("Standard_Gate_Leaf") as Node3D
-	if gate == null:
-		push_error("[Project Factory] Standard gate root could not be created.")
-		return
 	set_meta("project_factory_loading_stage", "finalizing")
 	_update_camera()
 	set_meta("project_factory_studio_geometry_removed", true)
 	set_meta("project_factory_world_labels_removed", true)
 	set_meta("project_factory_ready", true)
 	set_meta("project_factory_loading_stage", "complete")
-	set_meta("project_factory_build_batches_completed", 6)
+	set_meta("project_factory_build_batches_completed", 5)
 	set_meta("project_factory_walkable_area_metres", Vector2(AREA, AREA))
 	set_meta("project_factory_walk_speed", WALK)
 	set_meta("project_factory_run_speed", RUN)
 	setup_completed.emit()
-
-func _build_standard_gate() -> void:
-	var gate := StandardGateScene.instantiate() as StaticBody3D
-	if not is_instance_valid(gate):
-		push_error("[Project Factory] Could not instantiate the baked authored Standard Gate scene.")
-		return
-	gate.name = "Standard_Gate_Leaf"
-	# Use the exact authored gate scene shared with the campus gate catalogue.
-	gate.position = Vector3(0.0, 0.0, 10.0)
-	add_child(gate)
-	gate.set_meta("gate_ready", true)
-	gate.set_meta("gate_design_id", "standard")
-	set_meta("project_factory_standard_gate_present", true)
-	set_meta("project_factory_standard_gate_is_single_swing_leaf", false)
-	set_meta("project_factory_standard_gate_leaf_count", 2)
-	set_meta("project_factory_standard_gate_total_width_metres", 6.70)
-	set_meta("project_factory_standard_gate_leaf_width_metres", 3.35)
-	set_meta("project_factory_standard_gate_leaf_height_metres", 2.10)
-	set_meta("project_factory_standard_gate_has_support_posts", true)
 
 func _build_environment() -> void:
 	var env := Environment.new()
