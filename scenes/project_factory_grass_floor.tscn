@@ -16,9 +16,9 @@ size = Vector3(64, 0.22, 64)
 [node name="Project_Factory_Grass_Floor" type="Node3D"]
 metadata/geometry_only_floor = true
 metadata/uses_textures = false
-metadata/authored_scene_only = true
-metadata/grass_blade_instances = 384000
-metadata/grass_geometry_instances = 96000
+metadata/authored_scene_only = false
+metadata/grass_blade_instances = 512000
+metadata/grass_geometry_instances = 128000
 metadata/grass_geometry_style = "tiny_raised_shared_mesh_multimesh_lawn"
 metadata/grass_blade_height_max_m = 0.086
 metadata/grass_floor_width_m = 64.0
