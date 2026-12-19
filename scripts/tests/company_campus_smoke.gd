@@ -926,11 +926,14 @@ func _run_test_body() -> void:
 	var upgraded_gate := property_gates.get_node_or_null("PropertyGate_01_East") as StaticBody3D
 	var upgraded_gate_model := upgraded_gate.get_node_or_null("GateModel_standard") as Node3D if is_instance_valid(upgraded_gate) else null
 	var upgraded_gate_collision := upgraded_gate.get_node_or_null("GateCollision") as CollisionShape3D if is_instance_valid(upgraded_gate) else null
-	if upgraded_gate == null or upgraded_gate.scene_file_path != "res://scenes/gates/standard_gate.tscn" or upgraded_gate_model == null or upgraded_gate_collision == null:
+	if upgraded_gate == null or str(upgraded_gate.get_meta("gate_factory_scene_path", "")) != "res://scenes/gates/standard_gate.tscn" or upgraded_gate_model == null or upgraded_gate_collision == null:
 		_fail("The campus must use the authored Project Factory Standard Gate scene at every parcel entrance.")
 		return
 	if not bool(upgraded_gate_model.get_meta("gate_factory_surface_finish_applied", false)) or not bool(upgraded_gate_model.get_meta("gate_roughness_detail_enabled", false)):
 		_fail("The campus Standard Gate must keep the Project Factory textured and roughness finish.")
+		return
+	if not bool(upgraded_gate.get_meta("gate_mobile_shared_geometry_resources", false)) or int(upgraded_gate.get_meta("gate_mobile_merged_mesh_batches", 99)) > 24:
+		_fail("Campus plot gates must reuse compact shared factory geometry within the mobile draw-call budget.")
 		return
 	if upgraded_gate.get_node_or_null("GateMesh") != null or upgraded_gate.get_node_or_null("Upgraded_Gate_Level_02") != null or upgraded_gate.get_node_or_null("Upgraded_Gate_Level_03") != null or upgraded_gate.get_node_or_null("Upgraded_Gate_Level_04") != null:
 		_fail("Legacy primitive gate meshes and fence-specific gate overlays must not remain in the campus.")
@@ -967,8 +970,11 @@ func _run_test_body() -> void:
 			var gate_collision := property_gate.get_node_or_null("GateCollision") as CollisionShape3D if is_instance_valid(property_gate) else null
 			var gate_model := property_gate.get_node_or_null("GateModel_standard") as Node3D if is_instance_valid(property_gate) else null
 			var gate_meshes := gate_model.find_children("*", "MeshInstance3D", true, false) if is_instance_valid(gate_model) else []
-			if property_gate == null or property_gate.scene_file_path != "res://scenes/gates/standard_gate.tscn" or gate_collision == null or gate_model == null or gate_meshes.is_empty():
-				_fail("Plot %02d is missing its own Project Factory Standard Gate scene or blocking collision." % [parcel_number])
+			if property_gate == null or str(property_gate.get_meta("gate_factory_scene_path", "")) != "res://scenes/gates/standard_gate.tscn" or gate_collision == null or gate_model == null or gate_meshes.is_empty():
+				_fail("Plot %02d is missing its Project Factory Standard Gate geometry or blocking collision." % [parcel_number])
+				return
+			if int(property_gate.get_meta("gate_mobile_merged_mesh_batches", 99)) > 24 or not bool(property_gate.get_meta("gate_mobile_shared_geometry_resources", false)):
+				_fail("Plot %02d does not reuse the compact shared Project Factory gate geometry." % [parcel_number])
 				return
 			var should_be_locked := parcel_number != 1
 			if property_gate.visible != should_be_locked or gate_collision.disabled == should_be_locked:
