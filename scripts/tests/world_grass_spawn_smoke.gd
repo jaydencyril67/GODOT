@@ -93,7 +93,6 @@ func _run_smoke_test() -> void:
 		if patch.multimesh.buffer.size() != patch.multimesh.instance_count * 12:
 			_fail("A shrub patch has incomplete 3D MultiMesh buffer data.")
 			return
-		if patch_count == 0:
 		if patch.multimesh.transform_array.size() != patch.multimesh.instance_count * 4:
 			_fail("A shrub patch has incomplete 3D transform data.")
 			return
