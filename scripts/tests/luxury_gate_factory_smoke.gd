@@ -106,8 +106,8 @@ func _run_test() -> void:
 		if str((gate.get_node(side) as Area3D).get_meta("interaction_action", "")) != "Open":
 			_fail("Luxury Gate " + side + " interaction did not return to Open while closed.")
 			return
-	if not bool(factory.get_meta("project_factory_luxury_gate_present", false)) or int(factory.get_meta("project_factory_gate_count", 0)) != 3:
-		_fail("Project Factory must register the three independent Standard, Premium and Luxury gate previews.")
+	if not bool(factory.get_meta("project_factory_luxury_gate_present", false)) or int(factory.get_meta("project_factory_gate_count", 0)) != 4:
+		_fail("Project Factory must register all four independent Standard, Premium, Luxury and Elite gate previews.")
 		return
 
 	print("LUXURY_GATE_FACTORY_SMOKE_TEST: PASS")
