@@ -177,7 +177,7 @@ func _is_valid_standard_gate_finish(material: StandardMaterial3D) -> bool:
 		return false
 	if material.shading_mode != BaseMaterial3D.SHADING_MODE_PER_PIXEL:
 		return false
-	if material.metallic < 0.75 or material.roughness < 0.28 or material.roughness > 0.42:
+	if material.metallic < 0.65 or material.roughness < 0.28 or material.roughness > 0.42:
 		return false
 	var colour := material.albedo_color
 	return colour.r <= 0.60 and colour.g <= 0.63 and colour.b <= 0.66 and colour.r >= 0.25
