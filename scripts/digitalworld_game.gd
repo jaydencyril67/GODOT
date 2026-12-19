@@ -927,6 +927,7 @@ func _show_menu() -> void:
 	worker_factory.set_meta("requires_account", false)
 	var world_button := _add_action_button(menu, "WORLD · 80 HECTARES", false, _open_world)
 	world_button.set_meta("requires_account", false)
+	world_button.set_meta("available_during_account_detection", true)
 	var new_game := _add_action_button(menu, "NEW GAME", false, _start_new_game)
 	new_game.set_meta("requires_account", true)
 	var continue_game := _add_action_button(menu, "CONTINUE", false, _load_game_pressed)
@@ -2182,82 +2183,11 @@ func _build_account_detection_ui(_root: Control, _compact: bool) -> void:
 
 
 func _set_account_detection_state(state: String) -> void:
+	# Account/session detection runs silently in the background. Do not open a
+	# spinner, blocking prompt, or status modal over the landing experience.
 	account_detection_state = state
-	# Apply readiness immediately when the shared account result changes.
-	# Never wait for career loading, alert dismissal, or cinematic/text animation.
+	account_detection_spinner_label = null
 	_update_landing_button_states()
-	# Account checks may finish while the standalone worker factory is open.
-	# Never raise the landing-page account modal over another active scene.
-	if current_screen != "menu":
-		return
-	var modal := _ensure_confirm_modal()
-	if not is_instance_valid(modal):
-		return
-	match state:
-		"checking":
-			var content := VBoxContainer.new()
-			content.name = "AccountDetectionContent"
-			content.add_theme_constant_override("separation", 10)
-			var spinner_holder := CenterContainer.new()
-			spinner_holder.name = "AccountDetectionSpinnerHolder"
-			spinner_holder.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			var spinner := AccountDetectionSpinner.new()
-			spinner.name = "AccountDetectionSpinner"
-			spinner_holder.add_child(spinner)
-			content.add_child(spinner_holder)
-			var detail := Label.new()
-			detail.text = "Checking your Internet connection and saved account."
-			detail.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			detail.add_theme_color_override("font_color", Color("#D6D0C5"))
-			content.add_child(detail)
-			var factory_button := _add_action_button(content, "OPEN WORKER MODEL FACTORY", true, _open_worker_model_factory)
-			factory_button.custom_minimum_size.y = 50
-			account_detection_spinner_label = spinner
-			modal.show_status_prompt("ACCOUNT DETECTION", "You can open the local Worker Model Factory without signing in.", content)
-		"loading_career":
-			var content := VBoxContainer.new()
-			content.name = "AccountCareerLoadingContent"
-			content.add_theme_constant_override("separation", 10)
-			var spinner_holder := CenterContainer.new()
-			spinner_holder.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			var spinner := AccountDetectionSpinner.new()
-			spinner.name = "AccountCareerLoadingSpinner"
-			spinner_holder.add_child(spinner)
-			content.add_child(spinner_holder)
-			var detail := Label.new()
-			detail.text = "Account verified. Loading your saved career and company data..."
-			detail.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			detail.add_theme_color_override("font_color", Color("#D6D0C5"))
-			content.add_child(detail)
-			var factory_button := _add_action_button(content, "OPEN WORKER MODEL FACTORY", true, _open_worker_model_factory)
-			factory_button.custom_minimum_size.y = 50
-			account_detection_spinner_label = spinner
-			modal.show_status_prompt("LOADING YOUR CAREER", "Your account is connected. You can still open the local Worker Model Factory.", content)
-		"career_unavailable":
-			account_detection_spinner_label = null
-			modal.show_status_prompt("CAREER UNAVAILABLE", "Logged in as %s, but your saved career could not be loaded. Check your connection and try again." % str(api_client.user_email))
-		"authenticated":
-			account_detection_spinner_label = null
-			modal.show_status_prompt("ACCOUNT CONNECTED", "Logged in as %s\nYour account and saved career are ready." % str(api_client.user_email))
-		"no_account":
-			account_detection_spinner_label = null
-			modal.show_status_prompt("NO SAVED ACCOUNT", "No saved account was found on this device. Choose ACCOUNT to sign in or create an account.")
-		"offline", "offline_authenticated":
-			account_detection_spinner_label = null
-			var message := "Digital World could not reach its online service. Your device may still have Internet access. The game will retry automatically."
-			if state == "offline_authenticated":
-				message = "Digital World cloud services are temporarily unreachable. Logged in as %s. Your saved session remains on this device." % str(api_client.user_email)
-			modal.show_status_prompt("SERVER UNAVAILABLE", message)
-		"restored":
-			var content := VBoxContainer.new()
-			var detail := Label.new()
-			detail.text = "The Internet connection is back. Rechecking your saved account..."
-			detail.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			content.add_child(detail)
-			modal.show_status_prompt("INTERNET RESTORED", "Your connection is available again.", content)
 
 
 func _run_account_detection(known_connection: Dictionary = {}) -> void:
@@ -2307,9 +2237,6 @@ func _run_account_detection(known_connection: Dictionary = {}) -> void:
 	_update_landing_button_states()
 	account_detection_in_flight = false
 	account_detection_completed.emit()
-	await get_tree().create_timer(0.65).timeout
-	if current_screen == "menu" and is_instance_valid(confirm_modal):
-		confirm_modal.dismiss()
 	if account_detection_state in ["authenticated", "offline_authenticated"]:
 		_resume_pending_authenticated_action()
 
@@ -2490,9 +2417,10 @@ func _update_landing_button_states() -> void:
 	for button in landing_menu_buttons:
 		if not is_instance_valid(button):
 			continue
+		var always_available := bool(button.get_meta("available_during_account_detection", false))
 		var requires_account := bool(button.get_meta("requires_account", true))
 		var account_detection_complete := account_detection_state not in ["checking", "restored"]
-		var account_available := account_detection_complete or not requires_account
+		var account_available := always_available or account_detection_complete or not requires_account
 		var enabled := current_screen == "menu" and account_available
 		button.disabled = not enabled
 
