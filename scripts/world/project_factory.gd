@@ -33,6 +33,8 @@ var mouse_look_active := false
 var mouse_look_dragging := false
 var standard_gate: StaticBody3D
 var gate_operation_button: Button
+const GRASS_TEXTURE_RESOLUTION := 384
+const GRASS_BLADE_STROKES := 7000
 
 func _ready() -> void:
 	set_meta("project_factory_requires_account", false)
@@ -43,6 +45,7 @@ func _ready() -> void:
 	set_meta("project_factory_uses_imported_assets", false)
 	set_meta("project_factory_ready", false)
 	set_meta("project_factory_build_mode", "frame_budgeted_staged_loading")
+	set_meta("project_factory_performance_profile", "mobile_realtime_light_without_shadow_maps")
 	set_meta("project_factory_loading_stage", "environment")
 	_build_environment()
 	await get_tree().process_frame
@@ -121,8 +124,8 @@ func _build_environment() -> void:
 	env.fog_light_color = Color("#AEC4D1")
 	env.fog_light_energy = 0.74
 	env.fog_sun_scatter = 0.0
-	env.fog_depth_begin = 165.0
-	env.fog_depth_end = 300.0
+	env.fog_depth_begin = 48.0
+	env.fog_depth_end = 100.0
 	env.fog_depth_curve = 1.25
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	env.tonemap_exposure = 1.0
@@ -136,13 +139,13 @@ func _build_environment() -> void:
 	sun.light_color = Color("#FFF0D8")
 	sun.light_energy = 1.18
 	sun.light_indirect_energy = 0.62
-	sun.shadow_enabled = true
-	sun.directional_shadow_max_distance = 48
+	sun.shadow_enabled = false
+	sun.directional_shadow_max_distance = 24
 	add_child(sun)
 
 func _build_grass() -> void:
 	# Reuses the campus plot's deterministic grass-noise and blade-stroke recipe.
-	var image := Image.create(512, 512, false, Image.FORMAT_RGB8)
+	var image := Image.create(GRASS_TEXTURE_RESOLUTION, GRASS_TEXTURE_RESOLUTION, false, Image.FORMAT_RGB8)
 	var broad := FastNoiseLite.new()
 	broad.seed = 4817
 	broad.frequency = 0.012
@@ -154,8 +157,8 @@ func _build_grass() -> void:
 	var fine := FastNoiseLite.new()
 	fine.seed = 7319
 	fine.frequency = 0.34
-	for y in range(512):
-		for x in range(512):
+	for y in range(GRASS_TEXTURE_RESOLUTION):
+		for x in range(GRASS_TEXTURE_RESOLUTION):
 			var b := broad.get_noise_2d(float(x), float(y))
 			var m := mid.get_noise_2d(float(x), float(y))
 			var f := fine.get_noise_2d(float(x), float(y))
@@ -167,16 +170,16 @@ func _build_grass() -> void:
 			await get_tree().process_frame
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 490217
-	for i in range(9000):
-		var sx := rng.randi_range(0, 511)
-		var sy := rng.randi_range(0, 511)
+	for i in range(GRASS_BLADE_STROKES):
+		var sx := rng.randi_range(0, GRASS_TEXTURE_RESOLUTION - 1)
+		var sy := rng.randi_range(0, GRASS_TEXTURE_RESOLUTION - 1)
 		var length := rng.randi_range(3, 11)
 		var drift := rng.randf_range(-1.5, 1.5)
 		var tone := rng.randf_range(0.78, 1.22)
 		var light_blade := rng.randf() > 0.44
 		for step in range(length):
-			var px := wrapi(sx + roundi(drift * float(step) / float(length)), 0, 512)
-			var py := wrapi(sy + step, 0, 512)
+			var px := wrapi(sx + roundi(drift * float(step) / float(length)), 0, GRASS_TEXTURE_RESOLUTION)
+			var py := wrapi(sy + step, 0, GRASS_TEXTURE_RESOLUTION)
 			var blade := Color(0.25, 0.38, 0.13) if light_blade else Color(0.08, 0.19, 0.035)
 			image.set_pixel(px, py, image.get_pixel(px, py).lerp(blade * tone, 0.42))
 		if (i + 1) % 1500 == 0:
@@ -187,7 +190,7 @@ func _build_grass() -> void:
 	grass.uv1_scale = Vector3(6.72, 6.83, 1)
 	grass.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	grass.roughness = 1.0
-	grass.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
+	grass.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX
 	grass.set_meta("ground_type", "natural_grass")
 	grass.set_meta("ground_surface_style", "campus_plot_noise_and_hand_drawn_grass_blades")
 	grass.set_meta("campus_plot_material_match", true)
@@ -212,6 +215,8 @@ func _build_grass() -> void:
 	add_child(ground_body)
 	set_meta("project_factory_campus_grass_material_applied", true)
 	set_meta("project_factory_grass_texture_seed", 4817)
+	set_meta("project_factory_grass_texture_resolution", Vector2i(GRASS_TEXTURE_RESOLUTION, GRASS_TEXTURE_RESOLUTION))
+	set_meta("project_factory_grass_blade_strokes", GRASS_BLADE_STROKES)
 
 func _build_player() -> void:
 	player = CharacterBody3D.new()
@@ -241,7 +246,7 @@ func _build_camera() -> void:
 	camera.name = "PlayerCamera"
 	camera.fov = 78.0
 	camera.near = 0.08
-	camera.far = 300.0
+	camera.far = 100.0
 	camera.cull_mask = 1
 	camera.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(camera)
