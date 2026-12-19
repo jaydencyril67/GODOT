@@ -685,7 +685,7 @@ def run_self_tests() -> None:
         ),
         (
             ["scenes/gates/elite_gate.tscn", "scripts/world/elite_gate_operation_controller.gd"],
-            {"project-factory-smoke"},
+            {"owned-plot-gates-smoke", "project-factory-smoke", "project-dashboard-smoke", "company-campus-smoke"},
         ),
         (
             ["scripts/tests/building_worksite_smoke.gd"],
