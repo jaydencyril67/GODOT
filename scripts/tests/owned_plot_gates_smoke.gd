@@ -27,6 +27,10 @@ func _run_test() -> void:
 	if designs.size() != EXPECTED_GATES.size():
 		_fail("The owned plot gate library must contain exactly four designs.")
 		return
+	for retired_alias in ["modern", "high_security"]:
+		if not GateAssetsScript.get_design(retired_alias).is_empty():
+			_fail("Retired gate alias '" + retired_alias + "' must not be accepted as a catalogue identity.")
+			return
 
 	# Repeated campus entrances must share immutable authored Mesh resources,
 	# while each gate keeps independent node transforms and controller state.
@@ -61,6 +65,9 @@ func _run_test() -> void:
 		var design := GateAssetsScript.get_design(design_id)
 		if design.is_empty():
 			_fail("The transferred gate asset library is missing " + design_id + ".")
+			return
+		if str(design.get("id", "")) != design_id or str(design.get("model_id", "")) != design_id:
+			_fail("The " + str(expected["name"]) + " gate must use its own canonical ID for both catalogue and model identity.")
 			return
 		if str(design.get("name", "")) != str(expected["name"]):
 			_fail("The " + design_id + " catalogue ID must display the exact " + str(expected["name"]) + " tier name.")
