@@ -1,0 +1,390 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/wooden_plot_gate_operation_controller.gd" id="1_controller"]
+
+[sub_resource type="BoxMesh" id="TimberPiece"]
+size = Vector3(1, 1, 1)
+
+[sub_resource type="BoxShape3D" id="TimberLeafCollision"]
+size = Vector3(3.92, 2.78, 0.22)
+
+[sub_resource type="BoxShape3D" id="TimberPostCollision"]
+size = Vector3(0.30, 3.0, 0.34)
+
+[sub_resource type="BoxShape3D" id="GateInteractionShape"]
+size = Vector3(8.8, 3.1, 0.60)
+
+[sub_resource type="StandardMaterial3D" id="DarkHardware"]
+resource_name = "Dark Gate Hardware"
+albedo_color = Color(0.10, 0.11, 0.12, 1)
+metallic = 0.72
+roughness = 0.54
+
+[node name="WoodenPlotGate" type="StaticBody3D"]
+collision_layer = 1
+collision_mask = 1
+script = ExtResource("1_controller")
+
+[node name="GateModel_wooden" type="Node3D" parent="."]
+
+[node name="GatePost_Left" type="MeshInstance3D" parent="GateModel_wooden"]
+position = Vector3(-4.05, 1.5, 0)
+scale = Vector3(0.24, 3.0, 0.28)
+mesh = SubResource("TimberPiece")
+
+[node name="GatePost_Right" type="MeshInstance3D" parent="GateModel_wooden"]
+position = Vector3(4.05, 1.5, 0)
+scale = Vector3(0.24, 3.0, 0.28)
+mesh = SubResource("TimberPiece")
+
+[node name="GatePostCap_Left" type="MeshInstance3D" parent="GateModel_wooden"]
+position = Vector3(-4.05, 3.04, 0)
+scale = Vector3(0.34, 0.12, 0.38)
+mesh = SubResource("TimberPiece")
+
+[node name="GatePostCap_Right" type="MeshInstance3D" parent="GateModel_wooden"]
+position = Vector3(4.05, 3.04, 0)
+scale = Vector3(0.34, 0.12, 0.38)
+mesh = SubResource("TimberPiece")
+
+[node name="GateLeafPivot_Left" type="Node3D" parent="GateModel_wooden"]
+position = Vector3(-3.92, 0, 0)
+
+[node name="Wooden_Gate_Leaf_Left" type="Node3D" parent="GateModel_wooden/GateLeafPivot_Left"]
+
+[node name="Timber_Picket_Left_01" type="MeshInstance3D" parent="GateModel_wooden/GateLeafPivot_Left/Wooden_Gate_Leaf_Left"]
+position = Vector3(0.160, 1.36, 0)
+scale = Vector3(0.17, 2.58, 0.13)
+mesh = SubResource("TimberPiece")
+
+[node name="Timber_Picket_Left_02" type="MeshInstance3D" parent="GateModel_wooden/GateLeafPivot_Left/Wooden_Gate_Leaf_Left"]
+position = Vector3(0.367, 1.36, 0)
+scale = Vector3(0.17, 2.58, 0.13)
+mesh = SubResource("TimberPiece")
+
+[node name="Timber_Picket_Left_03" type="MeshInstance3D" parent="GateModel_wooden/GateLeafPivot_Left/Wooden_Gate_Leaf_Left"]
+position = Vector3(0.574, 1.36, 0)
+scale = Vector3(0.17, 2.58, 0.13)
+mesh = SubResource("TimberPiece")
+
+[node name="Timber_Picket_Left_04" type="MeshInstance3D" parent="GateModel_wooden/GateLeafPivot_Left/Wooden_Gate_Leaf_Left"]
+position = Vector3(0.781, 1.36, 0)
+scale = Vector3(0.17, 2.58, 0.13)
+mesh = SubResource("TimberPiece")
+
+[node name="Timber_Picket_Left_05" type="MeshInstance3D" parent="GateModel_wooden/GateLeafPivot_Left/Wooden_Gate_Leaf_Left"]
+position = Vector3(0.988, 1.36, 0)
+scale = Vector3(0.17, 2.58, 0.13)
+mesh = SubResource("TimberPiece")
+
+[node name="Timber_Picket_Left_06" type="MeshInstance3D" parent="GateModel_wooden/GateLeafPivot_Left/Wooden_Gate_Leaf_Left"]
+position = Vector3(1.195, 1.36, 0)
+scale = Vector3(0.17, 2.58, 0.13)
+mesh = SubResource("TimberPiece")
+
+[node name="Timber_Picket_Left_07" type="MeshInstance3D" parent="GateModel_wooden/GateLeafPivot_Left/Wooden_Gate_Leaf_Left"]
+position = Vector3(1.402, 1.36, 0)
+scale = Vector3(0.17, 2.58, 0.13)
+mesh = SubResource("TimberPiece")
+
+[node name="Timber_Picket_Left_08" type="MeshInstance3D" parent="GateModel_wooden/GateLeafPivot_Left/Wooden_Gate_Leaf_Left"]
+position = Vector3(1.609, 1.36, 0)
+scale = Vector3(0.17, 2.58, 0.13)
+mesh = SubResource("TimberPiece")
+
+[node name="Timber_Picket_Left_09" type="MeshInstance3D" parent="GateModel_wooden/GateLeafPivot_Left/Wooden_Gate_Leaf_Left"]
+position = Vector3(1.816, 1.36, 0)
+scale = Vector3(0.17, 2.58, 0.13)
+mesh = SubResource("TimberPiece")
+
+[node name="Timber_Picket_Left_10" type="MeshInstance3D" parent="GateModel_wooden/GateLeafPivot_Left/Wooden_Gate_Leaf_Left"]
+position = Vector3(2.023, 1.36, 0)
+scale = Vector3(0.17, 2.58, 0.13)
+mesh = SubResource("TimberPiece")
+
+[node name="Timber_Picket_Left_11" type="MeshInstance3D" parent="GateModel_wooden/GateLeafPivot_Left/Wooden_Gate_Leaf_Left"]
+position = Vector3(2.230, 1.36, 0)
+scale = Vector3(0.17, 2.58, 0.13)
+mesh = SubResource("TimberPiece")
+
+[node name="Timber_Picket_Left_12" type="MeshInstance3D" parent="GateModel_wooden/GateLeafPivot_Left/Wooden_Gate_Leaf_Left"]
+position = Vector3(2.437, 1.36, 0)
+scale = Vector3(0.17, 2.58, 0.13)
+mesh = SubResource("TimberPiece")
+
+[node name="Timber_Picket_Left_13" type="MeshInstance3D" parent="GateModel_wooden/GateLeafPivot_Left/Wooden_Gate_Leaf_Left"]
+position = Vector3(2.644, 1.36, 0)
+scale = Vector3(0.17, 2.58, 0.13)
+mesh = SubResource("TimberPiece")
+
+[node name="Timber_Picket_Left_14" type="MeshInstance3D" parent="GateModel_wooden/GateLeafPivot_Left/Wooden_Gate_Leaf_Left"]
+position = Vector3(2.851, 1.36, 0)
+scale = Vector3(0.17, 2.58, 0.13)
+mesh = SubResource("TimberPiece")
+
+[node name="Timber_Picket_Left_15" type="MeshInstance3D" parent="GateModel_wooden/GateLeafPivot_Left/Wooden_Gate_Leaf_Left"]
+position = Vector3(3.058, 1.36, 0)
+scale = Vector3(0.17, 2.58, 0.13)
+mesh = SubResource("TimberPiece")
+
+[node name="Timber_Picket_Left_16" type="MeshInstance3D" parent="GateModel_wooden/GateLeafPivot_Left/Wooden_Gate_Leaf_Left"]
+position = Vector3(3.265, 1.36, 0)
+scale = Vector3(0.17, 2.58, 0.13)
+mesh = SubResource("TimberPiece")
+
+[node name="Timber_Picket_Left_17" type="MeshInstance3D" parent="GateModel_wooden/GateLeafPivot_Left/Wooden_Gate_Leaf_Left"]
+position = Vector3(3.472, 1.36, 0)
+scale = Vector3(0.17, 2.58, 0.13)
+mesh = SubResource("TimberPiece")
+
+[node name="Timber_Picket_Left_18" type="MeshInstance3D" parent="GateModel_wooden/GateLeafPivot_Left/Wooden_Gate_Leaf_Left"]
+position = Vector3(3.679, 1.36, 0)
+scale = Vector3(0.17, 2.58, 0.13)
+mesh = SubResource("TimberPiece")
+
+[node name="Left_Bottom_Rail" type="MeshInstance3D" parent="GateModel_wooden/GateLeafPivot_Left/Wooden_Gate_Leaf_Left"]
+position = Vector3(1.96, 0.25, 0)
+scale = Vector3(3.88, 0.17, 0.19)
+mesh = SubResource("TimberPiece")
+
+[node name="Left_Middle_Rail" type="MeshInstance3D" parent="GateModel_wooden/GateLeafPivot_Left/Wooden_Gate_Leaf_Left"]
+position = Vector3(1.96, 1.35, 0)
+scale = Vector3(3.88, 0.16, 0.19)
+mesh = SubResource("TimberPiece")
+
+[node name="Left_Top_Rail" type="MeshInstance3D" parent="GateModel_wooden/GateLeafPivot_Left/Wooden_Gate_Leaf_Left"]
+position = Vector3(1.96, 2.47, 0)
+scale = Vector3(3.88, 0.18, 0.19)
+mesh = SubResource("TimberPiece")
+
+[node name="Left_Hinge_Stile" type="MeshInstance3D" parent="GateModel_wooden/GateLeafPivot_Left/Wooden_Gate_Leaf_Left"]
+position = Vector3(0.10, 1.36, 0)
+scale = Vector3(0.19, 2.78, 0.22)
+mesh = SubResource("TimberPiece")
+
+[node name="Left_Meeting_Stile" type="MeshInstance3D" parent="GateModel_wooden/GateLeafPivot_Left/Wooden_Gate_Leaf_Left"]
+position = Vector3(3.82, 1.36, 0)
+scale = Vector3(0.19, 2.78, 0.22)
+mesh = SubResource("TimberPiece")
+
+[node name="Left_Diagonal_Brace_A" type="MeshInstance3D" parent="GateModel_wooden/GateLeafPivot_Left/Wooden_Gate_Leaf_Left"]
+position = Vector3(1.96, 1.36, 0.145)
+rotation_degrees = Vector3(0, 0, 35)
+scale = Vector3(3.34, 0.13, 0.10)
+mesh = SubResource("TimberPiece")
+
+[node name="Left_Diagonal_Brace_B" type="MeshInstance3D" parent="GateModel_wooden/GateLeafPivot_Left/Wooden_Gate_Leaf_Left"]
+position = Vector3(1.96, 1.36, 0.145)
+rotation_degrees = Vector3(0, 0, -35)
+scale = Vector3(3.34, 0.13, 0.10)
+mesh = SubResource("TimberPiece")
+
+[node name="GateHardware_Left_Hinge_Strap_1" type="MeshInstance3D" parent="GateModel_wooden/GateLeafPivot_Left/Wooden_Gate_Leaf_Left"]
+position = Vector3(0.10, 0.43, 0.18)
+scale = Vector3(0.11, 0.36, 0.055)
+mesh = SubResource("TimberPiece")
+material_override = SubResource("DarkHardware")
+
+[node name="GateHardware_Left_Hinge_Strap_2" type="MeshInstance3D" parent="GateModel_wooden/GateLeafPivot_Left/Wooden_Gate_Leaf_Left"]
+position = Vector3(0.10, 1.31, 0.18)
+scale = Vector3(0.11, 0.36, 0.055)
+mesh = SubResource("TimberPiece")
+material_override = SubResource("DarkHardware")
+
+[node name="GateHardware_Left_Hinge_Strap_3" type="MeshInstance3D" parent="GateModel_wooden/GateLeafPivot_Left/Wooden_Gate_Leaf_Left"]
+position = Vector3(0.10, 2.19, 0.18)
+scale = Vector3(0.11, 0.36, 0.055)
+mesh = SubResource("TimberPiece")
+material_override = SubResource("DarkHardware")
+
+[node name="GateLeafPivot_Right" type="Node3D" parent="GateModel_wooden"]
+position = Vector3(3.92, 0, 0)
+
+[node name="Wooden_Gate_Leaf_Right" type="Node3D" parent="GateModel_wooden/GateLeafPivot_Right"]
+
+[node name="Timber_Picket_Right_01" type="MeshInstance3D" parent="GateModel_wooden/GateLeafPivot_Right/Wooden_Gate_Leaf_Right"]
+position = Vector3(-0.160, 1.36, 0)
+scale = Vector3(0.17, 2.58, 0.13)
+mesh = SubResource("TimberPiece")
+
+[node name="Timber_Picket_Right_02" type="MeshInstance3D" parent="GateModel_wooden/GateLeafPivot_Right/Wooden_Gate_Leaf_Right"]
+position = Vector3(-0.367, 1.36, 0)
+scale = Vector3(0.17, 2.58, 0.13)
+mesh = SubResource("TimberPiece")
+
+[node name="Timber_Picket_Right_03" type="MeshInstance3D" parent="GateModel_wooden/GateLeafPivot_Right/Wooden_Gate_Leaf_Right"]
+position = Vector3(-0.574, 1.36, 0)
+scale = Vector3(0.17, 2.58, 0.13)
+mesh = SubResource("TimberPiece")
+
+[node name="Timber_Picket_Right_04" type="MeshInstance3D" parent="GateModel_wooden/GateLeafPivot_Right/Wooden_Gate_Leaf_Right"]
+position = Vector3(-0.781, 1.36, 0)
+scale = Vector3(0.17, 2.58, 0.13)
+mesh = SubResource("TimberPiece")
+
+[node name="Timber_Picket_Right_05" type="MeshInstance3D" parent="GateModel_wooden/GateLeafPivot_Right/Wooden_Gate_Leaf_Right"]
+position = Vector3(-0.988, 1.36, 0)
+scale = Vector3(0.17, 2.58, 0.13)
+mesh = SubResource("TimberPiece")
+
+[node name="Timber_Picket_Right_06" type="MeshInstance3D" parent="GateModel_wooden/GateLeafPivot_Right/Wooden_Gate_Leaf_Right"]
+position = Vector3(-1.195, 1.36, 0)
+scale = Vector3(0.17, 2.58, 0.13)
+mesh = SubResource("TimberPiece")
+
+[node name="Timber_Picket_Right_07" type="MeshInstance3D" parent="GateModel_wooden/GateLeafPivot_Right/Wooden_Gate_Leaf_Right"]
+position = Vector3(-1.402, 1.36, 0)
+scale = Vector3(0.17, 2.58, 0.13)
+mesh = SubResource("TimberPiece")
+
+[node name="Timber_Picket_Right_08" type="MeshInstance3D" parent="GateModel_wooden/GateLeafPivot_Right/Wooden_Gate_Leaf_Right"]
+position = Vector3(-1.609, 1.36, 0)
+scale = Vector3(0.17, 2.58, 0.13)
+mesh = SubResource("TimberPiece")
+
+[node name="Timber_Picket_Right_09" type="MeshInstance3D" parent="GateModel_wooden/GateLeafPivot_Right/Wooden_Gate_Leaf_Right"]
+position = Vector3(-1.816, 1.36, 0)
+scale = Vector3(0.17, 2.58, 0.13)
+mesh = SubResource("TimberPiece")
+
+[node name="Timber_Picket_Right_10" type="MeshInstance3D" parent="GateModel_wooden/GateLeafPivot_Right/Wooden_Gate_Leaf_Right"]
+position = Vector3(-2.023, 1.36, 0)
+scale = Vector3(0.17, 2.58, 0.13)
+mesh = SubResource("TimberPiece")
+
+[node name="Timber_Picket_Right_11" type="MeshInstance3D" parent="GateModel_wooden/GateLeafPivot_Right/Wooden_Gate_Leaf_Right"]
+position = Vector3(-2.230, 1.36, 0)
+scale = Vector3(0.17, 2.58, 0.13)
+mesh = SubResource("TimberPiece")
+
+[node name="Timber_Picket_Right_12" type="MeshInstance3D" parent="GateModel_wooden/GateLeafPivot_Right/Wooden_Gate_Leaf_Right"]
+position = Vector3(-2.437, 1.36, 0)
+scale = Vector3(0.17, 2.58, 0.13)
+mesh = SubResource("TimberPiece")
+
+[node name="Timber_Picket_Right_13" type="MeshInstance3D" parent="GateModel_wooden/GateLeafPivot_Right/Wooden_Gate_Leaf_Right"]
+position = Vector3(-2.644, 1.36, 0)
+scale = Vector3(0.17, 2.58, 0.13)
+mesh = SubResource("TimberPiece")
+
+[node name="Timber_Picket_Right_14" type="MeshInstance3D" parent="GateModel_wooden/GateLeafPivot_Right/Wooden_Gate_Leaf_Right"]
+position = Vector3(-2.851, 1.36, 0)
+scale = Vector3(0.17, 2.58, 0.13)
+mesh = SubResource("TimberPiece")
+
+[node name="Timber_Picket_Right_15" type="MeshInstance3D" parent="GateModel_wooden/GateLeafPivot_Right/Wooden_Gate_Leaf_Right"]
+position = Vector3(-3.058, 1.36, 0)
+scale = Vector3(0.17, 2.58, 0.13)
+mesh = SubResource("TimberPiece")
+
+[node name="Timber_Picket_Right_16" type="MeshInstance3D" parent="GateModel_wooden/GateLeafPivot_Right/Wooden_Gate_Leaf_Right"]
+position = Vector3(-3.265, 1.36, 0)
+scale = Vector3(0.17, 2.58, 0.13)
+mesh = SubResource("TimberPiece")
+
+[node name="Timber_Picket_Right_17" type="MeshInstance3D" parent="GateModel_wooden/GateLeafPivot_Right/Wooden_Gate_Leaf_Right"]
+position = Vector3(-3.472, 1.36, 0)
+scale = Vector3(0.17, 2.58, 0.13)
+mesh = SubResource("TimberPiece")
+
+[node name="Timber_Picket_Right_18" type="MeshInstance3D" parent="GateModel_wooden/GateLeafPivot_Right/Wooden_Gate_Leaf_Right"]
+position = Vector3(-3.679, 1.36, 0)
+scale = Vector3(0.17, 2.58, 0.13)
+mesh = SubResource("TimberPiece")
+
+[node name="Right_Bottom_Rail" type="MeshInstance3D" parent="GateModel_wooden/GateLeafPivot_Right/Wooden_Gate_Leaf_Right"]
+position = Vector3(-1.96, 0.25, 0)
+scale = Vector3(3.88, 0.17, 0.19)
+mesh = SubResource("TimberPiece")
+
+[node name="Right_Middle_Rail" type="MeshInstance3D" parent="GateModel_wooden/GateLeafPivot_Right/Wooden_Gate_Leaf_Right"]
+position = Vector3(-1.96, 1.35, 0)
+scale = Vector3(3.88, 0.16, 0.19)
+mesh = SubResource("TimberPiece")
+
+[node name="Right_Top_Rail" type="MeshInstance3D" parent="GateModel_wooden/GateLeafPivot_Right/Wooden_Gate_Leaf_Right"]
+position = Vector3(-1.96, 2.47, 0)
+scale = Vector3(3.88, 0.18, 0.19)
+mesh = SubResource("TimberPiece")
+
+[node name="Right_Hinge_Stile" type="MeshInstance3D" parent="GateModel_wooden/GateLeafPivot_Right/Wooden_Gate_Leaf_Right"]
+position = Vector3(-0.10, 1.36, 0)
+scale = Vector3(0.19, 2.78, 0.22)
+mesh = SubResource("TimberPiece")
+
+[node name="Right_Meeting_Stile" type="MeshInstance3D" parent="GateModel_wooden/GateLeafPivot_Right/Wooden_Gate_Leaf_Right"]
+position = Vector3(-3.82, 1.36, 0)
+scale = Vector3(0.19, 2.78, 0.22)
+mesh = SubResource("TimberPiece")
+
+[node name="Right_Diagonal_Brace_A" type="MeshInstance3D" parent="GateModel_wooden/GateLeafPivot_Right/Wooden_Gate_Leaf_Right"]
+position = Vector3(-1.96, 1.36, 0.145)
+rotation_degrees = Vector3(0, 0, -35)
+scale = Vector3(3.34, 0.13, 0.10)
+mesh = SubResource("TimberPiece")
+
+[node name="Right_Diagonal_Brace_B" type="MeshInstance3D" parent="GateModel_wooden/GateLeafPivot_Right/Wooden_Gate_Leaf_Right"]
+position = Vector3(-1.96, 1.36, 0.145)
+rotation_degrees = Vector3(0, 0, 35)
+scale = Vector3(3.34, 0.13, 0.10)
+mesh = SubResource("TimberPiece")
+
+[node name="GateHardware_Right_Hinge_Strap_1" type="MeshInstance3D" parent="GateModel_wooden/GateLeafPivot_Right/Wooden_Gate_Leaf_Right"]
+position = Vector3(-0.10, 0.43, 0.18)
+scale = Vector3(0.11, 0.36, 0.055)
+mesh = SubResource("TimberPiece")
+material_override = SubResource("DarkHardware")
+
+[node name="GateHardware_Right_Hinge_Strap_2" type="MeshInstance3D" parent="GateModel_wooden/GateLeafPivot_Right/Wooden_Gate_Leaf_Right"]
+position = Vector3(-0.10, 1.31, 0.18)
+scale = Vector3(0.11, 0.36, 0.055)
+mesh = SubResource("TimberPiece")
+material_override = SubResource("DarkHardware")
+
+[node name="GateHardware_Right_Hinge_Strap_3" type="MeshInstance3D" parent="GateModel_wooden/GateLeafPivot_Right/Wooden_Gate_Leaf_Right"]
+position = Vector3(-0.10, 2.19, 0.18)
+scale = Vector3(0.11, 0.36, 0.055)
+mesh = SubResource("TimberPiece")
+material_override = SubResource("DarkHardware")
+
+[node name="GateLeafCollision_Left" type="CollisionShape3D" parent="."]
+position = Vector3(-1.96, 1.39, 0)
+shape = SubResource("TimberLeafCollision")
+
+[node name="GateLeafCollision_Right" type="CollisionShape3D" parent="."]
+position = Vector3(1.96, 1.39, 0)
+shape = SubResource("TimberLeafCollision")
+
+[node name="GatePostCollision_Left" type="CollisionShape3D" parent="."]
+position = Vector3(-4.05, 1.5, 0)
+shape = SubResource("TimberPostCollision")
+
+[node name="GatePostCollision_Right" type="CollisionShape3D" parent="."]
+position = Vector3(4.05, 1.5, 0)
+shape = SubResource("TimberPostCollision")
+
+[node name="GateInteractionFront" type="Area3D" parent="."]
+position = Vector3(0, 1.35, 0.36)
+collision_layer = 8
+collision_mask = 0
+monitoring = false
+monitorable = true
+metadata/interaction_type = "owned_plot_gate"
+metadata/interaction_action = "Close"
+metadata/interaction_target_profile = "two_sided_camera_aimed_gate_aperture"
+
+[node name="GateInteractionHitShape" type="CollisionShape3D" parent="GateInteractionFront"]
+shape = SubResource("GateInteractionShape")
+
+[node name="GateInteractionRear" type="Area3D" parent="."]
+position = Vector3(0, 1.35, -0.36)
+collision_layer = 8
+collision_mask = 0
+monitoring = false
+monitorable = true
+metadata/interaction_type = "owned_plot_gate"
+metadata/interaction_action = "Close"
+metadata/interaction_target_profile = "two_sided_camera_aimed_gate_aperture"
+
+[node name="GateInteractionHitShape" type="CollisionShape3D" parent="GateInteractionRear"]
+shape = SubResource("GateInteractionShape")
