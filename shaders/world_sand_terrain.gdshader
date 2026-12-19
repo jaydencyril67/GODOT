@@ -116,8 +116,7 @@ void fragment() {
 
     // Foveated detail: preserve the sharpest sand work at screen centre and
     // progressively reduce costly detail towards peripheral screen regions.
-    float screen_aspect = SCREEN_PIXEL_SIZE.y / SCREEN_PIXEL_SIZE.x;
-    vec2 centred_screen_uv = (SCREEN_UV - vec2(0.5)) * vec2(screen_aspect, 1.0);
+    vec2 centred_screen_uv = SCREEN_UV - vec2(0.5);
     float peripheral_factor = smoothstep(0.20, 0.70, length(centred_screen_uv));
 
     // Keep the full sand detail close to the player. Farther away, and towards
