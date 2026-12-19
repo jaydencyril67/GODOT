@@ -90,8 +90,11 @@ func _run_smoke_test() -> void:
 		if patch.multimesh.instance_count != EXPECTED_SHRUBS_PER_PATCH:
 			_fail("Expected %d shrubs in a patch; found %d." % [EXPECTED_SHRUBS_PER_PATCH, patch.multimesh.instance_count])
 			return
+		if patch.multimesh.buffer.size() != patch.multimesh.instance_count * 12:
+			_fail("A shrub patch has incomplete 3D MultiMesh buffer data.")
+			return
 		if patch.multimesh.transform_array.size() != patch.multimesh.instance_count * 4:
-			_fail("A shrub patch has incomplete transform data.")
+			_fail("A shrub patch has incomplete 3D transform data.")
 			return
 		if patch.multimesh.mesh.get_surface_count() < 1:
 			_fail("A shrub patch mesh has no renderable surface.")
