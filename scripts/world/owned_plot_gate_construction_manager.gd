@@ -245,7 +245,7 @@ func _sync_installed_gate_models() -> void:
 		if not pending_plot_id.is_empty() and plot_id == pending_plot_id:
 			# Replace all entrances on the pending plot as one project.
 			continue
-		var design_id := GateAssetsScript.normalize_design_id(str(_installed_gates[plot_id_value]))
+		var design_id := str(_installed_gates[plot_id_value])
 		if GateAssetsScript.get_design(design_id).is_empty():
 			push_warning("[OwnedPlotGate] Ignoring unknown installed gate '%s' for %s." % [design_id, plot_id])
 			continue
@@ -270,10 +270,9 @@ func _sync_installed_gate_models() -> void:
 
 
 func _create_gate_body(plot_id: String, frame: Dictionary, design_id: String, under_construction: bool, primary_entrance: bool = false) -> StaticBody3D:
-	var normalized_design_id := GateAssetsScript.normalize_design_id(design_id)
-	var design := GateAssetsScript.get_design(normalized_design_id)
+	var design := GateAssetsScript.get_design(design_id)
 	var scene_path := str(design.get("scene_path", ""))
-	var gate_body := AuthoredSceneLoader.instantiate_scene(scene_path, "Owned plot " + normalized_design_id + " gate") as StaticBody3D
+	var gate_body := AuthoredSceneLoader.instantiate_scene(scene_path, "Owned plot " + design_id + " gate") as StaticBody3D
 	if not is_instance_valid(gate_body):
 		push_error("[OwnedPlotGate] Could not instantiate authored gate scene: " + scene_path)
 		return null
@@ -288,7 +287,7 @@ func _create_gate_body(plot_id: String, frame: Dictionary, design_id: String, un
 	gate_body.set_meta("entrance_id", gate_id)
 	gate_body.set_meta("entrance_index", int(frame.get("entrance_index", 0)))
 	gate_body.set_meta("is_primary_entrance", primary_entrance)
-	gate_body.set_meta("gate_design_id", normalized_design_id)
+	gate_body.set_meta("gate_design_id", design_id)
 	gate_body.set_meta("property_id", plot_id)
 	gate_body.set_meta("entrance_side", entrance_side)
 	gate_body.set_meta("gate_front_faces_internal_road", true)
@@ -296,19 +295,9 @@ func _create_gate_body(plot_id: String, frame: Dictionary, design_id: String, un
 	gate_body.set_meta("gate_motion_duration_seconds", GATE_TRANSITION_SECONDS)
 	gate_body.set_meta("construction_target", "owned_plot_entrance_only")
 
-	var model_root_name := str(design.get("model_root", "GateModel_" + normalized_design_id))
-	var model := gate_body.get_node_or_null(model_root_name) as Node3D
+	var model := GateAssetsScript.configure_gate_body(gate_body, design_id, false, true)
 	if not is_instance_valid(model):
-		push_error("[OwnedPlotGate] Authored gate scene is missing its named model root: " + model_root_name)
-		gate_body.free()
-		return null
-	var textured_surface_count := GateMaterialLibraryScript.apply_project_factory_finish(model)
-	gate_body.set_meta("gate_textures_used", textured_surface_count > 0)
-	gate_body.set_meta("gate_textured_surface_count", textured_surface_count)
-	gate_body.set_meta("gate_material_pipeline", "shared_project_factory_gate_finish")
-
-	if not gate_body.has_method("configure_gate_operation") or not bool(gate_body.call("configure_gate_operation")):
-		push_error("[OwnedPlotGate] Gate controller could not initialize for design: " + normalized_design_id)
+		push_error("[OwnedPlotGate] Project Factory gate setup failed for catalogue design: " + design_id)
 		gate_body.free()
 		return null
 	var interaction_targets := 0
@@ -328,7 +317,7 @@ func _create_gate_body(plot_id: String, frame: Dictionary, design_id: String, un
 	gate_body.set_meta("gate_interaction_enabled", not under_construction)
 	gate_body.set_meta("gate_interaction_target_count", interaction_targets)
 	gate_body.set_meta("gate_interaction_mode", str(design.get("operation_mode", "controller_owned")))
-	GateAssetsScript.apply_assembly_stage(gate_body, 6 if not under_construction else 0)
+	GateAssetsScript.apply_assembly_stage(gate_body, 7 if not under_construction else 0)
 	return gate_body
 
 
