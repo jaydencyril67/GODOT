@@ -100,7 +100,7 @@ func _build_rock_mesh() -> void:
 	var rock_mesh := surface.commit()
 	var rock_material := StandardMaterial3D.new()
 	rock_material.vertex_color_use_as_albedo = true
-	rock_material.roughness = 2.0
+	rock_material.roughness = 1.0
 	rock_material.metallic = 0.0
 	rock_material.metallic_specular = 0.0
 	rock_material.cull_mode = BaseMaterial3D.CULL_DISABLED
