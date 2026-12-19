@@ -3,7 +3,7 @@ render_mode diffuse_burley, specular_schlick_ggx;
 
 uniform vec3 sand_base_color : source_color = vec3(0.25, 0.17, 0.10);
 uniform vec3 sand_light_color : source_color = vec3(0.36, 0.25, 0.15);
-uniform vec3 stone_dark_color : source_color = vec3(0.12, 0.095, 0.065);
+uniform vec3 stone_dark_color : source_color = vec3(0.035, 0.028, 0.022);
 uniform float terrain_height = 2.1;
 uniform float detail_height = 0.55;
 uniform float roughness_value : hint_range(0.0, 1.0) = 1.0;
@@ -37,7 +37,7 @@ float sand_height(vec2 p) {
 }
 
 void vertex() {
-    // Use world coordinates so adjacent chunks share identical heights and colours.
+    // Shared world coordinates keep displacement and colour continuous across chunks.
     vec3 world_vertex = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
     vec2 ground_position = world_vertex.xz;
     VERTEX.y += sand_height(ground_position);
@@ -54,7 +54,6 @@ void vertex() {
     );
     COLOR = vec4(vertex_sand_tint, vertex_sand_tint, vertex_sand_tint, 1.0);
 
-    // Four nearby samples preserve shaped lighting with fewer mesh vertices overall.
     float normal_step = 2.5;
     float height_left = sand_height(ground_position - vec2(normal_step, 0.0));
     float height_right = sand_height(ground_position + vec2(normal_step, 0.0));
@@ -68,32 +67,33 @@ void vertex() {
 }
 
 void fragment() {
-    // One jittered cell test replaces the former 3x3 pebble search.
-    vec2 pebble_grid = terrain_world_position.xz / 4.8;
-    vec2 pebble_cell = floor(pebble_grid);
-    vec2 pebble_local = fract(pebble_grid) - 0.5;
-    float pebble_seed = hash21(pebble_cell + 5.1);
-    vec2 pebble_center = vec2(
-        hash21(pebble_cell + 2.7),
-        hash21(pebble_cell + 8.3)
-    ) * 0.44 - 0.22;
-    float pebble_size = mix(0.09, 0.20, hash21(pebble_cell + 9.4));
-    float pebble_shape = 1.0 - smoothstep(
-        pebble_size * 0.72,
-        pebble_size,
-        length(pebble_local - pebble_center)
-    );
-    float pebble_mask = pebble_shape * step(0.68, pebble_seed);
-
-    // Sparse hash particles replace a second multi-octave noise evaluation.
-    vec2 particle_cell = floor(terrain_world_position.xz * 2.4);
+    // Tiny dark stones and grains are painted into the sand colour.
+    // They are not separate meshes or geometric objects.
+    vec2 particle_grid = terrain_world_position.xz * 1.65;
+    vec2 particle_cell = floor(particle_grid);
+    vec2 particle_local = fract(particle_grid);
     float particle_seed = hash21(particle_cell + 17.2);
-    float particle_mask = smoothstep(0.94, 0.985, particle_seed);
+    vec2 particle_center = vec2(
+        hash21(particle_cell + 21.7),
+        hash21(particle_cell + 31.4)
+    ) * 0.72 + 0.14;
+    float particle_radius = mix(0.035, 0.105, hash21(particle_cell + 43.8));
+    float particle_shape = 1.0 - smoothstep(
+        particle_radius * 0.58,
+        particle_radius,
+        length(particle_local - particle_center)
+    );
+    float particle_mask = particle_shape * step(0.72, particle_seed);
 
-    vec3 sand_color = mix(sand_base_color, sand_light_color, COLOR.r);
-    vec3 pebble_color = mix(stone_dark_color, sand_base_color * 0.72, pebble_seed);
-    ALBEDO = mix(sand_color, pebble_color, pebble_mask * 0.94);
-    ALBEDO = mix(ALBEDO, sand_light_color * 0.78, particle_mask * (1.0 - pebble_mask) * 0.24);
+    // A second, finer sparse layer creates tiny dark sand grains.
+    vec2 grain_cell = floor(terrain_world_position.xz * 5.2);
+    float grain_seed = hash21(grain_cell + 61.3);
+    float grain_mask = smoothstep(0.965, 0.995, grain_seed);
+
+    vec3 painted_sand = mix(sand_base_color, sand_light_color, COLOR.r);
+    painted_sand = mix(painted_sand, stone_dark_color, particle_mask * 0.92);
+    painted_sand = mix(painted_sand, stone_dark_color * 0.72, grain_mask * (1.0 - particle_mask) * 0.72);
+    ALBEDO = painted_sand;
     ROUGHNESS = roughness_value;
     METALLIC = 0.0;
 }
