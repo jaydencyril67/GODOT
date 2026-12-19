@@ -17,6 +17,7 @@ const GRASS_TUFTS_PER_FIELD := 32000
 const GRASS_FIELD_COUNT := 4
 const GRASS_BUILD_BATCH_SIZE := 8000
 const GRASS_BLADE_HEIGHT := 0.042
+const GRASS_BLADE_COUNT := 8
 const GRASS_EMBED_DEPTH := 0.001
 const GRASS_PATCH_RADIUS := 0.182
 const GRASS_EDGE_INSET := 0.112
@@ -395,8 +396,8 @@ func _build_factory_grass_geometry(grass_floor: Node3D) -> void:
 			for instance_index in range(batch_start, batch_end):
 				var column := instance_index % columns
 				var grid_row := int(instance_index / columns)
-				var x := start_x + inset_x_start + (float(column) + rng.randf_range(0.40, 0.60)) * cell_x
-				var z := -HALF + inset_z_start + (float(grid_row) + rng.randf_range(0.40, 0.60)) * cell_z
+				var x := start_x + inset_x_start + (float(column) + rng.randf_range(0.12, 0.88)) * cell_x
+				var z := -HALF + inset_z_start + (float(grid_row) + rng.randf_range(0.12, 0.88)) * cell_z
 
 				var tilt := Vector3(
 					rng.randf_range(-0.085, 0.085),
@@ -468,7 +469,7 @@ func _build_factory_grass_geometry(grass_floor: Node3D) -> void:
 	grass_floor.set_meta("geometry_only_floor", true)
 	grass_floor.set_meta("uses_textures", false)
 	grass_floor.set_meta("authored_scene_only", false)
-	grass_floor.set_meta("grass_geometry_style", "dense_low_profile_shared_mesh_multimesh_lawn")
+	grass_floor.set_meta("grass_geometry_style", "dense_low_profile_miniature_elephant_grass_shared_mesh_multimesh")
 	grass_floor.set_meta("grass_mesh_reused", true)
 	grass_floor.set_meta("grass_field_count", GRASS_FIELD_COUNT)
 	grass_floor.set_meta("grass_culling_layout", "four_vertical_strips")
@@ -479,11 +480,11 @@ func _build_factory_grass_geometry(grass_floor: Node3D) -> void:
 		generated_coverage_total += coverage_count
 	grass_floor.set_meta("grass_coverage_total", generated_coverage_total)
 	grass_floor.set_meta("grass_geometry_instances", generated_instances)
-	grass_floor.set_meta("grass_blades_per_instance", 4)
+	grass_floor.set_meta("grass_blades_per_instance", GRASS_BLADE_COUNT)
 	grass_floor.set_meta("grass_ground_cover_facets_per_instance", 2)
-	grass_floor.set_meta("grass_raised_blades_per_instance", 4)
-	grass_floor.set_meta("grass_blade_instances", generated_instances * 4)
-	grass_floor.set_meta("grass_blade_height_max_m", GRASS_BLADE_HEIGHT * 1.10)
+	grass_floor.set_meta("grass_raised_blades_per_instance", GRASS_BLADE_COUNT)
+	grass_floor.set_meta("grass_blade_instances", generated_instances * GRASS_BLADE_COUNT)
+	grass_floor.set_meta("grass_blade_height_max_m", GRASS_BLADE_HEIGHT * 1.03 * 1.08)
 	grass_floor.set_meta("grass_floor_width_m", AREA)
 	grass_floor.set_meta("grass_floor_depth_m", AREA)
 	grass_floor.set_meta("grass_roots_embedded_in_ground_m", GRASS_EMBED_DEPTH)
@@ -498,9 +499,8 @@ func _create_factory_grass_tuft_mesh() -> ArrayMesh:
 	var colors := PackedColorArray()
 	var indices := PackedInt32Array()
 
-	# One shallow, vertex-coloured quad per tuft supplies a continuous green
-	# turf layer. The quad overlaps neighbouring cells and remains only a few
-	# millimetres above the walkable floor; no grass texture is used.
+	# Each tuft has a shallow, irregular turf facet to close tiny gaps between
+	# roots. Its vertex colours provide the base green variation without a texture.
 	var half_size := 0.11
 	vertices.append(Vector3(-half_size, 0.0030, -half_size))
 	vertices.append(Vector3(half_size, 0.0035, -half_size))
@@ -514,25 +514,40 @@ func _create_factory_grass_tuft_mesh() -> ArrayMesh:
 	colors.append(Color(0.28, 0.49, 0.16, 1.0))
 	colors.append(Color(0.12, 0.30, 0.08, 1.0))
 
-	# Four slim, crossed blades rise only 4.2 cm from the turf. All four
-	# fields instance this exact same mesh resource for low draw-call cost.
-	for blade_index in range(4):
-		var angle := float(blade_index) * TAU / 4.0 + PI * 0.25
+	# Eight individual lance-shaped leaves rise directly from a compact basal
+	# crown. Each is a real, indexed 3D mesh triangle: narrow at its root,
+	# pointed at its tip, with no centre stem, alpha card or texture.
+	for blade_index in range(GRASS_BLADE_COUNT):
+		var phase := float(blade_index)
+		var angle := phase * TAU / float(GRASS_BLADE_COUNT) + sin(phase * 1.73 + 0.41) * 0.19
 		var direction := Vector3(cos(angle), 0.0, sin(angle))
 		var side := Vector3(-direction.z, 0.0, direction.x)
-		var left_root := -side * 0.0025
-		var right_root := side * 0.0025
-		var tip := direction * 0.012 + Vector3.UP * GRASS_BLADE_HEIGHT
+		var width_variation := 0.5 + 0.5 * sin(phase * 1.43 + 0.60)
+		var half_width := lerpf(0.00125, 0.00190, width_variation)
+		var root_variation := 0.5 + 0.5 * cos(phase * 1.91 + 0.28)
+		var root_center := direction * lerpf(0.0015, 0.0045, root_variation)
+		var left_root := root_center - side * half_width
+		var right_root := root_center + side * half_width
+		var height_variation := 0.5 + 0.5 * sin(phase * 2.13 + 0.70)
+		var leaf_height := GRASS_BLADE_HEIGHT * (0.90 + 0.13 * height_variation)
+		var lean_variation := 0.5 + 0.5 * cos(phase * 1.67 + 0.95)
+		var lean_distance := lerpf(0.012, 0.020, lean_variation)
+		var tip := direction * lean_distance + Vector3.UP * leaf_height
 		var face_normal := (right_root - left_root).cross(tip - left_root).normalized()
+		var vertex_start := vertices.size()
 		vertices.append(left_root)
 		vertices.append(right_root)
 		vertices.append(tip)
 		normals.append(face_normal)
 		normals.append(face_normal)
 		normals.append(face_normal)
-		colors.append(Color(0.12, 0.29, 0.085, 1.0))
-		colors.append(Color(0.19, 0.41, 0.12, 1.0))
-		colors.append(Color(0.45, 0.68, 0.25, 1.0))
+		var leaf_tone := 0.5 + 0.5 * sin(phase * 2.47 + 0.33)
+		colors.append(Color(0.075 + leaf_tone * 0.025, 0.19 + leaf_tone * 0.045, 0.050 + leaf_tone * 0.018, 1.0))
+		colors.append(Color(0.12 + leaf_tone * 0.035, 0.30 + leaf_tone * 0.060, 0.070 + leaf_tone * 0.025, 1.0))
+		colors.append(Color(0.27 + leaf_tone * 0.055, 0.48 + leaf_tone * 0.095, 0.12 + leaf_tone * 0.040, 1.0))
+		# This index triplet is essential: without it the blade vertices exist in
+		# the resource but are never submitted as triangles to the renderer.
+		indices.append_array(PackedInt32Array([vertex_start, vertex_start + 1, vertex_start + 2]))
 
 	var arrays: Array = []
 	arrays.resize(Mesh.ARRAY_MAX)
@@ -542,9 +557,9 @@ func _create_factory_grass_tuft_mesh() -> ArrayMesh:
 	arrays[Mesh.ARRAY_INDEX] = indices
 
 	var grass_mesh := ArrayMesh.new()
-	grass_mesh.resource_name = "Project_Factory_Shared_Tiny_Grass_Tuft"
+	grass_mesh.resource_name = "Project_Factory_Shared_Miniature_Elephant_Grass_Tuft"
 	grass_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	grass_mesh.set_meta("geometry_only_grass_mesh", true)
 	grass_mesh.set_meta("ground_cover_facets_per_tuft", 2)
-	grass_mesh.set_meta("raised_blades_per_tuft", 4)
+	grass_mesh.set_meta("raised_blades_per_tuft", GRASS_BLADE_COUNT)
 	return grass_mesh

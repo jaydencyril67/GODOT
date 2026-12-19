@@ -81,6 +81,7 @@ RULES: dict[str, tuple[str, ...]] = {
         "scripts/world/gate_material_library.gd",
         "scripts/world/project_factory.gd",
         "scenes/project_factory.tscn",
+        "scenes/project_factory_grass_floor.tscn",
         "scripts/tests/project_factory_smoke.gd",
         "scripts/tests/premium_gate_factory_smoke.gd",
     ),

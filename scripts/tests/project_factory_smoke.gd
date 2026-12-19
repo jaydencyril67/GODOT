@@ -88,13 +88,13 @@ func _run_test() -> void:
 	if not bool(grass_floor.get_meta("grass_generation_complete", false)):
 		_fail("The Project Factory must finish generating its full-floor grass before becoming ready.")
 		return
-	if not bool(grass_floor.get_meta("grass_mesh_reused", false)) or int(grass_floor.get_meta("grass_field_count", 0)) != 4:
+	if not bool(grass_floor.get_meta("grass_mesh_reused", false)) or int(grass_floor.get_meta("grass_field_count", 0)) != 4 or str(grass_floor.get_meta("grass_geometry_style", "")) != "dense_low_profile_miniature_elephant_grass_shared_mesh_multimesh":
 		_fail("The grass floor must reuse one shared blade mesh across four spatially culled fields.")
 		return
-	if int(grass_floor.get_meta("grass_ground_cover_facets_per_instance", 0)) != 2 or int(grass_floor.get_meta("grass_raised_blades_per_instance", 0)) != 4:
+	if int(grass_floor.get_meta("grass_ground_cover_facets_per_instance", 0)) != 2 or int(grass_floor.get_meta("grass_raised_blades_per_instance", 0)) != 8:
 		_fail("Each shared tuft must combine one shallow turf quad with four tiny raised grass blades.")
 		return
-	if int(grass_floor.get_meta("grass_geometry_instances", 0)) != 128000 or int(grass_floor.get_meta("grass_blade_instances", 0)) != 512000:
+	if int(grass_floor.get_meta("grass_geometry_instances", 0)) != 128000 or int(grass_floor.get_meta("grass_blade_instances", 0)) != 1024000:
 		_fail("The grass floor must contain the full optimized lawn density.")
 		return
 
@@ -141,13 +141,16 @@ func _run_test() -> void:
 		var surface_arrays: Array = blade_mesh.surface_get_arrays(0)
 		var blade_vertices: PackedVector3Array = surface_arrays[Mesh.ARRAY_VERTEX]
 		var blade_colors: PackedColorArray = surface_arrays[Mesh.ARRAY_COLOR]
+		var blade_indices: PackedInt32Array = surface_arrays[Mesh.ARRAY_INDEX]
 		var blade_max_height := 0.0
 		var blade_max_width := 0.0
-		for vertex in blade_vertices:
+		for vertex_index in range(blade_vertices.size()):
+			var vertex: Vector3 = blade_vertices[vertex_index]
 			blade_max_height = maxf(blade_max_height, vertex.y)
-			blade_max_width = maxf(blade_max_width, maxf(absf(vertex.x), absf(vertex.z)))
-		if blade_vertices.size() != 16 or blade_colors.size() != blade_vertices.size():
-			_fail("Each shared tuft must contain one vertex-colored turf quad and four raised blade triangles.")
+			if vertex_index >= 4:
+				blade_max_width = maxf(blade_max_width, maxf(absf(vertex.x), absf(vertex.z)))
+		if blade_vertices.size() != 28 or blade_colors.size() != blade_vertices.size() or blade_indices.size() != 30:
+			_fail("Each shared tuft must contain one turf quad and eight fully indexed pointed grass blades.")
 			return
 		var low_cover_vertices := 0
 		var raised_blade_vertices := 0
@@ -156,11 +159,33 @@ func _run_test() -> void:
 				low_cover_vertices += 1
 			else:
 				raised_blade_vertices += 1
-		if low_cover_vertices != 4 or raised_blade_vertices != 12:
-			_fail("The grass mesh must keep its shallow turf quad separate from its tiny raised blades.")
+		if low_cover_vertices != 4 or raised_blade_vertices != 24:
+			_fail("The grass mesh must keep its shallow turf facet separate from eight raised leaf blades.")
 			return
-		if blade_max_height < 0.035 or blade_max_height > 0.05 or blade_max_width > 0.12:
-			_fail("Grass must remain a short, fine lawn rather than tall or bush-like geometry.")
+		var indexed_blade_vertices := 0
+		for vertex_index in blade_indices:
+			if vertex_index < 0 or vertex_index >= blade_vertices.size():
+				_fail("Grass triangle indices must stay inside the shared tuft vertex buffer.")
+				return
+			if vertex_index >= 4:
+				indexed_blade_vertices += 1
+		if indexed_blade_vertices != 24:
+			_fail("Every raised blade vertex must be referenced by a rendered triangle.")
+			return
+		for blade_vertex_index in range(4, blade_vertices.size(), 3):
+			var left_root: Vector3 = blade_vertices[blade_vertex_index]
+			var right_root: Vector3 = blade_vertices[blade_vertex_index + 1]
+			var tip: Vector3 = blade_vertices[blade_vertex_index + 2]
+			var root_width := left_root.distance_to(right_root)
+			var horizontal_reach := Vector2(
+				tip.x - (left_root.x + right_root.x) * 0.5,
+				tip.z - (left_root.z + right_root.z) * 0.5
+			).length()
+			if root_width < 0.002 or root_width > 0.005 or tip.y < 0.035 or tip.y > 0.05 or horizontal_reach < 0.006 or horizontal_reach > 0.022:
+				_fail("Each miniature elephant-grass leaf must be narrow, pointed, short and slightly fanned from its ground-level root.")
+				return
+		if blade_max_height < 0.035 or blade_max_height > 0.05 or blade_max_width > 0.03:
+			_fail("Grass must remain short, narrow and low-profile rather than tall or shrub-like.")
 			return
 
 		var strip_index := int(blade_field.get_meta("grass_strip_index", -1))
