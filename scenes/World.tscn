@@ -1,7 +1,8 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/world.gd" id="1_world"]
 [ext_resource type="Script" path="res://scripts/world/rocky_ground.gd" id="2_rocky_ground"]
+[ext_resource type="PackedScene" path="res://scenes/world_tree.tscn" id="3_world_tree"]
 
 [sub_resource type="BoxShape3D" id="WorldFloorCollision"]
 size = Vector3(790.569415, 0.5, 632.455532)
@@ -31,3 +32,6 @@ script = ExtResource("2_rocky_ground")
 [node name="FloorCollision" type="CollisionShape3D" parent="RockyGround"]
 position = Vector3(0, 0.2, 0)
 shape = SubResource("WorldFloorCollision")
+
+[node name="SingleTree" parent="." instance=ExtResource("3_world_tree")]
+position = Vector3(0, 0, -8)
