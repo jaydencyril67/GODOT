@@ -84,6 +84,19 @@ func _run_test() -> void:
 	if meshes.size() < 55:
 		_fail("Premium Gate must contain its complete layered architectural geometry.")
 		return
+	var rounded_fin := model.get_node_or_null("GateLeafPivot_Left/GateLeaf_Left/Left_Emerald_Vertical_Fin_01") as MeshInstance3D
+	var rounded_rail := model.get_node_or_null("GateLeafPivot_Left/GateLeaf_Left/Left_Leaf_Top_Rail") as MeshInstance3D
+	var round_collar := model.get_node_or_null("GateSupportPier_Left/Left_Pier_Base_Round_Collar") as MeshInstance3D
+	if rounded_fin == null or not (rounded_fin.mesh is CylinderMesh) or (rounded_fin.mesh as CylinderMesh).radial_segments < 48:
+		_fail("Premium Gate's repeated emerald fins must use smooth rounded metal profiles.")
+		return
+	if rounded_rail == null or not (rounded_rail.mesh is CylinderMesh) or absf(rounded_rail.rotation.z - PI * 0.5) > 0.01:
+		_fail("Premium Gate's structural rails must use correctly oriented rounded tubes.")
+		return
+	if round_collar == null or not (round_collar.mesh is TorusMesh):
+		_fail("Premium Gate's support piers must include authored circular collar details.")
+		return
+
 	var used_tones: Dictionary = {}
 	for mesh_value in meshes:
 		var mesh_node := mesh_value as MeshInstance3D
