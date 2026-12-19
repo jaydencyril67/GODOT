@@ -20,6 +20,9 @@ metallic = 0.92
 metallic_specular = 0.96
 roughness = 0.30
 shading_mode = 1
+clearcoat_enabled = true
+clearcoat = 0.14
+clearcoat_roughness = 0.28
 
 [sub_resource type="StandardMaterial3D" id="Luxury_Black_Satin"]
 resource_name = "Black Satin"
@@ -28,6 +31,9 @@ metallic = 0.90
 metallic_specular = 0.96
 roughness = 0.39
 shading_mode = 1
+clearcoat_enabled = true
+clearcoat = 0.14
+clearcoat_roughness = 0.28
 
 [sub_resource type="StandardMaterial3D" id="Luxury_Graphite"]
 resource_name = "Deep Graphite"
