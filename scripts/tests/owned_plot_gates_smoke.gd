@@ -542,6 +542,15 @@ func _run_test() -> void:
 	if updated_gate == null or updated_second_gate == null or str(updated_gate.get_meta("gate_design_id", "")) != "premium" or str(updated_second_gate.get_meta("gate_design_id", "")) != "premium":
 		_fail("Completed gate replacement did not install the selected 3D design at every entrance on the owned plot.")
 		return
+	var updated_gate_model := updated_gate.get_node_or_null("GateModel_luxury") as Node3D
+	var updated_gate_panel := updated_gate_model.get_node_or_null("GateSlidePanel") as Node3D if updated_gate_model != null else null
+	var updated_gate_panel_collision := updated_gate.get_node_or_null("GatePanelCollision") as CollisionShape3D
+	if updated_gate_model == null or updated_gate_panel == null or updated_gate_panel_collision == null or str(updated_gate.get_meta("gate_operation_mode", "")) != "single_panel_sliding":
+		_fail("The saved Premium catalogue ID must install the Project Factory Luxury sliding-gate model, not a hinged substitute.")
+		return
+	if updated_gate_panel.position.x <= 0.0 or not is_equal_approx(updated_gate_panel_collision.position.x, updated_gate_panel.position.x):
+		_fail("The installed Project Factory Luxury gate must start fully open with its panel collider following the slide.")
+		return
 	var completed_snapshot: Dictionary = manager.call("get_construction_snapshot")
 	if int(completed_snapshot.get("worker_count", -1)) != 0:
 		_fail("The three installation workers must leave when gate construction is complete.")
