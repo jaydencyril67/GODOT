@@ -125,6 +125,7 @@ func _run_test() -> void:
 		var brace_batch := gate_model.get_node("GateLeafPivot_" + side + "/Standard_Gate_Leaf/" + side + "_X_Cross_Braces_Batch") as MultiMeshInstance3D
 		for brace_index in range(brace_batch.multimesh.instance_count):
 			var brace_transform := brace_batch.multimesh.get_instance_transform(brace_index)
+			print("PROJECT_FACTORY_XBRACE_DEBUG ", side, " #", brace_index, " | X=", brace_transform.basis.x, " | Y=", brace_transform.basis.y, " | Z=", brace_transform.basis.z, " | origin=", brace_transform.origin)
 			if absf(brace_transform.basis.y.x) < 2.8 or absf(brace_transform.basis.y.y) < 1.2 or brace_transform.basis.y.length() < 3.3:
 				_fail("The " + side + " leaf X-brace members must form true in-frame diagonals, not upright protruding posts.")
 				return
