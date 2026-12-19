@@ -2499,6 +2499,7 @@ func _build_locked_property_gate(gates_root: Node3D, section_center: Vector3, se
 	# Locked plots keep the authored Wooden geometry, compacted into shared
 	# static mesh batches plus a blocking access collider; no controller is needed.
 	gate.add_child(compact_model)
+	GateAssetsScript.apply_gate_render_budget(gate)
 	gate.set_meta("gate_material_pipeline", str(compact_model.get_meta("gate_material_pipeline", "")))
 	gate.set_meta("gate_wooden_finish_applied", bool(compact_model.get_meta("gate_wooden_finish_applied", false)))
 	gate.set_meta("gate_mobile_merged_mesh_batches", compact_model.get_child_count())
