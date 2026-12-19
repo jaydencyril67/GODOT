@@ -95,10 +95,10 @@ func _create_ground_image() -> Image:
 
 			# Irregular oil-darkened and dusty patches, not a uniform grey overlay.
 			var stain_signal := broad * 0.38 + patches * 0.62
-			var dirty_mask := _soft_mask(stain_signal, 0.20, 0.82) * 0.46
-			var dusty_mask := _soft_mask(-(medium * 0.52 + patches * 0.48), 0.26, 0.84) * 0.20
-			colour = colour.lerp(Color("#30291F"), dirty_mask * 0.55)
-			colour = colour.lerp(Color("#77786F"), dusty_mask * 0.42)
+			var dirty_mask := _soft_mask(stain_signal, 0.20, 0.82) * 0.34
+			var dusty_mask := _soft_mask(-(medium * 0.52 + patches * 0.48), 0.26, 0.84) * 0.15
+			colour = colour.lerp(Color("#30291F"), dirty_mask * 0.48)
+			colour = colour.lerp(Color("#77786F"), dusty_mask * 0.36)
 			colour = colour.lerp(Color("#030506"), _soft_mask(-patches, 0.42, 0.90) * 0.26)
 
 			# Pale aggregate chips and scattered whitish mineral flecks.
