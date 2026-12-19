@@ -3,10 +3,7 @@ extends RefCounted
 ## The Project Factory is the single source of truth for campus gate geometry.
 ## Legacy catalogue IDs are retained so existing saved purchases remain valid.
 const GateMaterialLibraryScript = preload("res://scripts/world/gate_material_library.gd")
-const StandardGateScene: PackedScene = preload("res://scenes/gates/standard_gate.tscn")
-const PremiumGateScene: PackedScene = preload("res://scenes/gates/premium_gate.tscn")
-const LuxuryGateScene: PackedScene = preload("res://scenes/gates/luxury_gate.tscn")
-const EliteGateScene: PackedScene = preload("res://scenes/gates/elite_gate.tscn")
+static var _packed_gate_scenes: Dictionary = {}
 
 const DESIGNS := [
 	{"id":"standard","model_id":"standard","name":"Standard Gate","descriptor":"COMMERCIAL STEEL ENTRANCE","description":"The Project Factory's layered graphite-and-silver double-leaf entrance.","price":5000,"duration_days":15,"scene_path":"res://scenes/gates/standard_gate.tscn","operation_mode":"hinged_double_leaf","panel_node":""},
@@ -40,19 +37,21 @@ static func get_model_id(design_id: String) -> String:
 ## Mesh resources remain shared across repeated campus entrances, while node
 ## transforms, collision shapes, controller state and material overrides remain per instance.
 static func instantiate_gate_body(design_id: String) -> StaticBody3D:
-	var model_id := get_model_id(design_id)
-	var packed_scene: PackedScene
-	match model_id:
-		"standard":
-			packed_scene = StandardGateScene
-		"premium":
-			packed_scene = PremiumGateScene
-		"luxury":
-			packed_scene = LuxuryGateScene
-		"elite":
-			packed_scene = EliteGateScene
-		_:
+	var design := get_design(design_id)
+	var scene_path := str(design.get("scene_path", ""))
+	if design.is_empty() or scene_path.is_empty():
+		return null
+	var packed_scene := _packed_gate_scenes.get(scene_path) as PackedScene
+	if not is_instance_valid(packed_scene):
+		packed_scene = ResourceLoader.load(
+			scene_path,
+			"PackedScene",
+			ResourceLoader.CACHE_MODE_REUSE
+		) as PackedScene
+		if not is_instance_valid(packed_scene):
+			push_error("[GateAssets] Could not load Project Factory gate scene: " + scene_path)
 			return null
+		_packed_gate_scenes[scene_path] = packed_scene
 	return packed_scene.instantiate() as StaticBody3D
 
 
