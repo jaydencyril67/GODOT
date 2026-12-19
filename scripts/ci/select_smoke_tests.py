@@ -665,7 +665,7 @@ def run_self_tests() -> None:
         ),
 
         (
-            ["scripts/world/project_factory.gd", "scenes/project_factory.tscn", "scripts/tests/project_factory_smoke.gd"],
+            ["scripts/world/project_factory.gd", "scenes/project_factory.tscn", "scenes/project_factory_grass_floor.tscn", "scripts/tests/project_factory_smoke.gd"],
             {"project-factory-smoke"},
         ),
         (
