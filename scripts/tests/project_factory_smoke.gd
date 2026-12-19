@@ -86,12 +86,33 @@ func _run_test() -> void:
 	if left_bolts.multimesh == null or left_bolts.multimesh.instance_count != 24 or right_bolts.multimesh == null or right_bolts.multimesh.instance_count != 24 or left_rods.multimesh != right_rods.multimesh:
 		_fail("Repeated gate hardware must be batched and the identical rod mesh resources must be reused by both leaves.")
 		return
-	if left_rods.multimesh.mesh == null or left_collars.multimesh.mesh != left_rods.multimesh.mesh or left_x_braces.multimesh.mesh == left_rods.multimesh.mesh:
-		_fail("Vertical rods and collars must share the rounded profile mesh while diagonal braces retain their dedicated structural profile.")
+	if left_rods.multimesh.mesh == null or left_collars.multimesh.mesh != left_rods.multimesh.mesh or left_x_braces.multimesh.mesh != left_rods.multimesh.mesh:
+		_fail("Vertical rods, collars and structural X-braces must share the precision rounded-tube profile mesh.")
 		return
 	var rounded_rod_mesh := left_rods.multimesh.mesh as CylinderMesh
 	if rounded_rod_mesh == null or rounded_rod_mesh.radial_segments < 12 or not bool(gate.get_meta("gate_rounded_rod_profile", false)):
 		_fail("The 36 pickets per leaf must use a genuinely rounded, sufficiently detailed cylindrical profile.")
+		return
+	if rounded_rod_mesh.radial_segments < 32:
+		_fail("The Standard Gate round-tube profile must use a smooth, high-resolution cylindrical surface.")
+		return
+	for side in ["Left", "Right"]:
+		var leaf_path := "GateModel_standard/GateLeafPivot_" + side + "/Standard_Gate_Leaf"
+		var top_rail := gate_model.get_node_or_null(leaf_path + "/" + side + "_Top_Rail") as MeshInstance3D
+		var bottom_rail := gate_model.get_node_or_null(leaf_path + "/" + side + "_Bottom_Rail") as MeshInstance3D
+		var hinge_stile := gate_model.get_node_or_null(leaf_path + "/" + side + "_Hinge_Side_Stile") as MeshInstance3D
+		var meeting_stile := gate_model.get_node_or_null(leaf_path + "/" + side + "_Meeting_Side_Stile") as MeshInstance3D
+		if top_rail == null or bottom_rail == null or hinge_stile == null or meeting_stile == null:
+			_fail("The " + side + " leaf is missing its existing rounded perimeter frame members.")
+			return
+		if top_rail.mesh != rounded_rod_mesh or bottom_rail.mesh != rounded_rod_mesh or hinge_stile.mesh != rounded_rod_mesh or meeting_stile.mesh != rounded_rod_mesh:
+			_fail("The " + side + " leaf perimeter frame must use the shared rounded steel-tube profile.")
+			return
+		if not is_equal_approx(top_rail.rotation.z, PI * 0.5) or not is_equal_approx(bottom_rail.rotation.z, PI * 0.5) or not is_equal_approx(top_rail.scale.y, 3.35) or not is_equal_approx(bottom_rail.scale.y, 3.35):
+			_fail("The " + side + " leaf's horizontal tubular rails must retain their full-width aligned geometry.")
+			return
+	if not is_equal_approx(left_rods.multimesh.get_instance_transform(0).basis.x.length(), 0.064):
+		_fail("The Standard Gate pickets must retain their upgraded circular steel-rod diameter.")
 		return
 	for rounded_detail in ["GateLeafPivot_Left/Standard_Gate_Leaf/Left_X_Cross_Centre_Roundel_Front", "GateLeafPivot_Left/Standard_Gate_Leaf/Left_X_Cross_Centre_Roundel_Rear", "GateLeafPivot_Right/Standard_Gate_Leaf/Right_X_Cross_Centre_Roundel_Front", "GateLeafPivot_Right/Standard_Gate_Leaf/Right_X_Cross_Centre_Roundel_Rear", "GateSupportPier_Left/Pier_Base_Rounded_Collar", "GateSupportPier_Left/Pier_Crown_Rounded_Collar", "GateSupportPier_Right/Pier_Base_Rounded_Collar", "GateSupportPier_Right/Pier_Crown_Rounded_Collar"]:
 		if gate_model.get_node_or_null(rounded_detail) == null:
@@ -138,8 +159,8 @@ func _run_test() -> void:
 		return
 	var pier_collision := gate.get_node("GatePillarCollision_Left") as CollisionShape3D
 	var pier_shape := pier_collision.shape as BoxShape3D if pier_collision != null else null
-	if pier_shape == null or not pier_shape.size.is_equal_approx(Vector3(0.6, 2.65, 0.68)):
-		_fail("The Standard Gate support-pier collision must preserve the Campus support envelope.")
+	if pier_shape == null or not pier_shape.size.is_equal_approx(Vector3(0.90, 2.66, 0.96)):
+		_fail("The Standard Gate support-pier collision must fully cover the upgraded existing pier geometry.")
 		return
 
 	if not bool(gate.get_meta("gate_interaction_enabled", false)) or str(gate.get_meta("gate_state", "")) != "closed":
