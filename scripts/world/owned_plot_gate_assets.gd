@@ -195,10 +195,10 @@ static func create_campus_standard_gate_visual(source_model: Node3D) -> Node3D:
 		else:
 			var mesh_visual := MeshInstance3D.new()
 			mesh_visual.mesh = entry.get("mesh") as Mesh
-			multi_visual.material_override = entry.get("material") as Material
-			multi_visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-			multi_visual.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-			visual.add_child(multi_visual)
+			mesh_visual.material_override = entry.get("material") as Material
+			mesh_visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+			mesh_visual.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+			visual.add_child(mesh_visual)
 	visual.set_meta("gate_model_id", "standard")
 	visual.set_meta("gate_asset_source", "project_factory_standard_gate")
 	visual.set_meta("gate_mobile_merged_mesh_batches", visual.get_child_count())
