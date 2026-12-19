@@ -349,6 +349,7 @@ func _create_gate_body(plot_id: String, frame: Dictionary, design_id: String, un
 	gate_body.set_meta("gate_assembly_stage", initial_assembly_stage)
 	gate_body.set_meta("gate_assembly_state", initial_assembly_state)
 	gate_body.set_meta("gate_assembly_progress", initial_assembly_progress)
+	GateAssetsScript.apply_gate_render_budget(gate_body)
 	return gate_body
 
 func _update_gate_leaf_collision_transform(collision: CollisionShape3D) -> void:
