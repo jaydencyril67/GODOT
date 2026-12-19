@@ -95,7 +95,7 @@ func _ready() -> void:
 	set_meta("world_dimensions_metres", Vector2(WORLD_WIDTH, WORLD_DEPTH))
 	set_meta("ground_design", "none_black_physics_surface_only")
 	_build_sky()
-	_build_black_physics_floor()
+	_build_grass_ground()
 	_build_player()
 	_build_controls()
 	_ensure_movement_input_actions()
@@ -127,33 +127,113 @@ func _build_sky() -> void:
 	add_child(world_environment)
 
 
-func _build_black_physics_floor() -> void:
+func _build_grass_ground() -> void:
+	# The grass is the visible ground surface. The hidden collision shape
+	# below it only keeps the player supported; it has no rendered floor mesh.
 	var floor_body := StaticBody3D.new()
-	floor_body.name = "BlackPhysicsFloor"
+	floor_body.name = "GrassGroundCollision"
 	floor_body.position = Vector3(0.0, -0.5, 0.0)
 	floor_body.collision_layer = 1
 	floor_body.collision_mask = 1
-	floor_body.set_meta("surface_type", "plain_black_physics_floor")
-	floor_body.set_meta("area_square_metres", WORLD_WIDTH * WORLD_DEPTH)
 	var collision := CollisionShape3D.new()
-	collision.name = "FloorCollision"
+	collision.name = "GroundCollision"
 	var shape := BoxShape3D.new()
 	shape.size = Vector3(WORLD_WIDTH, 1.0, WORLD_DEPTH)
 	collision.shape = shape
 	floor_body.add_child(collision)
-	var mesh_instance := MeshInstance3D.new()
-	mesh_instance.name = "BlackFloorVisual"
-	var mesh := BoxMesh.new()
-	mesh.size = shape.size
-	mesh_instance.mesh = mesh
-	var material := StandardMaterial3D.new()
-	material.albedo_color = Color(0.008, 0.009, 0.011)
-	material.roughness = 1.0
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mesh_instance.material_override = material
-	floor_body.add_child(mesh_instance)
 	add_child(floor_body)
 
+	var grass_mesh := _create_grass_clump_mesh()
+	var grass_material := StandardMaterial3D.new()
+	# One neutral metallic-silver material only: no texture, vertex colours,
+	# painted colour variation, or per-instance colour data.
+	grass_material.albedo_color = Color(0.58, 0.60, 0.62)
+	grass_material.metallic = 0.88
+	grass_material.roughness = 0.38
+	grass_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	grass_material.metallic_specular = 0.7
+	grass_mesh.surface_set_material(0, grass_material)
+
+	var chunk_size := 50.0
+	var clumps_per_chunk := 3000
+	var chunks_x := int(WORLD_WIDTH / chunk_size)
+	var chunks_z := int(WORLD_DEPTH / chunk_size)
+	var random := RandomNumberGenerator.new()
+	random.seed = 8042026
+
+	for chunk_z in range(chunks_z):
+		for chunk_x in range(chunks_x):
+			var multimesh := MultiMesh.new()
+			multimesh.transform_format = MultiMesh.TRANSFORM_3D
+			multimesh.mesh = grass_mesh
+			multimesh.instance_count = clumps_per_chunk
+			for instance_index in range(clumps_per_chunk):
+				var local_x := random.randf_range(0.35, chunk_size - 0.35)
+				var local_z := random.randf_range(0.35, chunk_size - 0.35)
+				var rotation_y := random.randf_range(0.0, TAU)
+				var scale_value := random.randf_range(0.82, 1.18)
+				var transform := Transform3D(
+					Basis(Vector3.UP, rotation_y).scaled(Vector3.ONE * scale_value),
+					Vector3(
+						-chunk_size * 0.5 + local_x,
+						0.015,
+						-chunk_size * 0.5 + local_z
+					)
+				)
+				multimesh.set_instance_transform(instance_index, transform)
+
+			var grass_chunk := MultiMeshInstance3D.new()
+			grass_chunk.name = "GrassGeometry_%02d_%02d" % [chunk_x, chunk_z]
+			grass_chunk.multimesh = multimesh
+			grass_chunk.position = Vector3(
+				-chunk_size * 0.5 + chunk_x * chunk_size + chunk_size * 0.5,
+				0.0,
+				-chunk_size * 0.5 + chunk_z * chunk_size + chunk_size * 0.5
+			)
+			grass_chunk.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			grass_chunk.visibility_range_end = 240.0
+			grass_chunk.visibility_range_end_margin = 20.0
+			add_child(grass_chunk)
+
+
+func _create_grass_clump_mesh() -> ArrayMesh:
+	# Four separate, tapered leaves per plant. Each leaf has a curved middle
+	# section and a naturally swept tip; the shared mesh is instanced across
+	# the full site to avoid creating a Node for every individual plant.
+	var vertices := PackedVector3Array()
+	var indices := PackedInt32Array()
+	var leaf_count := 4
+	var segments := 3
+	for leaf_index in range(leaf_count):
+		var angle := TAU * float(leaf_index) / float(leaf_count)
+		var direction := Vector3(cos(angle), 0.0, sin(angle))
+		var side := Vector3(-direction.z, 0.0, direction.x)
+		var height := 0.14 + 0.045 * float((leaf_index * 7) % 4) / 3.0
+		var sweep := 0.045 + 0.025 * float((leaf_index * 3) % 3) / 2.0
+		var base_width := 0.012
+		var base_index := vertices.size()
+		for segment_index in range(segments + 1):
+			var t := float(segment_index) / float(segments)
+			var rise := height * t
+			var bend := sweep * t * t
+			var center := direction * bend + Vector3.UP * rise
+			var width := base_width * (1.0 - t) + 0.0008
+			vertices.append(center - side * width)
+			vertices.append(center + side * width)
+		for segment_index in range(segments):
+			var row := base_index + segment_index * 2
+			indices.append_array(PackedInt32Array([
+				row, row + 2, row + 1,
+				row + 1, row + 2, row + 3
+			]))
+
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = vertices
+	arrays[Mesh.ARRAY_INDEX] = indices
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return mesh
 
 func _build_player() -> void:
 	player = CharacterBody3D.new()
