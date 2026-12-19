@@ -109,8 +109,8 @@ func _run_test() -> void:
 		if top_rail.mesh != rounded_rod_mesh or bottom_rail.mesh != rounded_rod_mesh or hinge_stile.mesh != rounded_rod_mesh or meeting_stile.mesh != rounded_rod_mesh:
 			_fail("The " + side + " leaf perimeter frame must use the shared rounded steel-tube profile.")
 			return
-		if not is_equal_approx(top_rail.rotation.z, PI * 0.5) or not is_equal_approx(bottom_rail.rotation.z, PI * 0.5) or not is_equal_approx(top_rail.scale.y, 3.35) or not is_equal_approx(bottom_rail.scale.y, 3.35):
-			_fail("The " + side + " leaf's horizontal tubular rails must retain their full-width aligned geometry.")
+		if not is_equal_approx(top_rail.rotation.z, PI * 0.5) or not is_equal_approx(bottom_rail.rotation.z, PI * 0.5) or not is_equal_approx(top_rail.position.x, 1.655) or not is_equal_approx(bottom_rail.position.x, 1.655) or not is_equal_approx(top_rail.scale.y, 3.31) or not is_equal_approx(bottom_rail.scale.y, 3.31):
+			_fail("The " + side + " leaf's horizontal rails must stop short of the centre seam instead of merging with the opposite leaf.")
 			return
 		for rail_index in range(1, 5):
 			var rail_name: String = side + "_Structural_Cross_Rail_0" + str(rail_index)
@@ -120,6 +120,13 @@ func _run_test() -> void:
 				return
 			if not is_equal_approx(cross_rail.position.x, 1.675) or not is_equal_approx(cross_rail.scale.y, 2.80) or not is_equal_approx(cross_rail.rotation.z, PI * 0.5):
 				_fail("The " + side + " leaf cross-rails must stay within the individual leaf frame instead of spanning the complete double gate.")
+				return
+	for side in ["Left", "Right"]:
+		var brace_batch := gate_model.get_node("GateLeafPivot_" + side + "/Standard_Gate_Leaf/" + side + "_X_Cross_Braces_Batch") as MultiMeshInstance3D
+		for brace_index in range(brace_batch.multimesh.instance_count):
+			var brace_transform := brace_batch.multimesh.get_instance_transform(brace_index)
+			if absf(brace_transform.basis.y.x) < 2.8 or absf(brace_transform.basis.y.y) < 1.2 or brace_transform.basis.y.length() < 3.3:
+				_fail("The " + side + " leaf X-brace members must form true in-frame diagonals, not upright protruding posts.")
 				return
 	for rounded_detail in ["GateLeafPivot_Left/Standard_Gate_Leaf/Left_X_Cross_Centre_Roundel_Front", "GateLeafPivot_Left/Standard_Gate_Leaf/Left_X_Cross_Centre_Roundel_Rear", "GateLeafPivot_Right/Standard_Gate_Leaf/Right_X_Cross_Centre_Roundel_Front", "GateLeafPivot_Right/Standard_Gate_Leaf/Right_X_Cross_Centre_Roundel_Rear", "GateSupportPier_Left/Pier_Base_Rounded_Collar", "GateSupportPier_Left/Pier_Crown_Rounded_Collar", "GateSupportPier_Right/Pier_Base_Rounded_Collar", "GateSupportPier_Right/Pier_Crown_Rounded_Collar"]:
 		if gate_model.get_node_or_null(rounded_detail) == null:
@@ -254,8 +261,13 @@ func _run_test() -> void:
 		_fail("Campus environment is missing.")
 		return
 	var gate_key_light := factory.get_node_or_null("Campus_Matched_Soft_Daylight") as DirectionalLight3D
-	if gate_key_light == null or not gate_key_light.shadow_enabled or world.environment.reflected_light_source != Environment.REFLECTION_SOURCE_BG:
-		_fail("The Standard Gate must receive real-time key-light shadows and sky-based PBR reflections.")
+	if gate_key_light == null or gate_key_light.shadow_enabled or world.environment.reflected_light_source != Environment.REFLECTION_SOURCE_BG:
+		_fail("The mobile Project Factory must retain real-time key lighting and sky reflections without expensive shadow maps.")
+		return
+	var factory_camera := factory.get_node_or_null("PlayerCamera") as Camera3D
+	var grass_ground := factory.get_node_or_null("Campus_Matched_Natural_Grass_Ground") as MeshInstance3D
+	if factory_camera == null or factory_camera.far > 100.0 or grass_ground == null or factory.get_meta("project_factory_grass_texture_resolution", Vector2i.ZERO) != Vector2i(384, 384) or int(factory.get_meta("project_factory_grass_blade_strokes", 0)) != 7000:
+		_fail("The Project Factory must use the reduced mobile render distance and optimized grass texture workload.")
 		return
 	var main_script := FileAccess.get_file_as_string("res://scripts/digitalworld_game.gd")
 	if not main_script.contains("PROJECT_FACTORY_SCENE_PATH") or not main_script.contains("_open_project_factory") or not main_script.contains("PROJECT FACTORY"):
