@@ -256,7 +256,7 @@ func _sync_installed_gate_models() -> void:
 			if not is_instance_valid(gate_body):
 				continue
 			_asset_root.add_child(gate_body)
-remove post-spawn gate animation			_gate_roots[str(frame["gate_id"])] = gate_body
+			_gate_roots[str(frame["gate_id"])] = gate_body
 		if not frames.is_empty():
 			installed_plot_count += 1
 	if not _pending.is_empty():
