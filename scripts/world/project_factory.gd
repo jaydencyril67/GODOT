@@ -373,14 +373,11 @@ func _build_factory_grass_geometry(grass_floor: Node3D) -> void:
 
 		var grass_field := MultiMeshInstance3D.new()
 		grass_field.name = "Grass_Blade_Field_%02d" % [strip_index + 1]
-		grass_field.multimesh = grass_multimesh
 		grass_field.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		grass_field.custom_aabb = field_bounds
 		grass_field.gi_mode = 0
 		grass_field.set_meta("shared_grass_mesh_resource", true)
 		grass_field.set_meta("grass_strip_index", strip_index)
-		grass_floor.add_child(grass_field)
-
 		for batch_start in range(0, GRASS_TUFTS_PER_FIELD, GRASS_BUILD_BATCH_SIZE):
 			var batch_end := mini(batch_start + GRASS_BUILD_BATCH_SIZE, GRASS_TUFTS_PER_FIELD)
 			for instance_index in range(batch_start, batch_end):
@@ -426,6 +423,10 @@ func _build_factory_grass_geometry(grass_floor: Node3D) -> void:
 		if first_instance_position.distance_squared_to(Vector3.ZERO) < 0.000001 or last_instance_position.distance_squared_to(Vector3.ZERO) < 0.000001:
 			push_error("[Project Factory] Grass strip %d has an uninitialized MultiMesh transform." % [strip_index])
 			return
+		# Attach the finished MultiMesh only after its CPU-side instance buffer
+		# is complete, so the renderer receives one fully populated resource.
+		grass_field.multimesh = grass_multimesh
+		grass_floor.add_child(grass_field)
 
 	grass_floor.set_meta("geometry_only_floor", true)
 	grass_floor.set_meta("uses_textures", false)
