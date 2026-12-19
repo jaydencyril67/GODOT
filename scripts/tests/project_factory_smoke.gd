@@ -91,6 +91,9 @@ func _run_test() -> void:
 	if not bool(grass_floor.get_meta("grass_mesh_reused", false)) or int(grass_floor.get_meta("grass_field_count", 0)) != 4:
 		_fail("The grass floor must reuse one shared blade mesh across four spatially culled fields.")
 		return
+	if int(grass_floor.get_meta("grass_ground_cover_facets_per_instance", 0)) != 4 or int(grass_floor.get_meta("grass_raised_blades_per_instance", 0)) != 4:
+		_fail("Each shared tuft must combine four low turf-cover facets with four tiny raised grass blades.")
+		return
 	if int(grass_floor.get_meta("grass_geometry_instances", 0)) != 128000 or int(grass_floor.get_meta("grass_blade_instances", 0)) != 512000:
 		_fail("The grass floor must contain the full optimized lawn density.")
 		return
@@ -147,11 +150,21 @@ func _run_test() -> void:
 		for vertex in blade_vertices:
 			blade_max_height = maxf(blade_max_height, vertex.y)
 			blade_max_width = maxf(blade_max_width, maxf(absf(vertex.x), absf(vertex.z)))
-		if blade_vertices.size() != 12 or blade_colors.size() != blade_vertices.size():
-			_fail("Each shared tuft must contain four small, vertex-colored blade triangles.")
+		if blade_vertices.size() != 24 or blade_colors.size() != blade_vertices.size():
+			_fail("Each shared tuft must contain four low turf facets and four vertex-colored raised blade triangles.")
 			return
-		if blade_max_height < 0.06 or blade_max_height > 0.09 or blade_max_width > 0.02:
-			_fail("Grass must remain tiny raised blades, not tall or bush-like geometry.")
+		var low_cover_vertices := 0
+		var raised_blade_vertices := 0
+		for vertex in blade_vertices:
+			if vertex.y >= 0.002 and vertex.y <= 0.006:
+				low_cover_vertices += 1
+			else:
+				raised_blade_vertices += 1
+		if low_cover_vertices != 12 or raised_blade_vertices != 12:
+			_fail("The grass mesh must keep its continuous low-profile turf layer separate from its tiny raised blades.")
+			return
+		if blade_max_height < 0.035 or blade_max_height > 0.05 or blade_max_width > 0.12:
+			_fail("Grass must remain a short, fine lawn rather than tall or bush-like geometry.")
 			return
 
 		var field_bounds: AABB = blade_field.custom_aabb
