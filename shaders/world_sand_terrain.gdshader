@@ -134,7 +134,7 @@ void fragment() {
             particle_radius,
             length(particle_local - particle_center)
         );
-        float particle_mask = particle_shape * step(0.72, particle_seed);
+        float particle_mask = particle_shape * step(0.76, particle_seed);
 
         vec2 grain_cell = floor(colour_position * 5.2);
         float grain_seed = hash21(grain_cell + 61.3);
