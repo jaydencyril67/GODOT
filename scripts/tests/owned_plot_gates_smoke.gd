@@ -222,13 +222,17 @@ func _run_test() -> void:
 	# path used by the paid gate upgrades.
 	var default_manager := GateConstructionManagerScript.new() as Node3D
 	world.add_child(default_manager)
-	default_manager.call("initialize", {}, {}, 1577836800.0)
+	default_manager.call("initialize", {}, {}, 1577836800.0, ["LAND-01", "LAND-02"])
 	await process_frame
 	var default_gates: Array = default_manager.call("get_plot_gates", "LAND-01")
 	if default_gates.size() != 3:
 		_fail("A new save must create all three starter plot entrances with Wooden Gates.")
 		return
-	for default_gate_value in default_gates:
+	var default_second_plot_gates: Array = default_manager.call("get_plot_gates", "LAND-02")
+	if default_second_plot_gates.size() != GateConstructionManagerScript.get_plot_entrance_count("LAND-02"):
+		_fail("Every accessible plot must receive the complete set of Wooden Gate entrances by default.")
+		return
+	for default_gate_value in default_gates + default_second_plot_gates:
 		var default_gate := default_gate_value as StaticBody3D
 		var default_model := default_gate.get_node_or_null("GateModel_wooden") as Node3D if is_instance_valid(default_gate) else null
 		if default_gate == null or default_model == null or str(default_gate.get_meta("gate_design_id", "")) != "wooden" or str(default_gate.get_meta("gate_asset_source", "")) != "authored_wooden_plot_gate_scene":
@@ -257,7 +261,7 @@ func _run_test() -> void:
 
 	var manager := GateConstructionManagerScript.new() as Node3D
 	world.add_child(manager)
-	manager.call("initialize", {"LAND-01":"standard"}, {}, 1577836800.0)
+	manager.call("initialize", {"LAND-01":"standard"}, {}, 1577836800.0, ["LAND-01", "LAND-02"])
 	await process_frame
 
 	var asset_root := manager.get_node_or_null("Owned_Plot_Gate_Assets") as Node3D
@@ -266,6 +270,15 @@ func _run_test() -> void:
 		_fail("An installed player-owned gate must appear beneath its own dedicated campus asset root.")
 		return
 	var installed_gate_model := installed_gate.get_node_or_null("GateModel_standard") as Node3D
+	var untouched_plot_gates: Array = manager.call("get_plot_gates", "LAND-02")
+	if untouched_plot_gates.size() != GateConstructionManagerScript.get_plot_entrance_count("LAND-02"):
+		_fail("Upgrading LAND-01 must not remove LAND-02's default wooden entrance gates.")
+		return
+	for untouched_gate_value in untouched_plot_gates:
+		var untouched_gate := untouched_gate_value as StaticBody3D
+		if untouched_gate == null or str(untouched_gate.get_meta("gate_design_id", "")) != "wooden" or untouched_gate.get_node_or_null("GateModel_wooden") == null:
+			_fail("A gate upgrade on LAND-01 must leave every LAND-02 entrance Wooden.")
+			return
 	if installed_gate_model == null or str(installed_gate_model.get_meta("gate_material_pipeline", "")) != GateMaterialLibraryScript.FACTORY_SURFACE_PIPELINE or not bool(installed_gate_model.get_meta("gate_factory_surface_finish_applied", false)):
 		_fail("Installed Standard Gate must retain the complete Project Factory PBR finish.")
 		return
@@ -659,7 +672,13 @@ func _run_test() -> void:
 	if int(manager.get_meta("machinery_count", -1)) != 0:
 		_fail("The gate manager must remain machine-free after installation.")
 
-	print("OWNED_PLOT_GATES_SMOKE_TEST: PASS | designs=4 | standard_gate_ornamental_diamond_lattice=17_per_leaf_and_68_batched_edges_verified | prices_and_durations=verified | original_3d_models=verified | progressive_assembly=verified | workers=3_independent_stand_walk_and_discussion_states=verified | no_worker_tools_or_material_actions=verified | worker_separation=verified | player_plot_entrance=verified | player_open_close_animation_and_contextual_actions=verified | physics_server_leaf_colliders_track_hinges_during_both_transitions=verified | independent_locked_gates=preserved | machinery=0 | game_clock_progress_independent_of_workers=verified")
+	var untouched_plot_gates_after_upgrade: Array = manager.call("get_plot_gates", "LAND-02")
+	for untouched_gate_value in untouched_plot_gates_after_upgrade:
+		var untouched_gate := untouched_gate_value as StaticBody3D
+		if untouched_gate == null or str(untouched_gate.get_meta("gate_design_id", "")) != "wooden":
+			_fail("Completing LAND-01's Luxury upgrade must leave LAND-02 on the Wooden default.")
+			return
+	print("OWNED_PLOT_GATES_SMOKE_TEST: PASS | designs=4 | tiny_standard_gate_diamonds=removed | per_plot_wooden_defaults=verified | one_plot_upgrade_isolation=verified | prices_and_durations=verified | original_3d_models=verified | progressive_assembly=verified | workers=3_independent_stand_walk_and_discussion_states=verified | no_worker_tools_or_material_actions=verified | worker_separation=verified | player_plot_entrance=verified | player_open_close_animation_and_contextual_actions=verified | physics_server_leaf_colliders_track_hinges_during_both_transitions=verified | independent_locked_gates=preserved | machinery=0 | game_clock_progress_independent_of_workers=verified")
 	world.queue_free()
 	await process_frame
 	quit(0)
@@ -667,16 +686,10 @@ func _run_test() -> void:
 
 
 func _verify_standard_ornamental_lattice(model: Node3D) -> String:
-	if int(model.get_meta("gate_ornamental_diamond_count", 0)) != 34:
-		return "The two-leaf authored gate must report 34 ornamental diamonds."
-	for side in ["Left", "Right"]:
-		var leaf_path: String = "GateLeafPivot_" + side + "/Standard_Gate_Leaf"
-		var leaf_root := model.get_node_or_null(leaf_path) as Node3D
-		var lattice := leaf_root.get_node_or_null("Gate_Ornamental_Diamond_Lattice_Batch") as MultiMeshInstance3D if leaf_root != null else null
-		if lattice == null or lattice.multimesh == null:
-			return "%s leaf is missing its authored diamond lattice batch." % side
-		if lattice.multimesh.instance_count != 68:
-			return "%s leaf must contain 68 batched diamond edges, found %d." % [side, lattice.multimesh.instance_count]
+	if int(model.get_meta("gate_ornamental_diamond_count", 0)) != 0:
+		return "The Standard Gate still reports ornamental diamonds."
+	if not model.find_children("Gate_Ornamental_Diamond_Lattice_Batch", "MultiMeshInstance3D", true, false).is_empty():
+		return "The Standard Gate still contains a tiny diamond lattice batch."
 	return ""
 
 

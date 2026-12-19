@@ -8,6 +8,8 @@ static var _packed_gate_scenes: Dictionary = {}
 
 static var _campus_standard_gate_visual_cache: Array[Dictionary] = []
 static var _campus_standard_gate_fallback_material: StandardMaterial3D
+static var _campus_wooden_gate_visual_cache: Array[Dictionary] = []
+static var _campus_wooden_gate_fallback_material: StandardMaterial3D
 
 const DESIGNS := [
 	{"id":"standard","model_id":"standard","name":"Standard","descriptor":"COMMERCIAL STEEL ENTRANCE","description":"The Project Factory's layered graphite-and-silver double-leaf entrance.","price":5000,"duration_days":15,"scene_path":"res://scenes/gates/standard_gate.tscn","operation_mode":"hinged_double_leaf","panel_node":""},
@@ -256,6 +258,99 @@ static func apply_gate_render_budget(gate_root: Node) -> int:
 	gate_root.set_meta("gate_physics_left_untouched", true)
 	gate_root.set_meta("gate_render_geometry_count", optimized_count)
 	return optimized_count
+
+
+## Build one compact, shared Wooden Gate visual for locked plots.
+## The authored timber scene is finished once, merged by material, then its meshes
+## are reused by every static property barrier. Interactive owned gates still use
+## their own scene instances and independent leaf controllers.
+static func create_campus_wooden_gate_visual(source_model: Node3D = null) -> Node3D:
+	var template_body: StaticBody3D
+	var model_source := source_model
+	if _campus_wooden_gate_visual_cache.is_empty() and not is_instance_valid(model_source):
+		var packed_scene := ResourceLoader.load(
+			"res://scenes/gates/wooden_plot_gate.tscn",
+			"PackedScene",
+			ResourceLoader.CACHE_MODE_REUSE
+		) as PackedScene
+		if not is_instance_valid(packed_scene):
+			push_error("[GateAssets] Could not load the authored campus Wooden Gate scene.")
+			return null
+		template_body = packed_scene.instantiate() as StaticBody3D
+		if not is_instance_valid(template_body) or not template_body.has_method("configure_gate_operation") or not bool(template_body.call("configure_gate_operation", false)):
+			if is_instance_valid(template_body):
+				template_body.free()
+			push_error("[GateAssets] The authored campus Wooden Gate could not apply its timber finish.")
+			return null
+		model_source = template_body.get_node_or_null("GateModel_wooden") as Node3D
+	if _campus_wooden_gate_visual_cache.is_empty():
+		if not is_instance_valid(model_source):
+			if is_instance_valid(template_body):
+				template_body.free()
+			return null
+		_build_campus_wooden_gate_visual_cache(model_source)
+	if is_instance_valid(template_body):
+		template_body.free()
+	if _campus_wooden_gate_visual_cache.is_empty():
+		push_error("[GateAssets] Could not build the shared compact campus Wooden Gate visual.")
+		return null
+	var visual := Node3D.new()
+	visual.name = "GateModel_wooden"
+	for entry in _campus_wooden_gate_visual_cache:
+		var mesh_visual := MeshInstance3D.new()
+		mesh_visual.mesh = entry.get("mesh") as Mesh
+		mesh_visual.material_override = entry.get("material") as Material
+		mesh_visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		mesh_visual.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+		visual.add_child(mesh_visual)
+	visual.set_meta("gate_design_id", "wooden")
+	visual.set_meta("gate_model_id", "wooden")
+	visual.set_meta("gate_asset_source", "authored_wooden_plot_gate_scene")
+	visual.set_meta("gate_wooden_finish_applied", true)
+	visual.set_meta("gate_mobile_merged_mesh_batches", visual.get_child_count())
+	visual.set_meta("gate_mobile_shared_geometry_resources", true)
+	return visual
+
+
+static func _build_campus_wooden_gate_visual_cache(source_model: Node3D) -> void:
+	var tools: Dictionary = {}
+	var tool_materials: Dictionary = {}
+	for mesh_value in source_model.find_children("*", "MeshInstance3D", true, false):
+		var mesh_instance := mesh_value as MeshInstance3D
+		if not is_instance_valid(mesh_instance) or not mesh_instance.visible or mesh_instance.mesh == null:
+			continue
+		var local_transform := _get_transform_relative_to_model(source_model, mesh_instance)
+		for surface_index in range(mesh_instance.mesh.get_surface_count()):
+			var material := mesh_instance.get_active_material(surface_index)
+			if material == null:
+				if _campus_wooden_gate_fallback_material == null:
+					_campus_wooden_gate_fallback_material = StandardMaterial3D.new()
+					_campus_wooden_gate_fallback_material.albedo_color = Color("#9B6A43")
+					_campus_wooden_gate_fallback_material.roughness = 0.82
+				material = _campus_wooden_gate_fallback_material
+			var primitive: int = Mesh.PRIMITIVE_TRIANGLES
+			if mesh_instance.mesh is ArrayMesh:
+				primitive = (mesh_instance.mesh as ArrayMesh).surface_get_primitive_type(surface_index)
+			if primitive != Mesh.PRIMITIVE_TRIANGLES:
+				continue
+			var material_key := str(material.get_instance_id()) + "_triangles"
+			if not tools.has(material_key):
+				var surface_tool := SurfaceTool.new()
+				surface_tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+				surface_tool.set_material(material)
+				tools[material_key] = surface_tool
+				tool_materials[material_key] = material
+			var tool := tools[material_key] as SurfaceTool
+			tool.append_from(mesh_instance.mesh, surface_index, local_transform)
+	for material_key in tools.keys():
+		var built_surface_tool := tools[material_key] as SurfaceTool
+		var combined_mesh := built_surface_tool.commit()
+		if combined_mesh == null or combined_mesh.get_surface_count() == 0:
+			continue
+		_campus_wooden_gate_visual_cache.append({
+			"mesh": combined_mesh,
+			"material": tool_materials[material_key]
+		})
 
 
 static func _build_campus_standard_gate_visual_cache(source_model: Node3D) -> void:

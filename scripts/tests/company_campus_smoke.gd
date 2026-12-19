@@ -925,13 +925,13 @@ func _run_test_body() -> void:
 		_fail("The campus property gate root is missing during the fence upgrade test.")
 		return
 	var locked_example_gate := property_gates.get_node_or_null("PropertyGate_02_East") as StaticBody3D
-	var locked_example_model := locked_example_gate.get_node_or_null("GateModel_standard") as Node3D if is_instance_valid(locked_example_gate) else null
+	var locked_example_model := locked_example_gate.get_node_or_null("GateModel_wooden") as Node3D if is_instance_valid(locked_example_gate) else null
 	var locked_example_collision := locked_example_gate.get_node_or_null("GateCollision") as CollisionShape3D if is_instance_valid(locked_example_gate) else null
-	if locked_example_gate == null or str(locked_example_gate.get_meta("gate_factory_scene_path", "")) != "res://scenes/gates/standard_gate.tscn" or locked_example_model == null or locked_example_collision == null:
-		_fail("The locked plots must retain the authored Project Factory Standard Gate visual and their blocking access collider.")
+	if locked_example_gate == null or str(locked_example_gate.get_meta("gate_factory_scene_path", "")) != "res://scenes/gates/wooden_plot_gate.tscn" or str(locked_example_gate.get_meta("gate_design_id", "")) != "wooden" or locked_example_model == null or locked_example_collision == null:
+		_fail("The locked plots must retain the authored Wooden Gate visual and their blocking access collider.")
 		return
-	if not bool(locked_example_model.get_meta("gate_factory_surface_finish_applied", false)) or not bool(locked_example_model.get_meta("gate_roughness_detail_enabled", false)):
-		_fail("The locked plot Standard Gate must keep the Project Factory textured and roughness finish.")
+	if not bool(locked_example_model.get_meta("gate_wooden_finish_applied", false)):
+		_fail("The locked plot Wooden Gate must keep its authored timber material finish.")
 		return
 	if not bool(locked_example_gate.get_meta("gate_mobile_shared_geometry_resources", false)) or int(locked_example_gate.get_meta("gate_mobile_merged_mesh_batches", 99)) > 32:
 		_fail("Locked campus plot gates must reuse compact shared factory geometry within the mobile draw-call budget.")
@@ -1011,10 +1011,10 @@ func _run_test_body() -> void:
 			var gate_name := "PropertyGate_%02d_%s" % [parcel_number, side.capitalize()]
 			var property_gate := property_gates.get_node_or_null(gate_name) as StaticBody3D
 			var gate_collision := property_gate.get_node_or_null("GateCollision") as CollisionShape3D if is_instance_valid(property_gate) else null
-			var gate_model := property_gate.get_node_or_null("GateModel_standard") as Node3D if is_instance_valid(property_gate) else null
+			var gate_model := property_gate.get_node_or_null("GateModel_wooden") as Node3D if is_instance_valid(property_gate) else null
 			var gate_meshes := gate_model.find_children("*", "MeshInstance3D", true, false) if is_instance_valid(gate_model) else []
-			if property_gate == null or str(property_gate.get_meta("gate_factory_scene_path", "")) != "res://scenes/gates/standard_gate.tscn" or gate_collision == null or gate_model == null or gate_meshes.is_empty():
-				_fail("Plot %02d is missing its Project Factory Standard Gate geometry or blocking collision." % [parcel_number])
+			if property_gate == null or str(property_gate.get_meta("gate_factory_scene_path", "")) != "res://scenes/gates/wooden_plot_gate.tscn" or str(property_gate.get_meta("gate_design_id", "")) != "wooden" or gate_collision == null or gate_model == null or gate_meshes.is_empty():
+				_fail("Plot %02d is missing its default Wooden Gate geometry or blocking collision." % [parcel_number])
 				return
 			if int(property_gate.get_meta("gate_mobile_merged_mesh_batches", 99)) > 32 or not bool(property_gate.get_meta("gate_mobile_shared_geometry_resources", false)):
 				_fail("Plot %02d does not reuse the compact shared Project Factory gate geometry." % [parcel_number])
@@ -1742,6 +1742,15 @@ func _run_test_body() -> void:
 	if opened_seventh_gate_count != seventh_entrance_sides.size() or seventh_gate.visible or not seventh_gate_collision.disabled or not bool(seventh_section.get_meta("access_granted", false)) or not seventh_explore_button.text.contains("OPEN"):
 		_fail("Granting Plot 7 access did not open every road-facing gate, disable their colliders, and refresh Explore.")
 		return
+	var seventh_owned_gates: Array = owned_gate_manager.call("get_plot_gates", "LAND-07")
+	if seventh_owned_gates.size() != seventh_entrance_sides.size():
+		_fail("An accessible plot must receive operable Wooden Gates while its locked barrier is hidden.")
+		return
+	for seventh_owned_gate_value in seventh_owned_gates:
+		var seventh_owned_gate := seventh_owned_gate_value as StaticBody3D
+		if seventh_owned_gate == null or str(seventh_owned_gate.get_meta("gate_design_id", "")) != "wooden" or str(seventh_owned_gate.get_meta("gate_state", "")) != "open":
+			_fail("Newly accessible Plot 7 must receive open Wooden Gates, not another plot's upgrade.")
+			return
 	if not bool(campus.call("set_land_parcel_access", "LAND-07", false, "not_acquired")):
 		_fail("The parcel access API could not re-lock an inactive parcel.")
 		return
@@ -1756,6 +1765,10 @@ func _run_test_body() -> void:
 				return
 	if relocked_seventh_gate_count != seventh_entrance_sides.size() or not seventh_gate.visible or seventh_gate_collision.disabled or bool(seventh_section.get_meta("access_granted", true)) or not seventh_explore_button.text.contains("LOCKED"):
 		_fail("Re-locking Plot 7 did not restore every road-facing gate and the locked Explore status.")
+		return
+	var relocked_seventh_owned_gates: Array = owned_gate_manager.call("get_plot_gates", "LAND-07")
+	if not relocked_seventh_owned_gates.is_empty():
+		_fail("Re-locking Plot 7 must remove its live gates and restore its locked Wooden barrier.")
 		return
 	if bool(campus.call("set_land_parcel_access", "LAND-01", false, "not_acquired")):
 		_fail("The campus access API allowed the currently active starter plot to be locked.")

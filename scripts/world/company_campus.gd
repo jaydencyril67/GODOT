@@ -19,7 +19,7 @@ const CampusBuildingPlacementManagerScript = preload("res://scripts/world/campus
 const OSPhoneModelScript = preload("res://scripts/os_worksite_phone_model.gd")
 const OwnedPlotGateConstructionManagerScript = preload("res://scripts/world/owned_plot_gate_construction_manager.gd")
 const AuthoredSceneLoader = preload("res://scripts/core/authored_scene_loader.gd")
-const CAMPUS_STANDARD_GATE_SCENE_PATH := "res://scenes/gates/standard_gate.tscn"
+const CAMPUS_WOODEN_GATE_SCENE_PATH := "res://scenes/gates/wooden_plot_gate.tscn"
 const GROUND_CONSTRUCTION_WORKSITE_SCENE_PATH := "res://scenes/ground_construction_worksite.tscn"
 const CAMPUS_GROUND_BASE_SCENE_PATH := "res://scenes/campus_ground_base.tscn"
 const CAMPUS_LAND_PLOTS_SCENE_PATH := "res://scenes/campus_land_plots.tscn"
@@ -314,7 +314,7 @@ func configure_owned_plot_gate_state(installed_gates: Dictionary, pending_gate: 
 	configured_pending_owned_plot_gate = pending_gate.duplicate(true)
 	configured_game_date_unix = game_date_unix
 	if is_instance_valid(owned_plot_gate_construction_manager):
-		owned_plot_gate_construction_manager.call("configure_state", configured_owned_plot_gates, configured_pending_owned_plot_gate, configured_game_date_unix)
+		owned_plot_gate_construction_manager.call("configure_state", configured_owned_plot_gates, configured_pending_owned_plot_gate, configured_game_date_unix, _get_accessible_plot_ids_for_gate_manager())
 		owned_plot_gate_construction_manager.call("set_clock_paused", configured_game_clock_paused)
 
 
@@ -369,6 +369,19 @@ func _ensure_default_land_parcels() -> void:
 		parcel["access_status"] = "accessible" if access_granted else "locked"
 		parcel["tenure_status"] = tenure_status if access_granted else "not_acquired"
 		land_parcels.append(parcel)
+
+
+func _get_accessible_plot_ids_for_gate_manager() -> Array:
+	var result: Array = [STARTER_LAND_PARCEL_ID]
+	for parcel_value in land_parcels:
+		if not (parcel_value is Dictionary):
+			continue
+		var parcel: Dictionary = parcel_value
+		var parcel_id := str(parcel.get("id", ""))
+		var tenure_status := str(parcel.get("tenure_status", ""))
+		if bool(parcel.get("access_granted", false)) and tenure_status in ["starter_access", "owned", "rented"] and not result.has(parcel_id):
+			result.append(parcel_id)
+	return result
 
 
 func _is_land_parcel_accessible(parcel_id: String) -> bool:
@@ -460,6 +473,14 @@ func set_land_parcel_access(parcel_id: String, access_granted: bool, tenure_stat
 			_create_property_gates_for_parcel(gates_root, section_center, section_index, access_granted)
 		_refresh_property_gate_counts(gates_root)
 
+	if is_instance_valid(owned_plot_gate_construction_manager):
+		owned_plot_gate_construction_manager.call(
+			"configure_state",
+			configured_owned_plot_gates,
+			configured_pending_owned_plot_gate,
+			configured_game_date_unix,
+			_get_accessible_plot_ids_for_gate_manager()
+		)
 	_refresh_explore_section_buttons()
 	return true
 
@@ -1836,8 +1857,8 @@ func _build_campus_sections_batched(progress_start: float, progress_end: float) 
 	ground_construction_manager.call("set_clock_paused", configured_game_clock_paused)
 	_synchronize_plot_grass_chunks_with_ground_surfaces()
 
-	# Player-owned entrance gates have their own root and installer. The older
-	# Property_Gates above continue to protect unowned plots and are not altered.
+	# The owned-plot manager creates interactive Wooden defaults on accessible
+	# plots; Property_Gates supplies matching locked Wooden barriers.
 	owned_plot_gate_construction_manager = OwnedPlotGateConstructionManagerScript.new()
 	owned_plot_gate_construction_manager.name = "Owned_Plot_Gate_Construction_Manager"
 	add_child(owned_plot_gate_construction_manager)
@@ -1845,7 +1866,8 @@ func _build_campus_sections_batched(progress_start: float, progress_end: float) 
 		"initialize",
 		configured_owned_plot_gates,
 		configured_pending_owned_plot_gate,
-		configured_game_date_unix
+		configured_game_date_unix,
+		_get_accessible_plot_ids_for_gate_manager()
 	)
 	owned_plot_gate_construction_manager.call("set_clock_paused", configured_game_clock_paused)
 
@@ -2396,9 +2418,8 @@ func _add_fence_multimesh(
 
 
 func _create_property_gates_for_parcel(gates_root: Node3D, section_center: Vector3, section_index: int, parcel_accessible: bool) -> int:
-	# LAND-01 is the player's starter plot. Its entrances are rendered and
-	# operated by Owned_Plot_Gate_Construction_Manager, including its free
-	# operable wooden gate, so it must never receive an inert locked barrier.
+	# LAND-01 is managed as the starter plot, but all other accessible plots
+	# receive the same interactive free Wooden Gate default.
 	if section_index == 0:
 		gates_root.set_meta("starter_plot_gate_managed_by", "owned_plot_gate_construction_manager")
 		return 0
@@ -2444,10 +2465,10 @@ func _build_locked_property_gate(gates_root: Node3D, section_center: Vector3, se
 	gate.set_meta("gate_front_faces_internal_road", true)
 	gate.set_meta("gate_locked", not parcel_accessible)
 	gate.set_meta("blocks_player", true)
-	gate.set_meta("gate_design_id", "standard")
-	gate.set_meta("gate_model_id", "standard")
-	gate.set_meta("gate_asset_source", "project_factory_standard_gate")
-	gate.set_meta("gate_factory_scene_path", CAMPUS_STANDARD_GATE_SCENE_PATH)
+	gate.set_meta("gate_design_id", "wooden")
+	gate.set_meta("gate_model_id", "wooden")
+	gate.set_meta("gate_asset_source", "authored_wooden_plot_gate_scene")
+	gate.set_meta("gate_factory_scene_path", CAMPUS_WOODEN_GATE_SCENE_PATH)
 	gate.add_to_group("locked_land_gates")
 
 	var gate_offset := Vector3.ZERO
@@ -2470,17 +2491,17 @@ func _build_locked_property_gate(gates_root: Node3D, section_center: Vector3, se
 			return null
 	gate.position = section_center + gate_offset
 
-	var compact_model := GateAssetsScript.create_campus_standard_gate_visual()
+	var compact_model := GateAssetsScript.create_campus_wooden_gate_visual()
 	if not is_instance_valid(compact_model):
-		push_error("[Campus] The shared compact Project Factory Standard Gate visual could not be created.")
+		push_error("[Campus] The shared compact Wooden Gate visual could not be created.")
 		gate.free()
 		return null
-	# The locked campus barrier uses the exact factory geometry, but keeps only
-	# shared static mesh batches and its own access collider; it has no gate controller.
+	# Locked plots keep the authored Wooden geometry, compacted into shared
+	# static mesh batches plus a blocking access collider; no controller is needed.
 	gate.add_child(compact_model)
 	_apply_gate_render_budget(compact_model)
 	gate.set_meta("gate_material_pipeline", str(compact_model.get_meta("gate_material_pipeline", "")))
-	gate.set_meta("gate_factory_finish_applied", bool(compact_model.get_meta("gate_factory_surface_finish_applied", false)))
+	gate.set_meta("gate_wooden_finish_applied", bool(compact_model.get_meta("gate_wooden_finish_applied", false)))
 	gate.set_meta("gate_mobile_merged_mesh_batches", compact_model.get_child_count())
 	gate.set_meta("gate_mobile_shared_geometry_resources", true)
 

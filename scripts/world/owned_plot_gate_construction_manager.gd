@@ -27,6 +27,7 @@ const WORKER_STANDOFF := 1.8
 
 var _installed_gates: Dictionary = {}
 var _pending: Dictionary = {}
+var _accessible_plot_ids: Dictionary = {}
 var _game_date_unix := 1577836800.0
 var _clock_paused := false
 var _asset_root: Node3D
@@ -46,7 +47,7 @@ var _gate_worksite_root: Node3D
 var _last_assembly_stage := -1
 
 
-func initialize(installed_gates: Dictionary, pending_gate: Dictionary, game_date_unix: float) -> void:
+func initialize(installed_gates: Dictionary, pending_gate: Dictionary, game_date_unix: float, accessible_plot_ids: Array = []) -> void:
 	name = "Owned_Plot_Gate_Construction_Manager"
 	_game_date_unix = game_date_unix
 	_asset_root = AuthoredSceneLoader.instantiate_scene("res://scenes/owned_plot_gate_assets_root.tscn", "Owned Plot Gate Asset Root") as Node3D
@@ -63,19 +64,30 @@ func initialize(installed_gates: Dictionary, pending_gate: Dictionary, game_date
 	set_meta("machinery_enabled", false)
 	set_meta("installation_method", "three_worker_material_collection_carrying_positioning_and_tool_installation_no_machines")
 	set_meta("worker_animation_source", "shared_fence_worker_actor_and_realistic_human_asset")
-	configure_state(installed_gates, pending_gate, game_date_unix)
+	configure_state(installed_gates, pending_gate, game_date_unix, accessible_plot_ids)
 
 
-func configure_state(installed_gates: Dictionary, pending_gate: Dictionary, game_date_unix: float) -> void:
+func configure_state(installed_gates: Dictionary, pending_gate: Dictionary, game_date_unix: float, accessible_plot_ids: Array = []) -> void:
 	var previous_installed_gates := _installed_gates.duplicate(true)
 	var previous_pending := _pending.duplicate(true)
+	var previous_accessible_plot_ids := _accessible_plot_ids.duplicate(true)
+	if not accessible_plot_ids.is_empty() or _accessible_plot_ids.is_empty():
+		_accessible_plot_ids.clear()
+		_accessible_plot_ids[STARTER_PLOT_ID] = true
+		for plot_id_value in accessible_plot_ids:
+			var plot_id := str(plot_id_value).strip_edges()
+			if not plot_id.begins_with("LAND-"):
+				continue
+			var plot_number := int(plot_id.get_slice("-", 1))
+			if plot_number >= 1 and plot_number <= 32:
+				_accessible_plot_ids[plot_id] = true
 	var previous_pending_plot := str(_pending.get("plot_id", ""))
 	_installed_gates = installed_gates.duplicate(true)
 	_pending = pending_gate.duplicate(true)
 	_game_date_unix = game_date_unix
 	_active_plot_id = str(_pending.get("plot_id", "LAND-01")) if not _pending.is_empty() else ""
 
-	if previous_installed_gates != _installed_gates or previous_pending != _pending or (is_instance_valid(_asset_root) and _asset_root.get_child_count() == 0):
+	if previous_installed_gates != _installed_gates or previous_pending != _pending or previous_accessible_plot_ids != _accessible_plot_ids or (is_instance_valid(_asset_root) and _asset_root.get_child_count() == 0):
 		_sync_installed_gate_models()
 
 	if not _pending.is_empty():
@@ -236,13 +248,15 @@ func _sync_installed_gate_models() -> void:
 	var pending_plot_id := str(_pending.get("plot_id", ""))
 	var installed_plot_count := 0
 
-	# The starter plot receives its free authored Wooden Gate until a paid
-	# Standard, Premium, Luxury or Elite upgrade is installed.
-	var rendered_gates := _installed_gates.duplicate(true)
-	if not rendered_gates.has(STARTER_PLOT_ID):
-		rendered_gates[STARTER_PLOT_ID] = STARTER_GATE_DESIGN_ID
+	# Every accessible plot receives its own Wooden Gate unless that exact
+	# plot ID has a completed paid gate design saved against it.
+	var rendered_gates: Dictionary = {}
+	for plot_id_value in _accessible_plot_ids.keys():
+		var plot_id := str(plot_id_value)
+		rendered_gates[plot_id] = str(_installed_gates.get(plot_id, STARTER_GATE_DESIGN_ID))
 	set_meta("starter_gate_default_design_id", STARTER_GATE_DESIGN_ID)
 	set_meta("starter_wooden_gate_active", str(rendered_gates.get(STARTER_PLOT_ID, "")) == STARTER_GATE_DESIGN_ID and pending_plot_id != STARTER_PLOT_ID)
+	set_meta("accessible_plot_gate_count", _accessible_plot_ids.size())
 
 	for plot_id_value in rendered_gates.keys():
 		var plot_id := str(plot_id_value)
