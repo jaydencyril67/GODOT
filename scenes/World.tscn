@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://scripts/world/world.gd" id="1_world"]
 [ext_resource type="Script" path="res://scripts/world/rocky_ground.gd" id="2_rocky_ground"]
 [ext_resource type="PackedScene" path="res://scenes/grass_clump.tscn" id="3_grass_clump"]
+[ext_resource type="PackedScene" path="res://scenes/grass_field.tscn" id="4_grass_field"]
 
 [sub_resource type="BoxShape3D" id="WorldFloorCollision"]
 size = Vector3(790.569415, 0.5, 632.455532)
@@ -33,6 +34,8 @@ script = ExtResource("2_rocky_ground")
 [node name="FloorCollision" type="CollisionShape3D" parent="RockyGround"]
 position = Vector3(0, 0.2, 0)
 shape = SubResource("WorldFloorCollision")
+
+[node name="GrassField" parent="." instance=ExtResource("4_grass_field")]
 
 [node name="GrassClumpLeft" parent="." instance=ExtResource("3_grass_clump")]
 position = Vector3(-0.55, 0.2, -1.65)
