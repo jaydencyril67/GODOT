@@ -1503,7 +1503,7 @@ func _build_terrain_batched() -> void:
 	base_ground_material.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
 	terrain.material_override = base_ground_material
 	terrain.set_meta("ground_surface_style", "dense_tileable_bitumen_mineral_aggregate")
-	terrain.set_meta("ground_base_color", "#34383A")
+	terrain.set_meta("ground_base_color", "#101214")
 	terrain.set_meta("ground_texture_repeat_metres", ASPHALT_TEXTURE_REPEAT_METRES)
 	terrain.set_meta("ground_render_strategy", "single_plane_shared_256px_mipmapped_texture")
 	terrain.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
