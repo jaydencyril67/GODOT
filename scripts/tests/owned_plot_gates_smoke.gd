@@ -135,6 +135,15 @@ func _run_test() -> void:
 		if not bool(closed_model.get_meta("gate_roughness_detail_enabled", false)) or closed_model.get_meta("gate_roughness_texture_resolution", Vector2i.ZERO) != Vector2i(128, 128) or not bool(closed_model.get_meta("gate_roughness_texture_mipmaps", false)):
 			_fail("The " + design_id + " gate must receive the shared mipmapped micro-roughness finish.")
 			return
+		var render_budget_nodes := closed_model.find_children("*", "GeometryInstance3D", true, false)
+		if render_budget_nodes.is_empty() or not bool(closed_model.get_meta("gate_render_budget_applied", false)):
+			_fail("The " + design_id + " gate is missing its view- and distance-based rendering budget.")
+			return
+		for render_node_value in render_budget_nodes:
+			var render_node := render_node_value as GeometryInstance3D
+			if not is_equal_approx(render_node.visibility_range_end, GateAssetsScript.CAMPUS_GATE_VISIBILITY_END) or render_node.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or render_node.ignore_occlusion_culling:
+				_fail("The " + design_id + " gate must be frustum/occlusion-cull eligible, distance-limited and shadow-free.")
+				return
 		for roughness_node_type in ["MeshInstance3D", "MultiMeshInstance3D"]:
 			for roughness_node_value in closed_model.find_children("*", roughness_node_type, true, false):
 				var roughness_material: StandardMaterial3D
