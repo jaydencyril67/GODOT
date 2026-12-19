@@ -121,24 +121,44 @@ void fragment() {
 
     if (camera_distance < 70.0) {
         vec2 particle_grid = colour_position * 1.65;
-        vec2 particle_cell = floor(particle_grid);
-        vec2 particle_local = fract(particle_grid);
-        float particle_seed = hash21(particle_cell + 17.2);
-        vec2 particle_center = vec2(
-            hash21(particle_cell + 21.7),
-            hash21(particle_cell + 31.4)
-        ) * 0.72 + 0.14;
-        float particle_radius = mix(0.035, 0.105, hash21(particle_cell + 43.8));
-        float particle_shape = 1.0 - smoothstep(
-            particle_radius * 0.58,
-            particle_radius,
-            length(particle_local - particle_center)
+        // Derivatives estimate how much world-space detail one screen pixel covers.
+        // A particle's maximum diameter is 0.21 particle-grid units, so skip
+        // the entire particle pattern when even its largest mark is sub-pixel.
+        float particle_pixel_footprint = max(
+            fwidth(particle_grid.x),
+            fwidth(particle_grid.y)
         );
-        float particle_mask = particle_shape * step(0.76, particle_seed);
+        float particle_mask = 0.0;
+        if (particle_pixel_footprint < 0.21) {
+            vec2 particle_cell = floor(particle_grid);
+            vec2 particle_local = fract(particle_grid);
+            float particle_seed = hash21(particle_cell + 17.2);
+            vec2 particle_center = vec2(
+                hash21(particle_cell + 21.7),
+                hash21(particle_cell + 31.4)
+            ) * 0.72 + 0.14;
+            float particle_radius = mix(0.035, 0.105, hash21(particle_cell + 43.8));
+            float particle_shape = 1.0 - smoothstep(
+                particle_radius * 0.58,
+                particle_radius,
+                length(particle_local - particle_center)
+            );
+            particle_mask = particle_shape * step(0.76, particle_seed);
+        }
 
-        vec2 grain_cell = floor(colour_position * 5.2);
-        float grain_seed = hash21(grain_cell + 61.3);
-        float grain_mask = smoothstep(0.965, 0.995, grain_seed);
+        // Grain marks occupy a 5.2-cells-per-metre grid. Skip their hash
+        // and mask work once a screen pixel covers a full grain cell.
+        vec2 grain_grid = colour_position * 5.2;
+        float grain_pixel_footprint = max(
+            fwidth(grain_grid.x),
+            fwidth(grain_grid.y)
+        );
+        float grain_mask = 0.0;
+        if (grain_pixel_footprint < 1.0) {
+            vec2 grain_cell = floor(grain_grid);
+            float grain_seed = hash21(grain_cell + 61.3);
+            grain_mask = smoothstep(0.965, 0.995, grain_seed);
+        }
 
         float patch_tone = value_noise(colour_position * 0.045 + vec2(19.3, 7.1));
         float fine_tone = value_noise(colour_position * 0.16 + vec2(4.7, 31.8));
