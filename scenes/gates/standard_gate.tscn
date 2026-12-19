@@ -4,7 +4,7 @@
 albedo_color = Color(0.94, 0.95, 0.97, 1)
 metallic = 0.0
 roughness = 0.84
-shading_mode = 1
+shading_mode = 0
 
 [sub_resource type="BoxShape3D" id="LeafCollisionShape"]
 size = Vector3(3.35, 2.1, 0.3)
@@ -92,12 +92,15 @@ collision_mask = 1
 metadata/gate_scene_design = "standard"
 metadata/gate_design_id = "standard"
 metadata/gate_leaf_count = 2
+metadata/gate_support_pier_count = 2
 metadata/gate_total_opening_width_metres = 6.7
 metadata/gate_leaf_width_metres = 3.35
 metadata/gate_leaf_height_metres = 2.1
 metadata/gate_picket_count_per_leaf = 36
 metadata/gate_total_picket_count = 72
 metadata/gate_x_cross_brace_count_per_leaf = 4
+metadata/gate_crossed_rod_design = "front_and_rear_full_x_braces"
+metadata/gate_mesh_batch_count = 12
 metadata/gate_white_geometry_only = true
 metadata/gate_textures_used = false
 metadata/gate_runtime_generation = false
@@ -162,8 +165,8 @@ mesh = SubResource("UnitBarMesh")
 material_override = SubResource("WhiteGeometry")
 
 [node name="Pier_Base_Band" type="MeshInstance3D" parent="GateModel_standard/GateSupportPier_Left"]
-position = Vector3(0, 0.42, 0)
-scale = Vector3(0.62, 0.075, 0.70)
+position = Vector3(0, 0.30, 0)
+scale = Vector3(0.62, 0.20, 0.70)
 mesh = SubResource("UnitBarMesh")
 material_override = SubResource("WhiteGeometry")
 
@@ -219,8 +222,8 @@ mesh = SubResource("UnitBarMesh")
 material_override = SubResource("WhiteGeometry")
 
 [node name="Pier_Base_Band" type="MeshInstance3D" parent="GateModel_standard/GateSupportPier_Right"]
-position = Vector3(0, 0.42, 0)
-scale = Vector3(0.62, 0.075, 0.70)
+position = Vector3(0, 0.30, 0)
+scale = Vector3(0.62, 0.20, 0.70)
 mesh = SubResource("UnitBarMesh")
 material_override = SubResource("WhiteGeometry")
 
