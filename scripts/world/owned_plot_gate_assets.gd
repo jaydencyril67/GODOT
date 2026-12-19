@@ -236,7 +236,13 @@ static func _build_campus_standard_gate_visual_cache(source_model: Node3D) -> vo
 					_campus_standard_gate_fallback_material.vertex_color_use_as_albedo = true
 					_campus_standard_gate_fallback_material.roughness = 0.56
 				material = _campus_standard_gate_fallback_material
-			var primitive: int = mesh_instance.mesh.surface_get_primitive_type(surface_index)
+			# Built-in PrimitiveMesh resources (BoxMesh, CylinderMesh, etc.) expose
+			# triangle surfaces but do not implement ArrayMesh surface query methods.
+			# Query the primitive type only for ArrayMesh; treat other Mesh surfaces
+			# as triangles so authored factory geometry remains compatible.
+			var primitive: int = Mesh.PRIMITIVE_TRIANGLES
+			if mesh_instance.mesh is ArrayMesh:
+				primitive = (mesh_instance.mesh as ArrayMesh).surface_get_primitive_type(surface_index)
 			if primitive != Mesh.PRIMITIVE_TRIANGLES:
 				continue
 			var material_key := str(material.get_instance_id()) + "_triangles"
