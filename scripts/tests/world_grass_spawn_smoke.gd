@@ -108,12 +108,24 @@ func _run_smoke_test() -> void:
 		if patch.custom_aabb.size.x < 22.0 or patch.custom_aabb.size.z < 22.0:
 			_fail("A shrub patch has a culling bound that is too small.")
 			return
+		var transform_buffer: PackedFloat32Array = patch.multimesh.buffer
 		for instance_index in range(patch.multimesh.instance_count):
-			var transform := patch.multimesh.get_instance_transform(instance_index)
-			var instance_scale := transform.basis.get_scale().y
+			var buffer_index := instance_index * 12
+			# MultiMesh.buffer is the authoritative row-major draw data.
+			# get_instance_transform() may return identity after set_buffer().
+			var instance_scale := Vector3(
+				transform_buffer[buffer_index + 1],
+				transform_buffer[buffer_index + 5],
+				transform_buffer[buffer_index + 9]
+			).length()
 			min_scale = minf(min_scale, instance_scale)
 			max_scale = maxf(max_scale, instance_scale)
-			shrub_positions.append(patch.position + transform.origin)
+			var instance_origin := Vector3(
+				transform_buffer[buffer_index + 3],
+				transform_buffer[buffer_index + 7],
+				transform_buffer[buffer_index + 11]
+			)
+			shrub_positions.append(patch.position + instance_origin)
 		total += patch.multimesh.instance_count
 		patch_count += 1
 
