@@ -174,7 +174,7 @@ func _run_test() -> void:
 
 	for coverage_index in range(16):
 		if coverage[coverage_index] < 5000:
-			_fail("Grass coverage must be spread across every section of the 64 x 64 m floor, not one narrow strip.")
+			_fail("Grass coverage bin %d contains only %d tufts; expected at least 5,000 across the full floor." % [coverage_index, coverage[coverage_index]])
 			return
 
 	var ground_base := grass_floor.get_node_or_null("Ground_Base") as MeshInstance3D
