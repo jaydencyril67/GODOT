@@ -381,7 +381,7 @@ cast_shadow = 1
 [node name="Left_Structural_Cross_Rail_01" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf"]
 position = Vector3(1.675, 0.46, 0)
 rotation = Vector3(0, 0, 1.570796)
-scale = Vector3(0.11, 3.02, 0.11)
+scale = Vector3(0.11, 2.80, 0.11)
 mesh = SubResource("RoundedRodMesh")
 material_override = SubResource("GateMetal_Dark")
 cast_shadow = 1
@@ -389,7 +389,7 @@ cast_shadow = 1
 [node name="Left_Structural_Cross_Rail_02" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf"]
 position = Vector3(1.675, 0.91, 0)
 rotation = Vector3(0, 0, 1.570796)
-scale = Vector3(0.11, 3.02, 0.11)
+scale = Vector3(0.11, 2.80, 0.11)
 mesh = SubResource("RoundedRodMesh")
 material_override = SubResource("GateMetal_Dark")
 cast_shadow = 1
@@ -397,7 +397,7 @@ cast_shadow = 1
 [node name="Left_Structural_Cross_Rail_03" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf"]
 position = Vector3(1.675, 1.39, 0)
 rotation = Vector3(0, 0, 1.570796)
-scale = Vector3(0.11, 3.02, 0.11)
+scale = Vector3(0.11, 2.80, 0.11)
 mesh = SubResource("RoundedRodMesh")
 material_override = SubResource("GateMetal_Dark")
 cast_shadow = 1
@@ -405,7 +405,7 @@ cast_shadow = 1
 [node name="Left_Structural_Cross_Rail_04" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf"]
 position = Vector3(1.675, 1.82, 0)
 rotation = Vector3(0, 0, 1.570796)
-scale = Vector3(0.11, 3.02, 0.11)
+scale = Vector3(0.11, 2.80, 0.11)
 mesh = SubResource("RoundedRodMesh")
 material_override = SubResource("GateMetal_Dark")
 cast_shadow = 1
@@ -568,7 +568,7 @@ cast_shadow = 1
 [node name="Right_Structural_Cross_Rail_01" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf"]
 position = Vector3(1.675, 0.46, 0)
 rotation = Vector3(0, 0, 1.570796)
-scale = Vector3(0.11, 3.02, 0.11)
+scale = Vector3(0.11, 2.80, 0.11)
 mesh = SubResource("RoundedRodMesh")
 material_override = SubResource("GateMetal_Dark")
 cast_shadow = 1
@@ -576,7 +576,7 @@ cast_shadow = 1
 [node name="Right_Structural_Cross_Rail_02" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf"]
 position = Vector3(1.675, 0.91, 0)
 rotation = Vector3(0, 0, 1.570796)
-scale = Vector3(0.11, 3.02, 0.11)
+scale = Vector3(0.11, 2.80, 0.11)
 mesh = SubResource("RoundedRodMesh")
 material_override = SubResource("GateMetal_Dark")
 cast_shadow = 1
@@ -584,7 +584,7 @@ cast_shadow = 1
 [node name="Right_Structural_Cross_Rail_03" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf"]
 position = Vector3(1.675, 1.39, 0)
 rotation = Vector3(0, 0, 1.570796)
-scale = Vector3(0.11, 3.02, 0.11)
+scale = Vector3(0.11, 2.80, 0.11)
 mesh = SubResource("RoundedRodMesh")
 material_override = SubResource("GateMetal_Dark")
 cast_shadow = 1
@@ -592,7 +592,7 @@ cast_shadow = 1
 [node name="Right_Structural_Cross_Rail_04" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf"]
 position = Vector3(1.675, 1.82, 0)
 rotation = Vector3(0, 0, 1.570796)
-scale = Vector3(0.11, 3.02, 0.11)
+scale = Vector3(0.11, 2.80, 0.11)
 mesh = SubResource("RoundedRodMesh")
 material_override = SubResource("GateMetal_Dark")
 cast_shadow = 1
