@@ -1,4 +1,4 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/world.gd" id="1_world"]
 [ext_resource type="ArrayMesh" path="res://scenes/world/white_ground_relief_mesh.tres" id="2_relief"]
@@ -7,6 +7,12 @@
 albedo_color = Color(0.24, 0.135, 0.055, 1)
 metallic = 0.0
 roughness = 1.0
+
+[sub_resource type="PlaneMesh" id="SandGroundBaseMesh"]
+material = SubResource("SandGroundMaterial")
+size = Vector2(1000, 800)
+subdivide_width = 192
+subdivide_depth = 154
 
 [sub_resource type="BoxShape3D" id="WhiteFloorCollision"]
 size = Vector3(1000, 0.5, 800)
@@ -26,6 +32,11 @@ directional_shadow_max_distance = 250.0
 position = Vector3(0, -0.25, 0)
 collision_layer = 1
 collision_mask = 1
+
+[node name="SandGroundBaseGeometry" type="MeshInstance3D" parent="WhiteFloor"]
+position = Vector3(0, 0.01, 0)
+mesh = SubResource("SandGroundBaseMesh")
+cast_shadow = 0
 
 [node name="RoughReliefGeometry" type="MeshInstance3D" parent="WhiteFloor"]
 position = Vector3(0, 0.25, 0)
