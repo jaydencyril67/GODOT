@@ -661,7 +661,7 @@ func _normalize_owned_plot_gate_design_ids() -> bool:
 		var installed_gates: Dictionary = installed_value
 		for plot_id_value in installed_gates.keys():
 			var canonical_id := _migrate_saved_gate_design_id(str(installed_gates[plot_id_value]))
-			if canonical_id in ["standard", "premium", "luxury", "elite"]:
+			if canonical_id in ["wooden", "standard", "premium", "luxury", "elite"]:
 				normalized_installed[str(plot_id_value)] = canonical_id
 			elif not str(installed_gates[plot_id_value]).is_empty():
 				push_warning("[DigitalWorld] Removed an unrecognized saved gate ID during catalogue normalization.")
