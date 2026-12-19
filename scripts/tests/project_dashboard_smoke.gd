@@ -3,6 +3,7 @@ extends SceneTree
 const ProjectDashboardScene: PackedScene = preload("res://scenes/project_dashboard.tscn")
 const BuildingCostEngineScript = preload("res://scripts/world/building_cost_engine.gd")
 const EXPECTED_GATES := ["standard", "modern", "premium", "high_security"]
+const EXPECTED_GATE_NAMES := ["Standard", "Premium", "Luxury", "Elite"]
 const EXPECTED_FENCES := ["wooden", "concrete_block", "modern_steel", "premium_architectural"]
 const EXPECTED_GROUNDS := ["natural_grass", "concrete_ground", "asphalt_ground", "interlock_tiles"]
 
@@ -168,6 +169,10 @@ func _run_test() -> void:
 		var gate_id: String = EXPECTED_GATES[gate_index]
 		if str(dashboard.get_meta("current_catalogue_design_id", "")) != gate_id or str(dashboard.get_meta("current_catalogue_design_type", "")) != "gate":
 			_fail("Gates navigation selected the wrong design: " + gate_id)
+			return
+		var gate_title := dashboard.find_child("MarketplaceDesignTitle", true, false) as Label
+		if gate_title == null or gate_title.text != EXPECTED_GATE_NAMES[gate_index]:
+			_fail("The " + gate_id + " catalogue item must display " + EXPECTED_GATE_NAMES[gate_index] + " as its exact tier name.")
 			return
 		var gate_preview := dashboard.find_child("MarketplacePreview", true, false) as SubViewportContainer
 		var gate_preview_root := dashboard.find_child("PreviewModelRoot", true, false) as Node3D
