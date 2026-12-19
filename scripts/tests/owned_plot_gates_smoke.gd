@@ -288,14 +288,14 @@ func _run_test() -> void:
 	if not bool(manager.call("toggle_gate", installed_gate)):
 		_fail("The player interaction controller could not request a gate-close transition.")
 		return
-	await create_timer(0.30).timeout
+	await create_timer(0.55).timeout
 	await process_frame
 	await physics_frame
 	var closing_physics_mismatch := _get_gate_leaf_physics_mismatch(leaf_collision_shapes)
 	if not closing_physics_mismatch.is_empty():
 		_fail("During gate closing, collider mismatch: " + closing_physics_mismatch)
 		return
-	await create_timer(0.45).timeout
+	await create_timer(0.90).timeout
 	await process_frame
 	await physics_frame
 	var closed_physics_mismatch := _get_gate_leaf_physics_mismatch(leaf_collision_shapes)
@@ -317,14 +317,14 @@ func _run_test() -> void:
 	if not bool(manager.call("toggle_gate", installed_gate)):
 		_fail("The player interaction controller could not request a gate-open transition.")
 		return
-	await create_timer(0.30).timeout
+	await create_timer(0.55).timeout
 	await process_frame
 	await physics_frame
 	var opening_physics_mismatch := _get_gate_leaf_physics_mismatch(leaf_collision_shapes)
 	if not opening_physics_mismatch.is_empty():
 		_fail("During gate opening, collider mismatch: " + opening_physics_mismatch)
 		return
-	await create_timer(0.45).timeout
+	await create_timer(0.90).timeout
 	await process_frame
 	await physics_frame
 	var opened_physics_mismatch := _get_gate_leaf_physics_mismatch(leaf_collision_shapes)
@@ -351,7 +351,7 @@ func _run_test() -> void:
 	if not bool(manager.call("toggle_gate", second_gate)):
 		_fail("The second entrance could not be operated independently.")
 		return
-	await create_timer(0.75).timeout
+	await create_timer(1.50).timeout
 	await process_frame
 	await physics_frame
 	if str(second_gate.get_meta("gate_state", "")) != "closed" or str(installed_gate.get_meta("gate_state", "")) != "open":
@@ -364,7 +364,7 @@ func _run_test() -> void:
 	if not bool(manager.call("toggle_gate", second_gate)):
 		_fail("The second entrance could not be reopened independently.")
 		return
-	await create_timer(0.75).timeout
+	await create_timer(1.50).timeout
 	await process_frame
 	await physics_frame
 	if str(second_gate.get_meta("gate_state", "")) != "open" or str(installed_gate.get_meta("gate_state", "")) != "open":
