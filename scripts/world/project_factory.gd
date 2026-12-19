@@ -93,6 +93,8 @@ func _build_environment() -> void:
 	if is_instance_valid(factory_sun):
 		factory_sun.shadow_enabled = true
 		factory_sun.directional_shadow_max_distance = 64.0
+	set_meta("environment_realtime_shadow_maps", is_instance_valid(factory_sun) and factory_sun.shadow_enabled)
+	set_meta("project_factory_directional_shadows_enabled", is_instance_valid(factory_sun) and factory_sun.shadow_enabled)
 
 func _build_player() -> void:
 	player = CharacterBody3D.new()
