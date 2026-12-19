@@ -37,8 +37,10 @@ func _run_test() -> void:
 		return
 	var shared_model_a := shared_gate_a.get_node_or_null("GateModel_standard") as Node3D
 	var shared_model_b := shared_gate_b.get_node_or_null("GateModel_standard") as Node3D
-	var shared_mesh_a := shared_model_a.find_child("*", "MeshInstance3D", true, false) as MeshInstance3D if shared_model_a != null else null
-	var shared_mesh_b := shared_model_b.find_child("*", "MeshInstance3D", true, false) as MeshInstance3D if shared_model_b != null else null
+	var shared_mesh_array_a: Array[Node] = shared_model_a.find_children("*", "MeshInstance3D", true, false) if shared_model_a != null else []
+	var shared_mesh_array_b: Array[Node] = shared_model_b.find_children("*", "MeshInstance3D", true, false) if shared_model_b != null else []
+	var shared_mesh_a := shared_mesh_array_a[0] as MeshInstance3D if not shared_mesh_array_a.is_empty() else null
+	var shared_mesh_b := shared_mesh_array_b[0] as MeshInstance3D if not shared_mesh_array_b.is_empty() else null
 	var shared_pivot_a := shared_model_a.get_node_or_null("GateLeafPivot_Left") as Node3D if shared_model_a != null else null
 	var shared_pivot_b := shared_model_b.get_node_or_null("GateLeafPivot_Left") as Node3D if shared_model_b != null else null
 	if shared_mesh_a == null or shared_mesh_b == null or shared_mesh_a.mesh != shared_mesh_b.mesh:
