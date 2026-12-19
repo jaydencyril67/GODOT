@@ -175,12 +175,11 @@ func _run_test() -> void:
 		_fail("An installed player-owned gate must appear beneath its own dedicated campus asset root.")
 		return
 	var installed_gate_model := installed_gate.get_node_or_null("GateModel_standard") as Node3D
-	if installed_gate_model == null or str(installed_gate_model.get_meta("gate_material_pipeline", "")) != "authored_vertex_colour_finish_preserved":
-		_fail("Installed Standard Gate must retain its authored vertex-colour finish.")
+	if installed_gate_model == null or str(installed_gate_model.get_meta("gate_material_pipeline", "")) != GateMaterialLibraryScript.FACTORY_SURFACE_PIPELINE or not bool(installed_gate_model.get_meta("gate_factory_surface_finish_applied", false)):
+		_fail("Installed Standard Gate must retain the complete Project Factory PBR finish.")
 		return
-	var installed_finish_error := _verify_standard_vertex_colour_finish(installed_gate_model)
-	if not installed_finish_error.is_empty():
-		_fail("Installed Standard Gate vertex-colour finish: " + installed_finish_error)
+	if not bool(installed_gate_model.get_meta("gate_roughness_detail_enabled", false)):
+		_fail("Installed Standard Gate must retain the shared micro-roughness surface detail.")
 		return
 	var installed_ornament_error := _verify_standard_ornamental_lattice(installed_gate_model)
 	if not installed_ornament_error.is_empty():
