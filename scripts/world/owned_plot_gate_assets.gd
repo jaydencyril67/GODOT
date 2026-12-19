@@ -241,10 +241,10 @@ static func _build_campus_standard_gate_visual_cache(source_model: Node3D) -> vo
 				continue
 			var material_key := str(material.get_instance_id()) + "_triangles"
 			if not tools.has(material_key):
-				var surface_tool := SurfaceTool.new()
-				surface_tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-				surface_tool.set_material(material)
-				tools[material_key] = surface_tool
+				var new_surface_tool := SurfaceTool.new()
+				new_surface_tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+				new_surface_tool.set_material(material)
+				tools[material_key] = new_surface_tool
 				tool_materials[material_key] = material
 			var tool := tools[material_key] as SurfaceTool
 			tool.append_from(mesh_instance.mesh, surface_index, local_transform)
@@ -272,18 +272,18 @@ static func _build_campus_standard_gate_visual_cache(source_model: Node3D) -> vo
 				compact_multi.set_instance_color(instance_index, source_multi.get_instance_color(instance_index))
 			if source_multi.use_custom_data:
 				compact_multi.set_instance_custom_data(instance_index, source_multi.get_instance_custom_data(instance_index))
-		var material: Material = multi_instance.material_override
-		if material == null and source_multi.mesh.get_surface_count() == 1:
-			material = source_multi.mesh.surface_get_material(0)
+		var multi_material: Material = multi_instance.material_override
+		if multi_material == null and source_multi.mesh.get_surface_count() == 1:
+			multi_material = source_multi.mesh.surface_get_material(0)
 		_campus_standard_gate_visual_cache.append({
 			"kind":"multimesh",
 			"multimesh":compact_multi,
-			"material":material
+			"material":multi_material
 		})
 
 	for material_key in tools.keys():
-		var surface_tool := tools[material_key] as SurfaceTool
-		var combined_mesh := surface_tool.commit()
+		var built_surface_tool := tools[material_key] as SurfaceTool
+		var combined_mesh := built_surface_tool.commit()
 		if combined_mesh == null or combined_mesh.get_surface_count() == 0:
 			continue
 		_campus_standard_gate_visual_cache.append({
