@@ -236,7 +236,7 @@ static func _build_campus_standard_gate_visual_cache(source_model: Node3D) -> vo
 					_campus_standard_gate_fallback_material.vertex_color_use_as_albedo = true
 					_campus_standard_gate_fallback_material.roughness = 0.56
 				material = _campus_standard_gate_fallback_material
-			var primitive := mesh_instance.mesh.surface_get_primitive_type(surface_index)
+			var primitive: int = mesh_instance.mesh.surface_get_primitive_type(surface_index)
 			if primitive != Mesh.PRIMITIVE_TRIANGLES:
 				continue
 			var material_key := str(material.get_instance_id()) + "_triangles"
