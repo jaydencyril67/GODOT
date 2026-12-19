@@ -62,23 +62,28 @@ func _run_test() -> void:
 	var left_rods := left_leaf.get_node_or_null("Left_Vertical_Rods_Batch") as MultiMeshInstance3D
 	var right_rods := right_leaf.get_node_or_null("Right_Vertical_Rods_Batch") as MultiMeshInstance3D
 	var left_collars := left_leaf.get_node_or_null("Left_Rod_Collars_Batch") as MultiMeshInstance3D
+	var right_collars := right_leaf.get_node_or_null("Right_Rod_Collars_Batch") as MultiMeshInstance3D
 	var left_finials := left_leaf.get_node_or_null("Left_Rod_Finials_Batch") as MultiMeshInstance3D
+	var right_finials := right_leaf.get_node_or_null("Right_Rod_Finials_Batch") as MultiMeshInstance3D
 	var left_x_braces := left_leaf.get_node_or_null("Left_X_Cross_Braces_Batch") as MultiMeshInstance3D
+	var right_x_braces := right_leaf.get_node_or_null("Right_X_Cross_Braces_Batch") as MultiMeshInstance3D
 	var left_rosettes := left_leaf.get_node_or_null("Left_X_Cross_Centre_Rosettes_Batch") as MultiMeshInstance3D
+	var right_rosettes := right_leaf.get_node_or_null("Right_X_Cross_Centre_Rosettes_Batch") as MultiMeshInstance3D
 	var left_bolts := left_leaf.get_node_or_null("Left_Hinge_Bolt_Heads_Batch") as MultiMeshInstance3D
-	if left_rods == null or right_rods == null or left_collars == null or left_finials == null or left_x_braces == null or left_rosettes == null or left_bolts == null:
+	var right_bolts := right_leaf.get_node_or_null("Right_Hinge_Bolt_Heads_Batch") as MultiMeshInstance3D
+	if left_rods == null or right_rods == null or left_collars == null or right_collars == null or left_finials == null or right_finials == null or left_x_braces == null or right_x_braces == null or left_rosettes == null or right_rosettes == null or left_bolts == null or right_bolts == null:
 		_fail("The Standard Gate is missing its vertical rod, X-brace, finial, collar, rosette or hinge-hardware mesh batches.")
 		return
 	if left_rods.multimesh == null or right_rods.multimesh == null or left_rods.multimesh.instance_count != 36 or right_rods.multimesh.instance_count != 36:
 		_fail("Each Standard Gate leaf must visibly carry 36 vertical rods.")
 		return
-	if left_collars.multimesh == null or left_collars.multimesh.instance_count != 72 or left_finials.multimesh == null or left_finials.multimesh.instance_count != 36:
+	if left_collars.multimesh == null or left_collars.multimesh.instance_count != 72 or right_collars.multimesh == null or right_collars.multimesh.instance_count != 72 or left_finials.multimesh == null or left_finials.multimesh.instance_count != 36 or right_finials.multimesh == null or right_finials.multimesh.instance_count != 36:
 		_fail("Each leaf's repeated rod collars and finials must be present in optimized batches.")
 		return
-	if left_x_braces.multimesh == null or left_x_braces.multimesh.instance_count != 4 or left_rosettes.multimesh == null or left_rosettes.multimesh.instance_count != 2:
+	if left_x_braces.multimesh == null or left_x_braces.multimesh.instance_count != 4 or right_x_braces.multimesh == null or right_x_braces.multimesh.instance_count != 4 or left_rosettes.multimesh == null or left_rosettes.multimesh.instance_count != 2 or right_rosettes.multimesh == null or right_rosettes.multimesh.instance_count != 2:
 		_fail("Each leaf must have a complete X of crossed rods on both faces, with central crossing plates.")
 		return
-	if left_bolts.multimesh == null or left_bolts.multimesh.instance_count != 24 or left_rods.multimesh != right_rods.multimesh:
+	if left_bolts.multimesh == null or left_bolts.multimesh.instance_count != 24 or right_bolts.multimesh == null or right_bolts.multimesh.instance_count != 24 or left_rods.multimesh != right_rods.multimesh:
 		_fail("Repeated gate hardware must be batched and the identical rod mesh resources must be reused by both leaves.")
 		return
 	if left_rods.multimesh.mesh == null or left_x_braces.multimesh.mesh != left_rods.multimesh.mesh or left_collars.multimesh.mesh != left_rods.multimesh.mesh:
@@ -103,6 +108,16 @@ func _run_test() -> void:
 		if gate.get_node_or_null(required_node) == null:
 			_fail("The Standard Gate is missing its authored collision or interaction node: " + required_node)
 			return
+	var leaf_collision := gate.get_node("GateLeafCollision_Left") as CollisionShape3D
+	var leaf_shape := leaf_collision.shape as BoxShape3D if leaf_collision != null else null
+	if leaf_shape == null or not leaf_shape.size.is_equal_approx(Vector3(3.35, 2.1, 0.3)):
+		_fail("The Standard Gate leaf collision must match the Campus leaf dimensions.")
+		return
+	var pier_collision := gate.get_node("GatePillarCollision_Left") as CollisionShape3D
+	var pier_shape := pier_collision.shape as BoxShape3D if pier_collision != null else null
+	if pier_shape == null or not pier_shape.size.is_equal_approx(Vector3(0.6, 2.65, 0.68)):
+		_fail("The Standard Gate support-pier collision must preserve the Campus support envelope.")
+		return
 	if not bool(factory.get_meta("project_factory_standard_gate_present", false)):
 		_fail("Project Factory must report the new Standard Gate preview as present.")
 		return
