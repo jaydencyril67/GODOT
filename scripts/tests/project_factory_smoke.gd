@@ -115,8 +115,8 @@ func _run_test() -> void:
 		if blade_field == null or blade_field.multimesh == null or blade_field.multimesh.instance_count != 32000:
 			_fail("Each grass field must contain 32,000 instanced grass tufts.")
 			return
-		if blade_field.multimesh.visible_instance_count != 32000:
-			_fail("All grass instances must be visible after the staged floor build.")
+		if blade_field.multimesh.visible_instance_count != -1:
+			_fail("The MultiMesh must retain Godot’s -1 all-visible default after the transform buffer is built.")
 			return
 		if blade_field.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_ON:
 			_fail("Grass geometry must cast directional shadows.")
