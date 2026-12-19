@@ -29,56 +29,67 @@ func _run_test() -> void:
 		return
 
 	for expected in EXPECTED_GATES:
-		var design := GateAssetsScript.get_design(str(expected["id"]))
+		var design_id := str(expected["id"])
+		var design := GateAssetsScript.get_design(design_id)
 		if design.is_empty():
-			_fail("The gate asset library is missing " + str(expected["id"]) + ".")
+			_fail("The transferred gate asset library is missing " + design_id + ".")
 			return
-		if int(design.get("price", -1)) != int(expected["price"]):
-			_fail("The " + str(expected["id"]) + " gate price does not match its approved game price.")
+		if int(design.get("price", -1)) != int(expected["price"]) or int(design.get("duration_days", -1)) != int(expected["days"]):
+			_fail("The " + design_id + " gate must preserve the approved saved-game price and installation duration.")
 			return
-		if int(design.get("duration_days", -1)) != int(expected["days"]):
-			_fail("The " + str(expected["id"]) + " gate installation duration is incorrect.")
+		var model_id := GateAssetsScript.get_model_id(design_id)
+		var scene_path := str(design.get("scene_path", ""))
+		var expected_scene_path := "res://scenes/gates/" + model_id + "_gate.tscn"
+		if scene_path != expected_scene_path:
+			_fail("The " + design_id + " catalogue entry must use the matching Project Factory authored gate scene.")
 			return
-		var gate_scene_path := str(design.get("scene_path", ""))
-		if str(expected["id"]) == "standard" and gate_scene_path != "res://scenes/gates/standard_gate_baked.tscn":
-			_fail("The Standard Gate catalogue must use the one authoritative authored scene.")
+		if not ResourceLoader.exists(scene_path):
+			_fail("The transferred " + design_id + " Project Factory gate scene is missing: " + scene_path)
 			return
-		if gate_scene_path.is_empty() or not ResourceLoader.exists(gate_scene_path):
-			_fail("The " + str(expected["id"]) + " gate must resolve to a checked-in authored TSCN scene.")
+		var authored_gate := AuthoredSceneLoader.instantiate_scene(scene_path, "Transferred Project Factory gate probe") as StaticBody3D
+		if authored_gate == null or not authored_gate.has_method("configure_gate_operation") or not authored_gate.has_method("set_gate_open"):
+			_fail("The " + design_id + " Project Factory scene must own its native operation controller.")
 			return
-		var authored_gate_probe := AuthoredSceneLoader.instantiate_scene(gate_scene_path, "Gate scene smoke probe") as StaticBody3D
-		if authored_gate_probe == null:
-			_fail("The " + str(expected["id"]) + " authored gate scene could not instantiate.")
+		var authored_model := authored_gate.get_node_or_null("GateModel_" + model_id) as Node3D
+		if authored_model == null:
+			_fail("The " + design_id + " scene is missing its authored GateModel_" + model_id + " root.")
 			return
-		var authored_gate_model := authored_gate_probe.get_node_or_null("GateModel_" + str(expected["id"])) as Node3D
-		if str(expected["id"]) == "standard" and (
-			bool(authored_gate_probe.get_meta("gate_runtime_generation", true))
-			or authored_gate_probe.get_script() != null
-			or authored_gate_model == null
-			or bool(authored_gate_model.get_meta("gate_runtime_generation", true))
-			or authored_gate_model.get_script() != null
-		):
-			_fail("The Standard Gate must load as a script-free authored scene with no runtime geometry generation.")
+		var operation_mode := str(design.get("operation_mode", ""))
+		if operation_mode == "single_panel_sliding":
+			var panel := authored_model.get_node_or_null(str(design.get("panel_node", ""))) as Node3D
+			if panel == null or authored_gate.get_node_or_null("GatePanelCollision") == null:
+				_fail("The " + design_id + " sliding gate must contain its authored moving panel and matching collider.")
+				return
+			if authored_model.get_node_or_null("GateLeafPivot_Left") != null or authored_model.get_node_or_null("GateLeafPivot_Right") != null:
+				_fail("The " + design_id + " sliding gate must not contain swing-leaf pivots.")
+				return
+		else:
+			if authored_model.get_node_or_null("GateLeafPivot_Left") == null or authored_model.get_node_or_null("GateLeafPivot_Right") == null:
+				_fail("The " + design_id + " hinged gate must retain its two authored leaf pivots.")
+				return
+			if authored_gate.get_node_or_null("GateLeafCollision_Left") == null or authored_gate.get_node_or_null("GateLeafCollision_Right") == null:
+				_fail("The " + design_id + " hinged gate must retain both moving-leaf collision shapes.")
+				return
+		if authored_gate.get_node_or_null("GateInteractionFront") == null or authored_gate.get_node_or_null("GateInteractionRear") == null:
+			_fail("The " + design_id + " scene must retain both authored interaction targets.")
 			return
-		if authored_gate_model == null or authored_gate_probe.get_node_or_null("GateLeafCollision_Left") == null or authored_gate_probe.get_node_or_null("GateLeafCollision_Right") == null:
-			_fail("The " + str(expected["id"]) + " TSCN must own its gate geometry, hinge colliders and moving leaf hierarchy.")
-			return
-		if authored_gate_probe.get_node_or_null("GateInteractionFront") == null or authored_gate_probe.get_node_or_null("GateInteractionRear") == null:
-			_fail("The " + str(expected["id"]) + " TSCN must own both authored interaction targets.")
-			return
-		authored_gate_probe.free()
-		var closed_model := GateAssetsScript.create_gate_model(str(expected["id"]), false)
+		authored_gate.free()
+
+		var closed_model := GateAssetsScript.create_gate_model(design_id, false)
 		if closed_model == null or closed_model.get_child_count() < 4:
-			_fail("The " + str(expected["id"]) + " gate did not build its original 3D geometry.")
+			_fail("The " + design_id + " Project Factory gate did not load its complete authored 3D model.")
 			return
-		var is_standard_gate := str(expected["id"]) == "standard"
-		var is_premium_gate := str(expected["id"]) == "premium"
-		var expected_pipeline := "authored_vertex_colour_finish_preserved" if is_standard_gate else "authored_textureless_black_emerald_finish_preserved" if is_premium_gate else "shared_128px_multi_profile_mipmapped_surface_materials"
-		if str(closed_model.get_meta("gate_material_pipeline", "")) != expected_pipeline:
-			_fail("The " + str(expected["id"]) + " gate did not receive its correct authored/shared material pipeline.")
+		if str(closed_model.get_meta("gate_model_id", "")) != model_id or str(closed_model.get_meta("gate_operation_mode", "")) != operation_mode:
+			_fail("The " + design_id + " transferred model does not match its factory gate identity and operation type.")
+			return
+		if str(closed_model.get_meta("gate_material_pipeline", "")) != GateMaterialLibraryScript.FACTORY_SURFACE_PIPELINE:
+			_fail("The " + design_id + " gate did not receive the shared Project Factory material finish.")
+			return
+		if not bool(closed_model.get_meta("gate_factory_surface_finish_applied", false)) or int(closed_model.get_meta("gate_factory_textured_surface_count", 0)) <= 0:
+			_fail("The " + design_id + " gate must retain its Project Factory PBR surface treatment.")
 			return
 		if not bool(closed_model.get_meta("gate_roughness_detail_enabled", false)) or closed_model.get_meta("gate_roughness_texture_resolution", Vector2i.ZERO) != Vector2i(128, 128) or not bool(closed_model.get_meta("gate_roughness_texture_mipmaps", false)):
-			_fail("The " + str(expected["id"]) + " gate must receive the shared mipmapped micro-roughness finish.")
+			_fail("The " + design_id + " gate must receive the shared mipmapped micro-roughness finish.")
 			return
 		for roughness_node_type in ["MeshInstance3D", "MultiMeshInstance3D"]:
 			for roughness_node_value in closed_model.find_children("*", roughness_node_type, true, false):
@@ -88,75 +99,37 @@ func _run_test() -> void:
 				else:
 					roughness_material = (roughness_node_value as MultiMeshInstance3D).material_override as StandardMaterial3D
 				if roughness_material != null and (roughness_material.roughness_texture == null or not bool(roughness_material.get_meta("gate_roughness_detail", false))):
-					_fail("The " + str(expected["id"]) + " gate contains a surface without shared roughness detail.")
+					_fail("The " + design_id + " gate contains a surface without shared roughness detail.")
 					return
-		if is_standard_gate:
-			var standard_finish_error := _verify_standard_vertex_colour_finish(closed_model)
-			if not standard_finish_error.is_empty():
-				_fail("Standard Gate vertex-colour finish: " + standard_finish_error)
-				return
+		var meshes := closed_model.find_children("*", "MeshInstance3D", true, false)
+		if meshes.size() < 20:
+			_fail("The " + design_id + " gate model does not contain enough authored architectural detail.")
+			return
+		if not closed_model.find_children("*", "Light3D", true, false).is_empty():
+			_fail("Transferred gate models must reuse shared lighting rather than adding expensive real-time lights.")
+			return
+		if design_id == "standard":
 			var ornament_error := _verify_standard_ornamental_lattice(closed_model)
 			if not ornament_error.is_empty():
 				_fail("Standard Gate ornamental design: " + ornament_error)
 				return
-		if is_premium_gate:
-			if int(closed_model.get_meta("gate_authored_surface_count", 0)) < 40 or int(closed_model.get_meta("gate_material_tone_count", 0)) != 13:
-				_fail("Premium Gate must retain its complete authored 13-tone black-and-emerald finish.")
-				return
-			var premium_tones: Dictionary = {}
-			for premium_mesh_value in closed_model.find_children("*", "MeshInstance3D", true, false):
-				var premium_mesh := premium_mesh_value as MeshInstance3D
-				var premium_material := premium_mesh.material_override as StandardMaterial3D
-				if premium_material == null or premium_material.albedo_texture != null:
-					_fail("Premium Gate mesh surfaces must use authored PBR paint materials without textures.")
-					return
-				var premium_colour := premium_material.albedo_color
-				if premium_colour.g + 0.001 < premium_colour.r or premium_colour.g + 0.001 < premium_colour.b:
-					_fail("Premium Gate paint tones must stay within the black-and-green colour family.")
-					return
-				premium_tones[premium_material.resource_name] = true
-			if premium_tones.size() < 13:
-				_fail("Premium Gate must visibly use all thirteen authored colour-gradient tones.")
-				return
-		var textured_surface_count := 0
-		for mesh_value in closed_model.find_children("*", "MeshInstance3D", true, false):
-			var gate_mesh := mesh_value as MeshInstance3D
-			var gate_material := gate_mesh.material_override as StandardMaterial3D
-			if gate_material == null or not bool(gate_material.get_meta("gate_shared_material", false)):
-				continue
-			var gate_texture := gate_material.albedo_texture as ImageTexture
-			if gate_texture == null or gate_texture.get_image().get_size() != Vector2i(128, 128) or not gate_texture.get_image().has_mipmaps():
-				_fail("The " + str(expected["id"]) + " gate contains a non-mipmapped or oversized material texture.")
-				return
-			textured_surface_count += 1
-		if is_standard_gate or is_premium_gate:
-			if textured_surface_count != 0 or int(closed_model.get_meta("gate_textured_surface_count", -1)) != 0:
-				_fail("Standard and Premium Gates must retain their authored textureless paint finishes.")
-				return
-		elif textured_surface_count < 15:
-			_fail("The " + str(expected["id"]) + " gate must use textured shared finishes on its main opaque surfaces.")
-			return
-		var meshes := closed_model.find_children("*", "MeshInstance3D", true, false)
-		if meshes.size() < 20:
-			_fail("The " + str(expected["id"]) + " gate model does not contain enough architectural detail.")
-			return
-		if not (closed_model.find_child("GateLeafPivot_Left", true, false) is Node3D) or not (closed_model.find_child("GateLeafPivot_Right", true, false) is Node3D):
-			_fail("The " + str(expected["id"]) + " gate must have two independent gate leaves.")
-			return
-		if not closed_model.find_children("*", "Light3D", true, false).is_empty():
-			_fail("Gate catalogue models must not add expensive realtime lights.")
-			return
 		closed_model.free()
 
-		var open_model := GateAssetsScript.create_gate_model(str(expected["id"]), true)
-		var left_pivot := open_model.find_child("GateLeafPivot_Left", true, false) as Node3D
-		var right_pivot := open_model.find_child("GateLeafPivot_Right", true, false) as Node3D
-		if left_pivot == null or right_pivot == null or not bool(open_model.get_meta("gate_passage_clear_when_open", false)):
-			_fail("The " + str(expected["id"]) + " gate must support its clear-open campus installation state.")
+		var open_model := GateAssetsScript.create_gate_model(design_id, true)
+		if open_model == null or not bool(open_model.get_meta("gate_passage_clear_when_open", false)):
+			_fail("The " + design_id + " gate must have a working clear-open campus pose.")
 			return
-		if not is_equal_approx(absf(left_pivot.rotation.y), PI * 0.5) or not is_equal_approx(absf(right_pivot.rotation.y), PI * 0.5):
-			_fail("The " + str(expected["id"]) + " gate leaves are not folded clear of the entrance.")
-			return
+		if operation_mode == "single_panel_sliding":
+			var open_panel := open_model.get_node_or_null(str(design.get("panel_node", ""))) as Node3D
+			if open_panel == null or open_panel.position.x <= 0.0:
+				_fail("The " + design_id + " sliding panel must move clear of the campus entrance.")
+				return
+		else:
+			var left_pivot := open_model.find_child("GateLeafPivot_Left", true, false) as Node3D
+			var right_pivot := open_model.find_child("GateLeafPivot_Right", true, false) as Node3D
+			if left_pivot == null or right_pivot == null or not is_equal_approx(left_pivot.rotation.y, PI * 0.5) or not is_equal_approx(right_pivot.rotation.y, -PI * 0.5):
+				_fail("The " + design_id + " gate's two leaves must fold clear of the entrance.")
+				return
 		open_model.free()
 
 	# The worksite must remain a checked-in scene resource, not a generated
