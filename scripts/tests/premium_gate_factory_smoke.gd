@@ -161,7 +161,13 @@ func _has_factory_surface_texture(material: StandardMaterial3D) -> bool:
 	if texture == null:
 		return false
 	var image := texture.get_image()
-	return image != null and image.get_size() == Vector2i(128, 128) and image.has_mipmaps()
+	if image == null or image.get_size() != Vector2i(128, 128) or not image.has_mipmaps():
+		return false
+	var roughness_texture := material.roughness_texture as ImageTexture
+	if roughness_texture == null or not bool(material.get_meta("gate_roughness_detail", false)):
+		return false
+	var roughness_image := roughness_texture.get_image()
+	return roughness_image != null and roughness_image.get_size() == Vector2i(128, 128) and roughness_image.has_mipmaps()
 
 
 func _fail(message: String) -> void:

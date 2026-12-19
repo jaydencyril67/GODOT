@@ -77,6 +77,19 @@ func _run_test() -> void:
 		if str(closed_model.get_meta("gate_material_pipeline", "")) != expected_pipeline:
 			_fail("The " + str(expected["id"]) + " gate did not receive its correct authored/shared material pipeline.")
 			return
+		if not bool(closed_model.get_meta("gate_roughness_detail_enabled", false)) or closed_model.get_meta("gate_roughness_texture_resolution", Vector2i.ZERO) != Vector2i(128, 128) or not bool(closed_model.get_meta("gate_roughness_texture_mipmaps", false)):
+			_fail("The " + str(expected["id"]) + " gate must receive the shared mipmapped micro-roughness finish.")
+			return
+		for roughness_node_type in ["MeshInstance3D", "MultiMeshInstance3D"]:
+			for roughness_node_value in closed_model.find_children("*", roughness_node_type, true, false):
+				var roughness_material: StandardMaterial3D
+				if roughness_node_type == "MeshInstance3D":
+					roughness_material = (roughness_node_value as MeshInstance3D).material_override as StandardMaterial3D
+				else:
+					roughness_material = (roughness_node_value as MultiMeshInstance3D).material_override as StandardMaterial3D
+				if roughness_material != null and (roughness_material.roughness_texture == null or not bool(roughness_material.get_meta("gate_roughness_detail", false))):
+					_fail("The " + str(expected["id"]) + " gate contains a surface without shared roughness detail.")
+					return
 		if is_standard_gate:
 			var standard_finish_error := _verify_standard_vertex_colour_finish(closed_model)
 			if not standard_finish_error.is_empty():

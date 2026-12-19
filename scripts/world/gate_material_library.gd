@@ -11,9 +11,12 @@ const STANDARD_AUTHORED_PIPELINE := "authored_vertex_colour_finish_preserved"
 const PREMIUM_AUTHORED_PIPELINE := "authored_textureless_black_emerald_finish_preserved"
 const ELITE_AUTHORED_PIPELINE := "authored_textureless_black_gold_sapphire_finish_preserved"
 const FACTORY_SURFACE_PIPELINE := "shared_128px_mobile_factory_surface_finish"
+const ROUGHNESS_DETAIL_PIPELINE := "shared_128px_micro_brushed_scratch_roughness"
 static var _texture_cache: Dictionary = {}
 static var _material_cache: Dictionary = {}
 static var _factory_material_cache: Dictionary = {}
+static var _roughness_texture: Texture2D
+static var _roughness_material_cache: Dictionary = {}
 
 
 static func apply_to_gate_model(model: Node3D) -> int:
@@ -23,6 +26,7 @@ static func apply_to_gate_model(model: Node3D) -> int:
 	# Do not replace its authored materials with campus texture materials.
 	if model.name == "GateModel_standard":
 		var vertex_colour_surface_count := _preserve_standard_vertex_colour_finish(model)
+		apply_shared_roughness_detail(model)
 		model.set_meta("gate_material_pipeline", STANDARD_AUTHORED_PIPELINE)
 		model.set_meta("gate_textured_surface_count", 0)
 		model.set_meta("gate_material_profile_count", 0)
@@ -32,6 +36,7 @@ static func apply_to_gate_model(model: Node3D) -> int:
 	# Keep every authored colour and finish intact; never inject shared textures.
 	if model.name == "GateModel_premium":
 		var authored_surface_count := _count_premium_textureless_surfaces(model)
+		apply_shared_roughness_detail(model)
 		model.set_meta("gate_material_pipeline", PREMIUM_AUTHORED_PIPELINE)
 		model.set_meta("gate_textured_surface_count", 0)
 		model.set_meta("gate_material_profile_count", 0)
@@ -43,6 +48,7 @@ static func apply_to_gate_model(model: Node3D) -> int:
 	# Preserve the complete authored gradient and keep the shared texture pipeline away.
 	if model.name == "GateModel_elite":
 		var authored_surface_count := _count_elite_textureless_surfaces(model)
+		apply_shared_roughness_detail(model)
 		model.set_meta("gate_material_pipeline", ELITE_AUTHORED_PIPELINE)
 		model.set_meta("gate_textured_surface_count", 0)
 		model.set_meta("gate_material_profile_count", 0)
@@ -66,6 +72,7 @@ static func apply_to_gate_model(model: Node3D) -> int:
 		mesh_instance.set_meta("gate_surface_profile", profile)
 		mesh_instance.set_meta("gate_shared_surface_material", true)
 		applied_count += 1
+	apply_shared_roughness_detail(model)
 	model.set_meta("gate_material_pipeline", MATERIAL_PIPELINE)
 	model.set_meta("gate_textured_surface_count", applied_count)
 	model.set_meta("gate_material_profile_count", 4)
@@ -119,8 +126,135 @@ static func apply_project_factory_finish(model: Node3D) -> int:
 	model.set_meta("gate_factory_surface_profile_count", profile_counts.size())
 	model.set_meta("gate_factory_surface_profiles", profile_counts)
 	model.set_meta("gate_factory_surface_texture_resolution", Vector2i(TEXTURE_SIZE, TEXTURE_SIZE))
-	model.set_meta("gate_factory_surface_mobile_sampling", "one_shared_albedo_texture_no_normal_map_no_roughness_map_no_runtime_shader")
+	model.set_meta("gate_factory_surface_mobile_sampling", "one_shared_albedo_texture_plus_one_shared_roughness_texture_no_normal_map_no_runtime_shader")
+	apply_shared_roughness_detail(model)
 	return applied_count
+
+
+## A single 128 px mipmapped roughness map adds subtle directional brushing and
+## fine hairline surface wear across every gate tier. No normal map, procedural
+## fragment shader, gate light or shadow-map workload is introduced.
+static func apply_shared_roughness_detail(model: Node3D) -> int:
+	if not is_instance_valid(model):
+		return 0
+	if bool(model.get_meta("gate_roughness_detail_applied", false)):
+		return int(model.get_meta("gate_roughness_detail_surface_count", 0))
+
+	var shared_texture := _get_shared_roughness_texture()
+	var patched_materials: Dictionary = {}
+	var surface_count := 0
+
+	for node_type in ["MeshInstance3D", "MultiMeshInstance3D"]:
+		for value in model.find_children("*", node_type, true, false):
+			if node_type == "MeshInstance3D":
+				var mesh_instance := value as MeshInstance3D
+				if mesh_instance.material_override != null:
+					var source_override := mesh_instance.material_override as StandardMaterial3D
+					var target_override := _get_roughness_material(source_override, shared_texture)
+					if target_override != null:
+						mesh_instance.material_override = target_override
+						patched_materials[str(target_override.get_instance_id())] = true
+						surface_count += 1
+				elif mesh_instance.mesh != null:
+					for surface_index in range(mesh_instance.mesh.get_surface_count()):
+						var source_surface := mesh_instance.get_active_material(surface_index) as StandardMaterial3D
+						var target_surface := _get_roughness_material(source_surface, shared_texture)
+						if target_surface == null:
+							continue
+						mesh_instance.set_surface_override_material(surface_index, target_surface)
+						patched_materials[str(target_surface.get_instance_id())] = true
+						surface_count += 1
+			else:
+				var multi_mesh := value as MultiMeshInstance3D
+				var source_multi := multi_mesh.material_override as StandardMaterial3D
+				if source_multi == null and multi_mesh.multimesh != null and multi_mesh.multimesh.mesh != null and multi_mesh.multimesh.mesh.get_surface_count() == 1:
+					source_multi = multi_mesh.multimesh.mesh.surface_get_material(0) as StandardMaterial3D
+				var target_multi := _get_roughness_material(source_multi, shared_texture)
+				if target_multi == null:
+					continue
+				multi_mesh.material_override = target_multi
+				patched_materials[str(target_multi.get_instance_id())] = true
+				surface_count += 1
+
+	model.set_meta("gate_roughness_detail_applied", true)
+	model.set_meta("gate_roughness_detail_enabled", not patched_materials.is_empty())
+	model.set_meta("gate_roughness_detail_surface_count", surface_count)
+	model.set_meta("gate_roughness_detail_material_count", patched_materials.size())
+	model.set_meta("gate_roughness_texture_resolution", Vector2i(TEXTURE_SIZE, TEXTURE_SIZE))
+	model.set_meta("gate_roughness_texture_mipmaps", true)
+	model.set_meta("gate_roughness_texture_shared", true)
+	model.set_meta("gate_surface_detail_pipeline", ROUGHNESS_DETAIL_PIPELINE)
+
+	var gate_root := model.get_parent()
+	if is_instance_valid(gate_root):
+		gate_root.set_meta("gate_roughness_detail_enabled", not patched_materials.is_empty())
+		gate_root.set_meta("gate_roughness_detail_surface_count", surface_count)
+		gate_root.set_meta("gate_roughness_detail_material_count", patched_materials.size())
+		gate_root.set_meta("gate_roughness_texture_resolution", Vector2i(TEXTURE_SIZE, TEXTURE_SIZE))
+		gate_root.set_meta("gate_roughness_texture_mipmaps", true)
+		gate_root.set_meta("gate_roughness_texture_shared", true)
+		gate_root.set_meta("gate_surface_detail_pipeline", ROUGHNESS_DETAIL_PIPELINE)
+	return surface_count
+
+
+static func _get_roughness_material(source: StandardMaterial3D, shared_texture: Texture2D) -> StandardMaterial3D:
+	if source == null or source.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED or source.albedo_color.a < 0.98:
+		return null
+	if source.roughness_texture == shared_texture:
+		source.set_meta("gate_roughness_detail", true)
+		source.set_meta("gate_roughness_texture_shared", true)
+		source.set_meta("gate_roughness_texture_resolution", Vector2i(TEXTURE_SIZE, TEXTURE_SIZE))
+		return source
+	# Preserve any separately authored roughness map.
+	if source.roughness_texture != null:
+		return null
+
+	var cache_key := str(source.get_instance_id())
+	var cached := _roughness_material_cache.get(cache_key) as StandardMaterial3D
+	if is_instance_valid(cached):
+		return cached
+
+	var material := source.duplicate() as StandardMaterial3D
+	if material == null:
+		return null
+	# The texture averages about 0.965. Compensate to preserve the authored
+	# average roughness while its surface highlights gain subtle micro-variation.
+	material.roughness = clampf(source.roughness / 0.965, 0.0, 1.0)
+	material.roughness_texture = shared_texture
+	material.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
+	material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	material.set_meta("gate_roughness_detail", true)
+	material.set_meta("gate_roughness_texture_shared", true)
+	material.set_meta("gate_roughness_texture_resolution", Vector2i(TEXTURE_SIZE, TEXTURE_SIZE))
+	_roughness_material_cache[cache_key] = material
+	return material
+
+
+static func _get_shared_roughness_texture() -> Texture2D:
+	if is_instance_valid(_roughness_texture):
+		return _roughness_texture
+
+	var image := Image.create(TEXTURE_SIZE, TEXTURE_SIZE, false, Image.FORMAT_RGBA8)
+	for y in range(TEXTURE_SIZE):
+		var y_phase := TAU * float(y) / float(TEXTURE_SIZE)
+		for x in range(TEXTURE_SIZE):
+			var x_phase := TAU * float(x) / float(TEXTURE_SIZE)
+			var fine_noise := (
+				sin(x_phase * 17.0) * cos(y_phase * 13.0) * 0.34
+				+ sin((x_phase + y_phase) * 23.0) * 0.33
+				+ cos(x_phase * 7.0 - y_phase * 19.0) * 0.33
+			)
+			var brushed_grain := sin(y_phase * 13.0 + sin(x_phase * 3.0) * 0.65)
+			var hairline_a := pow(maxf(0.0, sin(x_phase * 29.0 + sin(y_phase * 3.0) * 0.38)), 28.0)
+			var hairline_b := pow(maxf(0.0, sin((x_phase + y_phase) * 17.0)), 32.0)
+			var value := 0.965 + brushed_grain * 0.014 + fine_noise * 0.006 + hairline_a * 0.025 + hairline_b * 0.018
+			value = clampf(value, 0.90, 1.0)
+			image.set_pixel(x, y, Color(value, value, value, 1.0))
+
+	image.generate_mipmaps()
+	_roughness_texture = ImageTexture.create_from_image(image)
+	_roughness_texture.resource_name = "CampusGateSharedMicroBrushedRoughness"
+	return _roughness_texture
 
 
 static func _is_factory_surface_eligible(node_name: String, source: StandardMaterial3D) -> bool:
@@ -218,7 +352,7 @@ static func _get_factory_shared_material(
 	material.set_meta("gate_factory_surface_profile", profile)
 	material.set_meta("gate_factory_surface_roughness", roughness)
 	material.set_meta("gate_factory_surface_texture_resolution", Vector2i(TEXTURE_SIZE, TEXTURE_SIZE))
-	material.set_meta("gate_factory_surface_mobile_sampling", "one_shared_albedo_texture_no_normal_map_no_roughness_map_no_runtime_shader")
+	material.set_meta("gate_factory_surface_mobile_sampling", "one_shared_albedo_texture_plus_one_shared_roughness_texture_no_normal_map_no_runtime_shader")
 	_factory_material_cache[key] = material
 	return material
 
