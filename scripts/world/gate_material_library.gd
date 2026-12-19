@@ -217,9 +217,8 @@ static func _get_roughness_material(source: StandardMaterial3D, shared_texture: 
 	var material := source.duplicate() as StandardMaterial3D
 	if material == null:
 		return null
-	# The texture averages about 0.965. Compensate to preserve the authored
-	# average roughness while its surface highlights gain subtle micro-variation.
-	material.roughness = clampf(source.roughness / 0.965, 0.0, 1.0)
+	# Leave the component's authored roughness scalar untouched. The subtle
+	# texture only adds local variation to its existing finish response.
 	material.roughness_texture = shared_texture
 	material.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
 	material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
