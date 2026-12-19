@@ -1,8 +1,6 @@
 extends SceneTree
 
 const WORLD_SCENE := "res://scenes/World.tscn"
-const EXPECTED_VERTEX_COUNT := (128 + 1) * (104 + 1)
-const EXPECTED_INDEX_COUNT := 128 * 104 * 6
 
 var _world_under_test: Node3D
 
@@ -73,42 +71,42 @@ func _run_smoke_test() -> void:
 	if not asphalt_ground.visible or asphalt_ground.mesh == null:
 		_fail("Selecting asphalt did not build and reveal its ground mesh.")
 		return
-	var asphalt_arrays: Array = asphalt_ground.mesh.surface_get_arrays(0)
-	if asphalt_arrays[Mesh.ARRAY_VERTEX].size() != EXPECTED_VERTEX_COUNT:
-		_fail("Asphalt ground is not using the expected shared grid vertex count.")
+	if not (asphalt_ground.mesh is PlaneMesh):
+		_fail("Asphalt must use the same single flat PlaneMesh structure as the green ground.")
 		return
-	if asphalt_arrays[Mesh.ARRAY_INDEX].size() != EXPECTED_INDEX_COUNT:
-		_fail("Asphalt index buffer has an unexpected size.")
+	var asphalt_plane := asphalt_ground.mesh as PlaneMesh
+	if asphalt_plane.size != Vector2(790.569415, 632.455532) or asphalt_plane.subdivide_width != 1 or asphalt_plane.subdivide_depth != 1:
+		_fail("Asphalt plane dimensions and subdivisions must match the green ground.")
 		return
-	var asphalt_material := asphalt_ground.mesh.surface_get_material(0) as StandardMaterial3D
-	if asphalt_material == null or asphalt_material.albedo_texture == null or not asphalt_material.vertex_color_use_as_albedo or not is_equal_approx(asphalt_material.roughness, 1.0):
-		_fail("Asphalt must combine its broad colour gradients with a dry, fully rough detail texture.")
+	var asphalt_material := asphalt_ground.material_override as StandardMaterial3D
+	if asphalt_material == null or asphalt_material.albedo_texture == null or asphalt_material.vertex_color_use_as_albedo or not is_equal_approx(asphalt_material.roughness, 1.0):
+		_fail("Asphalt must use its own rough, layered texture without vertex-colour mesh rendering.")
 		return
 	var asphalt_texture := asphalt_material.albedo_texture as ImageTexture
 	var asphalt_image := asphalt_texture.get_image() if asphalt_texture != null else null
 	if asphalt_image == null or asphalt_image.get_width() != 256 or asphalt_image.get_height() != 256 or not asphalt_image.has_mipmaps():
-		_fail("Asphalt detail must use one compact 256-by-256 mipmapped texture.")
+		_fail("Asphalt must use the same compact 256-by-256 mipmapped texture structure as the green ground.")
 		return
-	var asphalt_minimum := 1.0
-	var asphalt_maximum := 0.0
+	var asphalt_dark_samples := 0
+	var asphalt_pale_samples := 0
+	var asphalt_minimum := INF
+	var asphalt_maximum := -INF
 	for sample_y in range(0, asphalt_image.get_height(), 4):
 		for sample_x in range(0, asphalt_image.get_width(), 4):
 			var sample := asphalt_image.get_pixel(sample_x, sample_y)
-			var tone := (sample.r + sample.g + sample.b) / 3.0
-			asphalt_minimum = minf(asphalt_minimum, tone)
-			asphalt_maximum = maxf(asphalt_maximum, tone)
-	if asphalt_maximum - asphalt_minimum < 0.08:
-		_fail("Asphalt detail texture is missing visible dirt, spots, mineral flecks and worn markings.")
+			var luminance := sample.r * 0.2126 + sample.g * 0.7152 + sample.b * 0.0722
+			asphalt_minimum = minf(asphalt_minimum, luminance)
+			asphalt_maximum = maxf(asphalt_maximum, luminance)
+			if luminance < 0.08:
+				asphalt_dark_samples += 1
+			if luminance > 0.20:
+				asphalt_pale_samples += 1
+	if asphalt_dark_samples < 100 or asphalt_pale_samples < 10 or asphalt_maximum - asphalt_minimum < 0.08:
+		_fail("Asphalt texture is missing its near-black, pale mineral and multigradient variation.")
 		return
-	var asphalt_vertices: PackedVector3Array = asphalt_arrays[Mesh.ARRAY_VERTEX]
-	var asphalt_uvs: PackedVector2Array = asphalt_arrays[Mesh.ARRAY_TEX_UV]
-	if asphalt_uvs.size() != EXPECTED_VERTEX_COUNT:
-		_fail("Asphalt detail texture coordinates are missing from the flat mesh.")
+	if str(asphalt_ground.get_meta("ground_render_strategy", "")) != "single_flat_plane_shared_256px_mipmapped_texture":
+		_fail("Asphalt must use the same single-plane, shared-texture rendering strategy as green ground.")
 		return
-	for vertex in asphalt_vertices:
-		if not is_zero_approx(vertex.y):
-			_fail("Asphalt ground must remain a perfectly flat plane.")
-			return
 	var cached_mesh_id := asphalt_ground.mesh.get_instance_id()
 
 	_world_under_test.call("_toggle_ground_type")
