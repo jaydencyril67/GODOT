@@ -560,7 +560,7 @@ cast_shadow = 0
 
 [node name="Left_Rod_Finials_Batch" type="MultiMeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf"]
 multimesh = SubResource("RodFinialsMultiMesh")
-material_override = SubResource("GateMetal_MidSilver")
+material_override = SubResource("GateMetal_Highlight")
 cast_shadow = 0
 
 [node name="Left_X_Cross_Braces_Batch" type="MultiMeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf"]
@@ -747,7 +747,7 @@ cast_shadow = 0
 
 [node name="Right_Rod_Finials_Batch" type="MultiMeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf"]
 multimesh = SubResource("RodFinialsMultiMesh")
-material_override = SubResource("GateMetal_MidSilver")
+material_override = SubResource("GateMetal_Highlight")
 cast_shadow = 0
 
 [node name="Right_X_Cross_Braces_Batch" type="MultiMeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf"]
