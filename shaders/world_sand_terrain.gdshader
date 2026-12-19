@@ -41,6 +41,19 @@ void vertex() {
     terrain_elevation = sand_height(ground_position);
     terrain_uv = ground_position;
     VERTEX.y += terrain_elevation;
+
+    // Rebuild the surface normal from nearby height samples so the
+    // displaced PlaneMesh receives real directional lighting and shadows.
+    float normal_step = 1.25;
+    float height_left = sand_height(ground_position - vec2(normal_step, 0.0));
+    float height_right = sand_height(ground_position + vec2(normal_step, 0.0));
+    float height_back = sand_height(ground_position - vec2(0.0, normal_step));
+    float height_front = sand_height(ground_position + vec2(0.0, normal_step));
+    NORMAL = normalize(vec3(
+        height_left - height_right,
+        normal_step * 2.0,
+        height_back - height_front
+    ));
 }
 
 void fragment() {
