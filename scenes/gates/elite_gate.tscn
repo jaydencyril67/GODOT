@@ -175,6 +175,12 @@ height = 1.0
 radial_segments = 48
 rings = 8
 
+[sub_resource type="TorusMesh" id="EliteCrestTorusMesh"]
+inner_radius = 0.43
+outer_radius = 0.50
+rings = 48
+ring_segments = 32
+
 [sub_resource type="MultiMesh" id="EliteFinMM_0"]
 transform_format = 1
 use_colors = false
@@ -364,11 +370,6 @@ instance_count = 7
 visible_instance_count = -1
 transform_array = PackedVector3Array(0.052, 0, 0, 0, 2.08, 0, 0, 0, 0.045, -2.87143, 1.35, -0.275, 0.052, 0, 0, 0, 2.08, 0, 0, 0, 0.045, -1.91429, 1.35, -0.275, 0.052, 0, 0, 0, 2.08, 0, 0, 0, 0.045, -0.95714, 1.35, -0.275, 0.052, 0, 0, 0, 2.08, 0, 0, 0, 0.045, 0, 1.35, -0.275, 0.052, 0, 0, 0, 2.08, 0, 0, 0, 0.045, 0.95714, 1.35, -0.275, 0.052, 0, 0, 0, 2.08, 0, 0, 0, 0.045, 1.91429, 1.35, -0.275, 0.052, 0, 0, 0, 2.08, 0, 0, 0, 0.045, 2.87143, 1.35, -0.275)
 
-[sub_resource type="TorusMesh" id="EliteCrestTorusMesh"]
-inner_radius = 0.43
-outer_radius = 0.50
-rings = 48
-ring_segments = 32
 
 [node name="Elite_Gate" type="StaticBody3D"]
 script = ExtResource("1_elite_controller")
