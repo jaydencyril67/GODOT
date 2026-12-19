@@ -298,6 +298,7 @@ func _create_gate_body(plot_id: String, frame: Dictionary, design_id: String, un
 	if not is_instance_valid(model):
 		gate_body.free()
 		return null
+	_apply_gate_render_budget(model)
 
 	var entrance_side := str(frame.get("side", ""))
 	var gate_id := str(frame.get("gate_id", "%s:%s" % [plot_id, entrance_side]))
@@ -767,3 +768,19 @@ func _get_days_remaining() -> float:
 	var duration_days := maxf(float(_pending.get("duration_days", 1.0)), 1.0)
 	var start_date := float(_pending.get("started_at_game_date_unix", _game_date_unix))
 	return maxf(duration_days - maxf((_game_date_unix - start_date) / 86400.0, 0.0), 0.0)
+
+
+func _apply_gate_render_budget(root: Node) -> void:
+	if not is_instance_valid(root):
+		return
+	# Godot already frustum-culls VisualInstance3D nodes. This adds a conservative
+	# distance cutoff without hiding collision or interaction nodes.
+	if root is GeometryInstance3D:
+		var geometry := root as GeometryInstance3D
+		geometry.visibility_range_begin = 0.0
+		geometry.visibility_range_end = 180.0
+		geometry.visibility_range_begin_margin = 8.0
+		geometry.visibility_range_end_margin = 12.0
+		geometry.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
+	for child in root.get_children():
+		_apply_gate_render_budget(child)
