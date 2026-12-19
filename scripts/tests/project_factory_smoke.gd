@@ -93,7 +93,7 @@ func _run_test() -> void:
 	if rounded_rod_mesh == null or rounded_rod_mesh.radial_segments < 12 or not bool(gate.get_meta("gate_rounded_rod_profile", false)):
 		_fail("The 36 pickets per leaf must use a genuinely rounded, sufficiently detailed cylindrical profile.")
 		return
-	for rounded_detail in ["Left_X_Cross_Centre_Roundel_Front", "Left_X_Cross_Centre_Roundel_Rear", "Right_X_Cross_Centre_Roundel_Front", "Right_X_Cross_Centre_Roundel_Rear", "GateSupportPier_Left/Pier_Base_Rounded_Collar", "GateSupportPier_Left/Pier_Crown_Rounded_Collar", "GateSupportPier_Right/Pier_Base_Rounded_Collar", "GateSupportPier_Right/Pier_Crown_Rounded_Collar"]:
+	for rounded_detail in ["GateLeafPivot_Left/Standard_Gate_Leaf/Left_X_Cross_Centre_Roundel_Front", "GateLeafPivot_Left/Standard_Gate_Leaf/Left_X_Cross_Centre_Roundel_Rear", "GateLeafPivot_Right/Standard_Gate_Leaf/Right_X_Cross_Centre_Roundel_Front", "GateLeafPivot_Right/Standard_Gate_Leaf/Right_X_Cross_Centre_Roundel_Rear", "GateSupportPier_Left/Pier_Base_Rounded_Collar", "GateSupportPier_Left/Pier_Crown_Rounded_Collar", "GateSupportPier_Right/Pier_Base_Rounded_Collar", "GateSupportPier_Right/Pier_Crown_Rounded_Collar"]:
 		if gate_model.get_node_or_null(rounded_detail) == null:
 			_fail("The Standard Gate is missing a required curved architectural detail: " + rounded_detail)
 			return
