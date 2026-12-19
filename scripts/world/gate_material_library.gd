@@ -201,9 +201,7 @@ static func _get_roughness_material(source: StandardMaterial3D, shared_texture: 
 	if source == null or source.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED or source.albedo_color.a < 0.98:
 		return null
 	if source.roughness_texture == shared_texture:
-		source.set_meta("gate_roughness_detail", true)
-		source.set_meta("gate_roughness_texture_shared", true)
-		source.set_meta("gate_roughness_texture_resolution", Vector2i(TEXTURE_SIZE, TEXTURE_SIZE))
+		_configure_shared_roughness_material(source, shared_texture)
 		return source
 	# Preserve any separately authored roughness map.
 	if source.roughness_texture != null:
@@ -215,18 +213,24 @@ static func _get_roughness_material(source: StandardMaterial3D, shared_texture: 
 		return cached
 
 	var material := source.duplicate() as StandardMaterial3D
-	if material == null:
+	if material == null or not _configure_shared_roughness_material(material, shared_texture):
 		return null
-	# Leave the component's authored roughness scalar untouched. The subtle
-	# texture only adds local variation to its existing finish response.
+	_roughness_material_cache[cache_key] = material
+	return material
+
+
+static func _configure_shared_roughness_material(material: StandardMaterial3D, shared_texture: Texture2D) -> bool:
+	if material == null:
+		return false
+	if material.roughness_texture != null and material.roughness_texture != shared_texture:
+		return false
 	material.roughness_texture = shared_texture
 	material.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
 	material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	material.set_meta("gate_roughness_detail", true)
 	material.set_meta("gate_roughness_texture_shared", true)
 	material.set_meta("gate_roughness_texture_resolution", Vector2i(TEXTURE_SIZE, TEXTURE_SIZE))
-	_roughness_material_cache[cache_key] = material
-	return material
+	return true
 
 
 static func _get_shared_roughness_texture() -> Texture2D:
@@ -347,6 +351,7 @@ static func _get_factory_shared_material(
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
 	material.metallic = metallic
 	material.roughness = roughness
+	_configure_shared_roughness_material(material, _get_shared_roughness_texture())
 	material.set_meta("gate_factory_surface_material", true)
 	material.set_meta("gate_factory_surface_profile", profile)
 	material.set_meta("gate_factory_surface_roughness", roughness)
@@ -418,6 +423,7 @@ static func _get_shared_material(profile: String, source: StandardMaterial3D) ->
 			material.metallic = clampf(source.metallic, 0.55, 0.82)
 			material.roughness = clampf(source.roughness + 0.08, 0.34, 0.58)
 			material.metallic_specular = 0.32
+	_configure_shared_roughness_material(material, _get_shared_roughness_texture())
 	material.set_meta("gate_shared_material", true)
 	material.set_meta("gate_surface_profile", profile)
 	material.set_meta("gate_texture_mipmaps", true)
