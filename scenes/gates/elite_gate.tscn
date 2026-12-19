@@ -671,8 +671,7 @@ material_override = SubResource("Elite_Obsidian")
 cast_shadow = 1
 [node name="Ground_Track_Rolling_Rail" type="MeshInstance3D" parent="GateModel_elite"]
 position = Vector3(4.18, 0.175, 0.24)
-rotation_degrees = Vector3(0, 0, 90)
-scale = Vector3(16.8, 0.055, 0.055)
+scale = Vector3(0.055, 16.8, 0.055)
 rotation = Vector3(0, 0, 1.5708)
 mesh = SubResource("EliteCylinderMesh")
 material_override = SubResource("Elite_Gunmetal")
@@ -880,8 +879,7 @@ material_override = SubResource("Elite_Obsidian")
 cast_shadow = 1
 [node name="Panel_Front_Top_Rail" type="MeshInstance3D" parent="GateModel_elite/GateSlidingPanel"]
 position = Vector3(0, 2.59, 0.205)
-rotation_degrees = Vector3(0, 0, 90)
-scale = Vector3(7.72, 0.18, 0.18)
+scale = Vector3(0.18, 7.72, 0.18)
 rotation = Vector3(0, 0, 1.5708)
 mesh = SubResource("EliteCylinderMesh")
 material_override = SubResource("Elite_Obsidian")
@@ -895,8 +893,7 @@ material_override = SubResource("Elite_Polished_Gold")
 cast_shadow = 0
 [node name="Panel_Front_Bottom_Rail" type="MeshInstance3D" parent="GateModel_elite/GateSlidingPanel"]
 position = Vector3(0, 0.12, 0.205)
-rotation_degrees = Vector3(0, 0, 90)
-scale = Vector3(7.72, 0.2, 0.2)
+scale = Vector3(0.2, 7.72, 0.2)
 rotation = Vector3(0, 0, 1.5708)
 mesh = SubResource("EliteCylinderMesh")
 material_override = SubResource("Elite_Obsidian")
@@ -910,8 +907,7 @@ material_override = SubResource("Elite_Sapphire")
 cast_shadow = 0
 [node name="Panel_Front_Centre_Rail" type="MeshInstance3D" parent="GateModel_elite/GateSlidingPanel"]
 position = Vector3(0, 1.3, 0.2)
-rotation_degrees = Vector3(0, 0, 90)
-scale = Vector3(7.62, 0.12, 0.12)
+scale = Vector3(0.12, 7.62, 0.12)
 rotation = Vector3(0, 0, 1.5708)
 mesh = SubResource("EliteCylinderMesh")
 material_override = SubResource("Elite_Gunmetal")
@@ -939,16 +935,14 @@ material_override = SubResource("Elite_Royal_Blue")
 cast_shadow = 0
 [node name="Panel_Rear_Top_Rail" type="MeshInstance3D" parent="GateModel_elite/GateSlidingPanel"]
 position = Vector3(0, 2.55, -0.285)
-rotation_degrees = Vector3(0, 0, 90)
-scale = Vector3(7.55, 0.11, 0.11)
+scale = Vector3(0.11, 7.55, 0.11)
 rotation = Vector3(0, 0, 1.5708)
 mesh = SubResource("EliteCylinderMesh")
 material_override = SubResource("Elite_Graphite")
 cast_shadow = 0
 [node name="Panel_Rear_Bottom_Rail" type="MeshInstance3D" parent="GateModel_elite/GateSlidingPanel"]
 position = Vector3(0, 0.17, -0.285)
-rotation_degrees = Vector3(0, 0, 90)
-scale = Vector3(7.55, 0.11, 0.11)
+scale = Vector3(0.11, 7.55, 0.11)
 rotation = Vector3(0, 0, 1.5708)
 mesh = SubResource("EliteCylinderMesh")
 material_override = SubResource("Elite_Graphite")
