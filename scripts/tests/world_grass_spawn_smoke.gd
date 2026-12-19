@@ -6,6 +6,8 @@ const EXPECTED_PATCH_COUNT := 16
 const EXPECTED_SHRUBS_PER_PATCH := 36
 const MIN_SHRUB_SEPARATION := 3.0
 
+var _world_under_test: Node
+
 
 func _initialize() -> void:
 	call_deferred("_run_smoke_test")
@@ -20,6 +22,7 @@ func _run_smoke_test() -> void:
 	if world == null:
 		_fail("World scene could not be instantiated.")
 		return
+	_world_under_test = world
 	root.add_child(world)
 	await process_frame
 	await process_frame
@@ -151,9 +154,18 @@ func _run_smoke_test() -> void:
 		return
 
 	print("WORLD_GRASS_SPAWN_SMOKE_TEST: PASS (%d spaced shrubs in %d independently culled patches; scale range %.2f–%.2f; minimum gap %.2f m)" % [total, patch_count, min_scale, max_scale, nearest_gap])
-	quit(0)
+	call_deferred("_cleanup_and_exit", 0)
 
 
 func _fail(reason: String) -> void:
 	push_error("WORLD_GRASS_SHRUB_SMOKE_TEST: FAIL - " + reason)
-	quit(1)
+	call_deferred("_cleanup_and_exit", 1)
+
+
+func _cleanup_and_exit(exit_code: int) -> void:
+	if is_instance_valid(_world_under_test):
+		_world_under_test.queue_free()
+		_world_under_test = null
+	await process_frame
+	await process_frame
+	quit(exit_code)
