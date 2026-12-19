@@ -317,9 +317,9 @@ func _toggle_standard_gate() -> void:
 	if bool(standard_gate.call("toggle_gate")):
 		var target_open := bool(standard_gate.get_meta("gate_target_open", false))
 		gate_operation_button.text = "CLOSING..." if not target_open else "OPENING..."
-		var gate_ref := weakref(standard_gate)
+		var gate_ref: WeakRef = weakref(standard_gate)
 		await get_tree().create_timer(1.45).timeout
-		var gate_value := gate_ref.get_ref() as StaticBody3D
+		var gate_value: StaticBody3D = gate_ref.get_ref() as StaticBody3D
 		if is_instance_valid(gate_value) and is_instance_valid(gate_operation_button):
 			gate_operation_button.text = "CLOSE GATE" if bool(gate_value.get_meta("gate_target_open", false)) else "OPEN GATE"
 
