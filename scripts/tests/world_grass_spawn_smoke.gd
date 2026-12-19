@@ -172,19 +172,35 @@ func _verify_asphalt_ground(world: Node3D) -> bool:
 	if world.get_node_or_null("RockyGround/ConcreteGround") != null:
 		_fail("The old ConcreteGround node must be replaced by AsphaltGround.")
 		return false
-	if not rocky_ground.visible or asphalt_ground.visible:
-		_fail("Rocky ground should be visible by default with asphalt hidden.")
-		return false
-	if asphalt_ground.mesh == null or asphalt_ground.mesh.get_surface_count() != 1:
-		_fail("The flat asphalt mesh did not build one renderable surface.")
+	if not rocky_ground.visible or asphalt_ground.visible or asphalt_ground.mesh != null:
+		_fail("World should start with rocky ground visible and the hidden asphalt mesh unbuilt.")
 		return false
 
-	var surface_arrays := asphalt_ground.mesh.surface_get_arrays(0)
+	var floor_collision := world.get_node_or_null("RockyGround/FloorCollision") as CollisionShape3D
+	if floor_collision == null or not (floor_collision.shape is BoxShape3D):
+		_fail("Changing the ground visual must preserve the existing floor collision.")
+		return false
+
+	var ground_button := world.get_node_or_null("WorldControlsLayer/WorldControls/GroundTypeButton") as Button
+	if ground_button == null or ground_button.text != "GROUND: ROCKY":
+		_fail("The ground selector must remain available with rocky ground as its default.")
+		return false
+	ground_button.emit_signal("pressed")
+	if not asphalt_ground.visible or rocky_ground.visible or ground_button.text != "GROUND: ASPHALT":
+		_fail("The selector did not switch the World scene to asphalt.")
+		return false
+	if asphalt_ground.mesh == null or asphalt_ground.mesh.get_surface_count() != 1:
+		_fail("Selecting asphalt did not build one renderable flat surface.")
+		return false
+
+	var surface_arrays: Array = asphalt_ground.mesh.surface_get_arrays(0)
 	var vertices: PackedVector3Array = surface_arrays[Mesh.ARRAY_VERTEX]
 	var colours: PackedColorArray = surface_arrays[Mesh.ARRAY_COLOR]
-	if vertices.is_empty() or colours.size() != vertices.size():
-		_fail("Every asphalt vertex must have a colour.")
+	var indices: PackedInt32Array = surface_arrays[Mesh.ARRAY_INDEX]
+	if vertices.size() != 129 * 105 or indices.size() != 128 * 104 * 6 or colours.size() != vertices.size():
+		_fail("The asphalt mesh must use its shared indexed grid with vertex colours.")
 		return false
+
 	var distinct_colours := {}
 	var minimum_height := INF
 	var maximum_height := -INF
@@ -215,24 +231,17 @@ func _verify_asphalt_ground(world: Node3D) -> bool:
 		_fail("Asphalt must remain fully rough and non-metallic.")
 		return false
 
-	var floor_collision := world.get_node_or_null("RockyGround/FloorCollision") as CollisionShape3D
-	if floor_collision == null or not (floor_collision.shape is BoxShape3D):
-		_fail("Changing the ground visual must preserve the existing floor collision.")
-		return false
-
-	var ground_button := world.get_node_or_null("WorldControlsLayer/WorldControls/GroundTypeButton") as Button
-	if ground_button == null or ground_button.text != "GROUND: ROCKY":
-		_fail("The ground selector must remain available with rocky ground as its default.")
-		return false
-	ground_button.emit_signal("pressed")
-	if not asphalt_ground.visible or rocky_ground.visible or ground_button.text != "GROUND: ASPHALT":
-		_fail("The selector did not switch the World scene to asphalt.")
-		return false
+	var cached_mesh_id := asphalt_ground.mesh.get_instance_id()
 	ground_button.emit_signal("pressed")
 	if not rocky_ground.visible or asphalt_ground.visible or ground_button.text != "GROUND: ROCKY":
 		_fail("The selector did not switch back to rocky ground.")
 		return false
+	ground_button.emit_signal("pressed")
+	if not asphalt_ground.visible or asphalt_ground.mesh.get_instance_id() != cached_mesh_id:
+		_fail("Switching back to asphalt must reuse the already-built mesh.")
+		return false
 	return true
+
 
 
 func _fail(reason: String) -> void:
