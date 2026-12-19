@@ -256,9 +256,7 @@ func _sync_installed_gate_models() -> void:
 			if not is_instance_valid(gate_body):
 				continue
 			_asset_root.add_child(gate_body)
-			if gate_body.has_method("set_gate_open"):
-				gate_body.call("set_gate_open", true)
-			_gate_roots[str(frame["gate_id"])] = gate_body
+remove post-spawn gate animation			_gate_roots[str(frame["gate_id"])] = gate_body
 		if not frames.is_empty():
 			installed_plot_count += 1
 	if not _pending.is_empty():
@@ -291,7 +289,7 @@ func _create_gate_body(plot_id: String, frame: Dictionary, design_id: String, un
 	gate_body.set_meta("entrance_side", entrance_side)
 	gate_body.set_meta("gate_front_faces_internal_road", true)
 	gate_body.set_meta("construction_target", "owned_plot_entrance_only")
-	var model := GateAssetsScript.configure_gate_body(gate_body, design_id, true, true)
+	var model := GateAssetsScript.configure_gate_body(gate_body, design_id, not under_construction, true)
 	if not is_instance_valid(model):
 		gate_body.free()
 		return null
@@ -299,16 +297,21 @@ func _create_gate_body(plot_id: String, frame: Dictionary, design_id: String, un
 	gate_body.set_meta("gate_model_id", model_id)
 	gate_body.set_meta("gate_asset_source", "project_factory_authored_gate_scene")
 	gate_body.set_meta("gate_state", "under_construction" if under_construction else "open")
-	gate_body.set_meta("gate_target_open", true)
-	gate_body.set_meta("gate_passage_clear", true)
+	gate_body.set_meta("gate_target_open", not under_construction)
+	gate_body.set_meta("gate_passage_clear", not under_construction)
 	gate_body.set_meta("gate_passage_clear_when_open", true)
 	gate_body.set_meta("gate_leaf_collision_shape_count", int(gate_body.get_meta("gate_leaf_collision_shape_count", 0)))
 	gate_body.set_meta("gate_leaf_collision_follows_hinge_animation", str(gate_body.get_meta("gate_operation_mode", "")) == "hinged_double_leaf")
 	gate_body.set_meta("gate_panel_collision_follows_slide", str(gate_body.get_meta("gate_operation_mode", "")) == "single_panel_sliding")
-	gate_body.set_meta("gate_interaction_enabled", true)
+	gate_body.set_meta("gate_interaction_enabled", not under_construction)
 	gate_body.set_meta("gate_interaction_target_count", 2)
 	gate_body.set_meta("gate_interaction_mode", "shared_camera_aimed_open_close")
-	_set_gate_interaction_action(gate_body, "Close")
+	for interaction_name in ["GateInteractionFront", "GateInteractionRear"]:
+		var interaction := gate_body.get_node_or_null(interaction_name) as Area3D
+		if is_instance_valid(interaction):
+			interaction.set_meta("interaction_type", "owned_plot_gate")
+			interaction.set_meta("interaction_action", "Open" if under_construction else "Close")
+	_set_gate_interaction_action(gate_body, "Open" if under_construction else "Close")
 	for child in gate_body.get_children():
 		var collision := child as CollisionShape3D
 		if is_instance_valid(collision) and bool(collision.get_meta("gate_leaf_collision", false)):
