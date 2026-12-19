@@ -51,7 +51,7 @@ func _run_test() -> void:
 	var gate_nodes := 0
 	var pending: Array[Node] = [factory]
 	while not pending.is_empty():
-		var current := pending.pop_back()
+		var current: Node = pending.pop_back()
 		if current.name.to_lower().contains("gate") or current.has_meta("gate_design_id"):
 			gate_nodes += 1
 		for child in current.get_children():
