@@ -311,8 +311,13 @@ func _run_test() -> void:
 	):
 		_fail("The starter plot must register its east, west and south road-facing entrances as separate physical gates.")
 		return
-	if int(manager.get_meta("installed_entrance_gate_count", 0)) != 3:
-		_fail("Installed entrance gate totals must count physical gates, not only plot records.")
+	var expected_physical_gate_count := starter_gates.size() + untouched_plot_gates.size()
+	var registered_physical_gate_count := int(manager.get_meta("installed_entrance_gate_count", 0))
+	if registered_physical_gate_count != expected_physical_gate_count:
+		_fail(
+			"Installed entrance gate totals must count every physical gate across accessible plots. Expected %d, found %d."
+			% [expected_physical_gate_count, registered_physical_gate_count]
+		)
 		return
 	# Mobile geometry budget: all three simultaneously installed starter
 	# entrances must remain bounded while retaining independent gate models.
