@@ -34,7 +34,7 @@ position = Vector3(0, 0.2, 0)
 shape = SubResource("WorldFloorCollision")
 
 [node name="GrassClumpLeft" parent="." instance=ExtResource("3_grass_clump")]
-position = Vector3(-0.55, 0.35, -1.65)
+position = Vector3(-0.55, 0.2, -1.65)
 
 [node name="GrassClumpRight" parent="." instance=ExtResource("3_grass_clump")]
-position = Vector3(0.55, 0.35, -1.65)
+position = Vector3(0.55, 0.2, -1.65)
