@@ -2506,6 +2506,7 @@ func _build_locked_property_gate(gates_root: Node3D, section_center: Vector3, se
 	gate.add_child(label)
 
 	gates_root.add_child(gate)
+	GateAssetsScript.apply_gate_render_budget(gate)
 	return gate
 
 func _create_grass_texture_batched(progress_start: float, progress_end: float) -> Texture2D:
