@@ -87,6 +87,7 @@ func _build_rock_mesh() -> void:
 			_add_rock_triangle(surface, a, b, c)
 			_add_rock_triangle(surface, c, b, d)
 
+	surface.generate_normals()
 	var rock_mesh := surface.commit()
 	var rock_material := StandardMaterial3D.new()
 	rock_material.vertex_color_use_as_albedo = true
