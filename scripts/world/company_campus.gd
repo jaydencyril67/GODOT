@@ -197,8 +197,6 @@ const CAMPUS_FENCE_HEIGHT_METRES := 3.0
 @export_storage var career_balance_label: Label
 @export_storage var career_date_label: Label
 @export_storage var career_clock_button: Button
-@export_storage var _property_gate_mesh: Mesh
-@export_storage var _property_gate_material: StandardMaterial3D
 @export_storage var _plot_grass_material: StandardMaterial3D
 @export_storage var _asphalt_texture: Texture2D
 @export_storage var fence_construction_manager: Node
