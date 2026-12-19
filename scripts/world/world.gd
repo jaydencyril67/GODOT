@@ -2,10 +2,9 @@ extends Node3D
 
 signal back_requested
 
-# 80 hectares = 800,000 m². A simple 1,000 m × 800 m rectangle
-# keeps the dimensions exact and the playable area easy to understand.
-const WORLD_WIDTH := 1000.0
-const WORLD_DEPTH := 800.0
+# 50 hectares = 500,000 m², retaining the original 5:4 map proportions.
+const WORLD_WIDTH := 790.569415
+const WORLD_DEPTH := 632.455532
 const WALK_SPEED := 2.5
 const RUN_SPEED := 5.5
 const WALK_ACCELERATION := 16.0
@@ -90,7 +89,7 @@ class WorldJoystick extends Control:
 
 
 func _ready() -> void:
-	set_meta("world_area_hectares", 80.0)
+	set_meta("world_area_hectares", 50.0)
 	set_meta("world_area_square_metres", WORLD_WIDTH * WORLD_DEPTH)
 	set_meta("world_dimensions_metres", Vector2(WORLD_WIDTH, WORLD_DEPTH))
 	set_meta("ground_design", "authored_geometry_only_sculpted_sand")
