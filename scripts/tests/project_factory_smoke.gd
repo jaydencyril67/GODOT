@@ -109,7 +109,7 @@ func _run_test() -> void:
 		if blade_material == null or blade_material.albedo_texture != null:
 			_fail("Grass blade geometry must use untextured material surfaces.")
 			return
-		if blade_material.albedo_color.g <= blade_material.albedo_color.r or blade_material.roughness > 0.82 or blade_material.specular < 0.30:
+		if blade_material.albedo_color.g <= blade_material.albedo_color.r or blade_material.roughness > 0.82 or blade_material.metallic_specular < 0.30:
 			_fail("Grass blades must use natural green shades with subtle geometry-based reflections.")
 			return
 
@@ -125,7 +125,7 @@ func _run_test() -> void:
 	if ground_box == null or not ground_box.size.is_equal_approx(Vector3(64, 0.22, 64)):
 		_fail("The visible grass base must cover the full 64 x 64 m work area.")
 		return
-	if ground_material.albedo_color.g <= ground_material.albedo_color.r or ground_material.roughness > 0.90 or ground_material.specular < 0.25:
+	if ground_material.albedo_color.g <= ground_material.albedo_color.r or ground_material.roughness > 0.90 or ground_material.metallic_specular < 0.25:
 		_fail("The ground base must use a natural green, subtly reflective geometry-only finish.")
 		return
 
