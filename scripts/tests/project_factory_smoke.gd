@@ -338,7 +338,8 @@ func _run_test() -> void:
 	var elite_panel := elite_model.get_node_or_null("GateSlidingPanel") as Node3D
 	if elite_panel == null or elite_model.get_node_or_null("GateLeafPivot_Left") != null or elite_model.get_node_or_null("GateLeafPivot_Right") != null:
 		_fail("Elite Gate must own one sliding panel and no swing-gate pivots.")
-		return	if str(elite_gate.get_meta("gate_rounded_member_system", "")) == "" or str(elite_gate.get_meta("gate_colour_depth_system", "")) == "":
+		return
+	if str(elite_gate.get_meta("gate_rounded_member_system", "")) == "" or str(elite_gate.get_meta("gate_colour_depth_system", "")) == "":
 		_fail("Elite Gate must declare its rounded-member and layered obsidian-gold-sapphire paint-depth systems.")
 		return
 	var elite_rounded_fin_batch := elite_panel.get_node_or_null("Panel_Sculpted_Fins_Batch_08") as MultiMeshInstance3D
