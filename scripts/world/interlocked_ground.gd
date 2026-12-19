@@ -39,6 +39,7 @@ func ensure_mesh_built() -> void:
 	var instance := MultiMeshInstance3D.new()
 	instance.name = "InterlockingPaverInstances"
 	instance.multimesh = multimesh
+	instance.material_override = _build_paver_material()
 	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	instance.custom_aabb = AABB(
 		Vector3(-WORLD_WIDTH * 0.5, 0.0, -WORLD_DEPTH * 0.5),
@@ -46,7 +47,6 @@ func ensure_mesh_built() -> void:
 	)
 	add_child(instance)
 	mesh = null
-	material_override = _build_paver_material()
 	set_meta("ground_render_strategy", "single_bevelled_paver_mesh_multimesh_vertex_colours")
 	set_meta("ground_surface", "flat_interlocking_bevelled_pavers")
 	set_meta("ground_uses_texture", false)
@@ -66,7 +66,7 @@ func _build_bevelled_tile_mesh() -> ArrayMesh:
 		_add_quad(surface, bottom[point], bottom[next], shoulder[next], shoulder[point], Color(0.48, 0.49, 0.50))
 		_add_quad(surface, shoulder[point], shoulder[next], top[next], top[point], Color(0.82, 0.84, 0.86))
 	for point in range(1, 7):
-		_add_triangle(surface, top[0], top[point], top[point + 1], Color(1.0, 1.0, 1.0))
+		_add_triangle(surface, top[0], top[point + 1], top[point], Color(1.0, 1.0, 1.0))
 	surface.generate_normals()
 	return surface.commit()
 
@@ -85,8 +85,8 @@ func _octagon_ring(half_width: float, half_depth: float, cut: float, height: flo
 
 
 func _add_quad(surface: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3, shade: Color) -> void:
-	_add_triangle(surface, a, b, c, shade)
-	_add_triangle(surface, a, c, d, shade)
+	_add_triangle(surface, a, c, b, shade)
+	_add_triangle(surface, a, d, c, shade)
 
 
 func _add_triangle(surface: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, shade: Color) -> void:
