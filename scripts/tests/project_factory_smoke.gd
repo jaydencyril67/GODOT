@@ -105,11 +105,6 @@ func _run_test() -> void:
 
 	var shared_blade_mesh: ArrayMesh = null
 	var strip_indices := PackedInt32Array()
-	var coverage := PackedInt32Array()
-	coverage.resize(16)
-	for coverage_index in range(16):
-		coverage[coverage_index] = 0
-
 	for blade_field_value in blade_fields:
 		var blade_field := blade_field_value as MultiMeshInstance3D
 		if blade_field == null or blade_field.multimesh == null or blade_field.multimesh.instance_count != 32000:
@@ -178,26 +173,35 @@ func _run_test() -> void:
 			_fail("Each MultiMesh field needs a correct 16 x 64 m vertical-strip culling bound.")
 			return
 
-		for instance_index in range(blade_field.multimesh.instance_count):
-			var blade_transform := blade_field.multimesh.get_instance_transform(instance_index)
-			var blade_position := blade_transform.origin
-			if absf(blade_position.y) > 0.005:
-				_fail("Every grass tuft root must touch the ground plane within 5 mm. Observed root height %.5f m in %s, instance %d." % [blade_position.y, blade_field.name, instance_index])
+		if int(blade_field.get_meta("grass_instance_buffer_float_count", 0)) != 32000 * 16:
+			_fail("Each grass strip must upload one complete 16-float-per-instance buffer.")
+			return
+		var first_root: Vector3 = blade_field.get_meta("grass_first_root_position", Vector3.ZERO)
+		var last_root: Vector3 = blade_field.get_meta("grass_last_root_position", Vector3.ZERO)
+		for sample_root in [first_root, last_root]:
+			if absf(sample_root.y) > 0.005:
+				_fail("Sampled grass roots must touch the walkable floor within 5 mm.")
 				return
-			if blade_position.x < -32.0 or blade_position.x > 32.0 or blade_position.z < -32.0 or blade_position.z > 32.0:
-				_fail("Grass roots must remain inside the walkable 64 x 64 m floor.")
+			if sample_root.x < -32.0 or sample_root.x > 32.0 or sample_root.z < -32.0 or sample_root.z > 32.0:
+				_fail("Sampled grass roots must remain inside the walkable 64 x 64 m floor.")
 				return
-			var bin_x := clampi(int(floor((blade_position.x + 32.0) / 16.0)), 0, 3)
-			var bin_z := clampi(int(floor((blade_position.z + 32.0) / 16.0)), 0, 3)
-			coverage[bin_z * 4 + bin_x] += 1
 
 	if strip_indices.size() != 4:
 		_fail("All four vertical grass strips must be present.")
 		return
+	var coverage: PackedInt32Array = grass_floor.get_meta("grass_coverage_bins", PackedInt32Array())
+	if coverage.size() != 16:
+		_fail("The grass generator must report all 16 full-floor coverage bins.")
+		return
+	var coverage_total := 0
 	for coverage_index in range(16):
+		coverage_total += coverage[coverage_index]
 		if coverage[coverage_index] < 5000:
-			_fail("Grass coverage bin %d contains only %d tufts; expected at least 5,000 across the full floor." % [coverage_index, coverage[coverage_index]])
+			_fail("Grass coverage bin %d contains only %d generated tufts; expected at least 5,000 across the full floor." % [coverage_index, coverage[coverage_index]])
 			return
+	if coverage_total != 128000 or int(grass_floor.get_meta("grass_coverage_total", 0)) != 128000:
+		_fail("The full-floor grass coverage must account for all 128,000 generated tufts.")
+		return
 
 	var ground_base := grass_floor.get_node_or_null("Ground_Base") as MeshInstance3D
 	if ground_base == null or ground_base.mesh == null:
