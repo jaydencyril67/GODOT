@@ -154,13 +154,16 @@ func _run_test() -> void:
 			return
 		var low_cover_vertices := 0
 		var raised_blade_vertices := 0
-		for vertex in blade_vertices:
-			if vertex.y >= 0.002 and vertex.y <= 0.006:
+		for vertex_index in range(blade_vertices.size()):
+			if vertex_index < 4:
+				if not is_equal_approx(blade_vertices[vertex_index].y, 0.001):
+					_fail("The turf facet must sit at the same height as the ground after its root embed.")
+					return
 				low_cover_vertices += 1
 			else:
 				raised_blade_vertices += 1
 		if low_cover_vertices != 4 or raised_blade_vertices != 24:
-			_fail("The grass mesh must keep its shallow turf facet separate from eight raised leaf blades.")
+			_fail("The grass mesh must keep its ground-level turf facet separate from eight raised leaf blades.")
 			return
 		var indexed_blade_vertices := 0
 		for vertex_index in blade_indices:
@@ -177,6 +180,9 @@ func _run_test() -> void:
 			var right_root: Vector3 = blade_vertices[blade_vertex_index + 1]
 			var tip: Vector3 = blade_vertices[blade_vertex_index + 2]
 			var root_width := left_root.distance_to(right_root)
+			if not is_equal_approx(left_root.y, 0.0) or not is_equal_approx(right_root.y, 0.0):
+				_fail("Each grass blade must start at the ground plane and grow directly from the base without a raised stem.")
+				return
 			var horizontal_reach := Vector2(
 				tip.x - (left_root.x + right_root.x) * 0.5,
 				tip.z - (left_root.z + right_root.z) * 0.5

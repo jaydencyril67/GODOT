@@ -502,10 +502,13 @@ func _create_factory_grass_tuft_mesh() -> ArrayMesh:
 	# Each tuft has a shallow, irregular turf facet to close tiny gaps between
 	# roots. Its vertex colours provide the base green variation without a texture.
 	var half_size := 0.11
-	vertices.append(Vector3(-half_size, 0.0030, -half_size))
-	vertices.append(Vector3(half_size, 0.0035, -half_size))
-	vertices.append(Vector3(half_size, 0.0050, half_size))
-	vertices.append(Vector3(-half_size, 0.0040, half_size))
+	# The MultiMesh root is embedded by GRASS_EMBED_DEPTH, so keeping this
+	# facet at the matching local height makes its world surface flush with floor.
+	var turf_surface_y := GRASS_EMBED_DEPTH
+	vertices.append(Vector3(-half_size, turf_surface_y, -half_size))
+	vertices.append(Vector3(half_size, turf_surface_y, -half_size))
+	vertices.append(Vector3(half_size, turf_surface_y, half_size))
+	vertices.append(Vector3(-half_size, turf_surface_y, half_size))
 	for _vertex_index in range(4):
 		normals.append(Vector3.UP)
 	indices.append_array(PackedInt32Array([0, 2, 1, 0, 3, 2]))
