@@ -58,6 +58,7 @@ const LANDING_CAMPUS_SCENE_PATH := "res://scenes/landing_campus.tscn"
 const COMPANY_CAMPUS_SCENE_PATH := "res://scenes/company_campus.tscn"
 const WORLD_GLOBE_SCENE_PATH := "res://scenes/world_globe.tscn"
 const WORKER_MODEL_FACTORY_SCENE_PATH := "res://scenes/worker_model_factory.tscn"
+const WORLD_SCENE_PATH := "res://scenes/World.tscn"
 const BATTERY_CREATION_WORKSITE_SCENE_PATH := "res://scenes/battery_creation_worksite.tscn"
 const CONFIRM_MODAL_SCRIPT_PATH := "res://scripts/ui/digitalworld_confirm_modal.gd"
 const APIClientScript = preload("res://scripts/network/api_client.gd")
@@ -924,6 +925,8 @@ func _show_menu() -> void:
 	# Local worker preview is deliberately available before account detection.
 	var worker_factory := _add_action_button(menu, "WORKER MODEL FACTORY", true, _open_worker_model_factory)
 	worker_factory.set_meta("requires_account", false)
+	var world_button := _add_action_button(menu, "WORLD · 80 HECTARES", false, _open_world)
+	world_button.set_meta("requires_account", false)
 	var new_game := _add_action_button(menu, "NEW GAME", false, _start_new_game)
 	new_game.set_meta("requires_account", true)
 	var continue_game := _add_action_button(menu, "CONTINUE", false, _load_game_pressed)
@@ -934,7 +937,7 @@ func _show_menu() -> void:
 	settings.set_meta("requires_account", false)
 	var exit_game := _add_action_button(menu, "EXIT", false, _confirm_exit)
 	exit_game.set_meta("requires_account", false)
-	landing_menu_buttons = [worker_factory, new_game, continue_game, account, settings, exit_game, battery_worksite_button]
+	landing_menu_buttons = [worker_factory, world_button, new_game, continue_game, account, settings, exit_game, battery_worksite_button]
 	for button in landing_menu_buttons:
 		button.custom_minimum_size = Vector2(0, 38 if compact else 54)
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -952,6 +955,10 @@ func _show_menu() -> void:
 	# Menu interaction is independent of the promotional text/cinematic reveal.
 	_update_landing_button_states()
 	landing_world.connect("cinematic_reveal_finished", _animate_landing_menu.bind(root, welcome, command_area, command_panel))
+
+
+func _open_world() -> void:
+	_open_local_world_tool(WORLD_SCENE_PATH, "world", "World", "World")
 
 
 func _open_worker_model_factory() -> void:
