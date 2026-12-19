@@ -41,7 +41,7 @@ shading_mode = 1
 size = Vector3(3.35, 2.1, 0.3)
 
 [sub_resource type="BoxShape3D" id="PierCollisionShape"]
-size = Vector3(0.6, 2.65, 0.68)
+size = Vector3(0.90, 2.66, 0.96)
 
 [sub_resource type="BoxShape3D" id="InteractionShape"]
 size = Vector3(7.05, 2.64, 0.38)
@@ -53,28 +53,28 @@ size = Vector3(1, 1, 1)
 top_radius = 0.5
 bottom_radius = 0.5
 height = 1.0
-radial_segments = 12
-rings = 2
+radial_segments = 32
+rings = 4
 
 [sub_resource type="CylinderMesh" id="RodFinialMesh"]
 top_radius = 0.0
-bottom_radius = 0.042
-height = 0.12
-radial_segments = 12
-rings = 2
+bottom_radius = 0.048
+height = 0.14
+radial_segments = 24
+rings = 3
 
 [sub_resource type="CylinderMesh" id="HingeBarrelMesh"]
-top_radius = 0.057
-bottom_radius = 0.057
-height = 0.24
-radial_segments = 24
-rings = 2
+top_radius = 0.066
+bottom_radius = 0.066
+height = 0.28
+radial_segments = 32
+rings = 4
 
 [sub_resource type="TorusMesh" id="GateRosetteRingMesh"]
-inner_radius = 0.38
-outer_radius = 0.5
-rings = 16
-ring_segments = 12
+inner_radius = 0.40
+outer_radius = 0.52
+rings = 48
+ring_segments = 32
 
 [sub_resource type="MultiMesh" id="VerticalRodsMultiMesh"]
 transform_format = 1
@@ -83,7 +83,7 @@ use_custom_data = false
 mesh = SubResource("RoundedRodMesh")
 instance_count = 36
 visible_instance_count = -1
-transform_array = PackedVector3Array(0.038, 0.0, 0.0, 0.0, 1.68, 0.0, 0.0, 0.0, 0.06, 0.260811, 1.04, 0.0, 0.038, 0.0, 0.0, 0.0, 1.68, 0.0, 0.0, 0.0, 0.06, 0.341622, 1.04, 0.0, 0.038, 0.0, 0.0, 0.0, 1.68, 0.0, 0.0, 0.0, 0.06, 0.422432, 1.04, 0.0, 0.038, 0.0, 0.0, 0.0, 1.68, 0.0, 0.0, 0.0, 0.06, 0.503243, 1.04, 0.0, 0.038, 0.0, 0.0, 0.0, 1.68, 0.0, 0.0, 0.0, 0.06, 0.584054, 1.04, 0.0, 0.038, 0.0, 0.0, 0.0, 1.68, 0.0, 0.0, 0.0, 0.06, 0.664865, 1.04, 0.0, 0.038, 0.0, 0.0, 0.0, 1.68, 0.0, 0.0, 0.0, 0.06, 0.745676, 1.04, 0.0, 0.038, 0.0, 0.0, 0.0, 1.68, 0.0, 0.0, 0.0, 0.06, 0.826486, 1.04, 0.0, 0.038, 0.0, 0.0, 0.0, 1.68, 0.0, 0.0, 0.0, 0.06, 0.907297, 1.04, 0.0, 0.038, 0.0, 0.0, 0.0, 1.68, 0.0, 0.0, 0.0, 0.06, 0.988108, 1.04, 0.0, 0.038, 0.0, 0.0, 0.0, 1.68, 0.0, 0.0, 0.0, 0.06, 1.068919, 1.04, 0.0, 0.038, 0.0, 0.0, 0.0, 1.68, 0.0, 0.0, 0.0, 0.06, 1.14973, 1.04, 0.0, 0.038, 0.0, 0.0, 0.0, 1.68, 0.0, 0.0, 0.0, 0.06, 1.230541, 1.04, 0.0, 0.038, 0.0, 0.0, 0.0, 1.68, 0.0, 0.0, 0.0, 0.06, 1.311351, 1.04, 0.0, 0.038, 0.0, 0.0, 0.0, 1.68, 0.0, 0.0, 0.0, 0.06, 1.392162, 1.04, 0.0, 0.038, 0.0, 0.0, 0.0, 1.68, 0.0, 0.0, 0.0, 0.06, 1.472973, 1.04, 0.0, 0.038, 0.0, 0.0, 0.0, 1.68, 0.0, 0.0, 0.0, 0.06, 1.553784, 1.04, 0.0, 0.038, 0.0, 0.0, 0.0, 1.68, 0.0, 0.0, 0.0, 0.06, 1.634595, 1.04, 0.0, 0.038, 0.0, 0.0, 0.0, 1.68, 0.0, 0.0, 0.0, 0.06, 1.715405, 1.04, 0.0, 0.038, 0.0, 0.0, 0.0, 1.68, 0.0, 0.0, 0.0, 0.06, 1.796216, 1.04, 0.0, 0.038, 0.0, 0.0, 0.0, 1.68, 0.0, 0.0, 0.0, 0.06, 1.877027, 1.04, 0.0, 0.038, 0.0, 0.0, 0.0, 1.68, 0.0, 0.0, 0.0, 0.06, 1.957838, 1.04, 0.0, 0.038, 0.0, 0.0, 0.0, 1.68, 0.0, 0.0, 0.0, 0.06, 2.038649, 1.04, 0.0, 0.038, 0.0, 0.0, 0.0, 1.68, 0.0, 0.0, 0.0, 0.06, 2.119459, 1.04, 0.0, 0.038, 0.0, 0.0, 0.0, 1.68, 0.0, 0.0, 0.0, 0.06, 2.20027, 1.04, 0.0, 0.038, 0.0, 0.0, 0.0, 1.68, 0.0, 0.0, 0.0, 0.06, 2.281081, 1.04, 0.0, 0.038, 0.0, 0.0, 0.0, 1.68, 0.0, 0.0, 0.0, 0.06, 2.361892, 1.04, 0.0, 0.038, 0.0, 0.0, 0.0, 1.68, 0.0, 0.0, 0.0, 0.06, 2.442703, 1.04, 0.0, 0.038, 0.0, 0.0, 0.0, 1.68, 0.0, 0.0, 0.0, 0.06, 2.523514, 1.04, 0.0, 0.038, 0.0, 0.0, 0.0, 1.68, 0.0, 0.0, 0.0, 0.06, 2.604324, 1.04, 0.0, 0.038, 0.0, 0.0, 0.0, 1.68, 0.0, 0.0, 0.0, 0.06, 2.685135, 1.04, 0.0, 0.038, 0.0, 0.0, 0.0, 1.68, 0.0, 0.0, 0.0, 0.06, 2.765946, 1.04, 0.0, 0.038, 0.0, 0.0, 0.0, 1.68, 0.0, 0.0, 0.0, 0.06, 2.846757, 1.04, 0.0, 0.038, 0.0, 0.0, 0.0, 1.68, 0.0, 0.0, 0.0, 0.06, 2.927568, 1.04, 0.0, 0.038, 0.0, 0.0, 0.0, 1.68, 0.0, 0.0, 0.0, 0.06, 3.008378, 1.04, 0.0, 0.038, 0.0, 0.0, 0.0, 1.68, 0.0, 0.0, 0.0, 0.06, 3.089189, 1.04, 0.0)
+transform_array = PackedVector3Array(0.064, 0.0, 0.0, 0.0, 1.68, 0.0, 0.0, 0.0, 0.064, 0.260811, 1.04, 0.0, 0.064, 0.0, 0.0, 0.0, 1.68, 0.0, 0.0, 0.0, 0.064, 0.341622, 1.04, 0.0, 0.064, 0.0, 0.0, 0.0, 1.68, 0.0, 0.0, 0.0, 0.064, 0.422432, 1.04, 0.0, 0.064, 0.0, 0.0, 0.0, 1.68, 0.0, 0.0, 0.0, 0.064, 0.503243, 1.04, 0.0, 0.064, 0.0, 0.0, 0.0, 1.68, 0.0, 0.0, 0.0, 0.064, 0.584054, 1.04, 0.0, 0.064, 0.0, 0.0, 0.0, 1.68, 0.0, 0.0, 0.0, 0.064, 0.664865, 1.04, 0.0, 0.064, 0.0, 0.0, 0.0, 1.68, 0.0, 0.0, 0.0, 0.064, 0.745676, 1.04, 0.0, 0.064, 0.0, 0.0, 0.0, 1.68, 0.0, 0.0, 0.0, 0.064, 0.826486, 1.04, 0.0, 0.064, 0.0, 0.0, 0.0, 1.68, 0.0, 0.0, 0.0, 0.064, 0.907297, 1.04, 0.0, 0.064, 0.0, 0.0, 0.0, 1.68, 0.0, 0.0, 0.0, 0.064, 0.988108, 1.04, 0.0, 0.064, 0.0, 0.0, 0.0, 1.68, 0.0, 0.0, 0.0, 0.064, 1.068919, 1.04, 0.0, 0.064, 0.0, 0.0, 0.0, 1.68, 0.0, 0.0, 0.0, 0.064, 1.14973, 1.04, 0.0, 0.064, 0.0, 0.0, 0.0, 1.68, 0.0, 0.0, 0.0, 0.064, 1.230541, 1.04, 0.0, 0.064, 0.0, 0.0, 0.0, 1.68, 0.0, 0.0, 0.0, 0.064, 1.311351, 1.04, 0.0, 0.064, 0.0, 0.0, 0.0, 1.68, 0.0, 0.0, 0.0, 0.064, 1.392162, 1.04, 0.0, 0.064, 0.0, 0.0, 0.0, 1.68, 0.0, 0.0, 0.0, 0.064, 1.472973, 1.04, 0.0, 0.064, 0.0, 0.0, 0.0, 1.68, 0.0, 0.0, 0.0, 0.064, 1.553784, 1.04, 0.0, 0.064, 0.0, 0.0, 0.0, 1.68, 0.0, 0.0, 0.0, 0.064, 1.634595, 1.04, 0.0, 0.064, 0.0, 0.0, 0.0, 1.68, 0.0, 0.0, 0.0, 0.064, 1.715405, 1.04, 0.0, 0.064, 0.0, 0.0, 0.0, 1.68, 0.0, 0.0, 0.0, 0.064, 1.796216, 1.04, 0.0, 0.064, 0.0, 0.0, 0.0, 1.68, 0.0, 0.0, 0.0, 0.064, 1.877027, 1.04, 0.0, 0.064, 0.0, 0.0, 0.0, 1.68, 0.0, 0.0, 0.0, 0.064, 1.957838, 1.04, 0.0, 0.064, 0.0, 0.0, 0.0, 1.68, 0.0, 0.0, 0.0, 0.064, 2.038649, 1.04, 0.0, 0.064, 0.0, 0.0, 0.0, 1.68, 0.0, 0.0, 0.0, 0.064, 2.119459, 1.04, 0.0, 0.064, 0.0, 0.0, 0.0, 1.68, 0.0, 0.0, 0.0, 0.064, 2.20027, 1.04, 0.0, 0.064, 0.0, 0.0, 0.0, 1.68, 0.0, 0.0, 0.0, 0.064, 2.281081, 1.04, 0.0, 0.064, 0.0, 0.0, 0.0, 1.68, 0.0, 0.0, 0.0, 0.064, 2.361892, 1.04, 0.0, 0.064, 0.0, 0.0, 0.0, 1.68, 0.0, 0.0, 0.0, 0.064, 2.442703, 1.04, 0.0, 0.064, 0.0, 0.0, 0.0, 1.68, 0.0, 0.0, 0.0, 0.064, 2.523514, 1.04, 0.0, 0.064, 0.0, 0.0, 0.0, 1.68, 0.0, 0.0, 0.0, 0.064, 2.604324, 1.04, 0.0, 0.064, 0.0, 0.0, 0.0, 1.68, 0.0, 0.0, 0.0, 0.064, 2.685135, 1.04, 0.0, 0.064, 0.0, 0.0, 0.0, 1.68, 0.0, 0.0, 0.0, 0.064, 2.765946, 1.04, 0.0, 0.064, 0.0, 0.0, 0.0, 1.68, 0.0, 0.0, 0.0, 0.064, 2.846757, 1.04, 0.0, 0.064, 0.0, 0.0, 0.0, 1.68, 0.0, 0.0, 0.0, 0.064, 2.927568, 1.04, 0.0, 0.064, 0.0, 0.0, 0.0, 1.68, 0.0, 0.0, 0.0, 0.064, 3.008378, 1.04, 0.0, 0.064, 0.0, 0.0, 0.0, 1.68, 0.0, 0.0, 0.0, 0.064, 3.089189, 1.04, 0.0)
 
 [sub_resource type="MultiMesh" id="RodCollarsMultiMesh"]
 transform_format = 1
@@ -92,7 +92,7 @@ use_custom_data = false
 mesh = SubResource("RoundedRodMesh")
 instance_count = 72
 visible_instance_count = -1
-transform_array = PackedVector3Array(0.086, 0.0, 0.0, 0.0, 0.058, 0.0, 0.0, 0.0, 0.088, 0.260811, 0.27, 0.0, 0.086, 0.0, 0.0, 0.0, 0.058, 0.0, 0.0, 0.0, 0.088, 0.260811, 1.83, 0.0, 0.086, 0.0, 0.0, 0.0, 0.058, 0.0, 0.0, 0.0, 0.088, 0.341622, 0.27, 0.0, 0.086, 0.0, 0.0, 0.0, 0.058, 0.0, 0.0, 0.0, 0.088, 0.341622, 1.83, 0.0, 0.086, 0.0, 0.0, 0.0, 0.058, 0.0, 0.0, 0.0, 0.088, 0.422432, 0.27, 0.0, 0.086, 0.0, 0.0, 0.0, 0.058, 0.0, 0.0, 0.0, 0.088, 0.422432, 1.83, 0.0, 0.086, 0.0, 0.0, 0.0, 0.058, 0.0, 0.0, 0.0, 0.088, 0.503243, 0.27, 0.0, 0.086, 0.0, 0.0, 0.0, 0.058, 0.0, 0.0, 0.0, 0.088, 0.503243, 1.83, 0.0, 0.086, 0.0, 0.0, 0.0, 0.058, 0.0, 0.0, 0.0, 0.088, 0.584054, 0.27, 0.0, 0.086, 0.0, 0.0, 0.0, 0.058, 0.0, 0.0, 0.0, 0.088, 0.584054, 1.83, 0.0, 0.086, 0.0, 0.0, 0.0, 0.058, 0.0, 0.0, 0.0, 0.088, 0.664865, 0.27, 0.0, 0.086, 0.0, 0.0, 0.0, 0.058, 0.0, 0.0, 0.0, 0.088, 0.664865, 1.83, 0.0, 0.086, 0.0, 0.0, 0.0, 0.058, 0.0, 0.0, 0.0, 0.088, 0.745676, 0.27, 0.0, 0.086, 0.0, 0.0, 0.0, 0.058, 0.0, 0.0, 0.0, 0.088, 0.745676, 1.83, 0.0, 0.086, 0.0, 0.0, 0.0, 0.058, 0.0, 0.0, 0.0, 0.088, 0.826486, 0.27, 0.0, 0.086, 0.0, 0.0, 0.0, 0.058, 0.0, 0.0, 0.0, 0.088, 0.826486, 1.83, 0.0, 0.086, 0.0, 0.0, 0.0, 0.058, 0.0, 0.0, 0.0, 0.088, 0.907297, 0.27, 0.0, 0.086, 0.0, 0.0, 0.0, 0.058, 0.0, 0.0, 0.0, 0.088, 0.907297, 1.83, 0.0, 0.086, 0.0, 0.0, 0.0, 0.058, 0.0, 0.0, 0.0, 0.088, 0.988108, 0.27, 0.0, 0.086, 0.0, 0.0, 0.0, 0.058, 0.0, 0.0, 0.0, 0.088, 0.988108, 1.83, 0.0, 0.086, 0.0, 0.0, 0.0, 0.058, 0.0, 0.0, 0.0, 0.088, 1.068919, 0.27, 0.0, 0.086, 0.0, 0.0, 0.0, 0.058, 0.0, 0.0, 0.0, 0.088, 1.068919, 1.83, 0.0, 0.086, 0.0, 0.0, 0.0, 0.058, 0.0, 0.0, 0.0, 0.088, 1.14973, 0.27, 0.0, 0.086, 0.0, 0.0, 0.0, 0.058, 0.0, 0.0, 0.0, 0.088, 1.14973, 1.83, 0.0, 0.086, 0.0, 0.0, 0.0, 0.058, 0.0, 0.0, 0.0, 0.088, 1.230541, 0.27, 0.0, 0.086, 0.0, 0.0, 0.0, 0.058, 0.0, 0.0, 0.0, 0.088, 1.230541, 1.83, 0.0, 0.086, 0.0, 0.0, 0.0, 0.058, 0.0, 0.0, 0.0, 0.088, 1.311351, 0.27, 0.0, 0.086, 0.0, 0.0, 0.0, 0.058, 0.0, 0.0, 0.0, 0.088, 1.311351, 1.83, 0.0, 0.086, 0.0, 0.0, 0.0, 0.058, 0.0, 0.0, 0.0, 0.088, 1.392162, 0.27, 0.0, 0.086, 0.0, 0.0, 0.0, 0.058, 0.0, 0.0, 0.0, 0.088, 1.392162, 1.83, 0.0, 0.086, 0.0, 0.0, 0.0, 0.058, 0.0, 0.0, 0.0, 0.088, 1.472973, 0.27, 0.0, 0.086, 0.0, 0.0, 0.0, 0.058, 0.0, 0.0, 0.0, 0.088, 1.472973, 1.83, 0.0, 0.086, 0.0, 0.0, 0.0, 0.058, 0.0, 0.0, 0.0, 0.088, 1.553784, 0.27, 0.0, 0.086, 0.0, 0.0, 0.0, 0.058, 0.0, 0.0, 0.0, 0.088, 1.553784, 1.83, 0.0, 0.086, 0.0, 0.0, 0.0, 0.058, 0.0, 0.0, 0.0, 0.088, 1.634595, 0.27, 0.0, 0.086, 0.0, 0.0, 0.0, 0.058, 0.0, 0.0, 0.0, 0.088, 1.634595, 1.83, 0.0, 0.086, 0.0, 0.0, 0.0, 0.058, 0.0, 0.0, 0.0, 0.088, 1.715405, 0.27, 0.0, 0.086, 0.0, 0.0, 0.0, 0.058, 0.0, 0.0, 0.0, 0.088, 1.715405, 1.83, 0.0, 0.086, 0.0, 0.0, 0.0, 0.058, 0.0, 0.0, 0.0, 0.088, 1.796216, 0.27, 0.0, 0.086, 0.0, 0.0, 0.0, 0.058, 0.0, 0.0, 0.0, 0.088, 1.796216, 1.83, 0.0, 0.086, 0.0, 0.0, 0.0, 0.058, 0.0, 0.0, 0.0, 0.088, 1.877027, 0.27, 0.0, 0.086, 0.0, 0.0, 0.0, 0.058, 0.0, 0.0, 0.0, 0.088, 1.877027, 1.83, 0.0, 0.086, 0.0, 0.0, 0.0, 0.058, 0.0, 0.0, 0.0, 0.088, 1.957838, 0.27, 0.0, 0.086, 0.0, 0.0, 0.0, 0.058, 0.0, 0.0, 0.0, 0.088, 1.957838, 1.83, 0.0, 0.086, 0.0, 0.0, 0.0, 0.058, 0.0, 0.0, 0.0, 0.088, 2.038649, 0.27, 0.0, 0.086, 0.0, 0.0, 0.0, 0.058, 0.0, 0.0, 0.0, 0.088, 2.038649, 1.83, 0.0, 0.086, 0.0, 0.0, 0.0, 0.058, 0.0, 0.0, 0.0, 0.088, 2.119459, 0.27, 0.0, 0.086, 0.0, 0.0, 0.0, 0.058, 0.0, 0.0, 0.0, 0.088, 2.119459, 1.83, 0.0, 0.086, 0.0, 0.0, 0.0, 0.058, 0.0, 0.0, 0.0, 0.088, 2.20027, 0.27, 0.0, 0.086, 0.0, 0.0, 0.0, 0.058, 0.0, 0.0, 0.0, 0.088, 2.20027, 1.83, 0.0, 0.086, 0.0, 0.0, 0.0, 0.058, 0.0, 0.0, 0.0, 0.088, 2.281081, 0.27, 0.0, 0.086, 0.0, 0.0, 0.0, 0.058, 0.0, 0.0, 0.0, 0.088, 2.281081, 1.83, 0.0, 0.086, 0.0, 0.0, 0.0, 0.058, 0.0, 0.0, 0.0, 0.088, 2.361892, 0.27, 0.0, 0.086, 0.0, 0.0, 0.0, 0.058, 0.0, 0.0, 0.0, 0.088, 2.361892, 1.83, 0.0, 0.086, 0.0, 0.0, 0.0, 0.058, 0.0, 0.0, 0.0, 0.088, 2.442703, 0.27, 0.0, 0.086, 0.0, 0.0, 0.0, 0.058, 0.0, 0.0, 0.0, 0.088, 2.442703, 1.83, 0.0, 0.086, 0.0, 0.0, 0.0, 0.058, 0.0, 0.0, 0.0, 0.088, 2.523514, 0.27, 0.0, 0.086, 0.0, 0.0, 0.0, 0.058, 0.0, 0.0, 0.0, 0.088, 2.523514, 1.83, 0.0, 0.086, 0.0, 0.0, 0.0, 0.058, 0.0, 0.0, 0.0, 0.088, 2.604324, 0.27, 0.0, 0.086, 0.0, 0.0, 0.0, 0.058, 0.0, 0.0, 0.0, 0.088, 2.604324, 1.83, 0.0, 0.086, 0.0, 0.0, 0.0, 0.058, 0.0, 0.0, 0.0, 0.088, 2.685135, 0.27, 0.0, 0.086, 0.0, 0.0, 0.0, 0.058, 0.0, 0.0, 0.0, 0.088, 2.685135, 1.83, 0.0, 0.086, 0.0, 0.0, 0.0, 0.058, 0.0, 0.0, 0.0, 0.088, 2.765946, 0.27, 0.0, 0.086, 0.0, 0.0, 0.0, 0.058, 0.0, 0.0, 0.0, 0.088, 2.765946, 1.83, 0.0, 0.086, 0.0, 0.0, 0.0, 0.058, 0.0, 0.0, 0.0, 0.088, 2.846757, 0.27, 0.0, 0.086, 0.0, 0.0, 0.0, 0.058, 0.0, 0.0, 0.0, 0.088, 2.846757, 1.83, 0.0, 0.086, 0.0, 0.0, 0.0, 0.058, 0.0, 0.0, 0.0, 0.088, 2.927568, 0.27, 0.0, 0.086, 0.0, 0.0, 0.0, 0.058, 0.0, 0.0, 0.0, 0.088, 2.927568, 1.83, 0.0, 0.086, 0.0, 0.0, 0.0, 0.058, 0.0, 0.0, 0.0, 0.088, 3.008378, 0.27, 0.0, 0.086, 0.0, 0.0, 0.0, 0.058, 0.0, 0.0, 0.0, 0.088, 3.008378, 1.83, 0.0, 0.086, 0.0, 0.0, 0.0, 0.058, 0.0, 0.0, 0.0, 0.088, 3.089189, 0.27, 0.0, 0.086, 0.0, 0.0, 0.0, 0.058, 0.0, 0.0, 0.0, 0.088, 3.089189, 1.83, 0.0)
+transform_array = PackedVector3Array(0.072, 0.0, 0.0, 0.0, 0.075, 0.0, 0.0, 0.0, 0.072, 0.260811, 0.27, 0.0, 0.072, 0.0, 0.0, 0.0, 0.075, 0.0, 0.0, 0.0, 0.072, 0.260811, 1.83, 0.0, 0.072, 0.0, 0.0, 0.0, 0.075, 0.0, 0.0, 0.0, 0.072, 0.341622, 0.27, 0.0, 0.072, 0.0, 0.0, 0.0, 0.075, 0.0, 0.0, 0.0, 0.072, 0.341622, 1.83, 0.0, 0.072, 0.0, 0.0, 0.0, 0.075, 0.0, 0.0, 0.0, 0.072, 0.422432, 0.27, 0.0, 0.072, 0.0, 0.0, 0.0, 0.075, 0.0, 0.0, 0.0, 0.072, 0.422432, 1.83, 0.0, 0.072, 0.0, 0.0, 0.0, 0.075, 0.0, 0.0, 0.0, 0.072, 0.503243, 0.27, 0.0, 0.072, 0.0, 0.0, 0.0, 0.075, 0.0, 0.0, 0.0, 0.072, 0.503243, 1.83, 0.0, 0.072, 0.0, 0.0, 0.0, 0.075, 0.0, 0.0, 0.0, 0.072, 0.584054, 0.27, 0.0, 0.072, 0.0, 0.0, 0.0, 0.075, 0.0, 0.0, 0.0, 0.072, 0.584054, 1.83, 0.0, 0.072, 0.0, 0.0, 0.0, 0.075, 0.0, 0.0, 0.0, 0.072, 0.664865, 0.27, 0.0, 0.072, 0.0, 0.0, 0.0, 0.075, 0.0, 0.0, 0.0, 0.072, 0.664865, 1.83, 0.0, 0.072, 0.0, 0.0, 0.0, 0.075, 0.0, 0.0, 0.0, 0.072, 0.745676, 0.27, 0.0, 0.072, 0.0, 0.0, 0.0, 0.075, 0.0, 0.0, 0.0, 0.072, 0.745676, 1.83, 0.0, 0.072, 0.0, 0.0, 0.0, 0.075, 0.0, 0.0, 0.0, 0.072, 0.826486, 0.27, 0.0, 0.072, 0.0, 0.0, 0.0, 0.075, 0.0, 0.0, 0.0, 0.072, 0.826486, 1.83, 0.0, 0.072, 0.0, 0.0, 0.0, 0.075, 0.0, 0.0, 0.0, 0.072, 0.907297, 0.27, 0.0, 0.072, 0.0, 0.0, 0.0, 0.075, 0.0, 0.0, 0.0, 0.072, 0.907297, 1.83, 0.0, 0.072, 0.0, 0.0, 0.0, 0.075, 0.0, 0.0, 0.0, 0.072, 0.988108, 0.27, 0.0, 0.072, 0.0, 0.0, 0.0, 0.075, 0.0, 0.0, 0.0, 0.072, 0.988108, 1.83, 0.0, 0.072, 0.0, 0.0, 0.0, 0.075, 0.0, 0.0, 0.0, 0.072, 1.068919, 0.27, 0.0, 0.072, 0.0, 0.0, 0.0, 0.075, 0.0, 0.0, 0.0, 0.072, 1.068919, 1.83, 0.0, 0.072, 0.0, 0.0, 0.0, 0.075, 0.0, 0.0, 0.0, 0.072, 1.14973, 0.27, 0.0, 0.072, 0.0, 0.0, 0.0, 0.075, 0.0, 0.0, 0.0, 0.072, 1.14973, 1.83, 0.0, 0.072, 0.0, 0.0, 0.0, 0.075, 0.0, 0.0, 0.0, 0.072, 1.230541, 0.27, 0.0, 0.072, 0.0, 0.0, 0.0, 0.075, 0.0, 0.0, 0.0, 0.072, 1.230541, 1.83, 0.0, 0.072, 0.0, 0.0, 0.0, 0.075, 0.0, 0.0, 0.0, 0.072, 1.311351, 0.27, 0.0, 0.072, 0.0, 0.0, 0.0, 0.075, 0.0, 0.0, 0.0, 0.072, 1.311351, 1.83, 0.0, 0.072, 0.0, 0.0, 0.0, 0.075, 0.0, 0.0, 0.0, 0.072, 1.392162, 0.27, 0.0, 0.072, 0.0, 0.0, 0.0, 0.075, 0.0, 0.0, 0.0, 0.072, 1.392162, 1.83, 0.0, 0.072, 0.0, 0.0, 0.0, 0.075, 0.0, 0.0, 0.0, 0.072, 1.472973, 0.27, 0.0, 0.072, 0.0, 0.0, 0.0, 0.075, 0.0, 0.0, 0.0, 0.072, 1.472973, 1.83, 0.0, 0.072, 0.0, 0.0, 0.0, 0.075, 0.0, 0.0, 0.0, 0.072, 1.553784, 0.27, 0.0, 0.072, 0.0, 0.0, 0.0, 0.075, 0.0, 0.0, 0.0, 0.072, 1.553784, 1.83, 0.0, 0.072, 0.0, 0.0, 0.0, 0.075, 0.0, 0.0, 0.0, 0.072, 1.634595, 0.27, 0.0, 0.072, 0.0, 0.0, 0.0, 0.075, 0.0, 0.0, 0.0, 0.072, 1.634595, 1.83, 0.0, 0.072, 0.0, 0.0, 0.0, 0.075, 0.0, 0.0, 0.0, 0.072, 1.715405, 0.27, 0.0, 0.072, 0.0, 0.0, 0.0, 0.075, 0.0, 0.0, 0.0, 0.072, 1.715405, 1.83, 0.0, 0.072, 0.0, 0.0, 0.0, 0.075, 0.0, 0.0, 0.0, 0.072, 1.796216, 0.27, 0.0, 0.072, 0.0, 0.0, 0.0, 0.075, 0.0, 0.0, 0.0, 0.072, 1.796216, 1.83, 0.0, 0.072, 0.0, 0.0, 0.0, 0.075, 0.0, 0.0, 0.0, 0.072, 1.877027, 0.27, 0.0, 0.072, 0.0, 0.0, 0.0, 0.075, 0.0, 0.0, 0.0, 0.072, 1.877027, 1.83, 0.0, 0.072, 0.0, 0.0, 0.0, 0.075, 0.0, 0.0, 0.0, 0.072, 1.957838, 0.27, 0.0, 0.072, 0.0, 0.0, 0.0, 0.075, 0.0, 0.0, 0.0, 0.072, 1.957838, 1.83, 0.0, 0.072, 0.0, 0.0, 0.0, 0.075, 0.0, 0.0, 0.0, 0.072, 2.038649, 0.27, 0.0, 0.072, 0.0, 0.0, 0.0, 0.075, 0.0, 0.0, 0.0, 0.072, 2.038649, 1.83, 0.0, 0.072, 0.0, 0.0, 0.0, 0.075, 0.0, 0.0, 0.0, 0.072, 2.119459, 0.27, 0.0, 0.072, 0.0, 0.0, 0.0, 0.075, 0.0, 0.0, 0.0, 0.072, 2.119459, 1.83, 0.0, 0.072, 0.0, 0.0, 0.0, 0.075, 0.0, 0.0, 0.0, 0.072, 2.20027, 0.27, 0.0, 0.072, 0.0, 0.0, 0.0, 0.075, 0.0, 0.0, 0.0, 0.072, 2.20027, 1.83, 0.0, 0.072, 0.0, 0.0, 0.0, 0.075, 0.0, 0.0, 0.0, 0.072, 2.281081, 0.27, 0.0, 0.072, 0.0, 0.0, 0.0, 0.075, 0.0, 0.0, 0.0, 0.072, 2.281081, 1.83, 0.0, 0.072, 0.0, 0.0, 0.0, 0.075, 0.0, 0.0, 0.0, 0.072, 2.361892, 0.27, 0.0, 0.072, 0.0, 0.0, 0.0, 0.075, 0.0, 0.0, 0.0, 0.072, 2.361892, 1.83, 0.0, 0.072, 0.0, 0.0, 0.0, 0.075, 0.0, 0.0, 0.0, 0.072, 2.442703, 0.27, 0.0, 0.072, 0.0, 0.0, 0.0, 0.075, 0.0, 0.0, 0.0, 0.072, 2.442703, 1.83, 0.0, 0.072, 0.0, 0.0, 0.0, 0.075, 0.0, 0.0, 0.0, 0.072, 2.523514, 0.27, 0.0, 0.072, 0.0, 0.0, 0.0, 0.075, 0.0, 0.0, 0.0, 0.072, 2.523514, 1.83, 0.0, 0.072, 0.0, 0.0, 0.0, 0.075, 0.0, 0.0, 0.0, 0.072, 2.604324, 0.27, 0.0, 0.072, 0.0, 0.0, 0.0, 0.075, 0.0, 0.0, 0.0, 0.072, 2.604324, 1.83, 0.0, 0.072, 0.0, 0.0, 0.0, 0.075, 0.0, 0.0, 0.0, 0.072, 2.685135, 0.27, 0.0, 0.072, 0.0, 0.0, 0.0, 0.075, 0.0, 0.0, 0.0, 0.072, 2.685135, 1.83, 0.0, 0.072, 0.0, 0.0, 0.0, 0.075, 0.0, 0.0, 0.0, 0.072, 2.765946, 0.27, 0.0, 0.072, 0.0, 0.0, 0.0, 0.075, 0.0, 0.0, 0.0, 0.072, 2.765946, 1.83, 0.0, 0.072, 0.0, 0.0, 0.0, 0.075, 0.0, 0.0, 0.0, 0.072, 2.846757, 0.27, 0.0, 0.072, 0.0, 0.0, 0.0, 0.075, 0.0, 0.0, 0.0, 0.072, 2.846757, 1.83, 0.0, 0.072, 0.0, 0.0, 0.0, 0.075, 0.0, 0.0, 0.0, 0.072, 2.927568, 0.27, 0.0, 0.072, 0.0, 0.0, 0.0, 0.075, 0.0, 0.0, 0.0, 0.072, 2.927568, 1.83, 0.0, 0.072, 0.0, 0.0, 0.0, 0.075, 0.0, 0.0, 0.0, 0.072, 3.008378, 0.27, 0.0, 0.072, 0.0, 0.0, 0.0, 0.075, 0.0, 0.0, 0.0, 0.072, 3.008378, 1.83, 0.0, 0.072, 0.0, 0.0, 0.0, 0.075, 0.0, 0.0, 0.0, 0.072, 3.089189, 0.27, 0.0, 0.072, 0.0, 0.0, 0.0, 0.075, 0.0, 0.0, 0.0, 0.072, 3.089189, 1.83, 0.0)
 
 [sub_resource type="MultiMesh" id="RodFinialsMultiMesh"]
 transform_format = 1
@@ -107,10 +107,10 @@ transform_array = PackedVector3Array(1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0
 transform_format = 1
 use_colors = false
 use_custom_data = false
-mesh = SubResource("UnitBarMesh")
+mesh = SubResource("RoundedRodMesh")
 instance_count = 4
 visible_instance_count = -1
-transform_array = PackedVector3Array(3.06, 1.38, 0.0, -0.032066, 0.071104, 0.0, 0.0, 0.0, 0.072, 1.675, 1.17, 0.172, 3.06, -1.38, 0.0, 0.032066, 0.071104, 0.0, 0.0, 0.0, 0.072, 1.675, 1.17, 0.172, 3.06, 1.38, 0.0, -0.032066, 0.071104, 0.0, 0.0, 0.0, 0.072, 1.675, 1.17, -0.172, 3.06, -1.38, 0.0, 0.032066, 0.071104, 0.0, 0.0, 0.0, 0.072, 1.675, 1.17, -0.172)
+transform_array = PackedVector3Array(-0.0411, 0.0912, 0.0, 3.06, 1.38, 0.0, 0.0, 0.0, 0.10, 1.675, 1.17, 0.172, 0.0411, 0.0912, 0.0, 3.06, -1.38, 0.0, 0.0, 0.0, 0.10, 1.675, 1.17, 0.172, -0.0411, 0.0912, 0.0, 3.06, 1.38, 0.0, 0.0, 0.0, 0.10, 1.675, 1.17, -0.172, 0.0411, 0.0912, 0.0, 3.06, -1.38, 0.0, 0.0, 0.0, 0.10, 1.675, 1.17, -0.172)
 
 [sub_resource type="MultiMesh" id="XCrossRosettesMultiMesh"]
 transform_format = 1
@@ -128,7 +128,7 @@ use_custom_data = false
 mesh = SubResource("UnitBarMesh")
 instance_count = 24
 visible_instance_count = -1
-transform_array = PackedVector3Array(0.034, 0.0, 0.0, 0.0, 0.034, 0.0, 0.0, 0.0, 0.025, 0.065, 0.295, 0.165, 0.034, 0.0, 0.0, 0.0, 0.034, 0.0, 0.0, 0.0, 0.025, 0.065, 0.465, 0.165, 0.034, 0.0, 0.0, 0.0, 0.034, 0.0, 0.0, 0.0, 0.025, 0.155, 0.295, 0.165, 0.034, 0.0, 0.0, 0.0, 0.034, 0.0, 0.0, 0.0, 0.025, 0.155, 0.465, 0.165, 0.034, 0.0, 0.0, 0.0, 0.034, 0.0, 0.0, 0.0, 0.025, 0.065, 0.965, 0.165, 0.034, 0.0, 0.0, 0.0, 0.034, 0.0, 0.0, 0.0, 0.025, 0.065, 1.135, 0.165, 0.034, 0.0, 0.0, 0.0, 0.034, 0.0, 0.0, 0.0, 0.025, 0.155, 0.965, 0.165, 0.034, 0.0, 0.0, 0.0, 0.034, 0.0, 0.0, 0.0, 0.025, 0.155, 1.135, 0.165, 0.034, 0.0, 0.0, 0.0, 0.034, 0.0, 0.0, 0.0, 0.025, 0.065, 1.635, 0.165, 0.034, 0.0, 0.0, 0.0, 0.034, 0.0, 0.0, 0.0, 0.025, 0.065, 1.805, 0.165, 0.034, 0.0, 0.0, 0.0, 0.034, 0.0, 0.0, 0.0, 0.025, 0.155, 1.635, 0.165, 0.034, 0.0, 0.0, 0.0, 0.034, 0.0, 0.0, 0.0, 0.025, 0.155, 1.805, 0.165, 0.034, 0.0, 0.0, 0.0, 0.034, 0.0, 0.0, 0.0, 0.025, 0.065, 0.295, -0.165, 0.034, 0.0, 0.0, 0.0, 0.034, 0.0, 0.0, 0.0, 0.025, 0.065, 0.465, -0.165, 0.034, 0.0, 0.0, 0.0, 0.034, 0.0, 0.0, 0.0, 0.025, 0.155, 0.295, -0.165, 0.034, 0.0, 0.0, 0.0, 0.034, 0.0, 0.0, 0.0, 0.025, 0.155, 0.465, -0.165, 0.034, 0.0, 0.0, 0.0, 0.034, 0.0, 0.0, 0.0, 0.025, 0.065, 0.965, -0.165, 0.034, 0.0, 0.0, 0.0, 0.034, 0.0, 0.0, 0.0, 0.025, 0.065, 1.135, -0.165, 0.034, 0.0, 0.0, 0.0, 0.034, 0.0, 0.0, 0.0, 0.025, 0.155, 0.965, -0.165, 0.034, 0.0, 0.0, 0.0, 0.034, 0.0, 0.0, 0.0, 0.025, 0.155, 1.135, -0.165, 0.034, 0.0, 0.0, 0.0, 0.034, 0.0, 0.0, 0.0, 0.025, 0.065, 1.635, -0.165, 0.034, 0.0, 0.0, 0.0, 0.034, 0.0, 0.0, 0.0, 0.025, 0.065, 1.805, -0.165, 0.034, 0.0, 0.0, 0.0, 0.034, 0.0, 0.0, 0.0, 0.025, 0.155, 1.635, -0.165, 0.034, 0.0, 0.0, 0.0, 0.034, 0.0, 0.0, 0.0, 0.025, 0.155, 1.805, -0.165)
+transform_array = PackedVector3Array(0.042, 0.0, 0.0, 0.0, 0.042, 0.0, 0.0, 0.0, 0.030, 0.065, 0.295, 0.165, 0.042, 0.0, 0.0, 0.0, 0.042, 0.0, 0.0, 0.0, 0.030, 0.065, 0.465, 0.165, 0.042, 0.0, 0.0, 0.0, 0.042, 0.0, 0.0, 0.0, 0.030, 0.155, 0.295, 0.165, 0.042, 0.0, 0.0, 0.0, 0.042, 0.0, 0.0, 0.0, 0.030, 0.155, 0.465, 0.165, 0.042, 0.0, 0.0, 0.0, 0.042, 0.0, 0.0, 0.0, 0.030, 0.065, 0.965, 0.165, 0.042, 0.0, 0.0, 0.0, 0.042, 0.0, 0.0, 0.0, 0.030, 0.065, 1.135, 0.165, 0.042, 0.0, 0.0, 0.0, 0.042, 0.0, 0.0, 0.0, 0.030, 0.155, 0.965, 0.165, 0.042, 0.0, 0.0, 0.0, 0.042, 0.0, 0.0, 0.0, 0.030, 0.155, 1.135, 0.165, 0.042, 0.0, 0.0, 0.0, 0.042, 0.0, 0.0, 0.0, 0.030, 0.065, 1.635, 0.165, 0.042, 0.0, 0.0, 0.0, 0.042, 0.0, 0.0, 0.0, 0.030, 0.065, 1.805, 0.165, 0.042, 0.0, 0.0, 0.0, 0.042, 0.0, 0.0, 0.0, 0.030, 0.155, 1.635, 0.165, 0.042, 0.0, 0.0, 0.0, 0.042, 0.0, 0.0, 0.0, 0.030, 0.155, 1.805, 0.165, 0.042, 0.0, 0.0, 0.0, 0.042, 0.0, 0.0, 0.0, 0.030, 0.065, 0.295, -0.165, 0.042, 0.0, 0.0, 0.0, 0.042, 0.0, 0.0, 0.0, 0.030, 0.065, 0.465, -0.165, 0.042, 0.0, 0.0, 0.0, 0.042, 0.0, 0.0, 0.0, 0.030, 0.155, 0.295, -0.165, 0.042, 0.0, 0.0, 0.0, 0.042, 0.0, 0.0, 0.0, 0.030, 0.155, 0.465, -0.165, 0.042, 0.0, 0.0, 0.0, 0.042, 0.0, 0.0, 0.0, 0.030, 0.065, 0.965, -0.165, 0.042, 0.0, 0.0, 0.0, 0.042, 0.0, 0.0, 0.0, 0.030, 0.065, 1.135, -0.165, 0.042, 0.0, 0.0, 0.0, 0.042, 0.0, 0.0, 0.0, 0.030, 0.155, 0.965, -0.165, 0.042, 0.0, 0.0, 0.0, 0.042, 0.0, 0.0, 0.0, 0.030, 0.155, 1.135, -0.165, 0.042, 0.0, 0.0, 0.0, 0.042, 0.0, 0.0, 0.0, 0.030, 0.065, 1.635, -0.165, 0.042, 0.0, 0.0, 0.0, 0.042, 0.0, 0.0, 0.0, 0.030, 0.065, 1.805, -0.165, 0.042, 0.0, 0.0, 0.0, 0.042, 0.0, 0.0, 0.0, 0.030, 0.155, 1.635, -0.165, 0.042, 0.0, 0.0, 0.0, 0.042, 0.0, 0.0, 0.0, 0.030, 0.155, 1.805, -0.165)
 
 [node name="Standard_Gate" type="StaticBody3D"]
 script = ExtResource("1_gate_controller")
@@ -175,56 +175,56 @@ metadata/gate_textures_used = false
 position = Vector3(-3.7, 0, 0)
 
 [node name="Pier_Base_Plinth" type="MeshInstance3D" parent="GateModel_standard/GateSupportPier_Left"]
-position = Vector3(0, 0.12, 0)
-scale = Vector3(0.78, 0.24, 0.82)
+position = Vector3(0, 0.14, 0)
+scale = Vector3(0.82, 0.28, 0.90)
 mesh = SubResource("UnitBarMesh")
 material_override = SubResource("GateMetal_Pier")
 
 [node name="Pier_Main_Shaft" type="MeshInstance3D" parent="GateModel_standard/GateSupportPier_Left"]
 position = Vector3(0, 1.42, 0)
-scale = Vector3(0.54, 2.12, 0.62)
+scale = Vector3(0.60, 2.12, 0.68)
 mesh = SubResource("UnitBarMesh")
 material_override = SubResource("GateMetal_Pier")
 
 [node name="Pier_Cap_Upper" type="MeshInstance3D" parent="GateModel_standard/GateSupportPier_Left"]
 position = Vector3(0, 2.56, 0)
-scale = Vector3(0.74, 0.16, 0.78)
+scale = Vector3(0.82, 0.20, 0.90)
 mesh = SubResource("UnitBarMesh")
 material_override = SubResource("GateMetal_Pier")
 
 [node name="Pier_Front_Raised_Inset_Left" type="MeshInstance3D" parent="GateModel_standard/GateSupportPier_Left"]
-position = Vector3(-0.17, 1.42, 0.322)
+position = Vector3(-0.17, 1.42, 0.35)
 scale = Vector3(0.045, 1.72, 0.035)
 mesh = SubResource("UnitBarMesh")
 material_override = SubResource("GateMetal_Highlight")
 
 [node name="Pier_Front_Raised_Inset_Right" type="MeshInstance3D" parent="GateModel_standard/GateSupportPier_Left"]
-position = Vector3(0.17, 1.42, 0.322)
+position = Vector3(0.17, 1.42, 0.35)
 scale = Vector3(0.045, 1.72, 0.035)
 mesh = SubResource("UnitBarMesh")
 material_override = SubResource("GateMetal_Highlight")
 
 [node name="Pier_Rear_Raised_Inset_Left" type="MeshInstance3D" parent="GateModel_standard/GateSupportPier_Left"]
-position = Vector3(-0.17, 1.42, -0.322)
+position = Vector3(-0.17, 1.42, -0.35)
 scale = Vector3(0.045, 1.72, 0.035)
 mesh = SubResource("UnitBarMesh")
 material_override = SubResource("GateMetal_Highlight")
 
 [node name="Pier_Rear_Raised_Inset_Right" type="MeshInstance3D" parent="GateModel_standard/GateSupportPier_Left"]
-position = Vector3(0.17, 1.42, -0.322)
+position = Vector3(0.17, 1.42, -0.35)
 scale = Vector3(0.045, 1.72, 0.035)
 mesh = SubResource("UnitBarMesh")
 material_override = SubResource("GateMetal_Highlight")
 
 [node name="Pier_Base_Band" type="MeshInstance3D" parent="GateModel_standard/GateSupportPier_Left"]
-position = Vector3(0, 0.30, 0)
-scale = Vector3(0.62, 0.20, 0.70)
+position = Vector3(0, 0.32, 0)
+scale = Vector3(0.70, 0.18, 0.78)
 mesh = SubResource("UnitBarMesh")
 material_override = SubResource("GateMetal_Dark")
 
 [node name="Pier_Crown_Band" type="MeshInstance3D" parent="GateModel_standard/GateSupportPier_Left"]
 position = Vector3(0, 2.42, 0)
-scale = Vector3(0.64, 0.075, 0.72)
+scale = Vector3(0.72, 0.09, 0.80)
 mesh = SubResource("UnitBarMesh")
 material_override = SubResource("GateMetal_Dark")
 
@@ -233,7 +233,7 @@ material_override = SubResource("GateMetal_Dark")
 [node name="Pier_Base_Rounded_Collar" type="MeshInstance3D" parent="GateModel_standard/GateSupportPier_Left"]
 position = Vector3(0, 0.30, 0)
 rotation = Vector3(1.570796, 0, 0)
-scale = Vector3(0.72, 0.72, 0.72)
+scale = Vector3(0.82, 0.82, 0.82)
 mesh = SubResource("GateRosetteRingMesh")
 material_override = SubResource("GateMetal_Highlight")
 cast_shadow = 0
@@ -241,7 +241,7 @@ cast_shadow = 0
 [node name="Pier_Crown_Rounded_Collar" type="MeshInstance3D" parent="GateModel_standard/GateSupportPier_Left"]
 position = Vector3(0, 2.42, 0)
 rotation = Vector3(1.570796, 0, 0)
-scale = Vector3(0.72, 0.72, 0.72)
+scale = Vector3(0.82, 0.82, 0.82)
 mesh = SubResource("GateRosetteRingMesh")
 material_override = SubResource("GateMetal_Highlight")
 cast_shadow = 0
@@ -250,56 +250,56 @@ cast_shadow = 0
 position = Vector3(3.7, 0, 0)
 
 [node name="Pier_Base_Plinth" type="MeshInstance3D" parent="GateModel_standard/GateSupportPier_Right"]
-position = Vector3(0, 0.12, 0)
-scale = Vector3(0.78, 0.24, 0.82)
+position = Vector3(0, 0.14, 0)
+scale = Vector3(0.82, 0.28, 0.90)
 mesh = SubResource("UnitBarMesh")
 material_override = SubResource("GateMetal_Pier")
 
 [node name="Pier_Main_Shaft" type="MeshInstance3D" parent="GateModel_standard/GateSupportPier_Right"]
 position = Vector3(0, 1.42, 0)
-scale = Vector3(0.54, 2.12, 0.62)
+scale = Vector3(0.60, 2.12, 0.68)
 mesh = SubResource("UnitBarMesh")
 material_override = SubResource("GateMetal_Pier")
 
 [node name="Pier_Cap_Upper" type="MeshInstance3D" parent="GateModel_standard/GateSupportPier_Right"]
 position = Vector3(0, 2.56, 0)
-scale = Vector3(0.74, 0.16, 0.78)
+scale = Vector3(0.82, 0.20, 0.90)
 mesh = SubResource("UnitBarMesh")
 material_override = SubResource("GateMetal_Pier")
 
 [node name="Pier_Front_Raised_Inset_Left" type="MeshInstance3D" parent="GateModel_standard/GateSupportPier_Right"]
-position = Vector3(-0.17, 1.42, 0.322)
+position = Vector3(-0.17, 1.42, 0.35)
 scale = Vector3(0.045, 1.72, 0.035)
 mesh = SubResource("UnitBarMesh")
 material_override = SubResource("GateMetal_Highlight")
 
 [node name="Pier_Front_Raised_Inset_Right" type="MeshInstance3D" parent="GateModel_standard/GateSupportPier_Right"]
-position = Vector3(0.17, 1.42, 0.322)
+position = Vector3(0.17, 1.42, 0.35)
 scale = Vector3(0.045, 1.72, 0.035)
 mesh = SubResource("UnitBarMesh")
 material_override = SubResource("GateMetal_Highlight")
 
 [node name="Pier_Rear_Raised_Inset_Left" type="MeshInstance3D" parent="GateModel_standard/GateSupportPier_Right"]
-position = Vector3(-0.17, 1.42, -0.322)
+position = Vector3(-0.17, 1.42, -0.35)
 scale = Vector3(0.045, 1.72, 0.035)
 mesh = SubResource("UnitBarMesh")
 material_override = SubResource("GateMetal_Highlight")
 
 [node name="Pier_Rear_Raised_Inset_Right" type="MeshInstance3D" parent="GateModel_standard/GateSupportPier_Right"]
-position = Vector3(0.17, 1.42, -0.322)
+position = Vector3(0.17, 1.42, -0.35)
 scale = Vector3(0.045, 1.72, 0.035)
 mesh = SubResource("UnitBarMesh")
 material_override = SubResource("GateMetal_Highlight")
 
 [node name="Pier_Base_Band" type="MeshInstance3D" parent="GateModel_standard/GateSupportPier_Right"]
-position = Vector3(0, 0.30, 0)
-scale = Vector3(0.62, 0.20, 0.70)
+position = Vector3(0, 0.32, 0)
+scale = Vector3(0.70, 0.18, 0.78)
 mesh = SubResource("UnitBarMesh")
 material_override = SubResource("GateMetal_Dark")
 
 [node name="Pier_Crown_Band" type="MeshInstance3D" parent="GateModel_standard/GateSupportPier_Right"]
 position = Vector3(0, 2.42, 0)
-scale = Vector3(0.64, 0.075, 0.72)
+scale = Vector3(0.72, 0.09, 0.80)
 mesh = SubResource("UnitBarMesh")
 material_override = SubResource("GateMetal_Dark")
 
@@ -308,7 +308,7 @@ material_override = SubResource("GateMetal_Dark")
 [node name="Pier_Base_Rounded_Collar" type="MeshInstance3D" parent="GateModel_standard/GateSupportPier_Right"]
 position = Vector3(0, 0.30, 0)
 rotation = Vector3(1.570796, 0, 0)
-scale = Vector3(0.72, 0.72, 0.72)
+scale = Vector3(0.82, 0.82, 0.82)
 mesh = SubResource("GateRosetteRingMesh")
 material_override = SubResource("GateMetal_Highlight")
 cast_shadow = 0
@@ -316,7 +316,7 @@ cast_shadow = 0
 [node name="Pier_Crown_Rounded_Collar" type="MeshInstance3D" parent="GateModel_standard/GateSupportPier_Right"]
 position = Vector3(0, 2.42, 0)
 rotation = Vector3(1.570796, 0, 0)
-scale = Vector3(0.72, 0.72, 0.72)
+scale = Vector3(0.82, 0.82, 0.82)
 mesh = SubResource("GateRosetteRingMesh")
 material_override = SubResource("GateMetal_Highlight")
 cast_shadow = 0
@@ -350,113 +350,123 @@ material_override = SubResource("GateMetal_Hardware")
 
 [node name="Left_Hinge_Side_Stile" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf"]
 position = Vector3(0.12, 1.0, 0)
-scale = Vector3(0.2, 2.0, 0.24)
-mesh = SubResource("UnitBarMesh")
+scale = Vector3(0.18, 2.0, 0.18)
+mesh = SubResource("RoundedRodMesh")
 material_override = SubResource("GateMetal_Hardware")
 cast_shadow = 0
 
 [node name="Left_Meeting_Side_Stile" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf"]
 position = Vector3(3.23, 1.0, 0)
-scale = Vector3(0.2, 2.0, 0.24)
-mesh = SubResource("UnitBarMesh")
+scale = Vector3(0.18, 2.0, 0.18)
+mesh = SubResource("RoundedRodMesh")
 material_override = SubResource("GateMetal_Main")
 cast_shadow = 1
 
 [node name="Left_Top_Rail" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf"]
 position = Vector3(1.675, 1.94, 0)
-scale = Vector3(3.35, 0.12, 0.24)
-mesh = SubResource("UnitBarMesh")
+rotation = Vector3(0, 0, 1.570796)
+scale = Vector3(0.16, 3.35, 0.16)
+mesh = SubResource("RoundedRodMesh")
 material_override = SubResource("GateMetal_Main")
 cast_shadow = 1
 
 [node name="Left_Bottom_Rail" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf"]
 position = Vector3(1.675, 0.1, 0)
-scale = Vector3(3.35, 0.2, 0.24)
-mesh = SubResource("UnitBarMesh")
+rotation = Vector3(0, 0, 1.570796)
+scale = Vector3(0.20, 3.35, 0.20)
+mesh = SubResource("RoundedRodMesh")
 material_override = SubResource("GateMetal_Main")
 cast_shadow = 1
 
 [node name="Left_Structural_Cross_Rail_01" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf"]
 position = Vector3(1.675, 0.46, 0)
-scale = Vector3(3.02, 0.075, 0.16)
-mesh = SubResource("UnitBarMesh")
+rotation = Vector3(0, 0, 1.570796)
+scale = Vector3(0.11, 3.02, 0.11)
+mesh = SubResource("RoundedRodMesh")
 material_override = SubResource("GateMetal_Dark")
 cast_shadow = 1
 
 [node name="Left_Structural_Cross_Rail_02" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf"]
 position = Vector3(1.675, 0.91, 0)
-scale = Vector3(3.02, 0.075, 0.16)
-mesh = SubResource("UnitBarMesh")
+rotation = Vector3(0, 0, 1.570796)
+scale = Vector3(0.11, 3.02, 0.11)
+mesh = SubResource("RoundedRodMesh")
 material_override = SubResource("GateMetal_Dark")
 cast_shadow = 1
 
 [node name="Left_Structural_Cross_Rail_03" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf"]
 position = Vector3(1.675, 1.39, 0)
-scale = Vector3(3.02, 0.075, 0.16)
-mesh = SubResource("UnitBarMesh")
+rotation = Vector3(0, 0, 1.570796)
+scale = Vector3(0.11, 3.02, 0.11)
+mesh = SubResource("RoundedRodMesh")
 material_override = SubResource("GateMetal_Dark")
 cast_shadow = 1
 
 [node name="Left_Structural_Cross_Rail_04" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf"]
 position = Vector3(1.675, 1.82, 0)
-scale = Vector3(3.02, 0.075, 0.16)
-mesh = SubResource("UnitBarMesh")
+rotation = Vector3(0, 0, 1.570796)
+scale = Vector3(0.11, 3.02, 0.11)
+mesh = SubResource("RoundedRodMesh")
 material_override = SubResource("GateMetal_Dark")
 cast_shadow = 1
 
 [node name="Left_Inner_Border_Stile_Hinge_Front" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf"]
 position = Vector3(0.285, 1.06, 0.151)
-scale = Vector3(0.045, 1.67, 0.042)
-mesh = SubResource("UnitBarMesh")
+scale = Vector3(0.052, 1.67, 0.052)
+mesh = SubResource("RoundedRodMesh")
 material_override = SubResource("GateMetal_Highlight")
 cast_shadow = 0
 
 [node name="Left_Inner_Border_Stile_Meeting_Front" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf"]
 position = Vector3(3.065, 1.06, 0.151)
-scale = Vector3(0.045, 1.67, 0.042)
-mesh = SubResource("UnitBarMesh")
+scale = Vector3(0.052, 1.67, 0.052)
+mesh = SubResource("RoundedRodMesh")
 material_override = SubResource("GateMetal_Highlight")
 cast_shadow = 0
 
 [node name="Left_Inner_Border_Top_Front" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf"]
 position = Vector3(1.675, 1.86, 0.151)
-scale = Vector3(2.78, 0.045, 0.042)
-mesh = SubResource("UnitBarMesh")
+rotation = Vector3(0, 0, 1.570796)
+scale = Vector3(0.052, 2.78, 0.052)
+mesh = SubResource("RoundedRodMesh")
 material_override = SubResource("GateMetal_Highlight")
 cast_shadow = 0
 
 [node name="Left_Inner_Border_Bottom_Front" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf"]
 position = Vector3(1.675, 0.28, 0.151)
-scale = Vector3(2.78, 0.045, 0.042)
-mesh = SubResource("UnitBarMesh")
+rotation = Vector3(0, 0, 1.570796)
+scale = Vector3(0.052, 2.78, 0.052)
+mesh = SubResource("RoundedRodMesh")
 material_override = SubResource("GateMetal_Highlight")
 cast_shadow = 0
 
 [node name="Left_Inner_Border_Stile_Hinge_Rear" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf"]
 position = Vector3(0.285, 1.06, -0.151)
-scale = Vector3(0.045, 1.67, 0.042)
-mesh = SubResource("UnitBarMesh")
+scale = Vector3(0.052, 1.67, 0.052)
+mesh = SubResource("RoundedRodMesh")
 material_override = SubResource("GateMetal_Highlight")
 cast_shadow = 0
 
 [node name="Left_Inner_Border_Stile_Meeting_Rear" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf"]
 position = Vector3(3.065, 1.06, -0.151)
-scale = Vector3(0.045, 1.67, 0.042)
-mesh = SubResource("UnitBarMesh")
+scale = Vector3(0.052, 1.67, 0.052)
+mesh = SubResource("RoundedRodMesh")
 material_override = SubResource("GateMetal_Highlight")
 cast_shadow = 0
 
 [node name="Left_Inner_Border_Top_Rear" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf"]
 position = Vector3(1.675, 1.86, -0.151)
-scale = Vector3(2.78, 0.045, 0.042)
-mesh = SubResource("UnitBarMesh")
+rotation = Vector3(0, 0, 1.570796)
+scale = Vector3(0.052, 2.78, 0.052)
+mesh = SubResource("RoundedRodMesh")
 material_override = SubResource("GateMetal_Highlight")
 cast_shadow = 0
 
 [node name="Left_Inner_Border_Bottom_Rear" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf"]
 position = Vector3(1.675, 0.28, -0.151)
-scale = Vector3(2.78, 0.045, 0.042)
-mesh = SubResource("UnitBarMesh")
+rotation = Vector3(0, 0, 1.570796)
+scale = Vector3(0.052, 2.78, 0.052)
+mesh = SubResource("RoundedRodMesh")
 material_override = SubResource("GateMetal_Highlight")
 cast_shadow = 0
 
@@ -506,134 +516,144 @@ cast_shadow = 0
 
 [node name="Left_Hinge_Strap_1" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf"]
 position = Vector3(0.11, 0.38, 0.17)
-scale = Vector3(0.12, 0.34, 0.06)
+scale = Vector3(0.14, 0.36, 0.07)
 mesh = SubResource("UnitBarMesh")
 material_override = SubResource("GateMetal_Hardware")
 cast_shadow = 0
 
 [node name="Left_Hinge_Strap_2" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf"]
 position = Vector3(0.11, 1.05, 0.17)
-scale = Vector3(0.12, 0.34, 0.06)
+scale = Vector3(0.14, 0.36, 0.07)
 mesh = SubResource("UnitBarMesh")
 material_override = SubResource("GateMetal_Hardware")
 cast_shadow = 0
 
 [node name="Left_Hinge_Strap_3" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf"]
 position = Vector3(0.11, 1.72, 0.17)
-scale = Vector3(0.12, 0.34, 0.06)
+scale = Vector3(0.14, 0.36, 0.07)
 mesh = SubResource("UnitBarMesh")
 material_override = SubResource("GateMetal_Hardware")
 cast_shadow = 0
 
 [node name="Right_Hinge_Side_Stile" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf"]
 position = Vector3(0.12, 1.0, 0)
-scale = Vector3(0.2, 2.0, 0.24)
-mesh = SubResource("UnitBarMesh")
+scale = Vector3(0.18, 2.0, 0.18)
+mesh = SubResource("RoundedRodMesh")
 material_override = SubResource("GateMetal_Hardware")
 cast_shadow = 0
 
 [node name="Right_Meeting_Side_Stile" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf"]
 position = Vector3(3.23, 1.0, 0)
-scale = Vector3(0.2, 2.0, 0.24)
-mesh = SubResource("UnitBarMesh")
+scale = Vector3(0.18, 2.0, 0.18)
+mesh = SubResource("RoundedRodMesh")
 material_override = SubResource("GateMetal_Main")
 cast_shadow = 1
 
 [node name="Right_Top_Rail" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf"]
 position = Vector3(1.675, 1.94, 0)
-scale = Vector3(3.35, 0.12, 0.24)
-mesh = SubResource("UnitBarMesh")
+rotation = Vector3(0, 0, 1.570796)
+scale = Vector3(0.16, 3.35, 0.16)
+mesh = SubResource("RoundedRodMesh")
 material_override = SubResource("GateMetal_Main")
 cast_shadow = 1
 
 [node name="Right_Bottom_Rail" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf"]
 position = Vector3(1.675, 0.1, 0)
-scale = Vector3(3.35, 0.2, 0.24)
-mesh = SubResource("UnitBarMesh")
+rotation = Vector3(0, 0, 1.570796)
+scale = Vector3(0.20, 3.35, 0.20)
+mesh = SubResource("RoundedRodMesh")
 material_override = SubResource("GateMetal_Main")
 cast_shadow = 1
 
 [node name="Right_Structural_Cross_Rail_01" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf"]
 position = Vector3(1.675, 0.46, 0)
-scale = Vector3(3.02, 0.075, 0.16)
-mesh = SubResource("UnitBarMesh")
+rotation = Vector3(0, 0, 1.570796)
+scale = Vector3(0.11, 3.02, 0.11)
+mesh = SubResource("RoundedRodMesh")
 material_override = SubResource("GateMetal_Dark")
 cast_shadow = 1
 
 [node name="Right_Structural_Cross_Rail_02" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf"]
 position = Vector3(1.675, 0.91, 0)
-scale = Vector3(3.02, 0.075, 0.16)
-mesh = SubResource("UnitBarMesh")
+rotation = Vector3(0, 0, 1.570796)
+scale = Vector3(0.11, 3.02, 0.11)
+mesh = SubResource("RoundedRodMesh")
 material_override = SubResource("GateMetal_Dark")
 cast_shadow = 1
 
 [node name="Right_Structural_Cross_Rail_03" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf"]
 position = Vector3(1.675, 1.39, 0)
-scale = Vector3(3.02, 0.075, 0.16)
-mesh = SubResource("UnitBarMesh")
+rotation = Vector3(0, 0, 1.570796)
+scale = Vector3(0.11, 3.02, 0.11)
+mesh = SubResource("RoundedRodMesh")
 material_override = SubResource("GateMetal_Dark")
 cast_shadow = 1
 
 [node name="Right_Structural_Cross_Rail_04" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf"]
 position = Vector3(1.675, 1.82, 0)
-scale = Vector3(3.02, 0.075, 0.16)
-mesh = SubResource("UnitBarMesh")
+rotation = Vector3(0, 0, 1.570796)
+scale = Vector3(0.11, 3.02, 0.11)
+mesh = SubResource("RoundedRodMesh")
 material_override = SubResource("GateMetal_Dark")
 cast_shadow = 1
 
 [node name="Right_Inner_Border_Stile_Hinge_Front" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf"]
 position = Vector3(0.285, 1.06, 0.151)
-scale = Vector3(0.045, 1.67, 0.042)
-mesh = SubResource("UnitBarMesh")
+scale = Vector3(0.052, 1.67, 0.052)
+mesh = SubResource("RoundedRodMesh")
 material_override = SubResource("GateMetal_Highlight")
 cast_shadow = 0
 
 [node name="Right_Inner_Border_Stile_Meeting_Front" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf"]
 position = Vector3(3.065, 1.06, 0.151)
-scale = Vector3(0.045, 1.67, 0.042)
-mesh = SubResource("UnitBarMesh")
+scale = Vector3(0.052, 1.67, 0.052)
+mesh = SubResource("RoundedRodMesh")
 material_override = SubResource("GateMetal_Highlight")
 cast_shadow = 0
 
 [node name="Right_Inner_Border_Top_Front" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf"]
 position = Vector3(1.675, 1.86, 0.151)
-scale = Vector3(2.78, 0.045, 0.042)
-mesh = SubResource("UnitBarMesh")
+rotation = Vector3(0, 0, 1.570796)
+scale = Vector3(0.052, 2.78, 0.052)
+mesh = SubResource("RoundedRodMesh")
 material_override = SubResource("GateMetal_Highlight")
 cast_shadow = 0
 
 [node name="Right_Inner_Border_Bottom_Front" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf"]
 position = Vector3(1.675, 0.28, 0.151)
-scale = Vector3(2.78, 0.045, 0.042)
-mesh = SubResource("UnitBarMesh")
+rotation = Vector3(0, 0, 1.570796)
+scale = Vector3(0.052, 2.78, 0.052)
+mesh = SubResource("RoundedRodMesh")
 material_override = SubResource("GateMetal_Highlight")
 cast_shadow = 0
 
 [node name="Right_Inner_Border_Stile_Hinge_Rear" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf"]
 position = Vector3(0.285, 1.06, -0.151)
-scale = Vector3(0.045, 1.67, 0.042)
-mesh = SubResource("UnitBarMesh")
+scale = Vector3(0.052, 1.67, 0.052)
+mesh = SubResource("RoundedRodMesh")
 material_override = SubResource("GateMetal_Highlight")
 cast_shadow = 0
 
 [node name="Right_Inner_Border_Stile_Meeting_Rear" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf"]
 position = Vector3(3.065, 1.06, -0.151)
-scale = Vector3(0.045, 1.67, 0.042)
-mesh = SubResource("UnitBarMesh")
+scale = Vector3(0.052, 1.67, 0.052)
+mesh = SubResource("RoundedRodMesh")
 material_override = SubResource("GateMetal_Highlight")
 cast_shadow = 0
 
 [node name="Right_Inner_Border_Top_Rear" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf"]
 position = Vector3(1.675, 1.86, -0.151)
-scale = Vector3(2.78, 0.045, 0.042)
-mesh = SubResource("UnitBarMesh")
+rotation = Vector3(0, 0, 1.570796)
+scale = Vector3(0.052, 2.78, 0.052)
+mesh = SubResource("RoundedRodMesh")
 material_override = SubResource("GateMetal_Highlight")
 cast_shadow = 0
 
 [node name="Right_Inner_Border_Bottom_Rear" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf"]
 position = Vector3(1.675, 0.28, -0.151)
-scale = Vector3(2.78, 0.045, 0.042)
-mesh = SubResource("UnitBarMesh")
+rotation = Vector3(0, 0, 1.570796)
+scale = Vector3(0.052, 2.78, 0.052)
+mesh = SubResource("RoundedRodMesh")
 material_override = SubResource("GateMetal_Highlight")
 cast_shadow = 0
 
@@ -683,21 +703,21 @@ cast_shadow = 0
 
 [node name="Right_Hinge_Strap_1" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf"]
 position = Vector3(0.11, 0.38, 0.17)
-scale = Vector3(0.12, 0.34, 0.06)
+scale = Vector3(0.14, 0.36, 0.07)
 mesh = SubResource("UnitBarMesh")
 material_override = SubResource("GateMetal_Hardware")
 cast_shadow = 0
 
 [node name="Right_Hinge_Strap_2" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf"]
 position = Vector3(0.11, 1.05, 0.17)
-scale = Vector3(0.12, 0.34, 0.06)
+scale = Vector3(0.14, 0.36, 0.07)
 mesh = SubResource("UnitBarMesh")
 material_override = SubResource("GateMetal_Hardware")
 cast_shadow = 0
 
 [node name="Right_Hinge_Strap_3" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf"]
 position = Vector3(0.11, 1.72, 0.17)
-scale = Vector3(0.12, 0.34, 0.06)
+scale = Vector3(0.14, 0.36, 0.07)
 mesh = SubResource("UnitBarMesh")
 material_override = SubResource("GateMetal_Hardware")
 cast_shadow = 0
@@ -723,7 +743,7 @@ position = Vector3(-1.675, 1.05, 0)
 shape = SubResource("LeafCollisionShape")
 
 [node name="GatePillarCollision_Left" type="CollisionShape3D" parent="."]
-position = Vector3(-3.7, 1.5, 0)
+position = Vector3(-3.7, 1.33, 0)
 shape = SubResource("PierCollisionShape")
 
 [node name="GateLeafCollision_Right" type="CollisionShape3D" parent="."]
@@ -731,7 +751,7 @@ position = Vector3(1.675, 1.05, 0)
 shape = SubResource("LeafCollisionShape")
 
 [node name="GatePillarCollision_Right" type="CollisionShape3D" parent="."]
-position = Vector3(3.7, 1.5, 0)
+position = Vector3(3.7, 1.33, 0)
 shape = SubResource("PierCollisionShape")
 
 [node name="GateInteractionFront" type="Area3D" parent="."]
