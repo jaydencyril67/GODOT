@@ -639,11 +639,13 @@ func _populate_marketplace_preview(selected_design: Dictionary) -> void:
 		preview_model_root.add_child(gate_ground)
 		var gate_design: Dictionary = GateAssetsScript.get_design(design_id)
 		var gate_scene_path := str(gate_design.get("scene_path", ""))
-		var gate_model := AuthoredSceneLoader.instantiate_scene(gate_scene_path, "Gate design preview") as StaticBody3D
+		var gate_model := GateAssetsScript.instantiate_gate_body(design_id)
 		if is_instance_valid(gate_model):
 			gate_model.name = "GatePreview_" + design_id
 			gate_model.collision_layer = 0
 			gate_model.collision_mask = 0
+			gate_model.set_meta("gate_asset_source", "project_factory_authored_gate_scene")
+			gate_model.set_meta("gate_factory_scene_path", gate_scene_path)
 			preview_model_root.add_child(gate_model)
 			var authored_model := GateAssetsScript.configure_gate_body(gate_model, design_id, true, true)
 			if not is_instance_valid(authored_model):
