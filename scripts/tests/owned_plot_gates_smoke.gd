@@ -141,7 +141,7 @@ func _run_test() -> void:
 			return
 		for render_node_value in render_budget_nodes:
 			var render_node := render_node_value as GeometryInstance3D
-			if not is_equal_approx(render_node.visibility_range_end, GateAssetsScript.CAMPUS_GATE_VISIBILITY_END) or render_node.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or render_node.ignore_occlusion_culling:
+			if not is_equal_approx(render_node.visibility_range_end, GateAssetsScript.CAMPUS_GATE_VISIBILITY_END) or not is_equal_approx(render_node.visibility_range_end_margin, 12.0) or render_node.visibility_range_fade_mode != GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED or render_node.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or render_node.ignore_occlusion_culling:
 				_fail("The " + design_id + " gate must be frustum/occlusion-cull eligible, distance-limited and shadow-free.")
 				return
 		for roughness_node_type in ["MeshInstance3D", "MultiMeshInstance3D"]:
