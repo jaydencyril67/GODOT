@@ -1,0 +1,54 @@
+[gd_scene load_steps=7 format=3]
+
+[sub_resource type="CylinderMesh" id="TreeTrunkMesh"]
+top_radius = 0.16
+bottom_radius = 0.28
+height = 3.4
+radial_segments = 7
+rings = 1
+
+[sub_resource type="StandardMaterial3D" id="TreeTrunkMaterial"]
+albedo_color = Color(0.19, 0.12, 0.075, 1)
+roughness = 1.0
+
+[sub_resource type="SphereMesh" id="TreeCanopyMainMesh"]
+radius = 1.9
+height = 3.6
+radial_segments = 7
+rings = 4
+
+[sub_resource type="StandardMaterial3D" id="TreeCanopyMainMaterial"]
+albedo_color = Color(0.12, 0.23, 0.105, 1)
+roughness = 1.0
+
+[sub_resource type="SphereMesh" id="TreeCanopySideMesh"]
+radius = 1.35
+height = 2.5
+radial_segments = 7
+rings = 4
+
+[sub_resource type="StandardMaterial3D" id="TreeCanopySideMaterial"]
+albedo_color = Color(0.16, 0.28, 0.12, 1)
+roughness = 1.0
+
+[node name="GeometryTree" type="Node3D"]
+
+[node name="Trunk" type="MeshInstance3D" parent="."]
+position = Vector3(0, 1.7, 0)
+mesh = SubResource("TreeTrunkMesh")
+material_override = SubResource("TreeTrunkMaterial")
+
+[node name="MainCanopy" type="MeshInstance3D" parent="."]
+position = Vector3(0, 4.0, 0)
+mesh = SubResource("TreeCanopyMainMesh")
+material_override = SubResource("TreeCanopyMainMaterial")
+
+[node name="LeftCanopy" type="MeshInstance3D" parent="."]
+position = Vector3(-1.05, 3.75, 0.12)
+mesh = SubResource("TreeCanopySideMesh")
+material_override = SubResource("TreeCanopySideMaterial")
+
+[node name="RightCanopy" type="MeshInstance3D" parent="."]
+position = Vector3(1.05, 3.7, -0.08)
+mesh = SubResource("TreeCanopySideMesh")
+material_override = SubResource("TreeCanopyMainMaterial")
