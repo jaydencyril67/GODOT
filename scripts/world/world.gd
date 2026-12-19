@@ -263,6 +263,8 @@ func _toggle_ground_type() -> void:
 	if not is_instance_valid(rocky_ground) or not is_instance_valid(asphalt_ground):
 		return
 	asphalt_selected = not asphalt_selected
+	if asphalt_selected:
+		asphalt_ground.call("ensure_mesh_built")
 	rocky_ground.visible = not asphalt_selected
 	asphalt_ground.visible = asphalt_selected
 	ground_button.text = "GROUND: ASPHALT" if asphalt_selected else "GROUND: ROCKY"
