@@ -359,6 +359,22 @@ func _run_test() -> void:
 	if elite_meshes.size() < 80:
 		_fail("Elite Gate must retain its full authored sculpted panel, piers, crest, roller and track geometry.")
 		return
+	var elite_rounded_fin := elite_model.get_node_or_null("GateSlidingPanel/Panel_Sculpted_Fins_Batch_00") as MultiMeshInstance3D
+	var elite_round_collar := elite_model.get_node_or_null("GateSlidingPanel/Panel_Fin_Collars_Gold_Batch") as MultiMeshInstance3D
+	var elite_rounded_rail := elite_model.get_node_or_null("GateSlidingPanel/Panel_Front_Top_Rail") as MeshInstance3D
+	var elite_panel_roundel := elite_model.get_node_or_null("GateSlidingPanel/Panel_Roundel_Left") as MeshInstance3D
+	if elite_rounded_fin == null or elite_rounded_fin.multimesh == null or not (elite_rounded_fin.multimesh.mesh is CylinderMesh) or (elite_rounded_fin.multimesh.mesh as CylinderMesh).radial_segments < 48:
+		_fail("Elite Gate's repeated sculpted fins must use smooth cylindrical geometry.")
+		return
+	if elite_round_collar == null or elite_round_collar.multimesh == null or not (elite_round_collar.multimesh.mesh is TorusMesh):
+		_fail("Elite Gate's repeated fin collars must use circular ring geometry.")
+		return
+	if elite_rounded_rail == null or not (elite_rounded_rail.mesh is CylinderMesh) or absf(elite_rounded_rail.rotation.z - PI * 0.5) > 0.01:
+		_fail("Elite Gate's structural rails must use correctly oriented rounded tubes.")
+		return
+	if elite_panel_roundel == null or not (elite_panel_roundel.mesh is TorusMesh):
+		_fail("Elite Gate's panel must include circular crest accents.")
+		return
 	var elite_multimeshes := elite_model.find_children("*", "MultiMeshInstance3D", true, false)
 	if elite_multimeshes.size() != 21:
 		_fail("Elite Gate must batch its repeated fins, collars and rear ribs into twenty-one authored MultiMeshes for mobile rendering.")
