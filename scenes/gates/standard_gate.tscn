@@ -105,6 +105,7 @@ metadata/gate_white_geometry_only = true
 metadata/gate_textures_used = false
 metadata/gate_runtime_generation = false
 metadata/gate_mesh_resource_reuse = true
+metadata/gate_reduced_decorative_shadow_casters = true
 metadata/gate_visual_geometry_complete = true
 
 [node name="GateModel_standard" type="Node3D" parent="."]
@@ -265,7 +266,7 @@ position = Vector3(0.12, 1.0, 0)
 scale = Vector3(0.2, 2.0, 0.24)
 mesh = SubResource("UnitBarMesh")
 material_override = SubResource("WhiteGeometry")
-cast_shadow = 1
+cast_shadow = 0
 
 [node name="Left_Meeting_Side_Stile" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf"]
 position = Vector3(3.23, 1.0, 0)
@@ -321,114 +322,114 @@ position = Vector3(0.285, 1.06, 0.151)
 scale = Vector3(0.045, 1.67, 0.042)
 mesh = SubResource("UnitBarMesh")
 material_override = SubResource("WhiteGeometry")
-cast_shadow = 1
+cast_shadow = 0
 
 [node name="Left_Inner_Border_Stile_Meeting_Front" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf"]
 position = Vector3(3.065, 1.06, 0.151)
 scale = Vector3(0.045, 1.67, 0.042)
 mesh = SubResource("UnitBarMesh")
 material_override = SubResource("WhiteGeometry")
-cast_shadow = 1
+cast_shadow = 0
 
 [node name="Left_Inner_Border_Top_Front" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf"]
 position = Vector3(1.675, 1.86, 0.151)
 scale = Vector3(2.78, 0.045, 0.042)
 mesh = SubResource("UnitBarMesh")
 material_override = SubResource("WhiteGeometry")
-cast_shadow = 1
+cast_shadow = 0
 
 [node name="Left_Inner_Border_Bottom_Front" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf"]
 position = Vector3(1.675, 0.28, 0.151)
 scale = Vector3(2.78, 0.045, 0.042)
 mesh = SubResource("UnitBarMesh")
 material_override = SubResource("WhiteGeometry")
-cast_shadow = 1
+cast_shadow = 0
 
 [node name="Left_Inner_Border_Stile_Hinge_Rear" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf"]
 position = Vector3(0.285, 1.06, -0.151)
 scale = Vector3(0.045, 1.67, 0.042)
 mesh = SubResource("UnitBarMesh")
 material_override = SubResource("WhiteGeometry")
-cast_shadow = 1
+cast_shadow = 0
 
 [node name="Left_Inner_Border_Stile_Meeting_Rear" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf"]
 position = Vector3(3.065, 1.06, -0.151)
 scale = Vector3(0.045, 1.67, 0.042)
 mesh = SubResource("UnitBarMesh")
 material_override = SubResource("WhiteGeometry")
-cast_shadow = 1
+cast_shadow = 0
 
 [node name="Left_Inner_Border_Top_Rear" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf"]
 position = Vector3(1.675, 1.86, -0.151)
 scale = Vector3(2.78, 0.045, 0.042)
 mesh = SubResource("UnitBarMesh")
 material_override = SubResource("WhiteGeometry")
-cast_shadow = 1
+cast_shadow = 0
 
 [node name="Left_Inner_Border_Bottom_Rear" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf"]
 position = Vector3(1.675, 0.28, -0.151)
 scale = Vector3(2.78, 0.045, 0.042)
 mesh = SubResource("UnitBarMesh")
 material_override = SubResource("WhiteGeometry")
-cast_shadow = 1
+cast_shadow = 0
 
 [node name="Left_Vertical_Rods_Batch" type="MultiMeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf"]
 multimesh = SubResource("VerticalRodsMultiMesh")
 material_override = SubResource("WhiteGeometry")
-cast_shadow = 1
+cast_shadow = 0
 
 [node name="Left_Rod_Collars_Batch" type="MultiMeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf"]
 multimesh = SubResource("RodCollarsMultiMesh")
 material_override = SubResource("WhiteGeometry")
-cast_shadow = 1
+cast_shadow = 0
 
 [node name="Left_Rod_Finials_Batch" type="MultiMeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf"]
 multimesh = SubResource("RodFinialsMultiMesh")
 material_override = SubResource("WhiteGeometry")
-cast_shadow = 1
+cast_shadow = 0
 
 [node name="Left_X_Cross_Braces_Batch" type="MultiMeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf"]
 multimesh = SubResource("XCrossBracesMultiMesh")
 material_override = SubResource("WhiteGeometry")
-cast_shadow = 1
+cast_shadow = 0
 
 [node name="Left_X_Cross_Centre_Rosettes_Batch" type="MultiMeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf"]
 multimesh = SubResource("XCrossRosettesMultiMesh")
 material_override = SubResource("WhiteGeometry")
-cast_shadow = 1
+cast_shadow = 0
 
 [node name="Left_Hinge_Bolt_Heads_Batch" type="MultiMeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf"]
 multimesh = SubResource("HingeBoltHeadsMultiMesh")
 material_override = SubResource("WhiteGeometry")
-cast_shadow = 1
+cast_shadow = 0
 
 [node name="Left_Hinge_Strap_1" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf"]
 position = Vector3(0.11, 0.38, 0.17)
 scale = Vector3(0.12, 0.34, 0.06)
 mesh = SubResource("UnitBarMesh")
 material_override = SubResource("WhiteGeometry")
-cast_shadow = 1
+cast_shadow = 0
 
 [node name="Left_Hinge_Strap_2" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf"]
 position = Vector3(0.11, 1.05, 0.17)
 scale = Vector3(0.12, 0.34, 0.06)
 mesh = SubResource("UnitBarMesh")
 material_override = SubResource("WhiteGeometry")
-cast_shadow = 1
+cast_shadow = 0
 
 [node name="Left_Hinge_Strap_3" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf"]
 position = Vector3(0.11, 1.72, 0.17)
 scale = Vector3(0.12, 0.34, 0.06)
 mesh = SubResource("UnitBarMesh")
 material_override = SubResource("WhiteGeometry")
-cast_shadow = 1
+cast_shadow = 0
 
 [node name="Right_Hinge_Side_Stile" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf"]
 position = Vector3(0.12, 1.0, 0)
 scale = Vector3(0.2, 2.0, 0.24)
 mesh = SubResource("UnitBarMesh")
 material_override = SubResource("WhiteGeometry")
-cast_shadow = 1
+cast_shadow = 0
 
 [node name="Right_Meeting_Side_Stile" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf"]
 position = Vector3(3.23, 1.0, 0)
@@ -484,107 +485,107 @@ position = Vector3(0.285, 1.06, 0.151)
 scale = Vector3(0.045, 1.67, 0.042)
 mesh = SubResource("UnitBarMesh")
 material_override = SubResource("WhiteGeometry")
-cast_shadow = 1
+cast_shadow = 0
 
 [node name="Right_Inner_Border_Stile_Meeting_Front" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf"]
 position = Vector3(3.065, 1.06, 0.151)
 scale = Vector3(0.045, 1.67, 0.042)
 mesh = SubResource("UnitBarMesh")
 material_override = SubResource("WhiteGeometry")
-cast_shadow = 1
+cast_shadow = 0
 
 [node name="Right_Inner_Border_Top_Front" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf"]
 position = Vector3(1.675, 1.86, 0.151)
 scale = Vector3(2.78, 0.045, 0.042)
 mesh = SubResource("UnitBarMesh")
 material_override = SubResource("WhiteGeometry")
-cast_shadow = 1
+cast_shadow = 0
 
 [node name="Right_Inner_Border_Bottom_Front" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf"]
 position = Vector3(1.675, 0.28, 0.151)
 scale = Vector3(2.78, 0.045, 0.042)
 mesh = SubResource("UnitBarMesh")
 material_override = SubResource("WhiteGeometry")
-cast_shadow = 1
+cast_shadow = 0
 
 [node name="Right_Inner_Border_Stile_Hinge_Rear" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf"]
 position = Vector3(0.285, 1.06, -0.151)
 scale = Vector3(0.045, 1.67, 0.042)
 mesh = SubResource("UnitBarMesh")
 material_override = SubResource("WhiteGeometry")
-cast_shadow = 1
+cast_shadow = 0
 
 [node name="Right_Inner_Border_Stile_Meeting_Rear" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf"]
 position = Vector3(3.065, 1.06, -0.151)
 scale = Vector3(0.045, 1.67, 0.042)
 mesh = SubResource("UnitBarMesh")
 material_override = SubResource("WhiteGeometry")
-cast_shadow = 1
+cast_shadow = 0
 
 [node name="Right_Inner_Border_Top_Rear" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf"]
 position = Vector3(1.675, 1.86, -0.151)
 scale = Vector3(2.78, 0.045, 0.042)
 mesh = SubResource("UnitBarMesh")
 material_override = SubResource("WhiteGeometry")
-cast_shadow = 1
+cast_shadow = 0
 
 [node name="Right_Inner_Border_Bottom_Rear" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf"]
 position = Vector3(1.675, 0.28, -0.151)
 scale = Vector3(2.78, 0.045, 0.042)
 mesh = SubResource("UnitBarMesh")
 material_override = SubResource("WhiteGeometry")
-cast_shadow = 1
+cast_shadow = 0
 
 [node name="Right_Vertical_Rods_Batch" type="MultiMeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf"]
 multimesh = SubResource("VerticalRodsMultiMesh")
 material_override = SubResource("WhiteGeometry")
-cast_shadow = 1
+cast_shadow = 0
 
 [node name="Right_Rod_Collars_Batch" type="MultiMeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf"]
 multimesh = SubResource("RodCollarsMultiMesh")
 material_override = SubResource("WhiteGeometry")
-cast_shadow = 1
+cast_shadow = 0
 
 [node name="Right_Rod_Finials_Batch" type="MultiMeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf"]
 multimesh = SubResource("RodFinialsMultiMesh")
 material_override = SubResource("WhiteGeometry")
-cast_shadow = 1
+cast_shadow = 0
 
 [node name="Right_X_Cross_Braces_Batch" type="MultiMeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf"]
 multimesh = SubResource("XCrossBracesMultiMesh")
 material_override = SubResource("WhiteGeometry")
-cast_shadow = 1
+cast_shadow = 0
 
 [node name="Right_X_Cross_Centre_Rosettes_Batch" type="MultiMeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf"]
 multimesh = SubResource("XCrossRosettesMultiMesh")
 material_override = SubResource("WhiteGeometry")
-cast_shadow = 1
+cast_shadow = 0
 
 [node name="Right_Hinge_Bolt_Heads_Batch" type="MultiMeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf"]
 multimesh = SubResource("HingeBoltHeadsMultiMesh")
 material_override = SubResource("WhiteGeometry")
-cast_shadow = 1
+cast_shadow = 0
 
 [node name="Right_Hinge_Strap_1" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf"]
 position = Vector3(0.11, 0.38, 0.17)
 scale = Vector3(0.12, 0.34, 0.06)
 mesh = SubResource("UnitBarMesh")
 material_override = SubResource("WhiteGeometry")
-cast_shadow = 1
+cast_shadow = 0
 
 [node name="Right_Hinge_Strap_2" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf"]
 position = Vector3(0.11, 1.05, 0.17)
 scale = Vector3(0.12, 0.34, 0.06)
 mesh = SubResource("UnitBarMesh")
 material_override = SubResource("WhiteGeometry")
-cast_shadow = 1
+cast_shadow = 0
 
 [node name="Right_Hinge_Strap_3" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf"]
 position = Vector3(0.11, 1.72, 0.17)
 scale = Vector3(0.12, 0.34, 0.06)
 mesh = SubResource("UnitBarMesh")
 material_override = SubResource("WhiteGeometry")
-cast_shadow = 1
+cast_shadow = 0
 
 
 [node name="Right_Hinge_Upper_Knuckle" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf"]
