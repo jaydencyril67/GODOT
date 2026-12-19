@@ -20,7 +20,7 @@ func _run_test() -> void:
 	if not ready:
 		_fail("Factory did not finish creating the clean ground, environment and controls.")
 		return
-	if str(factory.get_meta("project_factory_build_mode", "")) != "frame_budgeted_staged_loading" or int(factory.get_meta("project_factory_build_batches_completed", 0)) < 5:
+	if str(factory.get_meta("project_factory_build_mode", "")) != "frame_budgeted_staged_loading" or int(factory.get_meta("project_factory_build_batches_completed", 0)) < 6:
 		_fail("Project Factory must complete its staged, frame-budgeted startup sequence.")
 		return
 	if bool(factory.get_meta("project_factory_requires_account", true)) or not bool(factory.get_meta("project_factory_campus_grass_material_applied", false)):
@@ -35,11 +35,76 @@ func _run_test() -> void:
 	if factory.get_node_or_null("Campus_Matched_Natural_Grass_Ground") == null:
 		_fail("The campus-matched grass ground must remain.")
 		return
-	if factory.find_child("Standard_Gate_Leaf", true, false) != null or factory.find_child("GateModel_standard", true, false) != null:
-		_fail("The old Standard Gate must be completely absent from Project Factory during the clean rebuild stage.")
+	var gate := factory.get_node_or_null("Standard_Gate_Preview") as StaticBody3D
+	var gate_model := gate.get_node_or_null("GateModel_standard") as Node3D if gate != null else null
+	if gate == null or gate.scene_file_path != "res://scenes/gates/standard_gate.tscn" or gate_model == null:
+		_fail("Project Factory must instantiate the new Standard Gate authored scene directly.")
 		return
-	if bool(factory.get_meta("project_factory_standard_gate_present", false)):
-		_fail("Project Factory must not advertise the retired Standard Gate as present.")
+	if gate.get_script() != null or gate_model.get_script() != null or bool(gate.get_meta("gate_runtime_generation", true)):
+		_fail("The new Standard Gate must be a script-free authored scene, not a runtime geometry generator.")
+		return
+	if int(gate.get_meta("gate_leaf_count", 0)) != 2 or not is_equal_approx(float(gate.get_meta("gate_total_opening_width_metres", 0.0)), 6.70) or not is_equal_approx(float(gate.get_meta("gate_leaf_width_metres", 0.0)), 3.35) or not is_equal_approx(float(gate.get_meta("gate_leaf_height_metres", 0.0)), 2.10):
+		_fail("The new Standard Gate dimensions must match the Campus 6.70 m opening and two 3.35 m by 2.10 m leaves.")
+		return
+	if not bool(gate.get_meta("gate_white_geometry_only", false)) or bool(gate.get_meta("gate_textures_used", true)) or not bool(factory.get_meta("project_factory_standard_gate_white_geometry_only", false)):
+		_fail("The new Standard Gate must contain white untextured geometry only at this stage.")
+		return
+	var left_pivot := gate_model.get_node_or_null("GateLeafPivot_Left") as Node3D
+	var right_pivot := gate_model.get_node_or_null("GateLeafPivot_Right") as Node3D
+	var left_leaf := gate_model.get_node_or_null("GateLeafPivot_Left/Standard_Gate_Leaf") as Node3D
+	var right_leaf := gate_model.get_node_or_null("GateLeafPivot_Right/Standard_Gate_Leaf") as Node3D
+	if left_pivot == null or right_pivot == null or left_leaf == null or right_leaf == null or left_leaf.scale.x <= 0.0 or right_leaf.scale.x >= 0.0:
+		_fail("The Standard Gate must have two independently hinged, mirrored leaves.")
+		return
+	if not is_equal_approx(left_pivot.position.x, -3.35) or not is_equal_approx(right_pivot.position.x, 3.35):
+		_fail("The Standard Gate hinge pivots must align to the 6.70 m opening edges.")
+		return
+	var left_rods := left_leaf.get_node_or_null("Left_Vertical_Rods_Batch") as MultiMeshInstance3D
+	var right_rods := right_leaf.get_node_or_null("Right_Vertical_Rods_Batch") as MultiMeshInstance3D
+	var left_collars := left_leaf.get_node_or_null("Left_Rod_Collars_Batch") as MultiMeshInstance3D
+	var left_finials := left_leaf.get_node_or_null("Left_Rod_Finials_Batch") as MultiMeshInstance3D
+	var left_x_braces := left_leaf.get_node_or_null("Left_X_Cross_Braces_Batch") as MultiMeshInstance3D
+	var left_rosettes := left_leaf.get_node_or_null("Left_X_Cross_Centre_Rosettes_Batch") as MultiMeshInstance3D
+	var left_bolts := left_leaf.get_node_or_null("Left_Hinge_Bolt_Heads_Batch") as MultiMeshInstance3D
+	if left_rods == null or right_rods == null or left_collars == null or left_finials == null or left_x_braces == null or left_rosettes == null or left_bolts == null:
+		_fail("The Standard Gate is missing its vertical rod, X-brace, finial, collar, rosette or hinge-hardware mesh batches.")
+		return
+	if left_rods.multimesh == null or right_rods.multimesh == null or left_rods.multimesh.instance_count != 36 or right_rods.multimesh.instance_count != 36:
+		_fail("Each Standard Gate leaf must visibly carry 36 vertical rods.")
+		return
+	if left_collars.multimesh == null or left_collars.multimesh.instance_count != 72 or left_finials.multimesh == null or left_finials.multimesh.instance_count != 36:
+		_fail("Each leaf's repeated rod collars and finials must be present in optimized batches.")
+		return
+	if left_x_braces.multimesh == null or left_x_braces.multimesh.instance_count != 4 or left_rosettes.multimesh == null or left_rosettes.multimesh.instance_count != 2:
+		_fail("Each leaf must have a complete X of crossed rods on both faces, with central crossing plates.")
+		return
+	if left_bolts.multimesh == null or left_bolts.multimesh.instance_count != 24 or left_rods.multimesh != right_rods.multimesh:
+		_fail("Repeated gate hardware must be batched and the identical rod mesh resources must be reused by both leaves.")
+		return
+	if left_rods.multimesh.mesh == null or left_x_braces.multimesh.mesh != left_rods.multimesh.mesh or left_collars.multimesh.mesh != left_rods.multimesh.mesh:
+		_fail("Repeated vertical, collar and diagonal components must reuse shared mesh resources.")
+		return
+	if gate.find_children("*", "MultiMeshInstance3D", true, false).size() < 12 or gate.find_children("*", "MeshInstance3D", true, false).size() < 40:
+		_fail("The authored Standard Gate does not contain the required high-detail mesh assembly.")
+		return
+	for mesh_value in gate.find_children("*", "MeshInstance3D", true, false):
+		var mesh_node := mesh_value as MeshInstance3D
+		var mesh_material := mesh_node.material_override as StandardMaterial3D
+		if mesh_material == null or mesh_material.albedo_texture != null or mesh_material.albedo_color.r < 0.9 or mesh_material.albedo_color.g < 0.9 or mesh_material.albedo_color.b < 0.9:
+			_fail("Every Standard Gate geometry component must use the same plain white, texture-free material.")
+			return
+	for batch_value in gate.find_children("*", "MultiMeshInstance3D", true, false):
+		var batch := batch_value as MultiMeshInstance3D
+		var batch_material := batch.material_override as StandardMaterial3D
+		if batch_material == null or batch_material.albedo_texture != null or batch_material.albedo_color.r < 0.9 or batch_material.albedo_color.g < 0.9 or batch_material.albedo_color.b < 0.9:
+			_fail("Every optimized Standard Gate mesh batch must use the same plain white, texture-free material.")
+			return
+	for required_node in ["GateLeafCollision_Left", "GateLeafCollision_Right", "GatePillarCollision_Left", "GatePillarCollision_Right", "GateInteractionFront", "GateInteractionRear"]:
+		if gate.get_node_or_null(required_node) == null:
+			_fail("The Standard Gate is missing its authored collision or interaction node: " + required_node)
+			return
+	if not bool(factory.get_meta("project_factory_standard_gate_present", false)):
+		_fail("Project Factory must report the new Standard Gate preview as present.")
 		return
 	if factory.find_children("*", "Label3D", true, false).size() != 0:
 		_fail("World-space factory labels must be removed.")
