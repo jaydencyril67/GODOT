@@ -5,6 +5,9 @@ extends RefCounted
 const GateMaterialLibraryScript = preload("res://scripts/world/gate_material_library.gd")
 static var _packed_gate_scenes: Dictionary = {}
 
+static var _campus_standard_gate_visual_cache: Array[Dictionary] = []
+static var _campus_standard_gate_fallback_material: StandardMaterial3D
+
 const DESIGNS := [
 	{"id":"standard","model_id":"standard","name":"Standard Gate","descriptor":"COMMERCIAL STEEL ENTRANCE","description":"The Project Factory's layered graphite-and-silver double-leaf entrance.","price":5000,"duration_days":15,"scene_path":"res://scenes/gates/standard_gate.tscn","operation_mode":"hinged_double_leaf","panel_node":""},
 	{"id":"modern","model_id":"premium","name":"Premium Gate","descriptor":"BLACK AND EMERALD ARCHITECTURAL ENTRANCE","description":"The Project Factory's sculpted black-and-emerald double-leaf entrance.","price":8000,"duration_days":20,"scene_path":"res://scenes/gates/premium_gate.tscn","operation_mode":"hinged_double_leaf","panel_node":""},
@@ -166,6 +169,128 @@ static func create_gate_model(design_id: String, leaves_open: bool = false) -> N
 	gate_body.remove_child(model)
 	gate_body.free()
 	return model
+
+
+## Make a compact static campus visual from the exact authored Standard Gate model.
+## Campus plot barriers never animate; merge same-material meshes once and reuse the
+## cached ArrayMesh/MultiMesh resources across all parcel gates to keep mobile draw calls low.
+static func create_campus_standard_gate_visual(source_model: Node3D) -> Node3D:
+	if not is_instance_valid(source_model):
+		return null
+	if _campus_standard_gate_visual_cache.is_empty():
+		_build_campus_standard_gate_visual_cache(source_model)
+	if _campus_standard_gate_visual_cache.is_empty():
+		push_error("[GateAssets] Could not build the shared compact Project Factory campus gate visual.")
+		return null
+	var visual := Node3D.new()
+	visual.name = "GateModel_standard"
+	for entry in _campus_standard_gate_visual_cache:
+		if str(entry.get("kind", "")) == "multimesh":
+			var instance := MultiMeshInstance3D.new()
+			instance.multimesh = entry.get("multimesh") as MultiMesh
+			instance.material_override = entry.get("material") as Material
+			instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+			instance.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+			visual.add_child(instance)
+		else:
+			var instance := MeshInstance3D.new()
+			instance.mesh = entry.get("mesh") as Mesh
+			instance.material_override = entry.get("material") as Material
+			instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+			instance.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+			visual.add_child(instance)
+	visual.set_meta("gate_model_id", "standard")
+	visual.set_meta("gate_asset_source", "project_factory_standard_gate")
+	visual.set_meta("gate_mobile_merged_mesh_batches", visual.get_child_count())
+	visual.set_meta("gate_mobile_shared_geometry_resources", true)
+	visual.set_meta("gate_factory_surface_finish_applied", true)
+	visual.set_meta("gate_roughness_detail_enabled", true)
+	visual.set_meta("gate_material_pipeline", GateMaterialLibraryScript.FACTORY_SURFACE_PIPELINE)
+	return visual
+
+
+static func _build_campus_standard_gate_visual_cache(source_model: Node3D) -> void:
+	var tools: Dictionary = {}
+	var tool_materials: Dictionary = {}
+	for mesh_value in source_model.find_children("*", "MeshInstance3D", true, false):
+		var mesh_instance := mesh_value as MeshInstance3D
+		if not is_instance_valid(mesh_instance) or not mesh_instance.visible or mesh_instance.mesh == null:
+			continue
+		var local_transform := _get_transform_relative_to_model(source_model, mesh_instance)
+		for surface_index in range(mesh_instance.mesh.get_surface_count()):
+			var material := mesh_instance.get_active_material(surface_index)
+			if material == null:
+				if _campus_standard_gate_fallback_material == null:
+					_campus_standard_gate_fallback_material = StandardMaterial3D.new()
+					_campus_standard_gate_fallback_material.vertex_color_use_as_albedo = true
+					_campus_standard_gate_fallback_material.roughness = 0.56
+				material = _campus_standard_gate_fallback_material
+			var primitive := mesh_instance.mesh.surface_get_primitive_type(surface_index)
+			if primitive != Mesh.PRIMITIVE_TRIANGLES:
+				continue
+			var material_key := str(material.get_instance_id()) + "_triangles"
+			if not tools.has(material_key):
+				var surface_tool := SurfaceTool.new()
+				surface_tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+				surface_tool.set_material(material)
+				tools[material_key] = surface_tool
+				tool_materials[material_key] = material
+			var tool := tools[material_key] as SurfaceTool
+			tool.append_from(mesh_instance.mesh, surface_index, local_transform)
+
+	for multi_value in source_model.find_children("*", "MultiMeshInstance3D", true, false):
+		var multi_instance := multi_value as MultiMeshInstance3D
+		if not is_instance_valid(multi_instance) or not multi_instance.visible or multi_instance.multimesh == null:
+			continue
+		var source_multi := multi_instance.multimesh
+		if source_multi.mesh == null or source_multi.instance_count <= 0:
+			continue
+		var relative_transform := _get_transform_relative_to_model(source_model, multi_instance)
+		var compact_multi := MultiMesh.new()
+		compact_multi.transform_format = MultiMesh.TRANSFORM_3D
+		compact_multi.use_colors = source_multi.use_colors
+		compact_multi.use_custom_data = source_multi.use_custom_data
+		compact_multi.mesh = source_multi.mesh
+		compact_multi.instance_count = source_multi.instance_count
+		for instance_index in range(source_multi.instance_count):
+			compact_multi.set_instance_transform(
+				instance_index,
+				relative_transform * source_multi.get_instance_transform(instance_index)
+			)
+			if source_multi.use_colors:
+				compact_multi.set_instance_color(instance_index, source_multi.get_instance_color(instance_index))
+			if source_multi.use_custom_data:
+				compact_multi.set_instance_custom_data(instance_index, source_multi.get_instance_custom_data(instance_index))
+		var material: Material = multi_instance.material_override
+		if material == null and source_multi.mesh.get_surface_count() == 1:
+			material = source_multi.mesh.surface_get_material(0)
+		_campus_standard_gate_visual_cache.append({
+			"kind":"multimesh",
+			"multimesh":compact_multi,
+			"material":material
+		})
+
+	for material_key in tools.keys():
+		var surface_tool := tools[material_key] as SurfaceTool
+		var combined_mesh := surface_tool.commit()
+		if combined_mesh == null or combined_mesh.get_surface_count() == 0:
+			continue
+		_campus_standard_gate_visual_cache.append({
+			"kind":"mesh",
+			"mesh":combined_mesh,
+			"material":tool_materials[material_key]
+		})
+
+
+static func _get_transform_relative_to_model(model: Node3D, node: Node3D) -> Transform3D:
+	var result := node.transform
+	var parent := node.get_parent() as Node3D
+	while is_instance_valid(parent) and parent != model:
+		result = parent.transform * result
+		parent = parent.get_parent() as Node3D
+	if parent != model:
+		return Transform3D.IDENTITY
+	return result
 
 
 static func get_assembly_stage(progress_ratio: float) -> int:
