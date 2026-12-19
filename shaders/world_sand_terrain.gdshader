@@ -149,7 +149,8 @@ void fragment() {
                 particle_radius,
                 length(particle_local - particle_center)
             );
-            particle_mask = particle_shape * step(0.76, particle_seed);
+            particle_mask = particle_shape * step(0.76, particle_seed)
+                * (1.0 - smoothstep(0.30, 0.55, peripheral_factor));
         }
 
         // Grain marks occupy a 5.2-cells-per-metre grid. Skip their hash
@@ -163,7 +164,8 @@ void fragment() {
         if (grain_pixel_footprint < 1.0 && peripheral_factor < 0.30) {
             vec2 grain_cell = floor(grain_grid);
             float grain_seed = hash21(grain_cell + 61.3);
-            grain_mask = smoothstep(0.965, 0.995, grain_seed);
+            grain_mask = smoothstep(0.965, 0.995, grain_seed)
+                * (1.0 - smoothstep(0.12, 0.30, peripheral_factor));
         }
 
         float patch_tone = value_noise(colour_position * 0.045 + vec2(19.3, 7.1));
