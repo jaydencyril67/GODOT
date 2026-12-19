@@ -18,8 +18,8 @@ const GRASS_FIELD_COUNT := 4
 const GRASS_BUILD_BATCH_SIZE := 8000
 const GRASS_BLADE_HEIGHT := 0.042
 const GRASS_EMBED_DEPTH := 0.001
-const GRASS_PATCH_RADIUS := 0.13
-const GRASS_EDGE_INSET := 0.065
+const GRASS_PATCH_RADIUS := 0.182
+const GRASS_EDGE_INSET := 0.112
 const JUMP := 4.8
 const LOOK_SENSITIVITY := 0.004675
 var player: CharacterBody3D
@@ -429,7 +429,7 @@ func _build_factory_grass_geometry(grass_floor: Node3D) -> void:
 	grass_floor.set_meta("grass_field_count", GRASS_FIELD_COUNT)
 	grass_floor.set_meta("grass_geometry_instances", generated_instances)
 	grass_floor.set_meta("grass_blades_per_instance", 4)
-	grass_floor.set_meta("grass_ground_cover_facets_per_instance", 4)
+	grass_floor.set_meta("grass_ground_cover_facets_per_instance", 2)
 	grass_floor.set_meta("grass_raised_blades_per_instance", 4)
 	grass_floor.set_meta("grass_blade_instances", generated_instances * 4)
 	grass_floor.set_meta("grass_blade_height_max_m", GRASS_BLADE_HEIGHT * 1.10)
@@ -445,30 +445,26 @@ func _create_factory_grass_tuft_mesh() -> ArrayMesh:
 	var vertices := PackedVector3Array()
 	var normals := PackedVector3Array()
 	var colors := PackedColorArray()
+	var indices := PackedInt32Array()
 
-	# Four low, broad turf facets overlap neighbouring cells to create a
-	# continuous fine-grass underlayer. They sit only a few millimetres above
-	# the walkable floor and use vertex colours rather than textures.
-	for facet_index in range(4):
-		var angle := float(facet_index) * TAU / 4.0
-		var direction := Vector3(cos(angle), 0.0, sin(angle))
-		var side := Vector3(-direction.z, 0.0, direction.x)
-		var left_root := direction * 0.022 - side * 0.035 + Vector3.UP * 0.003
-		var right_root := direction * 0.022 + side * 0.035 + Vector3.UP * 0.003
-		var tip := direction * 0.112 + Vector3.UP * 0.005
-		vertices.append(left_root)
-		vertices.append(right_root)
-		vertices.append(tip)
+	# One shallow, vertex-coloured quad per tuft supplies a continuous green
+	# turf layer. The quad overlaps neighbouring cells and remains only a few
+	# millimetres above the walkable floor; no grass texture is used.
+	var half_size := 0.11
+	vertices.append(Vector3(-half_size, 0.0030, -half_size))
+	vertices.append(Vector3(half_size, 0.0035, -half_size))
+	vertices.append(Vector3(half_size, 0.0050, half_size))
+	vertices.append(Vector3(-half_size, 0.0040, half_size))
+	for _vertex_index in range(4):
 		normals.append(Vector3.UP)
-		normals.append(Vector3.UP)
-		normals.append(Vector3.UP)
-		colors.append(Color(0.09, 0.24, 0.075, 1.0))
-		colors.append(Color(0.15, 0.34, 0.10, 1.0))
-		colors.append(Color(0.28, 0.49, 0.16, 1.0))
+	indices.append_array(PackedInt32Array([0, 2, 1, 0, 3, 2]))
+	colors.append(Color(0.09, 0.24, 0.075, 1.0))
+	colors.append(Color(0.15, 0.34, 0.10, 1.0))
+	colors.append(Color(0.28, 0.49, 0.16, 1.0))
+	colors.append(Color(0.12, 0.30, 0.08, 1.0))
 
-	# Four separate slim blades rise just 4.2 cm from the turf. Their crossed
-	# directions keep the clumps balanced, while the shared mesh is instanced
-	# across the entire floor for low draw-call cost.
+	# Four slim, crossed blades rise only 4.2 cm from the turf. All four
+	# fields instance this exact same mesh resource for low draw-call cost.
 	for blade_index in range(4):
 		var angle := float(blade_index) * TAU / 4.0 + PI * 0.25
 		var direction := Vector3(cos(angle), 0.0, sin(angle))
@@ -492,11 +488,12 @@ func _create_factory_grass_tuft_mesh() -> ArrayMesh:
 	arrays[Mesh.ARRAY_VERTEX] = vertices
 	arrays[Mesh.ARRAY_NORMAL] = normals
 	arrays[Mesh.ARRAY_COLOR] = colors
+	arrays[Mesh.ARRAY_INDEX] = indices
 
 	var grass_mesh := ArrayMesh.new()
 	grass_mesh.resource_name = "Project_Factory_Shared_Tiny_Grass_Tuft"
 	grass_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	grass_mesh.set_meta("geometry_only_grass_mesh", true)
-	grass_mesh.set_meta("ground_cover_facets_per_tuft", 4)
+	grass_mesh.set_meta("ground_cover_facets_per_tuft", 2)
 	grass_mesh.set_meta("raised_blades_per_tuft", 4)
 	return grass_mesh
