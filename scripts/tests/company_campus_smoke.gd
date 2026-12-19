@@ -1423,14 +1423,15 @@ func _run_test_body() -> void:
 	if not bool(campus.call("_handle_campus_world_interaction", player_gate_target)) or str(player_gate.get_meta("gate_state", "")) != "closing":
 		_fail("The campus contextual interaction handler did not start the gate closing animation.")
 		return
-	await create_timer(0.70).timeout
+	# Standard Gate leaves animate over 1.35 seconds; allow the full authored transition.
+	await create_timer(1.40).timeout
 	if str(player_gate.get_meta("gate_state", "")) != "closed" or str(campus.call("_get_campus_world_interaction_action", player_gate_target)) != "Open":
 		_fail("Using the campus interaction button did not close the gate and change the next action to Open.")
 		return
 	if not bool(campus.call("_handle_campus_world_interaction", player_gate_target)) or str(player_gate.get_meta("gate_state", "")) != "opening":
 		_fail("The campus contextual interaction handler did not start the gate opening animation.")
 		return
-	await create_timer(0.70).timeout
+	await create_timer(1.40).timeout
 	if str(player_gate.get_meta("gate_state", "")) != "open" or str(campus.call("_get_campus_world_interaction_action", player_gate_target)) != "Close":
 		_fail("Using the campus interaction button did not reopen the gate and restore Close as the next action.")
 		return
