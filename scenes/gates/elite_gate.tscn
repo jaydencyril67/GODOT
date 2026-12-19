@@ -1,4 +1,4 @@
-[gd_scene load_steps=24 format=3]
+[gd_scene load_steps=45 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/elite_gate_operation_controller.gd" id="1_elite_controller"]
 
@@ -165,6 +165,195 @@ bottom_radius = 0.5
 height = 1.0
 radial_segments = 32
 rings = 4
+
+[sub_resource type="MultiMesh" id="EliteFinMM_0"]
+transform_format = 1
+use_colors = false
+use_custom_data = false
+mesh = SubResource("EliteBoxMesh")
+instance_count = 1
+visible_instance_count = -1
+transform_array = PackedVector3Array(0.105, 0, 0, 0, 1.7, 0, 0, 0, 0.105, -3.58, 1.35, 0.31)
+
+[sub_resource type="MultiMesh" id="EliteFinMM_1"]
+transform_format = 1
+use_colors = false
+use_custom_data = false
+mesh = SubResource("EliteBoxMesh")
+instance_count = 2
+visible_instance_count = -1
+transform_array = PackedVector3Array(0.105, 0, 0, 0, 1.72941, 0, 0, 0, 0.105, -3.35625, 1.35, 0.31, 0.105, 0, 0, 0, 1.75853, 0, 0, 0, 0.105, -3.1325, 1.35, 0.31)
+
+[sub_resource type="MultiMesh" id="EliteFinMM_2"]
+transform_format = 1
+use_colors = false
+use_custom_data = false
+mesh = SubResource("EliteBoxMesh")
+instance_count = 2
+visible_instance_count = -1
+transform_array = PackedVector3Array(0.105, 0, 0, 0, 1.78709, 0, 0, 0, 0.105, -2.90875, 1.35, 0.31, 0.105, 0, 0, 0, 1.81481, 0, 0, 0, 0.105, -2.685, 1.35, 0.31)
+
+[sub_resource type="MultiMesh" id="EliteFinMM_3"]
+transform_format = 1
+use_colors = false
+use_custom_data = false
+mesh = SubResource("EliteBoxMesh")
+instance_count = 2
+visible_instance_count = -1
+transform_array = PackedVector3Array(0.105, 0, 0, 0, 1.84142, 0, 0, 0, 0.105, -2.46125, 1.35, 0.31, 0.105, 0, 0, 0, 1.86667, 0, 0, 0, 0.105, -2.2375, 1.35, 0.31)
+
+[sub_resource type="MultiMesh" id="EliteFinMM_4"]
+transform_format = 1
+use_colors = false
+use_custom_data = false
+mesh = SubResource("EliteBoxMesh")
+instance_count = 2
+visible_instance_count = -1
+transform_array = PackedVector3Array(0.105, 0, 0, 0, 1.89032, 0, 0, 0, 0.105, -2.01375, 1.35, 0.31, 0.105, 0, 0, 0, 1.91213, 0, 0, 0, 0.105, -1.79, 1.35, 0.31)
+
+[sub_resource type="MultiMesh" id="EliteFinMM_5"]
+transform_format = 1
+use_colors = false
+use_custom_data = false
+mesh = SubResource("EliteBoxMesh")
+instance_count = 2
+visible_instance_count = -1
+transform_array = PackedVector3Array(0.105, 0, 0, 0, 1.9319, 0, 0, 0, 0.105, -1.56625, 1.35, 0.31, 0.105, 0, 0, 0, 1.94944, 0, 0, 0, 0.105, -1.3425, 1.35, 0.31)
+
+[sub_resource type="MultiMesh" id="EliteFinMM_6"]
+transform_format = 1
+use_colors = false
+use_custom_data = false
+mesh = SubResource("EliteBoxMesh")
+instance_count = 2
+visible_instance_count = -1
+transform_array = PackedVector3Array(0.105, 0, 0, 0, 1.96458, 0, 0, 0, 0.105, -1.11875, 1.35, 0.31, 0.105, 0, 0, 0, 1.97716, 0, 0, 0, 0.105, -0.895, 1.35, 0.31)
+
+[sub_resource type="MultiMesh" id="EliteFinMM_7"]
+transform_format = 1
+use_colors = false
+use_custom_data = false
+mesh = SubResource("EliteBoxMesh")
+instance_count = 2
+visible_instance_count = -1
+transform_array = PackedVector3Array(0.105, 0, 0, 0, 1.98708, 0, 0, 0, 0.105, -0.67125, 1.35, 0.31, 0.105, 0, 0, 0, 1.99424, 0, 0, 0, 0.105, -0.4475, 1.35, 0.31)
+
+[sub_resource type="MultiMesh" id="EliteFinMM_8"]
+transform_format = 1
+use_colors = false
+use_custom_data = false
+mesh = SubResource("EliteBoxMesh")
+instance_count = 2
+visible_instance_count = -1
+transform_array = PackedVector3Array(0.105, 0, 0, 0, 1.99856, 0, 0, 0, 0.105, -0.22375, 1.35, 0.31, 0.105, 0, 0, 0, 2, 0, 0, 0, 0.105, 0, 1.35, 0.31)
+
+[sub_resource type="MultiMesh" id="EliteFinMM_9"]
+transform_format = 1
+use_colors = false
+use_custom_data = false
+mesh = SubResource("EliteBoxMesh")
+instance_count = 2
+visible_instance_count = -1
+transform_array = PackedVector3Array(0.105, 0, 0, 0, 1.99856, 0, 0, 0, 0.105, 0.22375, 1.35, 0.31, 0.105, 0, 0, 0, 1.99424, 0, 0, 0, 0.105, 0.4475, 1.35, 0.31)
+
+[sub_resource type="MultiMesh" id="EliteFinMM_10"]
+transform_format = 1
+use_colors = false
+use_custom_data = false
+mesh = SubResource("EliteBoxMesh")
+instance_count = 2
+visible_instance_count = -1
+transform_array = PackedVector3Array(0.105, 0, 0, 0, 1.98708, 0, 0, 0, 0.105, 0.67125, 1.35, 0.31, 0.105, 0, 0, 0, 1.97716, 0, 0, 0, 0.105, 0.895, 1.35, 0.31)
+
+[sub_resource type="MultiMesh" id="EliteFinMM_11"]
+transform_format = 1
+use_colors = false
+use_custom_data = false
+mesh = SubResource("EliteBoxMesh")
+instance_count = 2
+visible_instance_count = -1
+transform_array = PackedVector3Array(0.105, 0, 0, 0, 1.96458, 0, 0, 0, 0.105, 1.11875, 1.35, 0.31, 0.105, 0, 0, 0, 1.94944, 0, 0, 0, 0.105, 1.3425, 1.35, 0.31)
+
+[sub_resource type="MultiMesh" id="EliteFinMM_12"]
+transform_format = 1
+use_colors = false
+use_custom_data = false
+mesh = SubResource("EliteBoxMesh")
+instance_count = 2
+visible_instance_count = -1
+transform_array = PackedVector3Array(0.105, 0, 0, 0, 1.9319, 0, 0, 0, 0.105, 1.56625, 1.35, 0.31, 0.105, 0, 0, 0, 1.91213, 0, 0, 0, 0.105, 1.79, 1.35, 0.31)
+
+[sub_resource type="MultiMesh" id="EliteFinMM_13"]
+transform_format = 1
+use_colors = false
+use_custom_data = false
+mesh = SubResource("EliteBoxMesh")
+instance_count = 2
+visible_instance_count = -1
+transform_array = PackedVector3Array(0.105, 0, 0, 0, 1.89032, 0, 0, 0, 0.105, 2.01375, 1.35, 0.31, 0.105, 0, 0, 0, 1.86667, 0, 0, 0, 0.105, 2.2375, 1.35, 0.31)
+
+[sub_resource type="MultiMesh" id="EliteFinMM_14"]
+transform_format = 1
+use_colors = false
+use_custom_data = false
+mesh = SubResource("EliteBoxMesh")
+instance_count = 2
+visible_instance_count = -1
+transform_array = PackedVector3Array(0.105, 0, 0, 0, 1.84142, 0, 0, 0, 0.105, 2.46125, 1.35, 0.31, 0.105, 0, 0, 0, 1.81481, 0, 0, 0, 0.105, 2.685, 1.35, 0.31)
+
+[sub_resource type="MultiMesh" id="EliteFinMM_15"]
+transform_format = 1
+use_colors = false
+use_custom_data = false
+mesh = SubResource("EliteBoxMesh")
+instance_count = 2
+visible_instance_count = -1
+transform_array = PackedVector3Array(0.105, 0, 0, 0, 1.78709, 0, 0, 0, 0.105, 2.90875, 1.35, 0.31, 0.105, 0, 0, 0, 1.75853, 0, 0, 0, 0.105, 3.1325, 1.35, 0.31)
+
+[sub_resource type="MultiMesh" id="EliteFinMM_16"]
+transform_format = 1
+use_colors = false
+use_custom_data = false
+mesh = SubResource("EliteBoxMesh")
+instance_count = 2
+visible_instance_count = -1
+transform_array = PackedVector3Array(0.105, 0, 0, 0, 1.72941, 0, 0, 0, 0.105, 3.35625, 1.35, 0.31, 0.105, 0, 0, 0, 1.7, 0, 0, 0, 0.105, 3.58, 1.35, 0.31)
+
+[sub_resource type="MultiMesh" id="EliteGoldCollarMM"]
+transform_format = 1
+use_colors = false
+use_custom_data = false
+mesh = SubResource("EliteBoxMesh")
+instance_count = 17
+visible_instance_count = -1
+transform_array = PackedVector3Array(0.13, 0, 0, 0, 0.1, 0, 0, 0, 0.16, -3.58, 0.43, 0.345, 0.13, 0, 0, 0, 0.1, 0, 0, 0, 0.16, -3.1325, 0.43, 0.345, 0.13, 0, 0, 0, 0.1, 0, 0, 0, 0.16, -2.685, 0.43, 0.345, 0.13, 0, 0, 0, 0.1, 0, 0, 0, 0.16, -2.2375, 0.43, 0.345, 0.13, 0, 0, 0, 0.1, 0, 0, 0, 0.16, -1.79, 0.43, 0.345, 0.13, 0, 0, 0, 0.1, 0, 0, 0, 0.16, -1.3425, 0.43, 0.345, 0.13, 0, 0, 0, 0.1, 0, 0, 0, 0.16, -0.895, 0.43, 0.345, 0.13, 0, 0, 0, 0.1, 0, 0, 0, 0.16, -0.4475, 0.43, 0.345, 0.13, 0, 0, 0, 0.1, 0, 0, 0, 0.16, 0, 0.43, 0.345, 0.13, 0, 0, 0, 0.1, 0, 0, 0, 0.16, 0.4475, 0.43, 0.345, 0.13, 0, 0, 0, 0.1, 0, 0, 0, 0.16, 0.895, 0.43, 0.345, 0.13, 0, 0, 0, 0.1, 0, 0, 0, 0.16, 1.3425, 0.43, 0.345, 0.13, 0, 0, 0, 0.1, 0, 0, 0, 0.16, 1.79, 0.43, 0.345, 0.13, 0, 0, 0, 0.1, 0, 0, 0, 0.16, 2.2375, 0.43, 0.345, 0.13, 0, 0, 0, 0.1, 0, 0, 0, 0.16, 2.685, 0.43, 0.345, 0.13, 0, 0, 0, 0.1, 0, 0, 0, 0.16, 3.1325, 0.43, 0.345, 0.13, 0, 0, 0, 0.1, 0, 0, 0, 0.16, 3.58, 0.43, 0.345)
+
+[sub_resource type="MultiMesh" id="EliteBlueCollarMM"]
+transform_format = 1
+use_colors = false
+use_custom_data = false
+mesh = SubResource("EliteBoxMesh")
+instance_count = 16
+visible_instance_count = -1
+transform_array = PackedVector3Array(0.13, 0, 0, 0, 0.1, 0, 0, 0, 0.16, -3.35625, 0.43, 0.345, 0.13, 0, 0, 0, 0.1, 0, 0, 0, 0.16, -2.90875, 0.43, 0.345, 0.13, 0, 0, 0, 0.1, 0, 0, 0, 0.16, -2.46125, 0.43, 0.345, 0.13, 0, 0, 0, 0.1, 0, 0, 0, 0.16, -2.01375, 0.43, 0.345, 0.13, 0, 0, 0, 0.1, 0, 0, 0, 0.16, -1.56625, 0.43, 0.345, 0.13, 0, 0, 0, 0.1, 0, 0, 0, 0.16, -1.11875, 0.43, 0.345, 0.13, 0, 0, 0, 0.1, 0, 0, 0, 0.16, -0.67125, 0.43, 0.345, 0.13, 0, 0, 0, 0.1, 0, 0, 0, 0.16, -0.22375, 0.43, 0.345, 0.13, 0, 0, 0, 0.1, 0, 0, 0, 0.16, 0.22375, 0.43, 0.345, 0.13, 0, 0, 0, 0.1, 0, 0, 0, 0.16, 0.67125, 0.43, 0.345, 0.13, 0, 0, 0, 0.1, 0, 0, 0, 0.16, 1.11875, 0.43, 0.345, 0.13, 0, 0, 0, 0.1, 0, 0, 0, 0.16, 1.56625, 0.43, 0.345, 0.13, 0, 0, 0, 0.1, 0, 0, 0, 0.16, 2.01375, 0.43, 0.345, 0.13, 0, 0, 0, 0.1, 0, 0, 0, 0.16, 2.46125, 0.43, 0.345, 0.13, 0, 0, 0, 0.1, 0, 0, 0, 0.16, 2.90875, 0.43, 0.345, 0.13, 0, 0, 0, 0.1, 0, 0, 0, 0.16, 3.35625, 0.43, 0.345)
+
+[sub_resource type="MultiMesh" id="EliteRearBlackMM"]
+transform_format = 1
+use_colors = false
+use_custom_data = false
+mesh = SubResource("EliteBoxMesh")
+instance_count = 8
+visible_instance_count = -1
+transform_array = PackedVector3Array(0.052, 0, 0, 0, 2.08, 0, 0, 0, 0.045, -3.35, 1.35, -0.275, 0.052, 0, 0, 0, 2.08, 0, 0, 0, 0.045, -2.39286, 1.35, -0.275, 0.052, 0, 0, 0, 2.08, 0, 0, 0, 0.045, -1.43571, 1.35, -0.275, 0.052, 0, 0, 0, 2.08, 0, 0, 0, 0.045, -0.47857, 1.35, -0.275, 0.052, 0, 0, 0, 2.08, 0, 0, 0, 0.045, 0.47857, 1.35, -0.275, 0.052, 0, 0, 0, 2.08, 0, 0, 0, 0.045, 1.43571, 1.35, -0.275, 0.052, 0, 0, 0, 2.08, 0, 0, 0, 0.045, 2.39286, 1.35, -0.275, 0.052, 0, 0, 0, 2.08, 0, 0, 0, 0.045, 3.35, 1.35, -0.275)
+
+[sub_resource type="MultiMesh" id="EliteRearNavyMM"]
+transform_format = 1
+use_colors = false
+use_custom_data = false
+mesh = SubResource("EliteBoxMesh")
+instance_count = 7
+visible_instance_count = -1
+transform_array = PackedVector3Array(0.052, 0, 0, 0, 2.08, 0, 0, 0, 0.045, -2.87143, 1.35, -0.275, 0.052, 0, 0, 0, 2.08, 0, 0, 0, 0.045, -1.91429, 1.35, -0.275, 0.052, 0, 0, 0, 2.08, 0, 0, 0, 0.045, -0.95714, 1.35, -0.275, 0.052, 0, 0, 0, 2.08, 0, 0, 0, 0.045, 0, 1.35, -0.275, 0.052, 0, 0, 0, 2.08, 0, 0, 0, 0.045, 0.95714, 1.35, -0.275, 0.052, 0, 0, 0, 2.08, 0, 0, 0, 0.045, 1.91429, 1.35, -0.275, 0.052, 0, 0, 0, 2.08, 0, 0, 0, 0.045, 2.87143, 1.35, -0.275)
 
 [node name="Elite_Gate" type="StaticBody3D"]
 script = ExtResource("1_elite_controller")
@@ -544,6 +733,111 @@ cast_shadow = 0
 [node name="GateSlidingPanel" type="Node3D" parent="GateModel_elite"]
 metadata/gate_sliding_panel = true
 metadata/gate_slide_axis = "local_x"
+
+[node name="Panel_Sculpted_Fins_Batch_00" type="MultiMeshInstance3D" parent="GateModel_elite/GateSlidingPanel"]
+multimesh = SubResource("EliteFinMM_0")
+material_override = SubResource("Elite_Obsidian")
+cast_shadow = 0
+
+[node name="Panel_Sculpted_Fins_Batch_01" type="MultiMeshInstance3D" parent="GateModel_elite/GateSlidingPanel"]
+multimesh = SubResource("EliteFinMM_1")
+material_override = SubResource("Elite_Onyx")
+cast_shadow = 0
+
+[node name="Panel_Sculpted_Fins_Batch_02" type="MultiMeshInstance3D" parent="GateModel_elite/GateSlidingPanel"]
+multimesh = SubResource("EliteFinMM_2")
+material_override = SubResource("Elite_Black_Satin")
+cast_shadow = 0
+
+[node name="Panel_Sculpted_Fins_Batch_03" type="MultiMeshInstance3D" parent="GateModel_elite/GateSlidingPanel"]
+multimesh = SubResource("EliteFinMM_3")
+material_override = SubResource("Elite_Graphite")
+cast_shadow = 0
+
+[node name="Panel_Sculpted_Fins_Batch_04" type="MultiMeshInstance3D" parent="GateModel_elite/GateSlidingPanel"]
+multimesh = SubResource("EliteFinMM_4")
+material_override = SubResource("Elite_Gunmetal")
+cast_shadow = 0
+
+[node name="Panel_Sculpted_Fins_Batch_05" type="MultiMeshInstance3D" parent="GateModel_elite/GateSlidingPanel"]
+multimesh = SubResource("EliteFinMM_5")
+material_override = SubResource("Elite_Gold_Shadow")
+cast_shadow = 0
+
+[node name="Panel_Sculpted_Fins_Batch_06" type="MultiMeshInstance3D" parent="GateModel_elite/GateSlidingPanel"]
+multimesh = SubResource("EliteFinMM_6")
+material_override = SubResource("Elite_Antique_Gold")
+cast_shadow = 0
+
+[node name="Panel_Sculpted_Fins_Batch_07" type="MultiMeshInstance3D" parent="GateModel_elite/GateSlidingPanel"]
+multimesh = SubResource("EliteFinMM_7")
+material_override = SubResource("Elite_Gold_Core")
+cast_shadow = 0
+
+[node name="Panel_Sculpted_Fins_Batch_08" type="MultiMeshInstance3D" parent="GateModel_elite/GateSlidingPanel"]
+multimesh = SubResource("EliteFinMM_8")
+material_override = SubResource("Elite_Champagne_Gold")
+cast_shadow = 0
+
+[node name="Panel_Sculpted_Fins_Batch_09" type="MultiMeshInstance3D" parent="GateModel_elite/GateSlidingPanel"]
+multimesh = SubResource("EliteFinMM_9")
+material_override = SubResource("Elite_Polished_Gold")
+cast_shadow = 0
+
+[node name="Panel_Sculpted_Fins_Batch_10" type="MultiMeshInstance3D" parent="GateModel_elite/GateSlidingPanel"]
+multimesh = SubResource("EliteFinMM_10")
+material_override = SubResource("Elite_Pale_Gold")
+cast_shadow = 0
+
+[node name="Panel_Sculpted_Fins_Batch_11" type="MultiMeshInstance3D" parent="GateModel_elite/GateSlidingPanel"]
+multimesh = SubResource("EliteFinMM_11")
+material_override = SubResource("Elite_Deep_Navy")
+cast_shadow = 0
+
+[node name="Panel_Sculpted_Fins_Batch_12" type="MultiMeshInstance3D" parent="GateModel_elite/GateSlidingPanel"]
+multimesh = SubResource("EliteFinMM_12")
+material_override = SubResource("Elite_Midnight_Blue")
+cast_shadow = 0
+
+[node name="Panel_Sculpted_Fins_Batch_13" type="MultiMeshInstance3D" parent="GateModel_elite/GateSlidingPanel"]
+multimesh = SubResource("EliteFinMM_13")
+material_override = SubResource("Elite_Royal_Blue")
+cast_shadow = 0
+
+[node name="Panel_Sculpted_Fins_Batch_14" type="MultiMeshInstance3D" parent="GateModel_elite/GateSlidingPanel"]
+multimesh = SubResource("EliteFinMM_14")
+material_override = SubResource("Elite_Sapphire")
+cast_shadow = 0
+
+[node name="Panel_Sculpted_Fins_Batch_15" type="MultiMeshInstance3D" parent="GateModel_elite/GateSlidingPanel"]
+multimesh = SubResource("EliteFinMM_15")
+material_override = SubResource("Elite_Cobalt")
+cast_shadow = 0
+
+[node name="Panel_Sculpted_Fins_Batch_16" type="MultiMeshInstance3D" parent="GateModel_elite/GateSlidingPanel"]
+multimesh = SubResource("EliteFinMM_16")
+material_override = SubResource("Elite_Electric_Blue")
+cast_shadow = 0
+
+[node name="Panel_Fin_Collars_Gold_Batch" type="MultiMeshInstance3D" parent="GateModel_elite/GateSlidingPanel"]
+multimesh = SubResource("EliteGoldCollarMM")
+material_override = SubResource("Elite_Polished_Gold")
+cast_shadow = 0
+
+[node name="Panel_Fin_Collars_Blue_Batch" type="MultiMeshInstance3D" parent="GateModel_elite/GateSlidingPanel"]
+multimesh = SubResource("EliteBlueCollarMM")
+material_override = SubResource("Elite_Cobalt")
+cast_shadow = 0
+
+[node name="Panel_Rear_Ribs_Black_Batch" type="MultiMeshInstance3D" parent="GateModel_elite/GateSlidingPanel"]
+multimesh = SubResource("EliteRearBlackMM")
+material_override = SubResource("Elite_Black_Satin")
+cast_shadow = 0
+
+[node name="Panel_Rear_Ribs_Navy_Batch" type="MultiMeshInstance3D" parent="GateModel_elite/GateSlidingPanel"]
+multimesh = SubResource("EliteRearNavyMM")
+material_override = SubResource("Elite_Deep_Navy")
+cast_shadow = 0
 
 [node name="Panel_Back_Plate" type="MeshInstance3D" parent="GateModel_elite/GateSlidingPanel"]
 position = Vector3(0, 1.35, -0.205)
@@ -1267,6 +1561,14 @@ scale = Vector3(0.45, 0.06, 0.05)
 rotation = Vector3(0, 0, 0)
 mesh = SubResource("EliteBoxMesh")
 material_override = SubResource("Elite_Midnight_Blue")
+cast_shadow = 0
+
+[node name="Panel_Electric_Blue_Accent" type="MeshInstance3D" parent="GateModel_elite/GateSlidingPanel"]
+position = Vector3(2.92, 2.43, 0.37)
+scale = Vector3(0.42, 0.055, 0.07)
+rotation = Vector3(0, 0, 0)
+mesh = SubResource("EliteBoxMesh")
+material_override = SubResource("Elite_Electric_Blue")
 cast_shadow = 0
 [node name="Panel_Chevron_Gold_Left" type="MeshInstance3D" parent="GateModel_elite/GateSlidingPanel"]
 position = Vector3(-1.45, 1.45, 0.37)
