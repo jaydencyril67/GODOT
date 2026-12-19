@@ -327,6 +327,7 @@ func _create_gate_body(plot_id: String, frame: Dictionary, design_id: String, un
 	gate_body.set_meta("property_id", plot_id)
 	gate_body.set_meta("entrance_side", entrance_side)
 	gate_body.set_meta("gate_front_faces_internal_road", true)
+	gate_body.set_meta("gate_locked", false)
 	gate_body.set_meta("construction_target", "owned_plot_entrance_only")
 	gate_body.set_meta("gate_model_id", model_id)
 	gate_body.set_meta("gate_asset_source", asset_source)
