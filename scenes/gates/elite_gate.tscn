@@ -1,4 +1,4 @@
-[gd_scene load_steps=47 format=3]
+[gd_scene load_steps=46 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/elite_gate_operation_controller.gd" id="1_elite_controller"]
 
@@ -332,19 +332,19 @@ transform_array = PackedVector3Array(0.105, 0, 0, 0, 1.72941, 0, 0, 0, 0.105, 3.
 transform_format = 1
 use_colors = false
 use_custom_data = false
-mesh = SubResource("EliteTorusMesh")
+mesh = SubResource("EliteCrestTorusMesh")
 instance_count = 17
 visible_instance_count = -1
-transform_array = PackedVector3Array(0.13, 0, 0, 0, 0.1, 0, 0, 0, 0.16, -3.58, 0.43, 0.345, 0.13, 0, 0, 0, 0.1, 0, 0, 0, 0.16, -3.1325, 0.43, 0.345, 0.13, 0, 0, 0, 0.1, 0, 0, 0, 0.16, -2.685, 0.43, 0.345, 0.13, 0, 0, 0, 0.1, 0, 0, 0, 0.16, -2.2375, 0.43, 0.345, 0.13, 0, 0, 0, 0.1, 0, 0, 0, 0.16, -1.79, 0.43, 0.345, 0.13, 0, 0, 0, 0.1, 0, 0, 0, 0.16, -1.3425, 0.43, 0.345, 0.13, 0, 0, 0, 0.1, 0, 0, 0, 0.16, -0.895, 0.43, 0.345, 0.13, 0, 0, 0, 0.1, 0, 0, 0, 0.16, -0.4475, 0.43, 0.345, 0.13, 0, 0, 0, 0.1, 0, 0, 0, 0.16, 0, 0.43, 0.345, 0.13, 0, 0, 0, 0.1, 0, 0, 0, 0.16, 0.4475, 0.43, 0.345, 0.13, 0, 0, 0, 0.1, 0, 0, 0, 0.16, 0.895, 0.43, 0.345, 0.13, 0, 0, 0, 0.1, 0, 0, 0, 0.16, 1.3425, 0.43, 0.345, 0.13, 0, 0, 0, 0.1, 0, 0, 0, 0.16, 1.79, 0.43, 0.345, 0.13, 0, 0, 0, 0.1, 0, 0, 0, 0.16, 2.2375, 0.43, 0.345, 0.13, 0, 0, 0, 0.1, 0, 0, 0, 0.16, 2.685, 0.43, 0.345, 0.13, 0, 0, 0, 0.1, 0, 0, 0, 0.16, 3.1325, 0.43, 0.345, 0.13, 0, 0, 0, 0.1, 0, 0, 0, 0.16, 3.58, 0.43, 0.345)
+transform_array = PackedVector3Array(0.2405, 0, 0, 0, 0.185, 0, 0, 0, 0.296, -3.58, 0.43, 0.345, 0.2405, 0, 0, 0, 0.185, 0, 0, 0, 0.296, -3.1325, 0.43, 0.345, 0.2405, 0, 0, 0, 0.185, 0, 0, 0, 0.296, -2.685, 0.43, 0.345, 0.2405, 0, 0, 0, 0.185, 0, 0, 0, 0.296, -2.2375, 0.43, 0.345, 0.2405, 0, 0, 0, 0.185, 0, 0, 0, 0.296, -1.79, 0.43, 0.345, 0.2405, 0, 0, 0, 0.185, 0, 0, 0, 0.296, -1.3425, 0.43, 0.345, 0.2405, 0, 0, 0, 0.185, 0, 0, 0, 0.296, -0.895, 0.43, 0.345, 0.2405, 0, 0, 0, 0.185, 0, 0, 0, 0.296, -0.4475, 0.43, 0.345, 0.2405, 0, 0, 0, 0.185, 0, 0, 0, 0.296, 0, 0.43, 0.345, 0.2405, 0, 0, 0, 0.185, 0, 0, 0, 0.296, 0.4475, 0.43, 0.345, 0.2405, 0, 0, 0, 0.185, 0, 0, 0, 0.296, 0.895, 0.43, 0.345, 0.2405, 0, 0, 0, 0.185, 0, 0, 0, 0.296, 1.3425, 0.43, 0.345, 0.2405, 0, 0, 0, 0.185, 0, 0, 0, 0.296, 1.79, 0.43, 0.345, 0.2405, 0, 0, 0, 0.185, 0, 0, 0, 0.296, 2.2375, 0.43, 0.345, 0.2405, 0, 0, 0, 0.185, 0, 0, 0, 0.296, 2.685, 0.43, 0.345, 0.2405, 0, 0, 0, 0.185, 0, 0, 0, 0.296, 3.1325, 0.43, 0.345, 0.2405, 0, 0, 0, 0.185, 0, 0, 0, 0.296, 3.58, 0.43, 0.345)
 
 [sub_resource type="MultiMesh" id="EliteBlueCollarMM"]
 transform_format = 1
 use_colors = false
 use_custom_data = false
-mesh = SubResource("EliteTorusMesh")
+mesh = SubResource("EliteCrestTorusMesh")
 instance_count = 16
 visible_instance_count = -1
-transform_array = PackedVector3Array(0.13, 0, 0, 0, 0.1, 0, 0, 0, 0.16, -3.35625, 0.43, 0.345, 0.13, 0, 0, 0, 0.1, 0, 0, 0, 0.16, -2.90875, 0.43, 0.345, 0.13, 0, 0, 0, 0.1, 0, 0, 0, 0.16, -2.46125, 0.43, 0.345, 0.13, 0, 0, 0, 0.1, 0, 0, 0, 0.16, -2.01375, 0.43, 0.345, 0.13, 0, 0, 0, 0.1, 0, 0, 0, 0.16, -1.56625, 0.43, 0.345, 0.13, 0, 0, 0, 0.1, 0, 0, 0, 0.16, -1.11875, 0.43, 0.345, 0.13, 0, 0, 0, 0.1, 0, 0, 0, 0.16, -0.67125, 0.43, 0.345, 0.13, 0, 0, 0, 0.1, 0, 0, 0, 0.16, -0.22375, 0.43, 0.345, 0.13, 0, 0, 0, 0.1, 0, 0, 0, 0.16, 0.22375, 0.43, 0.345, 0.13, 0, 0, 0, 0.1, 0, 0, 0, 0.16, 0.67125, 0.43, 0.345, 0.13, 0, 0, 0, 0.1, 0, 0, 0, 0.16, 1.11875, 0.43, 0.345, 0.13, 0, 0, 0, 0.1, 0, 0, 0, 0.16, 1.56625, 0.43, 0.345, 0.13, 0, 0, 0, 0.1, 0, 0, 0, 0.16, 2.01375, 0.43, 0.345, 0.13, 0, 0, 0, 0.1, 0, 0, 0, 0.16, 2.46125, 0.43, 0.345, 0.13, 0, 0, 0, 0.1, 0, 0, 0, 0.16, 2.90875, 0.43, 0.345, 0.13, 0, 0, 0, 0.1, 0, 0, 0, 0.16, 3.35625, 0.43, 0.345)
+transform_array = PackedVector3Array(0.2405, 0, 0, 0, 0.185, 0, 0, 0, 0.296, -3.35625, 0.43, 0.345, 0.2405, 0, 0, 0, 0.185, 0, 0, 0, 0.296, -2.90875, 0.43, 0.345, 0.2405, 0, 0, 0, 0.185, 0, 0, 0, 0.296, -2.46125, 0.43, 0.345, 0.2405, 0, 0, 0, 0.185, 0, 0, 0, 0.296, -2.01375, 0.43, 0.345, 0.2405, 0, 0, 0, 0.185, 0, 0, 0, 0.296, -1.56625, 0.43, 0.345, 0.2405, 0, 0, 0, 0.185, 0, 0, 0, 0.296, -1.11875, 0.43, 0.345, 0.2405, 0, 0, 0, 0.185, 0, 0, 0, 0.296, -0.67125, 0.43, 0.345, 0.2405, 0, 0, 0, 0.185, 0, 0, 0, 0.296, -0.22375, 0.43, 0.345, 0.2405, 0, 0, 0, 0.185, 0, 0, 0, 0.296, 0.22375, 0.43, 0.345, 0.2405, 0, 0, 0, 0.185, 0, 0, 0, 0.296, 0.67125, 0.43, 0.345, 0.2405, 0, 0, 0, 0.185, 0, 0, 0, 0.296, 1.11875, 0.43, 0.345, 0.2405, 0, 0, 0, 0.185, 0, 0, 0, 0.296, 1.56625, 0.43, 0.345, 0.2405, 0, 0, 0, 0.185, 0, 0, 0, 0.296, 2.01375, 0.43, 0.345, 0.2405, 0, 0, 0, 0.185, 0, 0, 0, 0.296, 2.46125, 0.43, 0.345, 0.2405, 0, 0, 0, 0.185, 0, 0, 0, 0.296, 2.90875, 0.43, 0.345, 0.2405, 0, 0, 0, 0.185, 0, 0, 0, 0.296, 3.35625, 0.43, 0.345)
 
 [sub_resource type="MultiMesh" id="EliteRearBlackMM"]
 transform_format = 1
@@ -369,11 +369,6 @@ inner_radius = 0.43
 outer_radius = 0.50
 rings = 48
 ring_segments = 32
-[sub_resource type="TorusMesh" id="EliteTorusMesh"]
-inner_radius = 0.36
-outer_radius = 0.44
-rings = 32
-ring_segments = 48
 
 [node name="Elite_Gate" type="StaticBody3D"]
 script = ExtResource("1_elite_controller")
@@ -1241,7 +1236,7 @@ shape = SubResource("EliteInteractionShape")
 position = Vector3(0, 0.44, 0)
 rotation_degrees = Vector3(90, 0, 0)
 scale = Vector3(1.16, 1.16, 1.16)
-mesh = SubResource("EliteTorusMesh")
+mesh = SubResource("EliteCrestTorusMesh")
 material_override = SubResource("Elite_Gold_Shadow")
 cast_shadow = 0
 
@@ -1249,7 +1244,7 @@ cast_shadow = 0
 position = Vector3(0, 2.52, 0)
 rotation_degrees = Vector3(90, 0, 0)
 scale = Vector3(1.16, 1.16, 1.16)
-mesh = SubResource("EliteTorusMesh")
+mesh = SubResource("EliteCrestTorusMesh")
 material_override = SubResource("Elite_Pale_Gold")
 cast_shadow = 0
 
@@ -1257,7 +1252,7 @@ cast_shadow = 0
 position = Vector3(0, 0.44, 0)
 rotation_degrees = Vector3(90, 0, 0)
 scale = Vector3(1.16, 1.16, 1.16)
-mesh = SubResource("EliteTorusMesh")
+mesh = SubResource("EliteCrestTorusMesh")
 material_override = SubResource("Elite_Deep_Navy")
 cast_shadow = 0
 
@@ -1265,20 +1260,20 @@ cast_shadow = 0
 position = Vector3(0, 2.52, 0)
 rotation_degrees = Vector3(90, 0, 0)
 scale = Vector3(1.16, 1.16, 1.16)
-mesh = SubResource("EliteTorusMesh")
+mesh = SubResource("EliteCrestTorusMesh")
 material_override = SubResource("Elite_Polished_Gold")
 cast_shadow = 0
 
 [node name="Panel_Roundel_Left" type="MeshInstance3D" parent="GateModel_elite/GateSlidingPanel"]
 position = Vector3(-2.55, 1.35, 0.43)
 scale = Vector3(0.94, 0.94, 0.18)
-mesh = SubResource("EliteTorusMesh")
+mesh = SubResource("EliteCrestTorusMesh")
 material_override = SubResource("Elite_Champagne_Gold")
 cast_shadow = 0
 
 [node name="Panel_Roundel_Right" type="MeshInstance3D" parent="GateModel_elite/GateSlidingPanel"]
 position = Vector3(2.55, 1.35, 0.43)
 scale = Vector3(0.94, 0.94, 0.18)
-mesh = SubResource("EliteTorusMesh")
+mesh = SubResource("EliteCrestTorusMesh")
 material_override = SubResource("Elite_Sapphire")
 cast_shadow = 0
