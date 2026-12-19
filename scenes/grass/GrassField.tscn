@@ -33,6 +33,7 @@ shape = SubResource("BoxShape3D_grass_ground")
 
 [node name="GrassChunk_00_00" type="MultiMeshInstance3D" parent="."]
 multimesh = SubResource("MultiMesh_grass_patch")
+material_override = SubResource("StandardMaterial3D_grass")
 position = Vector3(-475, 0, -375)
 rotation = Vector3(0, 0.000000, 0)
 cast_shadow = 0
