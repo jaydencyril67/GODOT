@@ -369,7 +369,6 @@ func _build_factory_grass_geometry(grass_floor: Node3D) -> void:
 		grass_multimesh.use_colors = true
 		grass_multimesh.mesh = shared_grass_mesh
 		grass_multimesh.instance_count = GRASS_TUFTS_PER_FIELD
-		grass_multimesh.visible_instance_count = 0
 		grass_multimesh.custom_aabb = field_bounds
 
 		var grass_field := MultiMeshInstance3D.new()
@@ -416,10 +415,19 @@ func _build_factory_grass_geometry(grass_floor: Node3D) -> void:
 					)
 				)
 
-			grass_multimesh.visible_instance_count = batch_end
 			generated_instances += batch_end - batch_start
-			# Spread the one-time build over frames to avoid a large mobile hitch.
+			# Spread the one-time build over frames while this strip remains hidden.
 			await get_tree().process_frame
+
+		# Publish the strip only after every transform has been written. This
+		# avoids changing MultiMesh visibility bounds while its instance buffer
+		# is still being populated.
+		grass_multimesh.visible_instance_count = GRASS_TUFTS_PER_FIELD
+		var first_instance_position := grass_multimesh.get_instance_transform(0).origin
+		var last_instance_position := grass_multimesh.get_instance_transform(GRASS_TUFTS_PER_FIELD - 1).origin
+		if first_instance_position.distance_squared_to(Vector3.ZERO) < 0.000001 or last_instance_position.distance_squared_to(Vector3.ZERO) < 0.000001:
+			push_error("[Project Factory] Grass strip %d has an uninitialized MultiMesh transform." % [strip_index])
+			return
 
 	grass_floor.set_meta("geometry_only_floor", true)
 	grass_floor.set_meta("uses_textures", false)
@@ -428,6 +436,7 @@ func _build_factory_grass_geometry(grass_floor: Node3D) -> void:
 	grass_floor.set_meta("grass_mesh_reused", true)
 	grass_floor.set_meta("grass_field_count", GRASS_FIELD_COUNT)
 	grass_floor.set_meta("grass_culling_layout", "four_vertical_strips")
+	grass_floor.set_meta("grass_visibility_published_after_transform_build", true)
 	grass_floor.set_meta("grass_geometry_instances", generated_instances)
 	grass_floor.set_meta("grass_blades_per_instance", 4)
 	grass_floor.set_meta("grass_ground_cover_facets_per_instance", 2)
