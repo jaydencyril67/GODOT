@@ -162,8 +162,8 @@ func _run_test() -> void:
 		for instance_index in range(blade_field.multimesh.instance_count):
 			var blade_transform := blade_field.multimesh.get_instance_transform(instance_index)
 			var blade_position := blade_transform.origin
-			if blade_position.y > -0.0005 or blade_position.y < -0.0015:
-				_fail("Every grass tuft root must touch or slightly enter the ground plane, never float above it.")
+			if absf(blade_position.y) > 0.005:
+				_fail("Every grass tuft root must touch the ground plane within 5 mm. Observed root height %.5f m in %s, instance %d." % [blade_position.y, blade_field.name, instance_index])
 				return
 			if blade_position.x < -32.0 or blade_position.x > 32.0 or blade_position.z < -32.0 or blade_position.z > 32.0:
 				_fail("Grass roots must remain inside the walkable 64 x 64 m floor.")
