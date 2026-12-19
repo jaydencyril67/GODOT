@@ -31,6 +31,7 @@ ALL_TEST_JOBS = (
     "home-screen-smoke",
     "os-boot-lock-screen-smoke",
     "world-globe-smoke",
+    "world-grass-spawn-smoke",
     "company-campus-smoke",
     "fence-construction-workers-smoke",
     "api-client-session-smoke",
@@ -281,6 +282,11 @@ RULES: dict[str, tuple[str, ...]] = {
         "scripts/world/world_globe.gd",
         "scenes/world_globe.tscn",
         "scripts/tests/world_globe_smoke.gd",
+    ),
+    "world-grass-spawn-smoke": (
+        "scenes/World.tscn",
+        "scenes/grass_clump.tscn",
+        "scripts/tests/world_grass_spawn_smoke.gd",
     ),
     "company-campus-smoke": (
         "scripts/core/digital_world_cache.gd",
