@@ -2463,27 +2463,28 @@ func _build_locked_property_gate(gates_root: Node3D, section_center: Vector3, se
 			return null
 	gate.position = section_center + gate_offset
 
-	var model := gate.get_node_or_null("GateModel_standard") as Node3D
+	var model := GateAssetsScript.configure_gate_body(gate, "standard", false, true)
 	if not is_instance_valid(model):
-		push_error("[Campus] The Project Factory Standard Gate is missing GateModel_standard.")
+		push_error("[Campus] The Project Factory Standard Gate could not configure its authored model.")
 		gate.free()
 		return null
-	GateMaterialLibraryScript.apply_project_factory_finish(model)
-	gate.set_meta("gate_material_pipeline", str(model.get_meta("gate_material_pipeline", "")))
-	gate.set_meta("gate_factory_finish_applied", bool(model.get_meta("gate_factory_surface_finish_applied", false)))
-
-	# These parcel gates are access-control barriers rather than interactive
-	# player-owned gates. Keep one simple broad blocker and disable the authored
-	# moving-leaf/pillar shapes and interaction areas.
-	for collision_value in gate.find_children("*", "CollisionShape3D", true, false):
-		var authored_collision := collision_value as CollisionShape3D
-		if is_instance_valid(authored_collision):
-			authored_collision.disabled = true
-	for area_value in gate.find_children("*", "Area3D", true, false):
-		var interaction_area := area_value as Area3D
-		if is_instance_valid(interaction_area):
-			interaction_area.monitoring = false
-			interaction_area.monitorable = false
+	var compact_model := GateAssetsScript.create_campus_standard_gate_visual(model)
+	if not is_instance_valid(compact_model):
+		push_error("[Campus] The shared compact Project Factory Standard Gate visual could not be created.")
+		gate.free()
+		return null
+	# The locked parcel barriers never animate. Replace their full controller tree
+	# with the exact same authored geometry merged into a small set of shared mesh
+	# batches, so 104 campus entrances do not create thousands of draw submissions.
+	for authored_child in gate.get_children():
+		gate.remove_child(authored_child)
+		authored_child.free()
+	gate.set_script(null)
+	gate.add_child(compact_model)
+	gate.set_meta("gate_material_pipeline", str(compact_model.get_meta("gate_material_pipeline", "")))
+	gate.set_meta("gate_factory_finish_applied", bool(compact_model.get_meta("gate_factory_surface_finish_applied", false)))
+	gate.set_meta("gate_mobile_merged_mesh_batches", compact_model.get_child_count())
+	gate.set_meta("gate_mobile_shared_geometry_resources", true)
 
 	var gate_collision := CollisionShape3D.new()
 	gate_collision.name = "GateCollision"
