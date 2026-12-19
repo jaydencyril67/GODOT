@@ -237,6 +237,89 @@ func _run_test() -> void:
 	if str((gate.get_node("GateInteractionFront") as Area3D).get_meta("interaction_action", "")) != "Open" or str((gate.get_node("GateInteractionRear") as Area3D).get_meta("interaction_action", "")) != "Open":
 		_fail("Both sides of the Standard Gate must offer Open while it is closed.")
 		return
+
+	var luxury_gate := factory.get_node_or_null("Luxury_Gate_Preview") as StaticBody3D
+	var luxury_model := luxury_gate.get_node_or_null("GateModel_luxury") as Node3D if luxury_gate != null else null
+	if luxury_gate == null or luxury_model == null or luxury_gate.scene_file_path != "res://scenes/gates/luxury_gate.tscn":
+		_fail("Project Factory must instantiate the separate authored Luxury Gate scene directly.")
+		return
+	if not luxury_gate.position.is_equal_approx(Vector3(-17.0, 0.0, -10.0)) or not is_equal_approx(luxury_gate.rotation.y, -PI * 0.5):
+		_fail("Luxury Gate must occupy the remaining side of Project Factory with its own outward-facing orientation.")
+		return
+	if luxury_gate.get_script() == null or not luxury_gate.has_method("configure_gate_operation") or bool(luxury_gate.get_meta("gate_runtime_generation", true)):
+		_fail("Luxury Gate must use its dedicated authored-scene sliding controller without runtime geometry generation.")
+		return
+	if str(luxury_gate.get_meta("gate_operation_mode", "")) != "single_panel_sliding" or int(luxury_gate.get_meta("gate_panel_count", 0)) != 1 or int(luxury_gate.get_meta("gate_leaf_count", -1)) != 0:
+		_fail("Luxury Gate must be a single-panel slider, not a hinged leaf gate.")
+		return
+	if luxury_model.get_node_or_null("GateSlidePanel") == null or luxury_model.get_node_or_null("GateLeafPivot_Left") != null or luxury_model.get_node_or_null("GateLeafPivot_Right") != null:
+		_fail("Luxury Gate must own one sliding panel and no swing-gate pivots.")
+		return
+	if not is_equal_approx(float(luxury_gate.get_meta("gate_total_opening_width_metres", 0.0)), 8.10) or not is_equal_approx(float(luxury_gate.get_meta("gate_slide_travel_metres", 0.0)), 8.55):
+		_fail("Luxury Gate opening and sliding travel dimensions are incorrect.")
+		return
+	for required_node in ["GatePanelCollision", "GatePillarCollision_Left", "GatePillarCollision_Right", "GateInteractionFront", "GateInteractionRear"]:
+		if luxury_gate.get_node_or_null(required_node) == null:
+			_fail("Luxury Gate is missing authored sliding, support or interaction geometry: " + required_node)
+			return
+	var luxury_meshes := luxury_model.find_children("*", "MeshInstance3D", true, false)
+	if luxury_meshes.size() < 80:
+		_fail("Luxury Gate must retain its full authored structural, fin, crest, roller and track geometry.")
+		return
+	var luxury_tones: Dictionary = {}
+	for luxury_mesh_value in luxury_meshes:
+		var luxury_mesh := luxury_mesh_value as MeshInstance3D
+		var luxury_material := luxury_mesh.material_override as StandardMaterial3D
+		if luxury_material == null or luxury_material.albedo_texture != null or luxury_material.shading_mode != BaseMaterial3D.SHADING_MODE_PER_PIXEL:
+			_fail("Every Luxury Gate surface must use an authored textureless per-pixel PBR paint material.")
+			return
+		var luxury_colour := luxury_material.albedo_color
+		if luxury_colour.r > 0.14 and (luxury_colour.g > luxury_colour.r * 0.30 or luxury_colour.b > luxury_colour.r * 0.42):
+			_fail("Luxury Gate's bright paint tones must remain in the crimson-red colour family.")
+			return
+		luxury_tones[luxury_material.resource_name] = true
+	if luxury_tones.size() != 13 or int(luxury_gate.get_meta("gate_material_tone_count", 0)) != 13 or bool(luxury_gate.get_meta("gate_textures_used", true)):
+		_fail("Luxury Gate must actively use all thirteen authored black-to-crimson paint tones without textures.")
+		return
+	if not luxury_model.find_children("*", "Light3D", true, false).is_empty():
+		_fail("Luxury Gate must not add extra real-time lights to the mobile factory scene.")
+		return
+	var luxury_operation_button := factory.find_child("LuxuryGateOpenCloseButton", true, false) as Button
+	if luxury_operation_button == null or luxury_operation_button.disabled or luxury_operation_button.text != "OPEN LUXURY":
+		_fail("Project Factory must expose an enabled, independent Open/Close control for the Luxury Gate.")
+		return
+	var luxury_panel := luxury_model.get_node("GateSlidePanel") as Node3D
+	var luxury_panel_collision := luxury_gate.get_node("GatePanelCollision") as CollisionShape3D
+	if not bool(luxury_gate.get_meta("gate_interaction_enabled", false)) or str(luxury_gate.get_meta("gate_state", "")) != "closed" or not is_zero_approx(luxury_panel.position.x):
+		_fail("Luxury Gate must initialize in a usable closed state with the panel and collider aligned.")
+		return
+	if not bool(luxury_gate.call("toggle_gate")):
+		_fail("Luxury Gate controller rejected its opening request.")
+		return
+	await create_timer(2.45).timeout
+	if str(luxury_gate.get_meta("gate_state", "")) != "open" or not bool(luxury_gate.get_meta("gate_passage_clear", false)) or not is_equal_approx(luxury_panel.position.x, 8.55):
+		_fail("Luxury Gate did not complete its single-panel sliding opening transition.")
+		return
+	if not is_equal_approx(luxury_panel_collision.position.x, luxury_panel.position.x) or not bool(luxury_panel_collision.get_meta("physics_shape_owner_synced", false)):
+		_fail("Luxury Gate's collision shape did not follow its sliding panel.")
+		return
+	if str((luxury_gate.get_node("GateInteractionFront") as Area3D).get_meta("interaction_action", "")) != "Close":
+		_fail("Luxury Gate front interaction must switch to Close while open.")
+		return
+	if not bool(luxury_gate.call("toggle_gate")):
+		_fail("Luxury Gate controller rejected its closing request.")
+		return
+	await create_timer(2.45).timeout
+	if str(luxury_gate.get_meta("gate_state", "")) != "closed" or bool(luxury_gate.get_meta("gate_passage_clear", true)) or not is_zero_approx(luxury_panel.position.x) or not is_zero_approx(luxury_panel_collision.position.x):
+		_fail("Luxury Gate did not return to its closed position with its collider restored.")
+		return
+	if str((luxury_gate.get_node("GateInteractionRear") as Area3D).get_meta("interaction_action", "")) != "Open":
+		_fail("Luxury Gate rear interaction must return to Open while closed.")
+		return
+	if not bool(factory.get_meta("project_factory_luxury_gate_present", false)) or int(factory.get_meta("project_factory_gate_count", 0)) != 3:
+		_fail("Project Factory must report all three independent gate designs as present.")
+		return
+
 	if not bool(factory.get_meta("project_factory_standard_gate_present", false)):
 		_fail("Project Factory must report the new Standard Gate preview as present.")
 		return
