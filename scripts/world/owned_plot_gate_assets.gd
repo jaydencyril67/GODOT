@@ -313,6 +313,7 @@ static func create_campus_wooden_gate_visual(source_model: Node3D = null) -> Nod
 	visual.set_meta("gate_wooden_finish_applied", true)
 	visual.set_meta("gate_mobile_merged_mesh_batches", visual.get_child_count())
 	visual.set_meta("gate_mobile_shared_geometry_resources", true)
+	apply_gate_render_budget(visual)
 	return visual
 
 
