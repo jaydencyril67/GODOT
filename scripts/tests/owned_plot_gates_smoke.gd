@@ -190,6 +190,25 @@ func _run_test() -> void:
 	floor_body.add_child(floor_collision)
 	world.add_child(floor_body)
 
+	# A brand-new save must receive the same Project Factory Standard Gate,
+	# not the retired one-off wooden starter scene.
+	var default_manager := GateConstructionManagerScript.new() as Node3D
+	world.add_child(default_manager)
+	default_manager.call("initialize", {}, {}, 1577836800.0)
+	await process_frame
+	var default_gates: Array = default_manager.call("get_plot_gates", "LAND-01")
+	if default_gates.size() != 3:
+		_fail("A new save must create all three starter plot entrances with transferred gates.")
+		return
+	for default_gate_value in default_gates:
+		var default_gate := default_gate_value as StaticBody3D
+		var default_model := default_gate.get_node_or_null("GateModel_standard") as Node3D if is_instance_valid(default_gate) else null
+		if default_gate == null or default_model == null or str(default_gate.get_meta("gate_asset_source", "")) != "project_factory_authored_gate_scene":
+			_fail("Every default starter entrance must use the Project Factory Standard Gate scene and model.")
+			return
+	default_manager.queue_free()
+	await process_frame
+
 	var manager := GateConstructionManagerScript.new() as Node3D
 	world.add_child(manager)
 	manager.call("initialize", {"LAND-01":"standard"}, {}, 1577836800.0)
