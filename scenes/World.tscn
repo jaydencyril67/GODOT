@@ -4,7 +4,7 @@
 [ext_resource type="Shader" path="res://shaders/world_sand_terrain.gdshader" id="2_sand_shader"]
 
 [sub_resource type="PlaneMesh" id="WorldGroundChunkMesh"]
-size = Vector2(125, 100)
+size = Vector2(98.821177, 79.056942)
 subdivide_width = 24
 subdivide_depth = 20
 
@@ -18,7 +18,7 @@ shader_parameter/detail_height = 0.55
 shader_parameter/roughness_value = 1.0
 
 [sub_resource type="BoxShape3D" id="WorldFloorCollision"]
-size = Vector3(1000, 0.5, 800)
+size = Vector3(790.569415, 0.5, 632.455532)
 
 [node name="World" type="Node3D"]
 script = ExtResource("1_world")
@@ -39,7 +39,7 @@ collision_layer = 1
 collision_mask = 1
 
 [node name="SandGroundChunk_01" type="MeshInstance3D" parent="WhiteFloor"]
-position = Vector3(-437.5, 0.25, -350)
+position = Vector3(-345.874119, 0.25, -276.699295)
 mesh = SubResource("WorldGroundChunkMesh")
 material_override = SubResource("SandGroundMaterial")
 visibility_range_end = 420.0
@@ -47,7 +47,7 @@ visibility_range_end_margin = 0.0
 extra_cull_margin = 2.0
 
 [node name="SandGroundChunk_02" type="MeshInstance3D" parent="WhiteFloor"]
-position = Vector3(-312.5, 0.25, -350)
+position = Vector3(-247.052942, 0.25, -276.699295)
 mesh = SubResource("WorldGroundChunkMesh")
 material_override = SubResource("SandGroundMaterial")
 visibility_range_end = 420.0
@@ -55,7 +55,7 @@ visibility_range_end_margin = 0.0
 extra_cull_margin = 2.0
 
 [node name="SandGroundChunk_03" type="MeshInstance3D" parent="WhiteFloor"]
-position = Vector3(-187.5, 0.25, -350)
+position = Vector3(-148.231765, 0.25, -276.699295)
 mesh = SubResource("WorldGroundChunkMesh")
 material_override = SubResource("SandGroundMaterial")
 visibility_range_end = 420.0
@@ -63,7 +63,7 @@ visibility_range_end_margin = 0.0
 extra_cull_margin = 2.0
 
 [node name="SandGroundChunk_04" type="MeshInstance3D" parent="WhiteFloor"]
-position = Vector3(-62.5, 0.25, -350)
+position = Vector3(-49.410588, 0.25, -276.699295)
 mesh = SubResource("WorldGroundChunkMesh")
 material_override = SubResource("SandGroundMaterial")
 visibility_range_end = 420.0
@@ -71,7 +71,7 @@ visibility_range_end_margin = 0.0
 extra_cull_margin = 2.0
 
 [node name="SandGroundChunk_05" type="MeshInstance3D" parent="WhiteFloor"]
-position = Vector3(62.5, 0.25, -350)
+position = Vector3(49.410588, 0.25, -276.699295)
 mesh = SubResource("WorldGroundChunkMesh")
 material_override = SubResource("SandGroundMaterial")
 visibility_range_end = 420.0
@@ -79,7 +79,7 @@ visibility_range_end_margin = 0.0
 extra_cull_margin = 2.0
 
 [node name="SandGroundChunk_06" type="MeshInstance3D" parent="WhiteFloor"]
-position = Vector3(187.5, 0.25, -350)
+position = Vector3(148.231765, 0.25, -276.699295)
 mesh = SubResource("WorldGroundChunkMesh")
 material_override = SubResource("SandGroundMaterial")
 visibility_range_end = 420.0
@@ -87,7 +87,7 @@ visibility_range_end_margin = 0.0
 extra_cull_margin = 2.0
 
 [node name="SandGroundChunk_07" type="MeshInstance3D" parent="WhiteFloor"]
-position = Vector3(312.5, 0.25, -350)
+position = Vector3(247.052942, 0.25, -276.699295)
 mesh = SubResource("WorldGroundChunkMesh")
 material_override = SubResource("SandGroundMaterial")
 visibility_range_end = 420.0
@@ -95,7 +95,7 @@ visibility_range_end_margin = 0.0
 extra_cull_margin = 2.0
 
 [node name="SandGroundChunk_08" type="MeshInstance3D" parent="WhiteFloor"]
-position = Vector3(437.5, 0.25, -350)
+position = Vector3(345.874119, 0.25, -276.699295)
 mesh = SubResource("WorldGroundChunkMesh")
 material_override = SubResource("SandGroundMaterial")
 visibility_range_end = 420.0
@@ -103,7 +103,7 @@ visibility_range_end_margin = 0.0
 extra_cull_margin = 2.0
 
 [node name="SandGroundChunk_09" type="MeshInstance3D" parent="WhiteFloor"]
-position = Vector3(-437.5, 0.25, -250)
+position = Vector3(-345.874119, 0.25, -197.642354)
 mesh = SubResource("WorldGroundChunkMesh")
 material_override = SubResource("SandGroundMaterial")
 visibility_range_end = 420.0
@@ -111,7 +111,7 @@ visibility_range_end_margin = 0.0
 extra_cull_margin = 2.0
 
 [node name="SandGroundChunk_10" type="MeshInstance3D" parent="WhiteFloor"]
-position = Vector3(-312.5, 0.25, -250)
+position = Vector3(-247.052942, 0.25, -197.642354)
 mesh = SubResource("WorldGroundChunkMesh")
 material_override = SubResource("SandGroundMaterial")
 visibility_range_end = 420.0
@@ -119,7 +119,7 @@ visibility_range_end_margin = 0.0
 extra_cull_margin = 2.0
 
 [node name="SandGroundChunk_11" type="MeshInstance3D" parent="WhiteFloor"]
-position = Vector3(-187.5, 0.25, -250)
+position = Vector3(-148.231765, 0.25, -197.642354)
 mesh = SubResource("WorldGroundChunkMesh")
 material_override = SubResource("SandGroundMaterial")
 visibility_range_end = 420.0
@@ -127,7 +127,7 @@ visibility_range_end_margin = 0.0
 extra_cull_margin = 2.0
 
 [node name="SandGroundChunk_12" type="MeshInstance3D" parent="WhiteFloor"]
-position = Vector3(-62.5, 0.25, -250)
+position = Vector3(-49.410588, 0.25, -197.642354)
 mesh = SubResource("WorldGroundChunkMesh")
 material_override = SubResource("SandGroundMaterial")
 visibility_range_end = 420.0
@@ -135,7 +135,7 @@ visibility_range_end_margin = 0.0
 extra_cull_margin = 2.0
 
 [node name="SandGroundChunk_13" type="MeshInstance3D" parent="WhiteFloor"]
-position = Vector3(62.5, 0.25, -250)
+position = Vector3(49.410588, 0.25, -197.642354)
 mesh = SubResource("WorldGroundChunkMesh")
 material_override = SubResource("SandGroundMaterial")
 visibility_range_end = 420.0
@@ -143,7 +143,7 @@ visibility_range_end_margin = 0.0
 extra_cull_margin = 2.0
 
 [node name="SandGroundChunk_14" type="MeshInstance3D" parent="WhiteFloor"]
-position = Vector3(187.5, 0.25, -250)
+position = Vector3(148.231765, 0.25, -197.642354)
 mesh = SubResource("WorldGroundChunkMesh")
 material_override = SubResource("SandGroundMaterial")
 visibility_range_end = 420.0
@@ -151,7 +151,7 @@ visibility_range_end_margin = 0.0
 extra_cull_margin = 2.0
 
 [node name="SandGroundChunk_15" type="MeshInstance3D" parent="WhiteFloor"]
-position = Vector3(312.5, 0.25, -250)
+position = Vector3(247.052942, 0.25, -197.642354)
 mesh = SubResource("WorldGroundChunkMesh")
 material_override = SubResource("SandGroundMaterial")
 visibility_range_end = 420.0
@@ -159,7 +159,7 @@ visibility_range_end_margin = 0.0
 extra_cull_margin = 2.0
 
 [node name="SandGroundChunk_16" type="MeshInstance3D" parent="WhiteFloor"]
-position = Vector3(437.5, 0.25, -250)
+position = Vector3(345.874119, 0.25, -197.642354)
 mesh = SubResource("WorldGroundChunkMesh")
 material_override = SubResource("SandGroundMaterial")
 visibility_range_end = 420.0
@@ -167,7 +167,7 @@ visibility_range_end_margin = 0.0
 extra_cull_margin = 2.0
 
 [node name="SandGroundChunk_17" type="MeshInstance3D" parent="WhiteFloor"]
-position = Vector3(-437.5, 0.25, -150)
+position = Vector3(-345.874119, 0.25, -118.585412)
 mesh = SubResource("WorldGroundChunkMesh")
 material_override = SubResource("SandGroundMaterial")
 visibility_range_end = 420.0
@@ -175,7 +175,7 @@ visibility_range_end_margin = 0.0
 extra_cull_margin = 2.0
 
 [node name="SandGroundChunk_18" type="MeshInstance3D" parent="WhiteFloor"]
-position = Vector3(-312.5, 0.25, -150)
+position = Vector3(-247.052942, 0.25, -118.585412)
 mesh = SubResource("WorldGroundChunkMesh")
 material_override = SubResource("SandGroundMaterial")
 visibility_range_end = 420.0
@@ -183,7 +183,7 @@ visibility_range_end_margin = 0.0
 extra_cull_margin = 2.0
 
 [node name="SandGroundChunk_19" type="MeshInstance3D" parent="WhiteFloor"]
-position = Vector3(-187.5, 0.25, -150)
+position = Vector3(-148.231765, 0.25, -118.585412)
 mesh = SubResource("WorldGroundChunkMesh")
 material_override = SubResource("SandGroundMaterial")
 visibility_range_end = 420.0
@@ -191,7 +191,7 @@ visibility_range_end_margin = 0.0
 extra_cull_margin = 2.0
 
 [node name="SandGroundChunk_20" type="MeshInstance3D" parent="WhiteFloor"]
-position = Vector3(-62.5, 0.25, -150)
+position = Vector3(-49.410588, 0.25, -118.585412)
 mesh = SubResource("WorldGroundChunkMesh")
 material_override = SubResource("SandGroundMaterial")
 visibility_range_end = 420.0
@@ -199,7 +199,7 @@ visibility_range_end_margin = 0.0
 extra_cull_margin = 2.0
 
 [node name="SandGroundChunk_21" type="MeshInstance3D" parent="WhiteFloor"]
-position = Vector3(62.5, 0.25, -150)
+position = Vector3(49.410588, 0.25, -118.585412)
 mesh = SubResource("WorldGroundChunkMesh")
 material_override = SubResource("SandGroundMaterial")
 visibility_range_end = 420.0
@@ -207,7 +207,7 @@ visibility_range_end_margin = 0.0
 extra_cull_margin = 2.0
 
 [node name="SandGroundChunk_22" type="MeshInstance3D" parent="WhiteFloor"]
-position = Vector3(187.5, 0.25, -150)
+position = Vector3(148.231765, 0.25, -118.585412)
 mesh = SubResource("WorldGroundChunkMesh")
 material_override = SubResource("SandGroundMaterial")
 visibility_range_end = 420.0
@@ -215,7 +215,7 @@ visibility_range_end_margin = 0.0
 extra_cull_margin = 2.0
 
 [node name="SandGroundChunk_23" type="MeshInstance3D" parent="WhiteFloor"]
-position = Vector3(312.5, 0.25, -150)
+position = Vector3(247.052942, 0.25, -118.585412)
 mesh = SubResource("WorldGroundChunkMesh")
 material_override = SubResource("SandGroundMaterial")
 visibility_range_end = 420.0
@@ -223,7 +223,7 @@ visibility_range_end_margin = 0.0
 extra_cull_margin = 2.0
 
 [node name="SandGroundChunk_24" type="MeshInstance3D" parent="WhiteFloor"]
-position = Vector3(437.5, 0.25, -150)
+position = Vector3(345.874119, 0.25, -118.585412)
 mesh = SubResource("WorldGroundChunkMesh")
 material_override = SubResource("SandGroundMaterial")
 visibility_range_end = 420.0
@@ -231,7 +231,7 @@ visibility_range_end_margin = 0.0
 extra_cull_margin = 2.0
 
 [node name="SandGroundChunk_25" type="MeshInstance3D" parent="WhiteFloor"]
-position = Vector3(-437.5, 0.25, -50)
+position = Vector3(-345.874119, 0.25, -39.528471)
 mesh = SubResource("WorldGroundChunkMesh")
 material_override = SubResource("SandGroundMaterial")
 visibility_range_end = 420.0
@@ -239,7 +239,7 @@ visibility_range_end_margin = 0.0
 extra_cull_margin = 2.0
 
 [node name="SandGroundChunk_26" type="MeshInstance3D" parent="WhiteFloor"]
-position = Vector3(-312.5, 0.25, -50)
+position = Vector3(-247.052942, 0.25, -39.528471)
 mesh = SubResource("WorldGroundChunkMesh")
 material_override = SubResource("SandGroundMaterial")
 visibility_range_end = 420.0
@@ -247,7 +247,7 @@ visibility_range_end_margin = 0.0
 extra_cull_margin = 2.0
 
 [node name="SandGroundChunk_27" type="MeshInstance3D" parent="WhiteFloor"]
-position = Vector3(-187.5, 0.25, -50)
+position = Vector3(-148.231765, 0.25, -39.528471)
 mesh = SubResource("WorldGroundChunkMesh")
 material_override = SubResource("SandGroundMaterial")
 visibility_range_end = 420.0
@@ -255,7 +255,7 @@ visibility_range_end_margin = 0.0
 extra_cull_margin = 2.0
 
 [node name="SandGroundChunk_28" type="MeshInstance3D" parent="WhiteFloor"]
-position = Vector3(-62.5, 0.25, -50)
+position = Vector3(-49.410588, 0.25, -39.528471)
 mesh = SubResource("WorldGroundChunkMesh")
 material_override = SubResource("SandGroundMaterial")
 visibility_range_end = 420.0
@@ -263,7 +263,7 @@ visibility_range_end_margin = 0.0
 extra_cull_margin = 2.0
 
 [node name="SandGroundChunk_29" type="MeshInstance3D" parent="WhiteFloor"]
-position = Vector3(62.5, 0.25, -50)
+position = Vector3(49.410588, 0.25, -39.528471)
 mesh = SubResource("WorldGroundChunkMesh")
 material_override = SubResource("SandGroundMaterial")
 visibility_range_end = 420.0
@@ -271,7 +271,7 @@ visibility_range_end_margin = 0.0
 extra_cull_margin = 2.0
 
 [node name="SandGroundChunk_30" type="MeshInstance3D" parent="WhiteFloor"]
-position = Vector3(187.5, 0.25, -50)
+position = Vector3(148.231765, 0.25, -39.528471)
 mesh = SubResource("WorldGroundChunkMesh")
 material_override = SubResource("SandGroundMaterial")
 visibility_range_end = 420.0
@@ -279,7 +279,7 @@ visibility_range_end_margin = 0.0
 extra_cull_margin = 2.0
 
 [node name="SandGroundChunk_31" type="MeshInstance3D" parent="WhiteFloor"]
-position = Vector3(312.5, 0.25, -50)
+position = Vector3(247.052942, 0.25, -39.528471)
 mesh = SubResource("WorldGroundChunkMesh")
 material_override = SubResource("SandGroundMaterial")
 visibility_range_end = 420.0
@@ -287,7 +287,7 @@ visibility_range_end_margin = 0.0
 extra_cull_margin = 2.0
 
 [node name="SandGroundChunk_32" type="MeshInstance3D" parent="WhiteFloor"]
-position = Vector3(437.5, 0.25, -50)
+position = Vector3(345.874119, 0.25, -39.528471)
 mesh = SubResource("WorldGroundChunkMesh")
 material_override = SubResource("SandGroundMaterial")
 visibility_range_end = 420.0
@@ -295,7 +295,7 @@ visibility_range_end_margin = 0.0
 extra_cull_margin = 2.0
 
 [node name="SandGroundChunk_33" type="MeshInstance3D" parent="WhiteFloor"]
-position = Vector3(-437.5, 0.25, 50)
+position = Vector3(-345.874119, 0.25, 39.528471)
 mesh = SubResource("WorldGroundChunkMesh")
 material_override = SubResource("SandGroundMaterial")
 visibility_range_end = 420.0
@@ -303,7 +303,7 @@ visibility_range_end_margin = 0.0
 extra_cull_margin = 2.0
 
 [node name="SandGroundChunk_34" type="MeshInstance3D" parent="WhiteFloor"]
-position = Vector3(-312.5, 0.25, 50)
+position = Vector3(-247.052942, 0.25, 39.528471)
 mesh = SubResource("WorldGroundChunkMesh")
 material_override = SubResource("SandGroundMaterial")
 visibility_range_end = 420.0
@@ -311,7 +311,7 @@ visibility_range_end_margin = 0.0
 extra_cull_margin = 2.0
 
 [node name="SandGroundChunk_35" type="MeshInstance3D" parent="WhiteFloor"]
-position = Vector3(-187.5, 0.25, 50)
+position = Vector3(-148.231765, 0.25, 39.528471)
 mesh = SubResource("WorldGroundChunkMesh")
 material_override = SubResource("SandGroundMaterial")
 visibility_range_end = 420.0
@@ -319,7 +319,7 @@ visibility_range_end_margin = 0.0
 extra_cull_margin = 2.0
 
 [node name="SandGroundChunk_36" type="MeshInstance3D" parent="WhiteFloor"]
-position = Vector3(-62.5, 0.25, 50)
+position = Vector3(-49.410588, 0.25, 39.528471)
 mesh = SubResource("WorldGroundChunkMesh")
 material_override = SubResource("SandGroundMaterial")
 visibility_range_end = 420.0
@@ -327,7 +327,7 @@ visibility_range_end_margin = 0.0
 extra_cull_margin = 2.0
 
 [node name="SandGroundChunk_37" type="MeshInstance3D" parent="WhiteFloor"]
-position = Vector3(62.5, 0.25, 50)
+position = Vector3(49.410588, 0.25, 39.528471)
 mesh = SubResource("WorldGroundChunkMesh")
 material_override = SubResource("SandGroundMaterial")
 visibility_range_end = 420.0
@@ -335,7 +335,7 @@ visibility_range_end_margin = 0.0
 extra_cull_margin = 2.0
 
 [node name="SandGroundChunk_38" type="MeshInstance3D" parent="WhiteFloor"]
-position = Vector3(187.5, 0.25, 50)
+position = Vector3(148.231765, 0.25, 39.528471)
 mesh = SubResource("WorldGroundChunkMesh")
 material_override = SubResource("SandGroundMaterial")
 visibility_range_end = 420.0
@@ -343,7 +343,7 @@ visibility_range_end_margin = 0.0
 extra_cull_margin = 2.0
 
 [node name="SandGroundChunk_39" type="MeshInstance3D" parent="WhiteFloor"]
-position = Vector3(312.5, 0.25, 50)
+position = Vector3(247.052942, 0.25, 39.528471)
 mesh = SubResource("WorldGroundChunkMesh")
 material_override = SubResource("SandGroundMaterial")
 visibility_range_end = 420.0
@@ -351,7 +351,7 @@ visibility_range_end_margin = 0.0
 extra_cull_margin = 2.0
 
 [node name="SandGroundChunk_40" type="MeshInstance3D" parent="WhiteFloor"]
-position = Vector3(437.5, 0.25, 50)
+position = Vector3(345.874119, 0.25, 39.528471)
 mesh = SubResource("WorldGroundChunkMesh")
 material_override = SubResource("SandGroundMaterial")
 visibility_range_end = 420.0
@@ -359,7 +359,7 @@ visibility_range_end_margin = 0.0
 extra_cull_margin = 2.0
 
 [node name="SandGroundChunk_41" type="MeshInstance3D" parent="WhiteFloor"]
-position = Vector3(-437.5, 0.25, 150)
+position = Vector3(-345.874119, 0.25, 118.585412)
 mesh = SubResource("WorldGroundChunkMesh")
 material_override = SubResource("SandGroundMaterial")
 visibility_range_end = 420.0
@@ -367,7 +367,7 @@ visibility_range_end_margin = 0.0
 extra_cull_margin = 2.0
 
 [node name="SandGroundChunk_42" type="MeshInstance3D" parent="WhiteFloor"]
-position = Vector3(-312.5, 0.25, 150)
+position = Vector3(-247.052942, 0.25, 118.585412)
 mesh = SubResource("WorldGroundChunkMesh")
 material_override = SubResource("SandGroundMaterial")
 visibility_range_end = 420.0
@@ -375,7 +375,7 @@ visibility_range_end_margin = 0.0
 extra_cull_margin = 2.0
 
 [node name="SandGroundChunk_43" type="MeshInstance3D" parent="WhiteFloor"]
-position = Vector3(-187.5, 0.25, 150)
+position = Vector3(-148.231765, 0.25, 118.585412)
 mesh = SubResource("WorldGroundChunkMesh")
 material_override = SubResource("SandGroundMaterial")
 visibility_range_end = 420.0
@@ -383,7 +383,7 @@ visibility_range_end_margin = 0.0
 extra_cull_margin = 2.0
 
 [node name="SandGroundChunk_44" type="MeshInstance3D" parent="WhiteFloor"]
-position = Vector3(-62.5, 0.25, 150)
+position = Vector3(-49.410588, 0.25, 118.585412)
 mesh = SubResource("WorldGroundChunkMesh")
 material_override = SubResource("SandGroundMaterial")
 visibility_range_end = 420.0
@@ -391,7 +391,7 @@ visibility_range_end_margin = 0.0
 extra_cull_margin = 2.0
 
 [node name="SandGroundChunk_45" type="MeshInstance3D" parent="WhiteFloor"]
-position = Vector3(62.5, 0.25, 150)
+position = Vector3(49.410588, 0.25, 118.585412)
 mesh = SubResource("WorldGroundChunkMesh")
 material_override = SubResource("SandGroundMaterial")
 visibility_range_end = 420.0
@@ -399,7 +399,7 @@ visibility_range_end_margin = 0.0
 extra_cull_margin = 2.0
 
 [node name="SandGroundChunk_46" type="MeshInstance3D" parent="WhiteFloor"]
-position = Vector3(187.5, 0.25, 150)
+position = Vector3(148.231765, 0.25, 118.585412)
 mesh = SubResource("WorldGroundChunkMesh")
 material_override = SubResource("SandGroundMaterial")
 visibility_range_end = 420.0
@@ -407,7 +407,7 @@ visibility_range_end_margin = 0.0
 extra_cull_margin = 2.0
 
 [node name="SandGroundChunk_47" type="MeshInstance3D" parent="WhiteFloor"]
-position = Vector3(312.5, 0.25, 150)
+position = Vector3(247.052942, 0.25, 118.585412)
 mesh = SubResource("WorldGroundChunkMesh")
 material_override = SubResource("SandGroundMaterial")
 visibility_range_end = 420.0
@@ -415,7 +415,7 @@ visibility_range_end_margin = 0.0
 extra_cull_margin = 2.0
 
 [node name="SandGroundChunk_48" type="MeshInstance3D" parent="WhiteFloor"]
-position = Vector3(437.5, 0.25, 150)
+position = Vector3(345.874119, 0.25, 118.585412)
 mesh = SubResource("WorldGroundChunkMesh")
 material_override = SubResource("SandGroundMaterial")
 visibility_range_end = 420.0
@@ -423,7 +423,7 @@ visibility_range_end_margin = 0.0
 extra_cull_margin = 2.0
 
 [node name="SandGroundChunk_49" type="MeshInstance3D" parent="WhiteFloor"]
-position = Vector3(-437.5, 0.25, 250)
+position = Vector3(-345.874119, 0.25, 197.642354)
 mesh = SubResource("WorldGroundChunkMesh")
 material_override = SubResource("SandGroundMaterial")
 visibility_range_end = 420.0
@@ -431,7 +431,7 @@ visibility_range_end_margin = 0.0
 extra_cull_margin = 2.0
 
 [node name="SandGroundChunk_50" type="MeshInstance3D" parent="WhiteFloor"]
-position = Vector3(-312.5, 0.25, 250)
+position = Vector3(-247.052942, 0.25, 197.642354)
 mesh = SubResource("WorldGroundChunkMesh")
 material_override = SubResource("SandGroundMaterial")
 visibility_range_end = 420.0
@@ -439,7 +439,7 @@ visibility_range_end_margin = 0.0
 extra_cull_margin = 2.0
 
 [node name="SandGroundChunk_51" type="MeshInstance3D" parent="WhiteFloor"]
-position = Vector3(-187.5, 0.25, 250)
+position = Vector3(-148.231765, 0.25, 197.642354)
 mesh = SubResource("WorldGroundChunkMesh")
 material_override = SubResource("SandGroundMaterial")
 visibility_range_end = 420.0
@@ -447,7 +447,7 @@ visibility_range_end_margin = 0.0
 extra_cull_margin = 2.0
 
 [node name="SandGroundChunk_52" type="MeshInstance3D" parent="WhiteFloor"]
-position = Vector3(-62.5, 0.25, 250)
+position = Vector3(-49.410588, 0.25, 197.642354)
 mesh = SubResource("WorldGroundChunkMesh")
 material_override = SubResource("SandGroundMaterial")
 visibility_range_end = 420.0
@@ -455,7 +455,7 @@ visibility_range_end_margin = 0.0
 extra_cull_margin = 2.0
 
 [node name="SandGroundChunk_53" type="MeshInstance3D" parent="WhiteFloor"]
-position = Vector3(62.5, 0.25, 250)
+position = Vector3(49.410588, 0.25, 197.642354)
 mesh = SubResource("WorldGroundChunkMesh")
 material_override = SubResource("SandGroundMaterial")
 visibility_range_end = 420.0
@@ -463,7 +463,7 @@ visibility_range_end_margin = 0.0
 extra_cull_margin = 2.0
 
 [node name="SandGroundChunk_54" type="MeshInstance3D" parent="WhiteFloor"]
-position = Vector3(187.5, 0.25, 250)
+position = Vector3(148.231765, 0.25, 197.642354)
 mesh = SubResource("WorldGroundChunkMesh")
 material_override = SubResource("SandGroundMaterial")
 visibility_range_end = 420.0
@@ -471,7 +471,7 @@ visibility_range_end_margin = 0.0
 extra_cull_margin = 2.0
 
 [node name="SandGroundChunk_55" type="MeshInstance3D" parent="WhiteFloor"]
-position = Vector3(312.5, 0.25, 250)
+position = Vector3(247.052942, 0.25, 197.642354)
 mesh = SubResource("WorldGroundChunkMesh")
 material_override = SubResource("SandGroundMaterial")
 visibility_range_end = 420.0
@@ -479,7 +479,7 @@ visibility_range_end_margin = 0.0
 extra_cull_margin = 2.0
 
 [node name="SandGroundChunk_56" type="MeshInstance3D" parent="WhiteFloor"]
-position = Vector3(437.5, 0.25, 250)
+position = Vector3(345.874119, 0.25, 197.642354)
 mesh = SubResource("WorldGroundChunkMesh")
 material_override = SubResource("SandGroundMaterial")
 visibility_range_end = 420.0
@@ -487,7 +487,7 @@ visibility_range_end_margin = 0.0
 extra_cull_margin = 2.0
 
 [node name="SandGroundChunk_57" type="MeshInstance3D" parent="WhiteFloor"]
-position = Vector3(-437.5, 0.25, 350)
+position = Vector3(-345.874119, 0.25, 276.699295)
 mesh = SubResource("WorldGroundChunkMesh")
 material_override = SubResource("SandGroundMaterial")
 visibility_range_end = 420.0
@@ -495,7 +495,7 @@ visibility_range_end_margin = 0.0
 extra_cull_margin = 2.0
 
 [node name="SandGroundChunk_58" type="MeshInstance3D" parent="WhiteFloor"]
-position = Vector3(-312.5, 0.25, 350)
+position = Vector3(-247.052942, 0.25, 276.699295)
 mesh = SubResource("WorldGroundChunkMesh")
 material_override = SubResource("SandGroundMaterial")
 visibility_range_end = 420.0
@@ -503,7 +503,7 @@ visibility_range_end_margin = 0.0
 extra_cull_margin = 2.0
 
 [node name="SandGroundChunk_59" type="MeshInstance3D" parent="WhiteFloor"]
-position = Vector3(-187.5, 0.25, 350)
+position = Vector3(-148.231765, 0.25, 276.699295)
 mesh = SubResource("WorldGroundChunkMesh")
 material_override = SubResource("SandGroundMaterial")
 visibility_range_end = 420.0
@@ -511,7 +511,7 @@ visibility_range_end_margin = 0.0
 extra_cull_margin = 2.0
 
 [node name="SandGroundChunk_60" type="MeshInstance3D" parent="WhiteFloor"]
-position = Vector3(-62.5, 0.25, 350)
+position = Vector3(-49.410588, 0.25, 276.699295)
 mesh = SubResource("WorldGroundChunkMesh")
 material_override = SubResource("SandGroundMaterial")
 visibility_range_end = 420.0
@@ -519,7 +519,7 @@ visibility_range_end_margin = 0.0
 extra_cull_margin = 2.0
 
 [node name="SandGroundChunk_61" type="MeshInstance3D" parent="WhiteFloor"]
-position = Vector3(62.5, 0.25, 350)
+position = Vector3(49.410588, 0.25, 276.699295)
 mesh = SubResource("WorldGroundChunkMesh")
 material_override = SubResource("SandGroundMaterial")
 visibility_range_end = 420.0
@@ -527,7 +527,7 @@ visibility_range_end_margin = 0.0
 extra_cull_margin = 2.0
 
 [node name="SandGroundChunk_62" type="MeshInstance3D" parent="WhiteFloor"]
-position = Vector3(187.5, 0.25, 350)
+position = Vector3(148.231765, 0.25, 276.699295)
 mesh = SubResource("WorldGroundChunkMesh")
 material_override = SubResource("SandGroundMaterial")
 visibility_range_end = 420.0
@@ -535,7 +535,7 @@ visibility_range_end_margin = 0.0
 extra_cull_margin = 2.0
 
 [node name="SandGroundChunk_63" type="MeshInstance3D" parent="WhiteFloor"]
-position = Vector3(312.5, 0.25, 350)
+position = Vector3(247.052942, 0.25, 276.699295)
 mesh = SubResource("WorldGroundChunkMesh")
 material_override = SubResource("SandGroundMaterial")
 visibility_range_end = 420.0
@@ -543,7 +543,7 @@ visibility_range_end_margin = 0.0
 extra_cull_margin = 2.0
 
 [node name="SandGroundChunk_64" type="MeshInstance3D" parent="WhiteFloor"]
-position = Vector3(437.5, 0.25, 350)
+position = Vector3(345.874119, 0.25, 276.699295)
 mesh = SubResource("WorldGroundChunkMesh")
 material_override = SubResource("SandGroundMaterial")
 visibility_range_end = 420.0
