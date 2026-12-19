@@ -41,8 +41,10 @@ func _height_at(x: float, z: float) -> float:
 	var broad := _shape_noise.get_noise_2d(x, z)
 	var ridge := _ridge_noise.get_noise_2d(x, z)
 	var detail := _detail_noise.get_noise_2d(x, z)
-	# Layered broad rock rises, broken ridges and smaller surface chips.
-	return broad * 0.24 + ridge * 0.17 + (absf(detail) - 0.5) * 0.20
+	# Keep the ground plane mostly smooth. Only the irregular ridge lines
+	# receive a very shallow relief so the surface never becomes lumpy.
+	var line_relief := (1.0 - _soft_mask(absf(ridge), 0.025, 0.19))
+	return broad * 0.026 + ridge * 0.004 + (absf(detail) - 0.5) * 0.003 + line_relief * 0.009
 
 
 func _colour_at(x: float, z: float) -> Color:
@@ -57,6 +59,12 @@ func _colour_at(x: float, z: float) -> Color:
 	colour = colour.lerp(Color("#092A12"), _soft_mask(mineral, 0.48, 0.96) * 0.62)
 	colour = colour.lerp(Color("#0D3217"), _soft_mask(earth, 0.58, 0.97) * 0.38)
 	colour = colour.lerp(Color("#12391C"), _soft_mask(cool, 0.56, 0.95) * 0.28)
+
+	# Fine, winding rough lines sit on top of the smooth colour field.
+	# Their restrained contrast keeps the dark-green palette intact.
+	var ridge_value := absf(_ridge_noise.get_noise_2d(x, z))
+	var rough_line := 1.0 - _soft_mask(ridge_value, 0.018, 0.16)
+	colour = colour.lerp(Color("#183A20"), rough_line * 0.22)
 	return colour
 
 
