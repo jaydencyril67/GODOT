@@ -419,10 +419,8 @@ func _build_factory_grass_geometry(grass_floor: Node3D) -> void:
 			# Spread the one-time build over frames while this strip remains hidden.
 			await get_tree().process_frame
 
-		# Publish the strip only after every transform has been written. This
-		# avoids changing MultiMesh visibility bounds while its instance buffer
-		# is still being populated.
-		grass_multimesh.visible_instance_count = GRASS_TUFTS_PER_FIELD
+		# Leave visible_instance_count at its Godot default (-1), which draws
+		# every allocated instance without mutating the finished transform buffer.
 		var first_instance_position := grass_multimesh.get_instance_transform(0).origin
 		var last_instance_position := grass_multimesh.get_instance_transform(GRASS_TUFTS_PER_FIELD - 1).origin
 		if first_instance_position.distance_squared_to(Vector3.ZERO) < 0.000001 or last_instance_position.distance_squared_to(Vector3.ZERO) < 0.000001:
