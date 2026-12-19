@@ -446,8 +446,7 @@ cast_shadow = 1
 [node name="Ground_Track_Rolling_Rail" type="MeshInstance3D" parent="GateModel_luxury"]
 rotation = Vector3(0, 0, 1.5708)
 position = Vector3(4.0800, 0.1720, 0.1800)
-rotation_degrees = Vector3(0, 0, 90)
-scale = Vector3(17.16, 0.055, 0.055)
+scale = Vector3(0.055, 17.16, 0.055)
 mesh = SubResource("LuxuryCylinderMesh")
 material_override = SubResource("Luxury_Gunmetal")
 cast_shadow = 0
@@ -634,8 +633,7 @@ cast_shadow = 0
 [node name="Panel_Top_Structural_Rail" type="MeshInstance3D" parent="GateModel_luxury/GateSlidePanel"]
 rotation = Vector3(0, 0, 1.5708)
 position = Vector3(0.0000, 2.4300, 0.0250)
-rotation_degrees = Vector3(0, 0, 90)
-scale = Vector3(8.18, 0.22, 0.22)
+scale = Vector3(0.22, 8.18, 0.22)
 mesh = SubResource("LuxuryCylinderMesh")
 material_override = SubResource("Luxury_Onyx")
 cast_shadow = 1
@@ -659,8 +657,7 @@ cast_shadow = 0
 [node name="Panel_Bottom_Structural_Rail" type="MeshInstance3D" parent="GateModel_luxury/GateSlidePanel"]
 rotation = Vector3(0, 0, 1.5708)
 position = Vector3(0.0000, 0.1600, 0.0250)
-rotation_degrees = Vector3(0, 0, 90)
-scale = Vector3(8.18, 0.28, 0.28)
+scale = Vector3(0.28, 8.18, 0.28)
 mesh = SubResource("LuxuryCylinderMesh")
 material_override = SubResource("Luxury_Obsidian")
 cast_shadow = 1
@@ -996,8 +993,7 @@ cast_shadow = 0
 [node name="Panel_Back_Upper_Rail" type="MeshInstance3D" parent="GateModel_luxury/GateSlidePanel"]
 rotation = Vector3(0, 0, 1.5708)
 position = Vector3(0.0000, 2.1000, -0.1850)
-rotation_degrees = Vector3(0, 0, 90)
-scale = Vector3(7.72, 0.1, 0.1)
+scale = Vector3(0.1, 7.72, 0.1)
 mesh = SubResource("LuxuryCylinderMesh")
 material_override = SubResource("Luxury_Graphite")
 cast_shadow = 0
@@ -1005,8 +1001,7 @@ cast_shadow = 0
 [node name="Panel_Back_Lower_Rail" type="MeshInstance3D" parent="GateModel_luxury/GateSlidePanel"]
 rotation = Vector3(0, 0, 1.5708)
 position = Vector3(0.0000, 0.5700, -0.1850)
-rotation_degrees = Vector3(0, 0, 90)
-scale = Vector3(7.72, 0.1, 0.1)
+scale = Vector3(0.1, 7.72, 0.1)
 mesh = SubResource("LuxuryCylinderMesh")
 material_override = SubResource("Luxury_Graphite")
 cast_shadow = 0
