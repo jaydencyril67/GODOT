@@ -2499,7 +2499,6 @@ func _build_locked_property_gate(gates_root: Node3D, section_center: Vector3, se
 	# Locked plots keep the authored Wooden geometry, compacted into shared
 	# static mesh batches plus a blocking access collider; no controller is needed.
 	gate.add_child(compact_model)
-	_apply_gate_render_budget(compact_model)
 	gate.set_meta("gate_material_pipeline", str(compact_model.get_meta("gate_material_pipeline", "")))
 	gate.set_meta("gate_wooden_finish_applied", bool(compact_model.get_meta("gate_wooden_finish_applied", false)))
 	gate.set_meta("gate_mobile_merged_mesh_batches", compact_model.get_child_count())
@@ -4106,18 +4105,3 @@ func _material(color: Color, roughness: float) -> StandardMaterial3D:
 	material.roughness = roughness
 	return material
 
-
-func _apply_gate_render_budget(root: Node) -> void:
-	if not is_instance_valid(root):
-		return
-	# Keep engine frustum culling, and cap distant gate geometry independently
-	# of its StaticBody3D collider so plot access logic remains unchanged.
-	if root is GeometryInstance3D:
-		var geometry := root as GeometryInstance3D
-		geometry.visibility_range_begin = 0.0
-		geometry.visibility_range_end = 180.0
-		geometry.visibility_range_begin_margin = 8.0
-		geometry.visibility_range_end_margin = 12.0
-		geometry.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
-	for child in root.get_children():
-		_apply_gate_render_budget(child)
