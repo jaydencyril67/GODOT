@@ -5,7 +5,7 @@ signal back_requested
 # 50 hectares = 500,000 m², retaining the original 5:4 map proportions.
 const WORLD_WIDTH := 790.569415
 const WORLD_DEPTH := 632.455532
-const WALK_SPEED := 2.5
+const WALK_SPEED := 2.7
 const RUN_SPEED := 5.5
 const WALK_ACCELERATION := 16.0
 const RUN_ACCELERATION := 18.0
