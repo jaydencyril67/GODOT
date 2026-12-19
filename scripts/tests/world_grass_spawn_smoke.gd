@@ -7,6 +7,7 @@ const EXPECTED_SHRUBS_PER_PATCH := 36
 const MIN_SHRUB_SEPARATION := 3.0
 
 var _world_under_test: Node
+var _shrub_under_test: Node
 
 
 func _initialize() -> void:
@@ -52,6 +53,7 @@ func _run_smoke_test() -> void:
 		_fail("Reusable authored grass_shrub.tscn could not be loaded.")
 		return
 	var shrub := shrub_source.instantiate()
+	_shrub_under_test = shrub
 	if shrub.get_child_count() != 1:
 		_fail("A shrub must render as one combined mesh for efficient drawing.")
 		return
@@ -163,9 +165,13 @@ func _fail(reason: String) -> void:
 
 
 func _cleanup_and_exit(exit_code: int) -> void:
+	if is_instance_valid(_shrub_under_test):
+		_shrub_under_test.free()
+		_shrub_under_test = null
 	if is_instance_valid(_world_under_test):
 		_world_under_test.queue_free()
 		_world_under_test = null
 	await process_frame
 	await process_frame
+	RenderingServer.sync()
 	quit(exit_code)
