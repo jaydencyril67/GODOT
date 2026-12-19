@@ -453,13 +453,13 @@ func _sync_construction_gate_model() -> void:
 			if not is_instance_valid(gate_body):
 				continue
 			_asset_root.add_child(gate_body)
-			gate_model = gate_body.get_node_or_null("GateModel_" + design_id) as Node3D
+			gate_model = gate_body.get_node_or_null("GateModel_" + GateAssetsScript.get_model_id(design_id)) as Node3D
 			_construction_gate_bodies[gate_id] = gate_body
 			_construction_gate_models[gate_id] = gate_model
 			_gate_roots[gate_id] = gate_body
 			rebuilt_gate = true
 		elif not is_instance_valid(gate_model):
-			gate_model = gate_body.get_node_or_null("GateModel_" + design_id) as Node3D
+			gate_model = gate_body.get_node_or_null("GateModel_" + GateAssetsScript.get_model_id(design_id)) as Node3D
 			_construction_gate_models[gate_id] = gate_model
 	for existing_gate_id_value in _construction_gate_bodies.keys():
 		var existing_gate_id := str(existing_gate_id_value)
