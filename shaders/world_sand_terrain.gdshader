@@ -86,16 +86,22 @@ void vertex() {
     VERTEX.y += terrain_sample.x;
     terrain_world_position = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 
-    float broad_colour = value_noise(ground_position * 0.018);
-    float bump_colour = value_noise(ground_position * 0.070);
-    float dark_bump_mask = smoothstep(0.42, 0.76, bump_colour);
-    float vertex_sand_tint = clamp(
-        0.10 + broad_colour * 0.32 + bump_colour * 0.14
-        - dark_bump_mask * 0.38,
-        0.0,
-        0.62
-    );
-    COLOR = vec4(vertex_sand_tint, vertex_sand_tint, vertex_sand_tint, 1.0);
+    // Vertex colour noise only contributes to the close-up sand appearance.
+    // Skip both noise evaluations for vertices outside the near-detail range.
+    if (distance(terrain_world_position, CAMERA_POSITION_WORLD) < 70.0) {
+        float broad_colour = value_noise(ground_position * 0.018);
+        float bump_colour = value_noise(ground_position * 0.070);
+        float dark_bump_mask = smoothstep(0.42, 0.76, bump_colour);
+        float vertex_sand_tint = clamp(
+            0.10 + broad_colour * 0.32 + bump_colour * 0.14
+            - dark_bump_mask * 0.38,
+            0.0,
+            0.62
+        );
+        COLOR = vec4(vertex_sand_tint, vertex_sand_tint, vertex_sand_tint, 1.0);
+    } else {
+        COLOR = vec4(0.10, 0.10, 0.10, 1.0);
+    }
 
     NORMAL = normalize(vec3(
         -terrain_sample.y,
