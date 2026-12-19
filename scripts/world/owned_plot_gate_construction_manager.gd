@@ -341,8 +341,14 @@ func _create_gate_body(plot_id: String, frame: Dictionary, design_id: String, un
 		if is_instance_valid(collision) and bool(collision.get_meta("gate_leaf_collision", false)):
 			_update_gate_leaf_collision_transform(collision)
 	var initial_assembly_stage := 7 if not under_construction else 0
+	var initial_assembly_state := "commissioning" if not under_construction else "site_preparation"
+	var initial_assembly_progress := 1.0 if not under_construction else 0.0
 	GateAssetsScript.apply_assembly_stage(model, initial_assembly_stage)
+	model.set_meta("gate_assembly_state", initial_assembly_state)
+	model.set_meta("gate_assembly_progress", initial_assembly_progress)
 	gate_body.set_meta("gate_assembly_stage", initial_assembly_stage)
+	gate_body.set_meta("gate_assembly_state", initial_assembly_state)
+	gate_body.set_meta("gate_assembly_progress", initial_assembly_progress)
 	return gate_body
 
 func _update_gate_leaf_collision_transform(collision: CollisionShape3D) -> void:
@@ -511,6 +517,8 @@ func _sync_construction_gate_model() -> void:
 			continue
 		if is_instance_valid(gate_model):
 			GateAssetsScript.apply_assembly_stage(gate_model, assembly_stage)
+			gate_model.set_meta("gate_assembly_progress", progress)
+			gate_model.set_meta("gate_assembly_state", assembly_state)
 		gate_body.set_meta("gate_assembly_stage", assembly_stage)
 		gate_body.set_meta("gate_assembly_progress", progress)
 		gate_body.set_meta("gate_assembly_state", assembly_state)
