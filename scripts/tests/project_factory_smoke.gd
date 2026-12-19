@@ -351,17 +351,17 @@ func _run_test() -> void:
 	if elite_multimeshes.size() != 21:
 		_fail("Elite Gate must batch its repeated fins, collars and rear ribs into twenty-one authored MultiMeshes for mobile rendering.")
 		return
-	for elite_batch_value in elite_multimeshes:
-		var elite_batch := elite_batch_value as MultiMeshInstance3D
-		var elite_batch_material := elite_batch.material_override as StandardMaterial3D
-		if elite_batch.multimesh == null or elite_batch.multimesh.instance_count < 1 or elite_batch_material == null or elite_batch_material.albedo_texture != null or elite_batch_material.shading_mode != BaseMaterial3D.SHADING_MODE_PER_PIXEL:
-			_fail("Elite Gate's repeated geometry batches must use valid authored mesh instances and textureless PBR materials.")
-			return
-		elite_tones[elite_batch_material.resource_name] = true
 	var elite_tones: Dictionary = {}
 	var found_black := false
 	var found_gold := false
 	var found_blue := false
+	for elite_batch_value in elite_multimeshes:
+		var elite_batch := elite_batch_value as MultiMeshInstance3D
+		var elite_batch_material := elite_batch.material_override as StandardMaterial3D
+		if elite_batch.multimesh == null or elite_batch.multimesh.mesh == null or elite_batch.multimesh.instance_count < 1 or elite_batch_material == null or elite_batch_material.albedo_texture != null or elite_batch_material.shading_mode != BaseMaterial3D.SHADING_MODE_PER_PIXEL:
+			_fail("Elite Gate's repeated geometry batches must use valid authored mesh instances and textureless PBR materials.")
+			return
+		elite_tones[elite_batch_material.resource_name] = true
 	for elite_mesh_value in elite_meshes:
 		var elite_mesh := elite_mesh_value as MeshInstance3D
 		var elite_material := elite_mesh.material_override as StandardMaterial3D
