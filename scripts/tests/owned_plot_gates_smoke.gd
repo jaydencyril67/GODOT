@@ -35,8 +35,8 @@ func _run_test() -> void:
 	if shared_gate_a == null or shared_gate_b == null:
 		_fail("The Project Factory Standard Gate could not instantiate from the shared scene cache.")
 		return
-	var shared_model_a := shared_gate_a.get_node_or_null("GateModel_standard") as Node3D
-	var shared_model_b := shared_gate_b.get_node_or_null("GateModel_standard") as Node3D
+	var shared_model_a := shared_gate_a.get_node_or_null("GateModel_wooden") as Node3D
+	var shared_model_b := shared_gate_b.get_node_or_null("GateModel_wooden") as Node3D
 	var shared_mesh_array_a: Array[Node] = shared_model_a.find_children("*", "MeshInstance3D", true, false) if shared_model_a != null else []
 	var shared_mesh_array_b: Array[Node] = shared_model_b.find_children("*", "MeshInstance3D", true, false) if shared_model_b != null else []
 	var shared_mesh_a := shared_mesh_array_a[0] as MeshInstance3D if not shared_mesh_array_a.is_empty() else null
@@ -201,7 +201,7 @@ func _run_test() -> void:
 	floor_body.add_child(floor_collision)
 	world.add_child(floor_body)
 
-	# A brand-new save starts with the free Project Factory Standard Gate on LAND-01.
+	# A brand-new save starts with the free authored Wooden Gate on LAND-01.
 	# It must be open, but fully operable through the same player interaction
 	# path used by the paid gate upgrades.
 	var default_manager := GateConstructionManagerScript.new() as Node3D
@@ -214,27 +214,27 @@ func _run_test() -> void:
 		return
 	for default_gate_value in default_gates:
 		var default_gate := default_gate_value as StaticBody3D
-		var default_model := default_gate.get_node_or_null("GateModel_standard") as Node3D if is_instance_valid(default_gate) else null
-		if default_gate == null or default_model == null or str(default_gate.get_meta("gate_design_id", "")) != "standard" or str(default_gate.get_meta("gate_asset_source", "")) != "project_factory_authored_gate_scene":
-			_fail("Every default starter entrance must use the Project Factory Standard Gate scene and model.")
+		var default_model := default_gate.get_node_or_null("GateModel_wooden") as Node3D if is_instance_valid(default_gate) else null
+		if default_gate == null or default_model == null or str(default_gate.get_meta("gate_design_id", "")) != "wooden" or str(default_gate.get_meta("gate_asset_source", "")) != "authored_wooden_plot_gate_scene":
+			_fail("Every default starter entrance must use the authored Wooden Gate scene and model.")
 			return
 		if str(default_gate.get_meta("gate_state", "")) != "open" or not bool(default_gate.get_meta("gate_interaction_enabled", false)):
-			_fail("Every default Standard Gate must begin open and interactive.")
+			_fail("Every default Wooden Gate must begin open and interactive.")
 			return
 	var default_primary_gate := default_gates[0] as StaticBody3D
 	if str(default_manager.call("get_gate_interaction_action", default_primary_gate)) != "Close" or not bool(default_manager.call("toggle_gate", default_primary_gate)):
-		_fail("The default Standard Gate must expose Close and accept a close interaction.")
+		_fail("The default Wooden Gate must expose Close and accept a close interaction.")
 		return
 	await create_timer(1.30).timeout
 	if str(default_primary_gate.get_meta("gate_state", "")) != "closed" or str(default_manager.call("get_gate_interaction_action", default_primary_gate)) != "Open":
-		_fail("The default Standard Gate did not close and switch its action to Open.")
+		_fail("The default Wooden Gate did not close and switch its action to Open.")
 		return
 	if not bool(default_manager.call("toggle_gate", default_primary_gate)):
-		_fail("The default Standard Gate rejected the opening interaction.")
+		_fail("The default Wooden Gate rejected the opening interaction.")
 		return
 	await create_timer(1.30).timeout
 	if str(default_primary_gate.get_meta("gate_state", "")) != "open" or str(default_manager.call("get_gate_interaction_action", default_primary_gate)) != "Close":
-		_fail("The default Standard Gate did not reopen and restore its Close action.")
+		_fail("The default Wooden Gate did not reopen and restore its Close action.")
 		return
 	default_manager.queue_free()
 	await process_frame
@@ -249,7 +249,7 @@ func _run_test() -> void:
 	if asset_root == null or installed_gate == null:
 		_fail("An installed player-owned gate must appear beneath its own dedicated campus asset root.")
 		return
-	var installed_gate_model := installed_gate.get_node_or_null("GateModel_standard") as Node3D
+	var installed_gate_model := installed_gate.get_node_or_null("GateModel_wooden") as Node3D
 	if installed_gate_model == null or str(installed_gate_model.get_meta("gate_material_pipeline", "")) != GateMaterialLibraryScript.FACTORY_SURFACE_PIPELINE or not bool(installed_gate_model.get_meta("gate_factory_surface_finish_applied", false)):
 		_fail("Installed Standard Gate must retain the complete Project Factory PBR finish.")
 		return
@@ -289,7 +289,7 @@ func _run_test() -> void:
 	# entrances must remain bounded while retaining independent gate models.
 	var campus_gate_visual_total := 0
 	for campus_gate in [installed_gate, second_gate, third_gate]:
-		var campus_gate_model := campus_gate.find_child("GateModel_standard", true, false) as Node3D
+		var campus_gate_model := campus_gate.find_child("GateModel_wooden", true, false) as Node3D
 		if campus_gate_model == null:
 			_fail("Every installed campus entrance must retain its authored standard gate model.")
 			return
@@ -459,10 +459,10 @@ func _run_test() -> void:
 	manager.set("_active_plot_id", "LAND-01")
 	manager.call("_sync_installed_gate_models")
 	var staged_gate := asset_root.get_node_or_null("OwnedPlotGate_LAND-01") as StaticBody3D
-	var staged_model := staged_gate.get_node_or_null("GateModel_standard") as Node3D if staged_gate != null else null
+	var staged_model := staged_gate.get_node_or_null("GateModel_wooden") as Node3D if staged_gate != null else null
 	var staged_foundation := staged_model.find_child("Gate_Pier_Foundation_Left", true, false) as MeshInstance3D if staged_model != null else null
 	var second_staged_gate := asset_root.get_node_or_null("OwnedPlotGate_LAND-01_South") as StaticBody3D
-	var second_staged_model := second_staged_gate.get_node_or_null("GateModel_standard") as Node3D if second_staged_gate != null else null
+	var second_staged_model := second_staged_gate.get_node_or_null("GateModel_wooden") as Node3D if second_staged_gate != null else null
 	if staged_model == null or staged_foundation == null or staged_foundation.visible or second_staged_model == null or int(second_staged_gate.get_meta("gate_assembly_stage", -1)) != int(staged_gate.get_meta("gate_assembly_stage", -2)):
 		_fail("Every entrance must begin and advance through the same progressive construction stages.")
 		return
@@ -560,7 +560,7 @@ func _run_test() -> void:
 	if int(manager.get_meta("gate_assembly_stage", -1)) != 3:
 		_fail("At 50 percent progress, foundations, piers and header components should be assembled, but not the leaves.")
 		return
-	staged_model = staged_gate.get_node_or_null("GateModel_standard") as Node3D
+	staged_model = staged_gate.get_node_or_null("GateModel_wooden") as Node3D
 	var left_pillar := staged_model.find_child("Gate_Support_Pier_Left", true, false) as MeshInstance3D if staged_model != null else null
 	var left_leaf_pivot := staged_model.find_child("GateLeafPivot_Left", true, false) as Node3D if staged_model != null else null
 	if left_pillar == null or not left_pillar.visible or left_leaf_pivot == null or left_leaf_pivot.visible:
