@@ -24,7 +24,7 @@ material = SubResource("Grass_Dark_Material")
 bottom_radius = 0.0055
 top_radius = 0.0004
 height = 0.09
-radial_segments = 3
+radial_segments = 4
 rings = 1
 
 [sub_resource type="MultiMesh" id="Grass_Dark_MultiMesh"]
@@ -6048,7 +6048,7 @@ material = SubResource("Grass_Mid_Material")
 bottom_radius = 0.0055
 top_radius = 0.0004
 height = 0.09
-radial_segments = 3
+radial_segments = 4
 rings = 1
 
 [sub_resource type="MultiMesh" id="Grass_Mid_MultiMesh"]
@@ -12072,7 +12072,7 @@ material = SubResource("Grass_Light_Material")
 bottom_radius = 0.0055
 top_radius = 0.0004
 height = 0.09
-radial_segments = 3
+radial_segments = 4
 rings = 1
 
 [sub_resource type="MultiMesh" id="Grass_Light_MultiMesh"]
