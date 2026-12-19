@@ -190,22 +190,41 @@ func _run_test() -> void:
 	floor_body.add_child(floor_collision)
 	world.add_child(floor_body)
 
-	# A brand-new save must receive the same Project Factory Standard Gate,
-	# not the retired one-off wooden starter scene.
+	# A brand-new save starts with the free wooden gate on LAND-01.
+	# It must be open, but fully operable through the same player interaction
+	# path used by the paid gate upgrades.
 	var default_manager := GateConstructionManagerScript.new() as Node3D
 	world.add_child(default_manager)
 	default_manager.call("initialize", {}, {}, 1577836800.0)
 	await process_frame
 	var default_gates: Array = default_manager.call("get_plot_gates", "LAND-01")
 	if default_gates.size() != 3:
-		_fail("A new save must create all three starter plot entrances with transferred gates.")
+		_fail("A new save must create all three starter plot entrances with wooden gates.")
 		return
 	for default_gate_value in default_gates:
 		var default_gate := default_gate_value as StaticBody3D
-		var default_model := default_gate.get_node_or_null("GateModel_standard") as Node3D if is_instance_valid(default_gate) else null
-		if default_gate == null or default_model == null or str(default_gate.get_meta("gate_asset_source", "")) != "project_factory_authored_gate_scene":
-			_fail("Every default starter entrance must use the Project Factory Standard Gate scene and model.")
+		var default_model := default_gate.get_node_or_null("GateModel_wooden") as Node3D if is_instance_valid(default_gate) else null
+		if default_gate == null or default_model == null or str(default_gate.get_meta("gate_design_id", "")) != "wooden" or str(default_gate.get_meta("gate_asset_source", "")) != "authored_wooden_plot_gate_scene":
+			_fail("Every default starter entrance must use the authored wooden plot gate, not a Standard Gate.")
 			return
+		if str(default_gate.get_meta("gate_state", "")) != "open" or not bool(default_gate.get_meta("gate_interaction_enabled", false)):
+			_fail("Every default wooden starter gate must begin open and interactive.")
+			return
+	var default_primary_gate := default_gates[0] as StaticBody3D
+	if str(default_manager.call("get_gate_interaction_action", default_primary_gate)) != "Close" or not bool(default_manager.call("toggle_gate", default_primary_gate)):
+		_fail("The default wooden starter gate must expose Close and accept a close interaction.")
+		return
+	await create_timer(1.30).timeout
+	if str(default_primary_gate.get_meta("gate_state", "")) != "closed" or str(default_manager.call("get_gate_interaction_action", default_primary_gate)) != "Open":
+		_fail("The default wooden starter gate did not close and switch its action to Open.")
+		return
+	if not bool(default_manager.call("toggle_gate", default_primary_gate)):
+		_fail("The default wooden starter gate rejected the opening interaction.")
+		return
+	await create_timer(1.30).timeout
+	if str(default_primary_gate.get_meta("gate_state", "")) != "open" or str(default_manager.call("get_gate_interaction_action", default_primary_gate)) != "Close":
+		_fail("The default wooden starter gate did not reopen and restore its Close action.")
+		return
 	default_manager.queue_free()
 	await process_frame
 
