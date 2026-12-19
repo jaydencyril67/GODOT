@@ -53,7 +53,7 @@ func _run_test() -> void:
 		_fail("Premium Gate must use its thirteen-tone, textureless black-and-emerald paint finish.")
 		return
 
-	var left_pivot := model.get_node_or_null("GateLeafPivot_Left") as Node3D		return
+
 	if str(premium_gate.get_meta("gate_rounded_member_system", "")) == "" or str(premium_gate.get_meta("gate_colour_depth_system", "")) == "":
 		_fail("Premium Gate must declare its rounded-member and layered paint-depth systems.")
 		return
