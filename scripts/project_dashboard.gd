@@ -645,37 +645,9 @@ func _populate_marketplace_preview(selected_design: Dictionary) -> void:
 			gate_model.collision_layer = 0
 			gate_model.collision_mask = 0
 			preview_model_root.add_child(gate_model)
-			var authored_model := gate_model.get_node_or_null("GateModel_" + design_id) as Node3D
-			if is_instance_valid(authored_model):
-				var left_pivot := authored_model.get_node_or_null("GateLeafPivot_Left") as Node3D
-				var right_pivot := authored_model.get_node_or_null("GateLeafPivot_Right") as Node3D
-				if is_instance_valid(left_pivot):
-					left_pivot.rotation.y = PI * 0.5
-				if is_instance_valid(right_pivot):
-					right_pivot.rotation.y = -PI * 0.5
-	else:
-		environment.ambient_light_color = Color("#D8D0BE")
-		environment.ambient_light_energy = 0.68
-		preview_key_light.rotation_degrees = Vector3(-38.0, -28.0, 0.0)
-		preview_key_light.light_energy = 1.15
-		preview_fill_light.visible = true
-		preview_fill_light.position = Vector3(-2.8, 2.1, 3.0)
-		preview_fill_light.light_color = Color("#B8D4D5")
-		preview_fill_light.light_energy = 0.42
-		preview_fill_light.omni_range = 8.0
-		preview_camera.look_at_from_position(Vector3(4.4, 2.7, 6.0), Vector3(0.0, 0.82, 0.0), Vector3.UP)
-		_add_preview_ground(preview_model_root)
-		match design_id:
-			"wooden":
-				_build_wooden_fence_preview(preview_model_root)
-			"concrete_block":
-				_build_plastered_concrete_fence_preview(preview_model_root)
-			"modern_steel":
-				_build_modern_steel_fence_preview(preview_model_root)
-			"premium_architectural":
-				_build_premium_fence_preview(preview_model_root)
-			_:
-				_build_wooden_fence_preview(preview_model_root)
+			var authored_model := GateAssetsScript.configure_gate_body(gate_model, design_id, true, true)
+			if not is_instance_valid(authored_model):
+				push_error("[Project Dashboard] The " + design_id + " Project Factory gate failed its shared setup.")
 	marketplace_preview.set_meta("selected_design_id", design_id)
 	marketplace_preview.set_meta("marketplace_centered_preview", true)
 
