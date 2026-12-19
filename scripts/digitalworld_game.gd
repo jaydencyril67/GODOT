@@ -502,6 +502,7 @@ func _hydrate_career_from_response(response: Dictionary) -> void:
 			career["logo_id"] = int(row.get("insignia_id", career.get("logo_id", 1)))
 			career["career_id"] = str(row.get("id", ""))
 			_normalize_land_parcel_state()
+			var gate_ids_migrated := _normalize_owned_plot_gate_design_ids()
 			_normalize_phone_identity()
 			_get_research_manager_script().ensure_state(career)
 			game_date_unix = float(career.get("game_date_unix", GAME_START_DATE_UNIX))
@@ -509,6 +510,8 @@ func _hydrate_career_from_response(response: Dictionary) -> void:
 			last_saved_game_day = floori(game_date_unix / 86400.0)
 			if not str(career.get("company_name", "")).is_empty():
 				_ensure_staff_data()
+			if gate_ids_migrated:
+				_save_career()
 
 
 func _resume_pending_authenticated_action() -> void:
@@ -646,6 +649,59 @@ func _normalize_land_parcel_state() -> void:
 	career.erase("owned_security_buildings")
 	career.erase("pending_security_building")
 
+func _normalize_owned_plot_gate_design_ids() -> bool:
+	# Convert existing saved purchase IDs once. Runtime/catalogue identity is
+	# exclusively standard, premium, luxury and elite; Wooden remains the free starter.
+	if int(career.get("gate_identity_schema_version", 0)) >= 1:
+		return false
+
+	var installed_value: Variant = career.get("owned_plot_gates", {})
+	if installed_value is Dictionary:
+		var normalized_installed: Dictionary = {}
+		var installed_gates: Dictionary = installed_value
+		for plot_id_value in installed_gates.keys():
+			var canonical_id := _migrate_saved_gate_design_id(str(installed_gates[plot_id_value]))
+			if canonical_id in ["standard", "premium", "luxury", "elite"]:
+				normalized_installed[str(plot_id_value)] = canonical_id
+			elif not str(installed_gates[plot_id_value]).is_empty():
+				push_warning("[DigitalWorld] Removed an unrecognized saved gate ID during catalogue normalization.")
+		career["owned_plot_gates"] = normalized_installed
+
+	var pending_value: Variant = career.get("pending_owned_plot_gate", {})
+	if pending_value is Dictionary and not pending_value.is_empty():
+		var pending_gate: Dictionary = pending_value.duplicate(true)
+		var canonical_pending_id := _migrate_saved_gate_design_id(str(pending_gate.get("design_id", "")))
+		if canonical_pending_id in ["standard", "premium", "luxury", "elite"]:
+			pending_gate["design_id"] = canonical_pending_id
+			var design: Dictionary = _get_gate_asset_library_script().get_design(canonical_pending_id)
+			pending_gate["design_name"] = str(design.get("name", ""))
+			career["pending_owned_plot_gate"] = pending_gate
+		else:
+			career["pending_owned_plot_gate"] = {}
+
+	career["gate_identity_schema_version"] = 1
+	return true
+
+
+func _migrate_saved_gate_design_id(saved_id: String) -> String:
+	match saved_id:
+		"standard":
+			return "standard"
+		"modern":
+			return "premium"
+		"premium":
+			return "luxury"
+		"high_security":
+			return "elite"
+		"wooden":
+			return "wooden"
+		"luxury":
+			return "luxury"
+		"elite":
+			return "elite"
+	return ""
+
+
 func set_land_parcel_access(parcel_id: String, access_granted: bool, tenure_status: String = "owned") -> bool:
 	# Central write path for future purchase/rental systems. Save the updated
 	# career state first, then apply the matching physical gate state in-world.
@@ -696,6 +752,7 @@ func _save_career() -> bool:
 	if career.is_empty() or not api_client.is_authenticated() or api_client.career_id.is_empty():
 		return false
 	_normalize_land_parcel_state()
+	_normalize_owned_plot_gate_design_ids()
 	_normalize_phone_identity()
 	career["game_date_unix"] = game_date_unix
 	career["game_clock_paused"] = game_clock_paused
