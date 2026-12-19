@@ -21,7 +21,7 @@ size = Vector3(1, 1, 1)
 [sub_resource type="CylinderMesh" id="RodFinialMesh"]
 top_radius = 0.0
 bottom_radius = 0.042
-height = 0.15
+height = 0.12
 radial_segments = 4
 rings = 1
 
@@ -57,7 +57,7 @@ use_custom_data = false
 mesh = SubResource("RodFinialMesh")
 instance_count = 36
 visible_instance_count = -1
-transform_array = PackedFloat32Array(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.260811, 2.045, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0.341622, 2.045, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0.422432, 2.045, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0.503243, 2.045, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0.584054, 2.045, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0.664865, 2.045, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0.745676, 2.045, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0.826486, 2.045, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0.907297, 2.045, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0.988108, 2.045, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 1.068919, 2.045, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 1.14973, 2.045, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 1.230541, 2.045, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 1.311351, 2.045, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 1.392162, 2.045, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 1.472973, 2.045, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 1.553784, 2.045, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 1.634595, 2.045, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 1.715405, 2.045, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 1.796216, 2.045, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 1.877027, 2.045, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 1.957838, 2.045, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 2.038649, 2.045, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 2.119459, 2.045, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 2.20027, 2.045, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 2.281081, 2.045, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 2.361892, 2.045, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 2.442703, 2.045, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 2.523514, 2.045, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 2.604324, 2.045, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 2.685135, 2.045, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 2.765946, 2.045, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 2.846757, 2.045, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 2.927568, 2.045, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 3.008378, 2.045, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 3.089189, 2.045, 0)
+transform_array = PackedFloat32Array(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.260811, 2.04, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0.341622, 2.04, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0.422432, 2.04, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0.503243, 2.04, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0.584054, 2.04, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0.664865, 2.04, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0.745676, 2.04, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0.826486, 2.04, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0.907297, 2.04, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0.988108, 2.04, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 1.068919, 2.04, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 1.14973, 2.04, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 1.230541, 2.04, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 1.311351, 2.04, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 1.392162, 2.04, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 1.472973, 2.04, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 1.553784, 2.04, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 1.634595, 2.04, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 1.715405, 2.04, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 1.796216, 2.04, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 1.877027, 2.04, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 1.957838, 2.04, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 2.038649, 2.04, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 2.119459, 2.04, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 2.20027, 2.04, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 2.281081, 2.04, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 2.361892, 2.04, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 2.442703, 2.04, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 2.523514, 2.04, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 2.604324, 2.04, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 2.685135, 2.04, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 2.765946, 2.04, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 2.846757, 2.04, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 2.927568, 2.04, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 3.008378, 2.04, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 3.089189, 2.04, 0)
 
 [sub_resource type="MultiMesh" id="XCrossBracesMultiMesh"]
 transform_format = 1
@@ -261,22 +261,22 @@ material_override = SubResource("WhiteGeometry")
 
 
 [node name="Left_Hinge_Side_Stile" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf"]
-position = Vector3(0.12, 1.05, 0)
-scale = Vector3(0.2, 2.1, 0.24)
+position = Vector3(0.12, 1.0, 0)
+scale = Vector3(0.2, 2.0, 0.24)
 mesh = SubResource("UnitBarMesh")
 material_override = SubResource("WhiteGeometry")
 cast_shadow = 1
 
 [node name="Left_Meeting_Side_Stile" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf"]
-position = Vector3(3.23, 1.05, 0)
-scale = Vector3(0.2, 2.1, 0.24)
+position = Vector3(3.23, 1.0, 0)
+scale = Vector3(0.2, 2.0, 0.24)
 mesh = SubResource("UnitBarMesh")
 material_override = SubResource("WhiteGeometry")
 cast_shadow = 1
 
 [node name="Left_Top_Rail" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Left/Standard_Gate_Leaf"]
-position = Vector3(1.675, 2.01, 0)
-scale = Vector3(3.35, 0.16, 0.24)
+position = Vector3(1.675, 1.94, 0)
+scale = Vector3(3.35, 0.12, 0.24)
 mesh = SubResource("UnitBarMesh")
 material_override = SubResource("WhiteGeometry")
 cast_shadow = 1
@@ -424,22 +424,22 @@ material_override = SubResource("WhiteGeometry")
 cast_shadow = 1
 
 [node name="Right_Hinge_Side_Stile" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf"]
-position = Vector3(0.12, 1.05, 0)
-scale = Vector3(0.2, 2.1, 0.24)
+position = Vector3(0.12, 1.0, 0)
+scale = Vector3(0.2, 2.0, 0.24)
 mesh = SubResource("UnitBarMesh")
 material_override = SubResource("WhiteGeometry")
 cast_shadow = 1
 
 [node name="Right_Meeting_Side_Stile" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf"]
-position = Vector3(3.23, 1.05, 0)
-scale = Vector3(0.2, 2.1, 0.24)
+position = Vector3(3.23, 1.0, 0)
+scale = Vector3(0.2, 2.0, 0.24)
 mesh = SubResource("UnitBarMesh")
 material_override = SubResource("WhiteGeometry")
 cast_shadow = 1
 
 [node name="Right_Top_Rail" type="MeshInstance3D" parent="GateModel_standard/GateLeafPivot_Right/Standard_Gate_Leaf"]
-position = Vector3(1.675, 2.01, 0)
-scale = Vector3(3.35, 0.16, 0.24)
+position = Vector3(1.675, 1.94, 0)
+scale = Vector3(3.35, 0.12, 0.24)
 mesh = SubResource("UnitBarMesh")
 material_override = SubResource("WhiteGeometry")
 cast_shadow = 1
