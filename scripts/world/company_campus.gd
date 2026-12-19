@@ -2423,7 +2423,7 @@ func _refresh_property_gate_counts(gates_root: Node3D) -> void:
 
 func _build_locked_property_gate(gates_root: Node3D, section_center: Vector3, section_index: int, side: String, parcel_accessible: bool) -> StaticBody3D:
 	var parcel_id := "LAND-%02d" % (section_index + 1)
-	var gate := GateAssetsScript.instantiate_gate_body("standard")
+	var gate := StaticBody3D.new()
 	if not is_instance_valid(gate):
 		push_error("[Campus] Could not instantiate the Project Factory Standard Gate scene.")
 		return null
@@ -2463,23 +2463,13 @@ func _build_locked_property_gate(gates_root: Node3D, section_center: Vector3, se
 			return null
 	gate.position = section_center + gate_offset
 
-	var model := GateAssetsScript.configure_gate_body(gate, "standard", false, true)
-	if not is_instance_valid(model):
-		push_error("[Campus] The Project Factory Standard Gate could not configure its authored model.")
-		gate.free()
-		return null
-	var compact_model := GateAssetsScript.create_campus_standard_gate_visual(model)
+	var compact_model := GateAssetsScript.create_campus_standard_gate_visual()
 	if not is_instance_valid(compact_model):
 		push_error("[Campus] The shared compact Project Factory Standard Gate visual could not be created.")
 		gate.free()
 		return null
-	# The locked parcel barriers never animate. Replace their full controller tree
-	# with the exact same authored geometry merged into a small set of shared mesh
-	# batches, so 104 campus entrances do not create thousands of draw submissions.
-	for authored_child in gate.get_children():
-		gate.remove_child(authored_child)
-		authored_child.free()
-	gate.set_script(null)
+	# The locked campus barrier uses the exact factory geometry, but keeps only
+	# shared static mesh batches and its own access collider; it has no gate controller.
 	gate.add_child(compact_model)
 	gate.set_meta("gate_material_pipeline", str(compact_model.get_meta("gate_material_pipeline", "")))
 	gate.set_meta("gate_factory_finish_applied", bool(compact_model.get_meta("gate_factory_surface_finish_applied", false)))
