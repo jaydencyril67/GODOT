@@ -317,8 +317,94 @@ func _run_test() -> void:
 	if str((luxury_gate.get_node("GateInteractionRear") as Area3D).get_meta("interaction_action", "")) != "Open":
 		_fail("Luxury Gate rear interaction must return to Open while closed.")
 		return
-	if not bool(factory.get_meta("project_factory_luxury_gate_present", false)) or int(factory.get_meta("project_factory_gate_count", 0)) != 3:
-		_fail("Project Factory must report all three independent gate designs as present.")
+
+	var elite_gate := factory.get_node_or_null("Elite_Gate_Preview") as StaticBody3D
+	var elite_model := elite_gate.get_node_or_null("GateModel_elite") as Node3D if elite_gate != null else null
+	if elite_gate == null or elite_model == null or elite_gate.scene_file_path != "res://scenes/gates/elite_gate.tscn":
+		_fail("Project Factory must instantiate the separate authored Elite Gate scene directly.")
+		return
+	if not elite_gate.position.is_equal_approx(Vector3(0.0, 0.0, -24.0)) or not is_equal_approx(elite_gate.rotation.y, PI):
+		_fail("Elite Gate must occupy the remaining rear side of Project Factory with its own orientation.")
+		return
+	if elite_gate.get_script() == null or not elite_gate.has_method("configure_gate_operation") or bool(elite_gate.get_meta("gate_runtime_generation", true)):
+		_fail("Elite Gate must use its dedicated authored-scene sliding controller without runtime geometry generation.")
+		return
+	if str(elite_gate.get_meta("gate_operation_mode", "")) != "single_panel_sliding" or int(elite_gate.get_meta("gate_panel_count", 0)) != 1 or int(elite_gate.get_meta("gate_leaf_count", -1)) != 0:
+		_fail("Elite Gate must be a single-panel slider, not a hinged leaf gate.")
+		return
+	var elite_panel := elite_model.get_node_or_null("GateSlidingPanel") as Node3D
+	if elite_panel == null or elite_model.get_node_or_null("GateLeafPivot_Left") != null or elite_model.get_node_or_null("GateLeafPivot_Right") != null:
+		_fail("Elite Gate must own one sliding panel and no swing-gate pivots.")
+		return
+	if not is_equal_approx(float(elite_gate.get_meta("gate_total_opening_width_metres", 0.0)), 7.20) or not is_equal_approx(float(elite_gate.get_meta("gate_panel_width_metres", 0.0)), 7.90) or not is_equal_approx(float(elite_gate.get_meta("gate_panel_height_metres", 0.0)), 2.62) or not is_equal_approx(float(elite_gate.get_meta("gate_slide_travel_metres", 0.0)), 8.35):
+		_fail("Elite Gate opening, panel or sliding travel dimensions are incorrect.")
+		return
+	for required_node in ["GatePanelCollision", "GatePillarCollision_Left", "GatePillarCollision_Right", "GateInteractionFront", "GateInteractionRear", "Ground_Track_Continuous_Base", "Ground_Track_Rolling_Rail"]:
+		if elite_gate.get_node_or_null(required_node) == null and elite_model.get_node_or_null(required_node) == null:
+			_fail("Elite Gate is missing authored sliding, support or cantilever-track geometry: " + required_node)
+			return
+	var elite_meshes := elite_model.find_children("*", "MeshInstance3D", true, false)
+	if elite_meshes.size() < 80:
+		_fail("Elite Gate must retain its full authored sculpted panel, piers, crest, roller and track geometry.")
+		return
+	var elite_tones: Dictionary = {}
+	var found_black := false
+	var found_gold := false
+	var found_blue := false
+	for elite_mesh_value in elite_meshes:
+		var elite_mesh := elite_mesh_value as MeshInstance3D
+		var elite_material := elite_mesh.material_override as StandardMaterial3D
+		if elite_material == null or elite_material.albedo_texture != null or elite_material.shading_mode != BaseMaterial3D.SHADING_MODE_PER_PIXEL:
+			_fail("Every Elite Gate surface must use an authored textureless per-pixel PBR paint material.")
+			return
+		var elite_colour := elite_material.albedo_color
+		found_black = found_black or maxf(elite_colour.r, maxf(elite_colour.g, elite_colour.b)) < 0.15
+		found_gold = found_gold or (elite_colour.r > elite_colour.b * 1.4 and elite_colour.g > elite_colour.b * 1.2)
+		found_blue = found_blue or (elite_colour.b > elite_colour.r * 1.4 and elite_colour.b > elite_colour.g * 1.15)
+		elite_tones[elite_material.resource_name] = true
+	if elite_tones.size() != 17 or int(elite_gate.get_meta("gate_material_tone_count", 0)) != 17 or bool(elite_gate.get_meta("gate_textures_used", true)) or not found_black or not found_gold or not found_blue:
+		_fail("Elite Gate must actively use all seventeen authored black-to-gold-to-sapphire paint tones without textures.")
+		return
+	if not elite_model.find_children("*", "Light3D", true, false).is_empty():
+		_fail("Elite Gate must not add extra real-time lights to the mobile factory scene.")
+		return
+	var elite_operation_button := factory.find_child("EliteGateOpenCloseButton", true, false) as Button
+	if elite_operation_button == null or elite_operation_button.disabled or elite_operation_button.text != "OPEN ELITE":
+		_fail("Project Factory must expose an enabled, independent Open/Close control for the Elite Gate.")
+		return
+	var elite_panel_collision := elite_gate.get_node("GatePanelCollision") as CollisionShape3D
+	if not bool(elite_gate.get_meta("gate_interaction_enabled", false)) or str(elite_gate.get_meta("gate_state", "")) != "closed" or not is_zero_approx(elite_panel.position.x) or not is_zero_approx(elite_panel_collision.position.x):
+		_fail("Elite Gate must initialize in a usable closed state with its panel and collider aligned.")
+		return
+	if not bool(elite_gate.call("toggle_gate")):
+		_fail("Elite Gate controller rejected its opening request.")
+		return
+	await create_timer(2.55).timeout
+	if str(elite_gate.get_meta("gate_state", "")) != "open" or not bool(elite_gate.get_meta("gate_passage_clear", false)) or not is_equal_approx(elite_panel.position.x, 8.35):
+		_fail("Elite Gate did not complete its single-panel sliding opening transition.")
+		return
+	if not is_equal_approx(elite_panel_collision.position.x, elite_panel.position.x) or not bool(elite_panel_collision.get_meta("physics_shape_owner_synced", false)):
+		_fail("Elite Gate's moving collision shape did not follow its sliding panel.")
+		return
+	if str((elite_gate.get_node("GateInteractionFront") as Area3D).get_meta("interaction_action", "")) != "Close":
+		_fail("Elite Gate front interaction must switch to Close while open.")
+		return
+	if not bool(elite_gate.call("toggle_gate")):
+		_fail("Elite Gate controller rejected its closing request.")
+		return
+	await create_timer(2.55).timeout
+	if str(elite_gate.get_meta("gate_state", "")) != "closed" or bool(elite_gate.get_meta("gate_passage_clear", true)) or not is_zero_approx(elite_panel.position.x) or not is_zero_approx(elite_panel_collision.position.x):
+		_fail("Elite Gate did not return to its closed position with its collider restored.")
+		return
+	if str((elite_gate.get_node("GateInteractionRear") as Area3D).get_meta("interaction_action", "")) != "Open":
+		_fail("Elite Gate rear interaction must return to Open while closed.")
+		return
+	if not bool(factory.get_meta("project_factory_elite_gate_present", false)) or int(factory.get_meta("project_factory_gate_count", 0)) != 4:
+		_fail("Project Factory must report all four independent gate designs as present.")
+		return
+
+	if not bool(factory.get_meta("project_factory_luxury_gate_present", false)) or int(factory.get_meta("project_factory_gate_count", 0)) != 4:
+		_fail("Project Factory must report all four independent gate designs as present.")
 		return
 
 	if not bool(factory.get_meta("project_factory_standard_gate_present", false)):
