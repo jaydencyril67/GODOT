@@ -8,10 +8,10 @@ const GateMaterialLibraryScript = preload("res://scripts/world/gate_material_lib
 const FenceWorkerProfilesScript = preload("res://scripts/world/fence_worker_profiles.gd")
 
 const EXPECTED_GATES := [
-	{"id":"standard","price":5000,"days":15},
-	{"id":"modern","price":8000,"days":20},
-	{"id":"premium","price":12000,"days":25},
-	{"id":"high_security","price":15000,"days":30}
+	{"id":"standard","name":"Standard","price":5000,"days":15},
+	{"id":"modern","name":"Premium","price":8000,"days":20},
+	{"id":"premium","name":"Luxury","price":12000,"days":25},
+	{"id":"high_security","name":"Elite","price":15000,"days":30}
 ]
 
 
@@ -62,6 +62,9 @@ func _run_test() -> void:
 		if design.is_empty():
 			_fail("The transferred gate asset library is missing " + design_id + ".")
 			return
+		if str(design.get("name", "")) != str(expected["name"]):
+			_fail("The " + design_id + " catalogue ID must display the exact " + str(expected["name"]) + " tier name.")
+			return
 		if int(design.get("price", -1)) != int(expected["price"]) or int(design.get("duration_days", -1)) != int(expected["days"]):
 			_fail("The " + design_id + " gate must preserve the approved saved-game price and installation duration.")
 			return
@@ -79,8 +82,15 @@ func _run_test() -> void:
 			_fail("The " + design_id + " Project Factory scene must own its native operation controller.")
 			return
 		var authored_model := authored_gate.get_node_or_null("GateModel_" + model_id) as Node3D
+		if str(authored_gate.get_meta("gate_design_id", "")) != design_id:
+			_fail("The " + str(expected["name"]) + " authored scene root must carry its exact catalogue ID.")
+			return
 		if authored_model == null:
 			_fail("The " + design_id + " scene is missing its authored GateModel_" + model_id + " root.")
+			return
+		if str(authored_model.get_meta("gate_design_id", "")) != design_id:
+			_fail("The " + str(expected["name"]) + " model root must carry its exact catalogue ID.")
+			return
 			return
 		var operation_mode := str(design.get("operation_mode", ""))
 		if operation_mode == "single_panel_sliding":
