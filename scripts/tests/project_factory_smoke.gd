@@ -91,7 +91,7 @@ func _run_test() -> void:
 	if not bool(grass_floor.get_meta("grass_mesh_reused", false)) or int(grass_floor.get_meta("grass_field_count", 0)) != 4:
 		_fail("The grass floor must reuse one shared blade mesh across four spatially culled fields.")
 		return
-	if int(grass_floor.get_meta("grass_geometry_instances", 0)) != 96000 or int(grass_floor.get_meta("grass_blade_instances", 0)) != 384000:
+	if int(grass_floor.get_meta("grass_geometry_instances", 0)) != 128000 or int(grass_floor.get_meta("grass_blade_instances", 0)) != 512000:
 		_fail("The grass floor must contain the full optimized lawn density.")
 		return
 
@@ -108,10 +108,10 @@ func _run_test() -> void:
 
 	for blade_field_value in blade_fields:
 		var blade_field := blade_field_value as MultiMeshInstance3D
-		if blade_field == null or blade_field.multimesh == null or blade_field.multimesh.instance_count != 24000:
-			_fail("Each grass field must contain 24,000 instanced grass tufts.")
+		if blade_field == null or blade_field.multimesh == null or blade_field.multimesh.instance_count != 32000:
+			_fail("Each grass field must contain 32,000 instanced grass tufts.")
 			return
-		if blade_field.multimesh.visible_instance_count != 24000:
+		if blade_field.multimesh.visible_instance_count != 32000:
 			_fail("All grass instances must be visible after the staged floor build.")
 			return
 		if blade_field.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_ON:
@@ -173,7 +173,7 @@ func _run_test() -> void:
 			coverage[bin_z * 4 + bin_x] += 1
 
 	for coverage_index in range(16):
-		if coverage[coverage_index] < 4000:
+		if coverage[coverage_index] < 5000:
 			_fail("Grass coverage must be spread across every section of the 64 x 64 m floor, not one narrow strip.")
 			return
 
