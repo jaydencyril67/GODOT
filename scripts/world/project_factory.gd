@@ -31,6 +31,8 @@ var camera_dragging := false
 var mouse_look_start := Vector2.ZERO
 var mouse_look_active := false
 var mouse_look_dragging := false
+var standard_gate: StaticBody3D
+var gate_operation_button: Button
 
 func _ready() -> void:
 	set_meta("project_factory_requires_account", false)
@@ -76,11 +78,18 @@ func _build_standard_gate_preview() -> void:
 		push_error("[Project Factory] The new authored Standard Gate scene could not be instantiated.")
 		return
 	gate.name = "Standard_Gate_Preview"
+	standard_gate = gate
 	gate.position = Vector3(0.0, 0.0, 10.0)
 	add_child(gate)
 	if gate.get_node_or_null("GateModel_standard") == null:
 		push_error("[Project Factory] The Standard Gate authored model hierarchy is incomplete.")
 		return
+	if not gate.has_method("configure_gate_operation") or not bool(gate.call("configure_gate_operation")):
+		push_error("[Project Factory] The Standard Gate two-leaf operating mechanism could not initialize.")
+		return
+	if is_instance_valid(gate_operation_button):
+		gate_operation_button.disabled = false
+		gate_operation_button.text = "OPEN GATE"
 	set_meta("project_factory_standard_gate_present", true)
 	set_meta("project_factory_standard_gate_scene_path", "res://scenes/gates/standard_gate.tscn")
 	set_meta("project_factory_standard_gate_leaf_count", 2)
@@ -260,6 +269,25 @@ func _build_controls() -> void:
 	back.add_theme_stylebox_override("pressed", _button_style(Color("#C58A3A")))
 	back.pressed.connect(func(): back_requested.emit())
 	root.add_child(back)
+	gate_operation_button = Button.new()
+	gate_operation_button.name = "StandardGateOpenCloseButton"
+	gate_operation_button.text = "OPEN GATE"
+	gate_operation_button.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	gate_operation_button.offset_left = -150.0
+	gate_operation_button.offset_top = -112.0
+	gate_operation_button.offset_right = -20.0
+	gate_operation_button.offset_bottom = -62.0
+	gate_operation_button.custom_minimum_size = Vector2(130.0, 50.0)
+	gate_operation_button.focus_mode = Control.FOCUS_NONE
+	gate_operation_button.mouse_filter = Control.MOUSE_FILTER_STOP
+	gate_operation_button.add_theme_font_size_override("font_size", 12)
+	gate_operation_button.add_theme_color_override("font_color", Color.WHITE)
+	gate_operation_button.add_theme_stylebox_override("normal", _button_style(Color("#344B52")))
+	gate_operation_button.add_theme_stylebox_override("hover", _button_style(Color("#49656D")))
+	gate_operation_button.add_theme_stylebox_override("pressed", _button_style(Color("#28745F")))
+	gate_operation_button.disabled = true
+	gate_operation_button.pressed.connect(_toggle_standard_gate)
+	root.add_child(gate_operation_button)
 	joystick = JoystickScript.new() as Control
 	joystick.name = "MovementJoystick"
 	joystick.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
@@ -282,6 +310,18 @@ func _build_controls() -> void:
 	root.add_child(bend_button)
 	set_meta("project_factory_has_campus_joystick", true)
 	set_meta("project_factory_has_run_jump_bend", true)
+
+func _toggle_standard_gate() -> void:
+	if not is_instance_valid(standard_gate) or not standard_gate.has_method("toggle_gate"):
+		return
+	if bool(standard_gate.call("toggle_gate")):
+		var target_open := bool(standard_gate.get_meta("gate_target_open", false))
+		gate_operation_button.text = "CLOSING..." if not target_open else "OPENING..."
+		var gate_ref := weakref(standard_gate)
+		await get_tree().create_timer(1.45).timeout
+		var gate_value := gate_ref.get_ref() as StaticBody3D
+		if is_instance_valid(gate_value) and is_instance_valid(gate_operation_button):
+			gate_operation_button.text = "CLOSE GATE" if bool(gate_value.get_meta("gate_target_open", false)) else "OPEN GATE"
 
 func _action_button(caption: String, node_name: String, top: float) -> Button:
 	var button := Button.new()
