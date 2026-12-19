@@ -1114,6 +1114,9 @@ func _run_test_body() -> void:
 	if daylight == null or daylight.shadow_enabled:
 		_fail("The mobile campus must not render an expensive real-time directional shadow map.")
 		return
+	if not daylight.rotation_degrees.is_equal_approx(Vector3(-58.0, -32.0, 0.0)) or not is_equal_approx(daylight.light_energy, 1.28) or not is_equal_approx(daylight.light_indirect_energy, 0.78):
+		_fail("The campus must use the brighter, higher-angle clear-midday sun profile.")
+		return
 	if shadow_check_trunks == null or shadow_check_canopies == null or shadow_check_trunks.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or shadow_check_canopies.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
 		_fail("Instanced campus trees must preserve their geometry without rendering real-time shadows.")
 		return
@@ -1301,8 +1304,14 @@ func _run_test_body() -> void:
 	if campus_world_environment == null or campus_world_environment.environment == null or not campus_world_environment.environment.fog_enabled:
 		_fail("The campus must use distance fog to blend out far terrain before the camera far plane.")
 		return
-	if not is_equal_approx(campus_world_environment.environment.fog_depth_begin, 165.0) or not is_equal_approx(campus_world_environment.environment.fog_depth_end, 300.0):
-		_fail("The campus distance fog must begin at 165 m and blend fully by the 300 m far plane.")
+	if not is_equal_approx(campus_world_environment.environment.fog_depth_begin, 245.0) or not is_equal_approx(campus_world_environment.environment.fog_depth_end, 300.0):
+		_fail("Campus haze must stay distant, beginning at 245 m and blending by the 300 m far plane.")
+		return
+	if campus_world_environment.environment.ambient_light_source != Environment.AMBIENT_SOURCE_SKY or not is_equal_approx(campus_world_environment.environment.ambient_light_energy, 0.92) or not is_equal_approx(campus_world_environment.environment.tonemap_exposure, 1.08):
+		_fail("The campus must use the shared bright sky-fill and clear-day exposure profile.")
+		return
+	if str(campus_world_environment.get_meta("lighting_profile", "")) != "clear_midday_mobile" or bool(campus.get_meta("environment_realtime_shadow_maps", true)):
+		_fail("The campus shared daylight profile or mobile shadow-map safeguard is missing.")
 		return
 	if campus.get_meta("camera_perspective", "") != "first_person_eye_only":
 		_fail("The campus camera is not configured for strict eye-only first-person view.")
