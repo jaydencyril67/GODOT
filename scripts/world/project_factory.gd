@@ -18,6 +18,7 @@ const GRASS_FIELD_COUNT := 4
 const GRASS_BUILD_BATCH_SIZE := 8000
 const GRASS_BLADE_HEIGHT := 0.042
 const GRASS_EMBED_DEPTH := 0.001
+const GRASS_PATCH_MARGIN := 0.13
 const JUMP := 4.8
 const LOOK_SENSITIVITY := 0.004675
 var player: CharacterBody3D
@@ -351,11 +352,11 @@ func _build_factory_grass_geometry(grass_floor: Node3D) -> void:
 		var start_z := -HALF if quadrant < 2 else 0.0
 		var columns := int(ceil(sqrt(float(GRASS_TUFTS_PER_FIELD))))
 		var rows := int(ceil(float(GRASS_TUFTS_PER_FIELD) / float(columns)))
-		var cell_x := HALF / float(columns)
-		var cell_z := HALF / float(rows)
+		var cell_x := (HALF - GRASS_PATCH_MARGIN * 2.0) / float(columns)
+		var cell_z := (HALF - GRASS_PATCH_MARGIN * 2.0) / float(rows)
 		var field_bounds := AABB(
-			Vector3(start_x - 0.02, -0.01, start_z - 0.02),
-			Vector3(HALF + 0.04, 0.11, HALF + 0.04)
+			Vector3(start_x - GRASS_PATCH_MARGIN, -0.01, start_z - GRASS_PATCH_MARGIN),
+			Vector3(HALF + GRASS_PATCH_MARGIN * 2.0, 0.11, HALF + GRASS_PATCH_MARGIN * 2.0)
 		)
 
 		var grass_multimesh := MultiMesh.new()
@@ -381,8 +382,8 @@ func _build_factory_grass_geometry(grass_floor: Node3D) -> void:
 			for instance_index in range(batch_start, batch_end):
 				var column := instance_index % columns
 				var grid_row := int(instance_index / columns)
-				var x := start_x + (float(column) + rng.randf_range(0.40, 0.60)) * cell_x
-				var z := start_z + (float(grid_row) + rng.randf_range(0.40, 0.60)) * cell_z
+				var x := start_x + GRASS_PATCH_MARGIN + (float(column) + rng.randf_range(0.40, 0.60)) * cell_x
+				var z := start_z + GRASS_PATCH_MARGIN + (float(grid_row) + rng.randf_range(0.40, 0.60)) * cell_z
 
 				var tilt := Vector3(
 					rng.randf_range(-0.085, 0.085),
