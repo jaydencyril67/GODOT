@@ -71,6 +71,9 @@ func _run_smoke_test() -> void:
 	if spawn_patch.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
 		_fail("Spawn grass patch must not cast shadows.")
 		return
+	if spawn_patch.custom_aabb.size.x < 25.0 or spawn_patch.custom_aabb.size.z < 25.0:
+		_fail("Spawn grass patch culling bounds are too small.")
+		return
 	for child in field.get_children():
 		if not child is MultiMeshInstance3D:
 			_fail("Grass field contains a non-MultiMesh chunk.")
@@ -93,6 +96,9 @@ func _run_smoke_test() -> void:
 		if chunk.visibility_range_end <= 0.0:
 			_fail("Grass chunk must have a finite visibility range.")
 			return
+		if chunk.custom_aabb.size.x < 100.0 or chunk.custom_aabb.size.z < 100.0:
+			_fail("Grass chunk is missing a culling bound large enough for its distributed instances.")
+			return
 		if chunk.position.length() < 1.0:
 			_fail("Grass chunk is missing its own culling centre.")
 			return
@@ -104,7 +110,7 @@ func _run_smoke_test() -> void:
 	if chunks < EXPECTED_MIN_CHUNKS:
 		_fail("Grass field is not sufficiently chunked.")
 		return
-	print("WORLD_GRASS_FIELD_SMOKE_TEST: PASS (%d world clumps + %d spawn clumps in %d MultiMesh chunks)" % [total, EXPECTED_SPAWN_PATCH_CLUMPS, chunks + 1])
+	print("WORLD_GRASS_SPAWN_SMOKE_TEST: PASS (%d world clumps + %d spawn clumps in %d MultiMesh chunks)" % [total, EXPECTED_SPAWN_PATCH_CLUMPS, chunks + 1])
 	quit(0)
 
 
