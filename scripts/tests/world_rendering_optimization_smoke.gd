@@ -39,6 +39,9 @@ func _run_smoke_test() -> void:
 		if startup_chunk.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
 			_fail("Every World paving chunk must disable shadow casting for mobile performance.")
 			return
+		if not is_equal_approx(startup_chunk.visibility_range_end, 320.0) or not is_equal_approx(startup_chunk.visibility_range_end_margin, 20.0):
+			_fail("Every World paving chunk must stop rendering beyond the configured distance range.")
+			return
 		startup_total_instances += startup_chunk.multimesh.instance_count
 	if startup_total_instances < 100000:
 		_fail("The default interlocked ground must cover the full world with shared MultiMesh pavers.")
@@ -164,6 +167,9 @@ func _run_smoke_test() -> void:
 			return
 		if chunk.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
 			_fail("Every paver chunk must keep shadow casting disabled.")
+			return
+		if not is_equal_approx(chunk.visibility_range_end, 320.0) or not is_equal_approx(chunk.visibility_range_end_margin, 20.0):
+			_fail("Every paver chunk must retain its distance-based visibility limit.")
 			return
 		total_paver_instances += chunk.multimesh.instance_count
 	if total_paver_instances < 100000:
