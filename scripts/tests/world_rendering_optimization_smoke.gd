@@ -27,8 +27,8 @@ func _run_smoke_test() -> void:
 		_fail("World must start with the interlocked paver surface visible.")
 		return
 	var startup_container := startup_interlock.get_node_or_null("InterlockingPaverInstances") as Node3D
-	if startup_container == null or startup_container.get_child_count() != 16:
-		_fail("The default interlocked ground must use sixteen independently culled paving chunks.")
+	if startup_container == null or startup_container.get_child_count() != 64:
+		_fail("The default interlocked ground must use sixty-four independently frustum-culled paving chunks.")
 		return
 	var startup_total_instances := 0
 	for chunk_node in startup_container.get_children():
@@ -149,8 +149,8 @@ func _run_smoke_test() -> void:
 		_fail("The World ground selector did not restore the interlocked surface after asphalt.")
 		return
 	var paver_container := interlocked_ground.get_node_or_null("InterlockingPaverInstances") as Node3D
-	if paver_container == null or paver_container.get_child_count() != 16:
-		_fail("Interlocked ground must retain sixteen independently culled paver chunks.")
+	if paver_container == null or paver_container.get_child_count() != 64:
+		_fail("Interlocked ground must retain sixty-four independently frustum-culled paver chunks.")
 		return
 	var paver_instances := paver_container.get_child(0) as MultiMeshInstance3D
 	if paver_instances == null or paver_instances.multimesh == null:
@@ -180,7 +180,7 @@ func _run_smoke_test() -> void:
 		_fail("Interlocked pavers must retain a fully rough weathered stone finish.")
 		return
 	if str(interlocked_ground.get_meta("ground_render_strategy", "")) != "spatially_chunked_flat_paver_multimesh_vertex_colours" or bool(interlocked_ground.get_meta("ground_uses_texture", true)):
-		_fail("Interlocked ground must declare its bevelled, texture-free MultiMesh rendering strategy.")
+		_fail("Interlocked ground must declare its flat, texture-free MultiMesh rendering strategy.")
 		return
 	var paver_arrays := paver_instances.multimesh.mesh.surface_get_arrays(0)
 	var paver_vertices: PackedVector3Array = paver_arrays[Mesh.ARRAY_VERTEX]
