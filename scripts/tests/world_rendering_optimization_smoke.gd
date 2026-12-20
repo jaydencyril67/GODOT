@@ -36,8 +36,8 @@ func _run_smoke_test() -> void:
 		if startup_chunk == null or startup_chunk.multimesh == null:
 			_fail("Every World paving chunk must use a valid MultiMesh.")
 			return
-		if startup_chunk.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_ON:
-			_fail("Every World paving chunk must cast directional-light shadows.")
+		if startup_chunk.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
+			_fail("Every World paving chunk must disable shadow casting for mobile performance.")
 			return
 		startup_total_instances += startup_chunk.multimesh.instance_count
 	if startup_total_instances < 100000:
@@ -162,8 +162,8 @@ func _run_smoke_test() -> void:
 		if chunk == null or chunk.multimesh == null or chunk.multimesh.mesh != paver_instances.multimesh.mesh:
 			_fail("Every paver chunk must share the same tile mesh resource.")
 			return
-		if chunk.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_ON:
-			_fail("Every paver chunk must keep shadow casting enabled.")
+		if chunk.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
+			_fail("Every paver chunk must keep shadow casting disabled.")
 			return
 		total_paver_instances += chunk.multimesh.instance_count
 	if total_paver_instances < 100000:
@@ -179,11 +179,19 @@ func _run_smoke_test() -> void:
 	if not is_equal_approx(paver_material.roughness, 1.0):
 		_fail("Interlocked pavers must retain a fully rough weathered stone finish.")
 		return
-	if str(interlocked_ground.get_meta("ground_render_strategy", "")) != "spatially_chunked_bevelled_paver_multimesh_vertex_colours" or bool(interlocked_ground.get_meta("ground_uses_texture", true)):
+	if str(interlocked_ground.get_meta("ground_render_strategy", "")) != "spatially_chunked_flat_paver_multimesh_vertex_colours" or bool(interlocked_ground.get_meta("ground_uses_texture", true)):
 		_fail("Interlocked ground must declare its bevelled, texture-free MultiMesh rendering strategy.")
 		return
 	var paver_arrays := paver_instances.multimesh.mesh.surface_get_arrays(0)
+	var paver_vertices: PackedVector3Array = paver_arrays[Mesh.ARRAY_VERTEX]
 	var paver_colours: PackedColorArray = paver_arrays[Mesh.ARRAY_COLOR]
+	if paver_vertices.size() != 6 or int(interlocked_ground.get_meta("ground_paver_triangles_per_instance", 0)) != 2:
+		_fail("Every interlocking paver must be a flat two-triangle quad with no bevelled side geometry.")
+		return
+	for vertex in paver_vertices:
+		if not is_equal_approx(vertex.y, paver_vertices[0].y):
+			_fail("All paver vertices must remain on one flat surface plane.")
+			return
 	if paver_colours.is_empty():
 		_fail("Interlocked paver geometry must carry vertex-colour gradients.")
 		return
@@ -202,7 +210,7 @@ func _run_smoke_test() -> void:
 		_fail("Interlocked paver geometry was regenerated instead of reusing its cached mesh.")
 		return
 
-	print("WORLD_RENDERING_OPTIMIZATION_SMOKE_TEST: PASS (flat green plane; cached asphalt; bevelled texture-free interlocking pavers)")
+	print("WORLD_RENDERING_OPTIMIZATION_SMOKE_TEST: PASS (flat green plane; cached asphalt; flat texture-free colour-defined interlocking pavers)")
 	call_deferred("_cleanup_and_exit", 0)
 
 
