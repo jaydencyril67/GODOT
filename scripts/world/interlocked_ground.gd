@@ -2,7 +2,7 @@ extends MeshInstance3D
 
 # Flat, colour-defined interlocking pavers. Each brick is a two-triangle
 # quad; dark grout remains visible through the narrow gaps between instances.
-# Sixteen spatial chunks preserve independent frustum culling across the world.
+# Sixty-four smaller spatial chunks tighten frustum culling across the world.
 const WORLD_WIDTH := 790.569415
 const WORLD_DEPTH := 632.455532
 const TILE_WIDTH := 2.4
@@ -10,8 +10,8 @@ const TILE_DEPTH := 1.2
 const TILE_GAP := 0.035
 const TILE_SURFACE_Y := 0.018
 const BEDDING_HEIGHT := 0.008
-const CHUNKS_X := 4
-const CHUNKS_Z := 4
+const CHUNKS_X := 8
+const CHUNKS_Z := 8
 
 var _built := false
 
