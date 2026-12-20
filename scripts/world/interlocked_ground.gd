@@ -1,7 +1,7 @@
 extends MeshInstance3D
 
-# The full 50-hectare surface is drawn from one shared bevelled tile mesh and
-# one MultiMesh. No per-paver nodes or texture maps are created.
+# The full 50-hectare surface uses one shared bevelled tile mesh across
+# sixteen cullable MultiMeshes. No per-paver nodes or texture maps are created.
 const WORLD_WIDTH := 790.569415
 const WORLD_DEPTH := 632.455532
 const TILE_WIDTH := 2.4
