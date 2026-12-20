@@ -34,6 +34,10 @@ var pitch := 0.0
 var sprinting := false
 var look_touch_index := -1
 var last_look_position := Vector2.ZERO
+var ground_debug_panel: PanelContainer
+var ground_debug_label: Label
+var ground_press_count := 0
+var ground_debug_status := "Waiting for input"
 
 
 class WorldJoystick extends Control:
@@ -209,6 +213,7 @@ func _build_controls() -> void:
 	# button_down fires directly for both mouse and touchscreen input.
 	ground_button.button_down.connect(_toggle_ground_type)
 	root.add_child(ground_button)
+	_build_ground_debug_panel(root)
 
 	joystick = WorldJoystick.new()
 	joystick.name = "MovementJoystick"
@@ -255,6 +260,57 @@ func _build_controls() -> void:
 	root.add_child(run_button)
 
 
+func _build_ground_debug_panel(root: Control) -> void:
+	ground_debug_panel = PanelContainer.new()
+	ground_debug_panel.name = "GroundDebugPanel"
+	ground_debug_panel.position = Vector2(18.0, 70.0)
+	ground_debug_panel.custom_minimum_size = Vector2(270.0, 116.0)
+	ground_debug_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var panel_style := StyleBoxFlat.new()
+	panel_style.bg_color = Color(0.035, 0.045, 0.055, 0.88)
+	panel_style.border_color = Color("#B88A4B")
+	panel_style.set_border_width_all(1)
+	panel_style.set_corner_radius_all(8)
+	panel_style.content_margin_left = 10.0
+	panel_style.content_margin_right = 10.0
+	panel_style.content_margin_top = 7.0
+	panel_style.content_margin_bottom = 7.0
+	ground_debug_panel.add_theme_stylebox_override("panel", panel_style)
+	ground_debug_label = Label.new()
+	ground_debug_label.name = "GroundDebugStatus"
+	ground_debug_label.add_theme_font_size_override("font_size", 11)
+	ground_debug_label.add_theme_color_override("font_color", Color("#F4EFE6"))
+	ground_debug_label.text = "GROUND DEBUG\\nWaiting for input"
+	ground_debug_panel.add_child(ground_debug_label)
+	root.add_child(ground_debug_panel)
+	_refresh_ground_debug()
+
+
+func _refresh_ground_debug() -> void:
+	if not is_instance_valid(ground_debug_label):
+		return
+	var mode_name := "INTERLOCK"
+	if ground_mode == 0:
+		mode_name = "ROCKY"
+	elif ground_mode == 1:
+		mode_name = "ASPHALT"
+	var button_valid := is_instance_valid(ground_button)
+	var signal_connected := button_valid and ground_button.button_down.is_connected(_toggle_ground_type)
+	var rocky_valid := is_instance_valid(rocky_ground)
+	var asphalt_valid := is_instance_valid(asphalt_ground)
+	var interlock_valid := is_instance_valid(interlocked_ground)
+	ground_debug_label.text = "GROUND DEBUG | presses: %d\\nButton: %s | signal: %s\\nMode: %s | %s\\nRocky: %s | Asphalt: %s\\nInterlock: %s" % [
+		ground_press_count,
+		"OK" if button_valid else "MISSING",
+		"CONNECTED" if signal_connected else "NOT CONNECTED",
+		mode_name,
+		ground_debug_status,
+		"valid/visible" if rocky_valid and rocky_ground.visible else ("valid/hidden" if rocky_valid else "MISSING"),
+		"valid/visible" if asphalt_valid and asphalt_ground.visible else ("valid/hidden" if asphalt_valid else "MISSING"),
+		"valid/visible" if interlock_valid and interlocked_ground.visible else ("valid/hidden" if interlock_valid else "MISSING")
+	]
+
+
 func _ensure_ground_references() -> void:
 	rocky_ground = get_node_or_null("RockyGround/GroundFloor") as MeshInstance3D
 	asphalt_ground = get_node_or_null("RockyGround/AsphaltGround") as MeshInstance3D
@@ -268,14 +324,21 @@ func _ensure_ground_references() -> void:
 
 
 func _toggle_ground_type() -> void:
+	ground_press_count += 1
+	ground_debug_status = "Button signal received; checking ground nodes"
+	_refresh_ground_debug()
 	# Re-resolve the authored scene nodes on every press instead of trusting
 	# cached references that may have become stale after a scene transition.
 	_ensure_ground_references()
 	if not is_instance_valid(rocky_ground) or not is_instance_valid(asphalt_ground) or not is_instance_valid(interlocked_ground):
+		ground_debug_status = "ERROR: one or more ground nodes missing/wrong type"
 		push_error("[World] Ground selector failed: RockyGround/GroundFloor, AsphaltGround, or InterlockedGround is missing or is not a MeshInstance3D.")
+		_refresh_ground_debug()
 		return
 	if not is_instance_valid(ground_button):
+		ground_debug_status = "ERROR: selector button is invalid"
 		push_error("[World] Ground selector failed: GroundTypeButton is no longer valid.")
+		_refresh_ground_debug()
 		return
 
 	ground_mode = (ground_mode + 1) % 3
@@ -288,6 +351,8 @@ func _toggle_ground_type() -> void:
 		ground_button.text = "GROUND: ASPHALT"
 	else:
 		ground_button.text = "GROUND: INTERLOCK"
+	ground_debug_status = "Ground changed successfully"
+	_refresh_ground_debug()
 
 
 func _ensure_movement_input_actions() -> void:
