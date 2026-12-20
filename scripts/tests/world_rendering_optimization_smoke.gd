@@ -26,12 +26,22 @@ func _run_smoke_test() -> void:
 	if startup_interlock == null or not startup_interlock.visible:
 		_fail("World must start with the interlocked paver surface visible.")
 		return
-	var startup_pavers := startup_interlock.get_node_or_null("InterlockingPaverInstances") as MultiMeshInstance3D
-	if startup_pavers == null or startup_pavers.multimesh == null or startup_pavers.multimesh.instance_count < 100000:
-		_fail("The default interlocked ground must use one high-count shared MultiMesh.")
+	var startup_container := startup_interlock.get_node_or_null("InterlockingPaverInstances") as Node3D
+	if startup_container == null or startup_container.get_child_count() != 16:
+		_fail("The default interlocked ground must use sixteen independently culled paving chunks.")
 		return
-	if startup_pavers.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_ON:
-		_fail("The default interlocked pavers must cast directional-light shadows.")
+	var startup_total_instances := 0
+	for chunk_node in startup_container.get_children():
+		var startup_chunk := chunk_node as MultiMeshInstance3D
+		if startup_chunk == null or startup_chunk.multimesh == null:
+			_fail("Every World paving chunk must use a valid MultiMesh.")
+			return
+		if startup_chunk.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_ON:
+			_fail("Every World paving chunk must cast directional-light shadows.")
+			return
+		startup_total_instances += startup_chunk.multimesh.instance_count
+	if startup_total_instances < 100000:
+		_fail("The default interlocked ground must cover the full world with shared MultiMesh pavers.")
 		return
 	var grout_bedding := startup_interlock.get_node_or_null("InterlockingGroutBedding") as MeshInstance3D
 	if grout_bedding == null or not (grout_bedding.mesh is PlaneMesh):
@@ -137,9 +147,26 @@ func _run_smoke_test() -> void:
 	if interlocked_ground == null or not interlocked_ground.visible:
 		_fail("Selecting the third ground mode did not reveal the interlocked surface.")
 		return
-	var paver_instances := interlocked_ground.get_node_or_null("InterlockingPaverInstances") as MultiMeshInstance3D
-	if paver_instances == null or paver_instances.multimesh == null or paver_instances.multimesh.instance_count < 100000:
-		_fail("Interlocked ground must use a high-count shared MultiMesh for efficient paver rendering.")
+	var paver_container := interlocked_ground.get_node_or_null("InterlockingPaverInstances") as Node3D
+	if paver_container == null or paver_container.get_child_count() != 16:
+		_fail("Interlocked ground must retain sixteen independently culled paver chunks.")
+		return
+	var paver_instances := paver_container.get_child(0) as MultiMeshInstance3D
+	if paver_instances == null or paver_instances.multimesh == null:
+		_fail("Interlocked ground must use valid chunked MultiMesh geometry.")
+		return
+	var total_paver_instances := 0
+	for chunk_node in paver_container.get_children():
+		var chunk := chunk_node as MultiMeshInstance3D
+		if chunk == null or chunk.multimesh == null or chunk.multimesh.mesh != paver_instances.multimesh.mesh:
+			_fail("Every paver chunk must share the same tile mesh resource.")
+			return
+		if chunk.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_ON:
+			_fail("Every paver chunk must keep shadow casting enabled.")
+			return
+		total_paver_instances += chunk.multimesh.instance_count
+	if total_paver_instances < 100000:
+		_fail("Chunked interlocked ground has too few pavers to cover the World.")
 		return
 	if not (paver_instances.multimesh.mesh is ArrayMesh):
 		_fail("Interlocked pavers must use one shared authored geometry mesh.")
@@ -151,10 +178,7 @@ func _run_smoke_test() -> void:
 	if not is_equal_approx(paver_material.roughness, 1.0):
 		_fail("Interlocked pavers must retain a fully rough weathered stone finish.")
 		return
-	if paver_instances.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_ON:
-		_fail("Interlocked pavers must keep shadow casting enabled.")
-		return
-	if str(interlocked_ground.get_meta("ground_render_strategy", "")) != "single_bevelled_paver_mesh_multimesh_vertex_colours" or bool(interlocked_ground.get_meta("ground_uses_texture", true)):
+	if str(interlocked_ground.get_meta("ground_render_strategy", "")) != "spatially_chunked_bevelled_paver_multimesh_vertex_colours" or bool(interlocked_ground.get_meta("ground_uses_texture", true)):
 		_fail("Interlocked ground must declare its bevelled, texture-free MultiMesh rendering strategy.")
 		return
 	var paver_arrays := paver_instances.multimesh.mesh.surface_get_arrays(0)
