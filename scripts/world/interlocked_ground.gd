@@ -1,7 +1,7 @@
 extends MeshInstance3D
 
-# Large-format interlocking pavers keep the 50-hectare surface to one MultiMesh
-# draw submission instead of creating a Node3D for every individual paver.
+# The full 50-hectare surface is drawn from one shared bevelled tile mesh and
+# one MultiMesh. No per-paver nodes or texture maps are created.
 const WORLD_WIDTH := 790.569415
 const WORLD_DEPTH := 632.455532
 const TILE_WIDTH := 2.4
@@ -10,6 +10,7 @@ const TILE_GAP := 0.035
 const TILE_HEIGHT := 0.20
 const TOP_BEVEL := 0.055
 const CORNER_CUT := 0.055
+const BEDDING_HEIGHT := 0.008
 
 var _built := false
 
@@ -17,7 +18,9 @@ var _built := false
 func ensure_mesh_built() -> void:
 	if _built:
 		return
-	_built = true
+
+	_build_grout_bedding()
+
 	var tile_mesh := _build_bevelled_tile_mesh()
 	var columns := ceili(WORLD_WIDTH / TILE_WIDTH)
 	var rows := ceili(WORLD_DEPTH / TILE_DEPTH)
@@ -26,52 +29,100 @@ func ensure_mesh_built() -> void:
 	multimesh.use_colors = true
 	multimesh.mesh = tile_mesh
 	multimesh.instance_count = columns * rows
+
 	var index := 0
 	for row in range(rows):
 		var z := (float(row) + 0.5) * TILE_DEPTH - WORLD_DEPTH * 0.5
 		var stagger := TILE_WIDTH * 0.5 if row % 2 == 1 else 0.0
 		for column in range(columns):
 			var x := (float(column) + 0.5) * TILE_WIDTH - WORLD_WIDTH * 0.5 + stagger
-			var transform := Transform3D(Basis.IDENTITY, Vector3(x, 0.0, z))
-			multimesh.set_instance_transform(index, transform)
+			multimesh.set_instance_transform(
+				index,
+				Transform3D(Basis.IDENTITY, Vector3(x, 0.0, z))
+			)
 			multimesh.set_instance_color(index, _tile_colour(index))
 			index += 1
+
 	var instance := MultiMeshInstance3D.new()
 	instance.name = "InterlockingPaverInstances"
 	instance.multimesh = multimesh
 	instance.material_override = _build_paver_material()
-	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	instance.custom_aabb = AABB(
-		Vector3(-WORLD_WIDTH * 0.5, 0.0, -WORLD_DEPTH * 0.5),
-		Vector3(WORLD_WIDTH, TILE_HEIGHT, WORLD_DEPTH)
+		Vector3(-WORLD_WIDTH * 0.5 - TILE_WIDTH * 0.5, 0.0, -WORLD_DEPTH * 0.5 - TILE_DEPTH * 0.5),
+		Vector3(WORLD_WIDTH + TILE_WIDTH, TILE_HEIGHT, WORLD_DEPTH + TILE_DEPTH)
 	)
 	add_child(instance)
+
 	mesh = null
 	set_meta("ground_render_strategy", "single_bevelled_paver_mesh_multimesh_vertex_colours")
-	set_meta("ground_surface", "flat_interlocking_bevelled_pavers")
+	set_meta("ground_surface", "weathered_mid_grey_interlocking_pavers")
+	set_meta("ground_surface_finish", "vertex_colour_dirt_spots_mineral_grit_and_wear")
 	set_meta("ground_uses_texture", false)
+	set_meta("ground_casts_shadows", true)
 	set_meta("ground_paver_instance_count", index)
+	_built = true
+
+
+func _build_grout_bedding() -> void:
+	var bedding := MeshInstance3D.new()
+	bedding.name = "InterlockingGroutBedding"
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(WORLD_WIDTH, WORLD_DEPTH)
+	plane.subdivide_width = 1
+	plane.subdivide_depth = 1
+	bedding.mesh = plane
+	bedding.position.y = BEDDING_HEIGHT
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color(0.16, 0.17, 0.18)
+	material.roughness = 1.0
+	material.metallic = 0.0
+	material.metallic_specular = 0.0
+	bedding.material_override = material
+	bedding.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(bedding)
 
 
 func _build_bevelled_tile_mesh() -> ArrayMesh:
 	var surface := SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+
 	var half_width := (TILE_WIDTH - TILE_GAP) * 0.5
 	var half_depth := (TILE_DEPTH - TILE_GAP) * 0.5
 	var bottom := _octagon_ring(half_width, half_depth, CORNER_CUT, 0.015)
 	var shoulder := _octagon_ring(half_width, half_depth, CORNER_CUT, TILE_HEIGHT - TOP_BEVEL)
-	var top := _octagon_ring(half_width - TOP_BEVEL, half_depth - TOP_BEVEL, CORNER_CUT * 0.45, TILE_HEIGHT)
+	var top := _octagon_ring(
+		half_width - TOP_BEVEL,
+		half_depth - TOP_BEVEL,
+		CORNER_CUT * 0.45,
+		TILE_HEIGHT
+	)
+
+	# Dark vertical sides and a lighter chamfer make every paver read as a
+	# separate solid block while keeping all upper faces on the same plane.
 	for point in range(8):
 		var next := (point + 1) % 8
-		_add_quad(surface, bottom[point], bottom[next], shoulder[next], shoulder[point], Color(0.48, 0.49, 0.50))
-		_add_quad(surface, shoulder[point], shoulder[next], top[next], top[point], Color(0.82, 0.84, 0.86))
+		_add_quad(surface, bottom[point], bottom[next], shoulder[next], shoulder[point], Color(0.32, 0.34, 0.35))
+		_add_quad(surface, shoulder[point], shoulder[next], top[next], top[point], Color(0.70, 0.71, 0.70))
+
+	# Six broad top facets carry restrained grey, dusty and mineral colour
+	# variation. The per-instance tint randomises this finish from brick to brick.
 	for point in range(1, 7):
+		var weathering := _fractional_sine(float(point) * 19.19 + 41.0)
+		var mineral_grit := _fractional_sine(float(point) * 57.31 + 13.0)
+		var face_tone := Color(0.94, 0.95, 0.95).lerp(
+			Color(0.73, 0.72, 0.68),
+			0.08 + weathering * 0.13
+		)
+		var inner_tone := face_tone.lerp(Color(0.68, 0.69, 0.68), mineral_grit * 0.045)
+		var outer_tone := face_tone.lerp(Color(0.98, 0.97, 0.92), mineral_grit * 0.04)
 		_add_gradient_triangle(
 			surface,
-			top[0], Color(0.94, 0.96, 0.98),
-			top[point], Color(1.07, 1.04, 1.0),
-			top[point + 1], Color(0.98, 1.0, 1.05)
+			top[0], face_tone,
+			top[point], inner_tone,
+			top[point + 1], outer_tone
 		)
+
 	surface.generate_normals()
 	return surface.commit()
 
@@ -98,7 +149,15 @@ func _add_triangle(surface: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, sha
 	_add_gradient_triangle(surface, a, shade, b, shade, c, shade)
 
 
-func _add_gradient_triangle(surface: SurfaceTool, a: Vector3, colour_a: Color, b: Vector3, colour_b: Color, c: Vector3, colour_c: Color) -> void:
+func _add_gradient_triangle(
+	surface: SurfaceTool,
+	a: Vector3,
+	colour_a: Color,
+	b: Vector3,
+	colour_b: Color,
+	c: Vector3,
+	colour_c: Color
+) -> void:
 	surface.set_color(colour_a)
 	surface.add_vertex(a)
 	surface.set_color(colour_b)
@@ -108,19 +167,22 @@ func _add_gradient_triangle(surface: SurfaceTool, a: Vector3, colour_a: Color, b
 
 
 func _tile_colour(index: int) -> Color:
-	var noise_a := _fractional_sine(float(index) * 12.9898)
-	var noise_b := _fractional_sine(float(index) * 78.233 + 19.19)
+	var variation_a := _fractional_sine(float(index) * 12.9898)
+	var variation_b := _fractional_sine(float(index) * 78.233 + 19.19)
 	var palette := [
-		Color(0.66, 0.68, 0.70),
-		Color(0.76, 0.72, 0.65),
-		Color(0.58, 0.62, 0.65),
-		Color(0.82, 0.80, 0.74),
-		Color(0.52, 0.56, 0.59),
-		Color(0.72, 0.66, 0.58)
+		Color(0.58, 0.61, 0.63),
+		Color(0.63, 0.62, 0.58),
+		Color(0.51, 0.54, 0.56),
+		Color(0.67, 0.66, 0.62),
+		Color(0.55, 0.58, 0.59),
+		Color(0.61, 0.57, 0.52),
+		Color(0.47, 0.50, 0.52)
 	]
-	var base: Color = palette[int(noise_a * palette.size()) % palette.size()]
-	var tint := Color(0.92 + noise_b * 0.12, 0.92 + noise_b * 0.12, 0.92 + noise_b * 0.12)
-	return base * tint
+	var base: Color = palette[int(variation_a * palette.size()) % palette.size()]
+	var dusty_wear := maxf(variation_b - 0.73, 0.0) * 0.20
+	base = base.lerp(Color(0.76, 0.73, 0.67), dusty_wear)
+	var brightness := 0.92 + variation_b * 0.12
+	return Color(base.r * brightness, base.g * brightness, base.b * brightness)
 
 
 func _fractional_sine(value: float) -> float:
@@ -131,6 +193,8 @@ func _fractional_sine(value: float) -> float:
 func _build_paver_material() -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
 	material.vertex_color_use_as_albedo = true
-	material.roughness = 0.88
+	material.roughness = 1.0
 	material.metallic = 0.0
+	material.metallic_specular = 0.0
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	return material
