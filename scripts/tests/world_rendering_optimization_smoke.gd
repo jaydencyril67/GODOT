@@ -101,8 +101,10 @@ func _run_smoke_test() -> void:
 		_fail("The green ground must retain its single-plane, shared-texture rendering strategy.")
 		return
 
+	# Advance from the selected green option to the retained asphalt option.
+	_world_under_test.call("_toggle_ground_type")
 	if asphalt_ground == null or not asphalt_ground.visible or rocky_ground.visible or not (asphalt_ground.mesh is ArrayMesh):
-		_fail("World must start with its built, flat asphalt surface visible and the green surface hidden.")
+		_fail("Selecting asphalt must reveal its built, flat surface while hiding the green surface.")
 		return
 	var asphalt_arrays: Array = asphalt_ground.mesh.surface_get_arrays(0)
 	var asphalt_vertices: PackedVector3Array = asphalt_arrays[Mesh.ARRAY_VERTEX]
