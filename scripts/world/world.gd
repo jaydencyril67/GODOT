@@ -194,6 +194,9 @@ func _build_controls() -> void:
 	ground_button = Button.new()
 	ground_button.name = "GroundTypeButton"
 	ground_button.text = "GROUND: INTERLOCK"
+	# Trigger as soon as a finger presses the button.
+	ground_button.action_mode = BaseButton.ACTION_MODE_BUTTON_PRESS
+	ground_button.mouse_filter = Control.MOUSE_FILTER_STOP
 	ground_button.anchor_left = 1.0
 	ground_button.anchor_top = 0.0
 	ground_button.anchor_right = 1.0
@@ -357,22 +360,39 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		_apply_look(event.relative)
 	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
-		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		# A click on a UI control should not recapture the mouse.
+		if not _is_world_control_at_position(event.position):
+			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	elif event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
 		if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		else:
 			_on_back_pressed()
 	elif event is InputEventScreenTouch:
-		if event.pressed and event.position.x > get_viewport().get_visible_rect().size.x * 0.42 and event.position.y < get_viewport().get_visible_rect().size.y - 180.0:
-			look_touch_index = event.index
-			last_look_position = event.position
+		if event.pressed:
+			# Only touches on the free world area may begin camera-look input.
+			if not _is_world_control_at_position(event.position) and event.position.x > get_viewport().get_visible_rect().size.x * 0.42 and event.position.y < get_viewport().get_visible_rect().size.y - 180.0:
+				look_touch_index = event.index
+				last_look_position = event.position
 		elif not event.pressed and event.index == look_touch_index:
 			look_touch_index = -1
 	elif event is InputEventScreenDrag and event.index == look_touch_index:
 		var movement: Vector2 = event.position - last_look_position
 		last_look_position = event.position
 		_apply_look(movement)
+
+
+func _is_world_control_at_position(screen_position: Vector2) -> bool:
+	var controls := get_node_or_null("WorldControlsLayer/WorldControls") as Control
+	if controls == null:
+		return false
+	for child in controls.get_children():
+		var control := child as Control
+		if control == null or not control.is_visible_in_tree() or control.mouse_filter == Control.MOUSE_FILTER_IGNORE:
+			continue
+		if control.get_global_rect().has_point(screen_position):
+			return true
+	return false
 
 
 func _apply_look(relative: Vector2) -> void:

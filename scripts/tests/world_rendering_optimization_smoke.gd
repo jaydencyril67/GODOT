@@ -56,6 +56,20 @@ func _run_smoke_test() -> void:
 	if ground_button == null or ground_button.text != "GROUND: INTERLOCK":
 		_fail("World ground selector must retain interlock as its default option.")
 		return
+	if ground_button.action_mode != BaseButton.ACTION_MODE_BUTTON_PRESS:
+		_fail("World ground selector must respond immediately to a mobile touch press.")
+		return
+	var button_center := ground_button.get_global_rect().get_center()
+	if not bool(_world_under_test.call("_is_world_control_at_position", button_center)):
+		_fail("World ground selector must be excluded from camera-look input.")
+		return
+	var button_touch := InputEventScreenTouch.new()
+	button_touch.position = button_center
+	button_touch.pressed = true
+	_world_under_test.call("_input", button_touch)
+	if int(_world_under_test.get("look_touch_index")) != -1:
+		_fail("Touching the ground selector must not start a camera-look gesture.")
+		return
 
 	var original_mesh_ids := [
 		rocky_ground.mesh.get_instance_id(),
