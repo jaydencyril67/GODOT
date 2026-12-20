@@ -101,48 +101,43 @@ func _run_smoke_test() -> void:
 		_fail("The green ground must retain its single-plane, shared-texture rendering strategy.")
 		return
 
-	if asphalt_ground == null or asphalt_ground.mesh != null or asphalt_ground.visible:
-		_fail("Hidden asphalt ground should remain unbuilt and invisible at startup.")
+	if asphalt_ground == null or not asphalt_ground.visible or rocky_ground.visible or not (asphalt_ground.mesh is ArrayMesh):
+		_fail("World must start with its built, flat asphalt surface visible and the green surface hidden.")
 		return
-	_world_under_test.call("_toggle_ground_type")
-	if not asphalt_ground.visible or asphalt_ground.mesh == null:
-		_fail("Selecting asphalt did not build and reveal its ground mesh.")
+	var asphalt_arrays: Array = asphalt_ground.mesh.surface_get_arrays(0)
+	var asphalt_vertices: PackedVector3Array = asphalt_arrays[Mesh.ARRAY_VERTEX]
+	var asphalt_colours: PackedColorArray = asphalt_arrays[Mesh.ARRAY_COLOR]
+	var asphalt_indices: PackedInt32Array = asphalt_arrays[Mesh.ARRAY_INDEX]
+	if asphalt_vertices.size() != 129 * 105 or asphalt_colours.size() != asphalt_vertices.size() or asphalt_indices.size() != 128 * 104 * 6:
+		_fail("Asphalt must use its shared indexed 128-by-104 flat vertex-colour grid.")
 		return
-	if not (asphalt_ground.mesh is PlaneMesh):
-		_fail("Asphalt must use the same single flat PlaneMesh structure as the green ground.")
+	var distinct_asphalt_colours := {}
+	var asphalt_minimum_height := INF
+	var asphalt_maximum_height := -INF
+	var asphalt_minimum_luminance := INF
+	var asphalt_maximum_luminance := -INF
+	for vertex_index in range(asphalt_vertices.size()):
+		var vertex := asphalt_vertices[vertex_index]
+		asphalt_minimum_height = minf(asphalt_minimum_height, vertex.y)
+		asphalt_maximum_height = maxf(asphalt_maximum_height, vertex.y)
+		var colour := asphalt_colours[vertex_index]
+		var colour_key := "%d:%d:%d" % [roundi(colour.r * 255.0), roundi(colour.g * 255.0), roundi(colour.b * 255.0)]
+		distinct_asphalt_colours[colour_key] = true
+		var luminance := colour.r * 0.2126 + colour.g * 0.7152 + colour.b * 0.0722
+		asphalt_minimum_luminance = minf(asphalt_minimum_luminance, luminance)
+		asphalt_maximum_luminance = maxf(asphalt_maximum_luminance, luminance)
+	if absf(asphalt_minimum_height) > 0.0001 or absf(asphalt_maximum_height) > 0.0001:
+		_fail("Asphalt must remain a completely flat plane without terrain displacement.")
 		return
-	var asphalt_plane := asphalt_ground.mesh as PlaneMesh
-	if asphalt_plane.size != Vector2(790.569415, 632.455532) or asphalt_plane.subdivide_width != 1 or asphalt_plane.subdivide_depth != 1:
-		_fail("Asphalt plane dimensions and subdivisions must match the green ground.")
+	if distinct_asphalt_colours.size() < 24 or asphalt_maximum_luminance - asphalt_minimum_luminance < 0.035:
+		_fail("Asphalt must retain its dark multicolour, multigradient vertex finish.")
 		return
 	var asphalt_material := asphalt_ground.material_override as StandardMaterial3D
-	if asphalt_material == null or asphalt_material.albedo_texture == null or asphalt_material.vertex_color_use_as_albedo or not is_equal_approx(asphalt_material.roughness, 1.0):
-		_fail("Asphalt must use its own rough, layered texture without vertex-colour mesh rendering.")
+	if asphalt_material == null or not asphalt_material.vertex_color_use_as_albedo or asphalt_material.albedo_texture != null or not is_equal_approx(asphalt_material.roughness, 1.0) or not is_zero_approx(asphalt_material.metallic):
+		_fail("Asphalt must use texture-free vertex colours, roughness 1.0 and no metallic response.")
 		return
-	var asphalt_texture := asphalt_material.albedo_texture as ImageTexture
-	var asphalt_image := asphalt_texture.get_image() if asphalt_texture != null else null
-	if asphalt_image == null or asphalt_image.get_width() != 256 or asphalt_image.get_height() != 256 or not asphalt_image.has_mipmaps():
-		_fail("Asphalt must use the same compact 256-by-256 mipmapped texture structure as the green ground.")
-		return
-	var asphalt_dark_samples := 0
-	var asphalt_pale_samples := 0
-	var asphalt_minimum := INF
-	var asphalt_maximum := -INF
-	for sample_y in range(0, asphalt_image.get_height(), 4):
-		for sample_x in range(0, asphalt_image.get_width(), 4):
-			var sample := asphalt_image.get_pixel(sample_x, sample_y)
-			var luminance := sample.r * 0.2126 + sample.g * 0.7152 + sample.b * 0.0722
-			asphalt_minimum = minf(asphalt_minimum, luminance)
-			asphalt_maximum = maxf(asphalt_maximum, luminance)
-			if luminance < 0.08:
-				asphalt_dark_samples += 1
-			if luminance > 0.20:
-				asphalt_pale_samples += 1
-	if asphalt_dark_samples < 100 or asphalt_pale_samples < 10 or asphalt_maximum - asphalt_minimum < 0.08:
-		_fail("Asphalt texture is missing its near-black, pale mineral and multigradient variation.")
-		return
-	if str(asphalt_ground.get_meta("ground_render_strategy", "")) != "single_flat_plane_shared_256px_mipmapped_texture":
-		_fail("Asphalt must use the same single-plane, shared-texture rendering strategy as green ground.")
+	if str(asphalt_ground.get_meta("ground_render_strategy", "")) != "single_flat_indexed_vertex_colour_mesh" or bool(asphalt_ground.get_meta("ground_uses_texture", true)):
+		_fail("Asphalt must declare its flat, texture-free vertex-colour rendering strategy.")
 		return
 	var cached_mesh_id := asphalt_ground.mesh.get_instance_id()
 
