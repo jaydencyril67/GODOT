@@ -101,19 +101,12 @@ func _run_smoke_test() -> void:
 		_fail("The green ground must retain its single-plane, shared-texture rendering strategy.")
 		return
 
-	# Advance from the selected green option to the retained asphalt option.
+	# The initial interlocked mode has already been checked above. We are now on
+	# the green option, so one toggle must select and build asphalt.
 	_world_under_test.call("_toggle_ground_type")
 	var interlocked_ground := _world_under_test.get_node_or_null("RockyGround/InterlockedGround") as MeshInstance3D
-	if asphalt_ground == null or asphalt_ground.visible or asphalt_ground.mesh != null or rocky_ground.visible or interlocked_ground == null or not interlocked_ground.visible:
-		_fail("World must start with only its built interlocked ground visible; asphalt stays unbuilt until selected.")
-		return
-	_world_under_test.call("_toggle_ground_type")
-	if not rocky_ground.visible or asphalt_ground.visible or interlocked_ground.visible:
-		_fail("The World ground selector must switch from interlock to the green ground.")
-		return
-	_world_under_test.call("_toggle_ground_type")
-	if not asphalt_ground.visible or rocky_ground.visible or interlocked_ground.visible or not (asphalt_ground.mesh is ArrayMesh):
-		_fail("Selecting asphalt did not build and reveal the flat asphalt mesh.")
+	if asphalt_ground == null or not asphalt_ground.visible or rocky_ground.visible or interlocked_ground == null or interlocked_ground.visible or not (asphalt_ground.mesh is ArrayMesh):
+		_fail("Selecting asphalt from the green option did not build and reveal the flat asphalt mesh.")
 		return
 	var asphalt_arrays: Array = asphalt_ground.mesh.surface_get_arrays(0)
 	var asphalt_vertices: PackedVector3Array = asphalt_arrays[Mesh.ARRAY_VERTEX]
