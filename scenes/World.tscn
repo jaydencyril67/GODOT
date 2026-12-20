@@ -35,12 +35,12 @@ script = ExtResource("2_rocky_ground")
 
 [node name="AsphaltGround" type="MeshInstance3D" parent="RockyGround"]
 position = Vector3(0, 0.25, 0)
-visible = true
+visible = false
 script = ExtResource("4_asphalt_ground")
 
 [node name="InterlockedGround" type="MeshInstance3D" parent="RockyGround"]
 position = Vector3(0, 0.25, 0)
-visible = false
+visible = true
 script = ExtResource("5_interlocked_ground")
 
 [node name="FloorCollision" type="CollisionShape3D" parent="RockyGround"]
