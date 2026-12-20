@@ -59,6 +59,10 @@ func _run_smoke_test() -> void:
 	if ground_button.action_mode != BaseButton.ACTION_MODE_BUTTON_PRESS:
 		_fail("World ground selector must respond immediately to a mobile touch press.")
 		return
+	var ground_toggle_callable := Callable(_world_under_test, "_toggle_ground_type")
+	if not ground_button.button_down.is_connected(ground_toggle_callable):
+		_fail("World ground selector is not connected to its direct button-down signal.")
+		return
 	var button_center := ground_button.get_global_rect().get_center()
 	if not bool(_world_under_test.call("_is_world_control_at_position", button_center)):
 		_fail("World ground selector must be excluded from camera-look input.")
@@ -76,15 +80,15 @@ func _run_smoke_test() -> void:
 		asphalt_ground.mesh.get_instance_id(),
 		interlocked_ground.mesh.get_instance_id()
 	]
-	_world_under_test.call("_toggle_ground_type")
+	ground_button.emit_signal("button_down")
 	if not rocky_ground.visible or asphalt_ground.visible or interlocked_ground.visible or ground_button.text != "GROUND: ROCKY":
 		_fail("Ground selector did not switch interlock -> rocky.")
 		return
-	_world_under_test.call("_toggle_ground_type")
+	ground_button.emit_signal("button_down")
 	if rocky_ground.visible or not asphalt_ground.visible or interlocked_ground.visible or ground_button.text != "GROUND: ASPHALT":
 		_fail("Ground selector did not switch rocky -> asphalt.")
 		return
-	_world_under_test.call("_toggle_ground_type")
+	ground_button.emit_signal("button_down")
 	if rocky_ground.visible or asphalt_ground.visible or not interlocked_ground.visible or ground_button.text != "GROUND: INTERLOCK":
 		_fail("Ground selector did not switch asphalt -> interlock.")
 		return

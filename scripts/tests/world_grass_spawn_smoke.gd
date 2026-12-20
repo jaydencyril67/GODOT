@@ -223,15 +223,15 @@ func _verify_asphalt_ground(world: Node3D) -> bool:
 		asphalt_ground.mesh.get_instance_id(),
 		interlocked_ground.mesh.get_instance_id()
 	]
-	ground_button.emit_signal("pressed")
+	ground_button.emit_signal("button_down")
 	if not rocky_ground.visible or asphalt_ground.visible or interlocked_ground.visible or ground_button.text != "GROUND: ROCKY":
 		_fail("The selector did not switch from interlock to green ground.")
 		return false
-	ground_button.emit_signal("pressed")
+	ground_button.emit_signal("button_down")
 	if rocky_ground.visible or not asphalt_ground.visible or interlocked_ground.visible or ground_button.text != "GROUND: ASPHALT":
 		_fail("The selector did not switch from green ground to asphalt.")
 		return false
-	ground_button.emit_signal("pressed")
+	ground_button.emit_signal("button_down")
 	if rocky_ground.visible or asphalt_ground.visible or not interlocked_ground.visible or ground_button.text != "GROUND: INTERLOCK":
 		_fail("The selector did not restore interlocked ground.")
 		return false

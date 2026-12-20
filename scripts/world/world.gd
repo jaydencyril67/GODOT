@@ -206,7 +206,8 @@ func _build_controls() -> void:
 	ground_button.offset_right = -18.0
 	ground_button.offset_bottom = 60.0
 	_style_button(ground_button)
-	ground_button.pressed.connect(_toggle_ground_type)
+	# button_down fires directly for both mouse and touchscreen input.
+	ground_button.button_down.connect(_toggle_ground_type)
 	root.add_child(ground_button)
 
 	joystick = WorldJoystick.new()
@@ -267,8 +268,16 @@ func _ensure_ground_references() -> void:
 
 
 func _toggle_ground_type() -> void:
+	# Re-resolve the authored scene nodes on every press instead of trusting
+	# cached references that may have become stale after a scene transition.
+	_ensure_ground_references()
 	if not is_instance_valid(rocky_ground) or not is_instance_valid(asphalt_ground) or not is_instance_valid(interlocked_ground):
+		push_error("[World] Ground selector failed: RockyGround/GroundFloor, AsphaltGround, or InterlockedGround is missing or is not a MeshInstance3D.")
 		return
+	if not is_instance_valid(ground_button):
+		push_error("[World] Ground selector failed: GroundTypeButton is no longer valid.")
+		return
+
 	ground_mode = (ground_mode + 1) % 3
 	rocky_ground.visible = ground_mode == 0
 	asphalt_ground.visible = ground_mode == 1
