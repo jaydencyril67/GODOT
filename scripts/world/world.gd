@@ -27,7 +27,7 @@ var ground_button: Button
 var asphalt_ground: MeshInstance3D
 var interlocked_ground: MeshInstance3D
 var rocky_ground: MeshInstance3D
-var ground_mode := 0
+var ground_mode := 2
 var move_axis := Vector2.ZERO
 var yaw := 0.0
 var pitch := 0.0
@@ -97,7 +97,7 @@ func _ready() -> void:
 	set_meta("world_area_hectares", 50.0)
 	set_meta("world_area_square_metres", WORLD_WIDTH * WORLD_DEPTH)
 	set_meta("world_dimensions_metres", Vector2(WORLD_WIDTH, WORLD_DEPTH))
-	set_meta("ground_design", "rocky_asphalt_and_bevelled_interlock_options")
+	set_meta("ground_design", "weathered_grey_interlocked_pavers_default_with_rocky_and_asphalt_options")
 	_build_sky()
 	_ensure_ground_references()
 	_build_player()
@@ -193,7 +193,7 @@ func _build_controls() -> void:
 
 	ground_button = Button.new()
 	ground_button.name = "GroundTypeButton"
-	ground_button.text = "GROUND: ROCKY"
+	ground_button.text = "GROUND: INTERLOCK"
 	ground_button.anchor_left = 1.0
 	ground_button.anchor_top = 0.0
 	ground_button.anchor_right = 1.0
@@ -256,11 +256,13 @@ func _ensure_ground_references() -> void:
 	asphalt_ground = get_node_or_null("RockyGround/AsphaltGround") as MeshInstance3D
 	interlocked_ground = get_node_or_null("RockyGround/InterlockedGround") as MeshInstance3D
 	if is_instance_valid(rocky_ground):
-		rocky_ground.visible = true
+		rocky_ground.visible = ground_mode == 0
 	if is_instance_valid(asphalt_ground):
-		asphalt_ground.visible = false
+		asphalt_ground.visible = ground_mode == 1
 	if is_instance_valid(interlocked_ground):
-		interlocked_ground.visible = false
+		interlocked_ground.visible = ground_mode == 2
+		if ground_mode == 2:
+			interlocked_ground.call("ensure_mesh_built")
 
 
 func _toggle_ground_type() -> void:
