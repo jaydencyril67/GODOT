@@ -264,10 +264,10 @@ func _build_ground_debug_panel(root: Control) -> void:
 	ground_debug_panel = PanelContainer.new()
 	ground_debug_panel.name = "GroundDebugPanel"
 	ground_debug_panel.position = Vector2(18.0, 70.0)
-	ground_debug_panel.custom_minimum_size = Vector2(270.0, 116.0)
-	ground_debug_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ground_debug_panel.custom_minimum_size = Vector2(410.0, 214.0)
+	ground_debug_panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	var panel_style := StyleBoxFlat.new()
-	panel_style.bg_color = Color(0.035, 0.045, 0.055, 0.88)
+	panel_style.bg_color = Color(0.035, 0.045, 0.055, 0.92)
 	panel_style.border_color = Color("#B88A4B")
 	panel_style.set_border_width_all(1)
 	panel_style.set_corner_radius_all(8)
@@ -276,41 +276,78 @@ func _build_ground_debug_panel(root: Control) -> void:
 	panel_style.content_margin_top = 7.0
 	panel_style.content_margin_bottom = 7.0
 	ground_debug_panel.add_theme_stylebox_override("panel", panel_style)
+
+	var panel_content := VBoxContainer.new()
+	panel_content.add_theme_constant_override("separation", 5)
 	ground_debug_label = Label.new()
 	ground_debug_label.name = "GroundDebugStatus"
 	ground_debug_label.add_theme_font_size_override("font_size", 11)
 	ground_debug_label.add_theme_color_override("font_color", Color("#F4EFE6"))
-	ground_debug_label.text = "GROUND DEBUG\nWaiting for input"
-	ground_debug_panel.add_child(ground_debug_label)
+	ground_debug_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	panel_content.add_child(ground_debug_label)
+
+	var copy_button := Button.new()
+	copy_button.name = "CopyGroundDebugReport"
+	copy_button.text = "COPY DEBUG REPORT"
+	copy_button.custom_minimum_size = Vector2(150.0, 30.0)
+	copy_button.mouse_filter = Control.MOUSE_FILTER_STOP
+	_style_button(copy_button)
+	copy_button.pressed.connect(_copy_ground_debug_report)
+	panel_content.add_child(copy_button)
+	ground_debug_panel.add_child(panel_content)
 	root.add_child(ground_debug_panel)
+	_refresh_ground_debug()
+
+
+func _ground_node_report(node_path: String) -> String:
+	var found := get_node_or_null(NodePath(node_path))
+	if found == null:
+		return "%s: NOT FOUND (expected Node3D)" % node_path
+	return "%s: FOUND (%s), visible=%s" % [node_path, found.get_class(), str(found is Node3D and found.visible)]
+
+
+func _get_ground_debug_report() -> String:
+	var button_valid := is_instance_valid(ground_button)
+	var signal_connected := button_valid and ground_button.button_down.is_connected(_toggle_ground_type)
+	var parent_node := get_node_or_null("RockyGround")
+	var mode_name := ["ROCKY", "ASPHALT", "INTERLOCK"][clampi(ground_mode, 0, 2)]
+	var lines := PackedStringArray()
+	lines.append("WORLD GROUND SELECTOR DEBUG")
+	lines.append("Press count: %d" % ground_press_count)
+	lines.append("Button: %s" % ("FOUND" if button_valid else "MISSING"))
+	lines.append("button_down signal: %s" % ("CONNECTED" if signal_connected else "NOT CONNECTED"))
+	lines.append("Current mode index/name: %d / %s" % [ground_mode, mode_name])
+	lines.append("Last status: %s" % ground_debug_status)
+	lines.append("World scene: %s" % scene_file_path)
+	lines.append("Expected parent RockyGround: %s" % ("FOUND (" + parent_node.get_class() + ")" if parent_node != null else "NOT FOUND"))
+	lines.append(_ground_node_report("RockyGround/GroundFloor"))
+	lines.append(_ground_node_report("RockyGround/AsphaltGround"))
+	lines.append(_ground_node_report("RockyGround/InterlockedGround"))
+	lines.append("Expected: all three paths must resolve to Node3D nodes. Asphalt resource: res://scenes/world_ground_asphalt.tscn")
+	if parent_node != null:
+		var child_names := PackedStringArray()
+		for child in parent_node.get_children():
+			child_names.append("%s (%s)" % [child.name, child.get_class()])
+		lines.append("Actual RockyGround children: " + ", ".join(child_names))
+	if not is_instance_valid(rocky_ground) or not is_instance_valid(asphalt_ground) or not is_instance_valid(interlocked_ground):
+		lines.append("Diagnosis: at least one expected ground path did not resolve. Compare the actual child names above with the expected paths.")
+		lines.append("What the selector needs: RockyGround/GroundFloor, RockyGround/AsphaltGround and RockyGround/InterlockedGround, each as a Node3D.")
+	else:
+		lines.append("Diagnosis: all three ground references are valid; inspect signal and mode status if switching still fails.")
+	return "\n".join(lines)
+
+
+func _copy_ground_debug_report() -> void:
+	var report := _get_ground_debug_report()
+	DisplayServer.clipboard_set(report)
+	ground_debug_status = "Debug report copied to clipboard"
 	_refresh_ground_debug()
 
 
 func _refresh_ground_debug() -> void:
 	if not is_instance_valid(ground_debug_label):
 		return
-	var mode_name := "INTERLOCK"
-	if ground_mode == 0:
-		mode_name = "ROCKY"
-	elif ground_mode == 1:
-		mode_name = "ASPHALT"
-	var button_valid := is_instance_valid(ground_button)
-	var signal_connected := button_valid and ground_button.button_down.is_connected(_toggle_ground_type)
-	var rocky_valid := is_instance_valid(rocky_ground)
-	var asphalt_valid := is_instance_valid(asphalt_ground)
-	var interlock_valid := is_instance_valid(interlocked_ground)
-	ground_debug_label.text = "GROUND DEBUG | presses: %d\nButton: %s | signal: %s\nMode: %s | %s\nRocky: %s | Asphalt: %s\nInterlock: %s" % [
-		ground_press_count,
-		"OK" if button_valid else "MISSING",
-		"CONNECTED" if signal_connected else "NOT CONNECTED",
-		mode_name,
-		ground_debug_status,
-		"valid/visible" if rocky_valid and rocky_ground.visible else ("valid/hidden" if rocky_valid else "MISSING"),
-		"valid/visible" if asphalt_valid and asphalt_ground.visible else ("valid/hidden" if asphalt_valid else "MISSING"),
-		"valid/visible" if interlock_valid and interlocked_ground.visible else ("valid/hidden" if interlock_valid else "MISSING")
-	]
-
-
+	ground_debug_label.text = _get_ground_debug_report()
 func _ensure_ground_references() -> void:
 	rocky_ground = get_node_or_null("RockyGround/GroundFloor") as Node3D
 	asphalt_ground = get_node_or_null("RockyGround/AsphaltGround") as Node3D
