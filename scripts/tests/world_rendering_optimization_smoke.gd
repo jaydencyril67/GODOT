@@ -1,6 +1,8 @@
 extends SceneTree
 
 const WORLD_SCENE := "res://scenes/World.tscn"
+const WORLD_WIDTH := 790.569415
+const WORLD_DEPTH := 632.455532
 
 var _world_under_test: Node3D
 
@@ -22,202 +24,125 @@ func _run_smoke_test() -> void:
 	await process_frame
 	await process_frame
 
-	var startup_interlock := _world_under_test.get_node_or_null("RockyGround/InterlockedGround") as MeshInstance3D
-	if startup_interlock == null or not startup_interlock.visible:
-		_fail("World must start with the interlocked paver surface visible.")
-		return
-	var startup_container := startup_interlock.get_node_or_null("InterlockingPaverInstances") as Node3D
-	if startup_container == null or startup_container.get_child_count() != 64:
-		_fail("The default interlocked ground must use sixty-four independently frustum-culled paving chunks.")
-		return
-	var startup_total_instances := 0
-	for chunk_node in startup_container.get_children():
-		var startup_chunk := chunk_node as MultiMeshInstance3D
-		if startup_chunk == null or startup_chunk.multimesh == null:
-			_fail("Every World paving chunk must use a valid MultiMesh.")
-			return
-		if startup_chunk.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
-			_fail("Every World paving chunk must disable shadow casting for mobile performance.")
-			return
-		if not is_equal_approx(startup_chunk.visibility_range_end, 320.0) or not is_equal_approx(startup_chunk.visibility_range_end_margin, 20.0) or startup_chunk.visibility_range_fade_mode != GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF:
-			_fail("Every World paving chunk must stop rendering beyond the configured distance range.")
-			return
-		startup_total_instances += startup_chunk.multimesh.instance_count
-	if startup_total_instances < 100000:
-		_fail("The default interlocked ground must cover the full world with shared MultiMesh pavers.")
-		return
-	var grout_bedding := startup_interlock.get_node_or_null("InterlockingGroutBedding") as MeshInstance3D
-	if grout_bedding == null or not (grout_bedding.mesh is PlaneMesh):
-		_fail("The interlocking gaps must reveal the dark flat grout bedding, not the green floor.")
-		return
-	var startup_pavers := startup_container.get_child(0) as MultiMeshInstance3D
-	if startup_pavers == null:
-		_fail("The first cullable paving chunk is missing.")
-		return
-	var default_paver_material := startup_pavers.material_override as StandardMaterial3D
-	if default_paver_material == null or not is_equal_approx(default_paver_material.roughness, 1.0):
-		_fail("The default interlocked pavers must keep a fully rough stone finish.")
-		return
-
-	# Move once from the default interlock to the green option so the existing
-	# green and asphalt surface checks continue to exercise their own modes.
-	_world_under_test.call("_toggle_ground_type")
 	var rocky_ground := _world_under_test.get_node_or_null("RockyGround/GroundFloor") as MeshInstance3D
 	var asphalt_ground := _world_under_test.get_node_or_null("RockyGround/AsphaltGround") as MeshInstance3D
-	if rocky_ground == null or not (rocky_ground.mesh is PlaneMesh):
-		_fail("The green ground must build as one flat plane at World startup.")
-		return
-	var green_plane := rocky_ground.mesh as PlaneMesh
-	if green_plane.size != Vector2(790.569415, 632.455532) or green_plane.subdivide_width != 1 or green_plane.subdivide_depth != 1:
-		_fail("The green ground plane must retain the World dimensions without terrain subdivisions.")
-		return
-	var green_material := rocky_ground.material_override as StandardMaterial3D
-	if green_material == null or green_material.albedo_texture == null or green_material.vertex_color_use_as_albedo or not is_equal_approx(green_material.roughness, 1.0):
-		_fail("The flat green ground must use its rough, textured natural-colour material.")
-		return
-	var green_texture := green_material.albedo_texture as ImageTexture
-	var green_image := green_texture.get_image() if green_texture != null else null
-	if green_image == null or green_image.get_width() != 256 or green_image.get_height() != 256 or not green_image.has_mipmaps():
-		_fail("The green ground must use its compact 256-by-256 mipmapped surface texture.")
-		return
-	var green_samples := 0
-	var dark_samples := 0
-	var pale_samples := 0
-	var minimum_luminance := INF
-	var maximum_luminance := -INF
-	for sample_y in range(0, green_image.get_height(), 4):
-		for sample_x in range(0, green_image.get_width(), 4):
-			var colour := green_image.get_pixel(sample_x, sample_y)
-			var luminance := colour.r * 0.2126 + colour.g * 0.7152 + colour.b * 0.0722
-			minimum_luminance = minf(minimum_luminance, luminance)
-			maximum_luminance = maxf(maximum_luminance, luminance)
-			if colour.g > colour.r * 1.05 and colour.g > colour.b * 1.02:
-				green_samples += 1
-			if luminance < 0.08:
-				dark_samples += 1
-			if luminance > 0.28:
-				pale_samples += 1
-	if green_samples < 1000 or dark_samples < 100 or pale_samples < 10 or maximum_luminance - minimum_luminance < 0.20:
-		_fail("The green ground is missing its green, near-black, whitish and multigradient colour variation.")
-		return
-	if str(rocky_ground.get_meta("ground_render_strategy", "")) != "single_flat_plane_shared_256px_mipmapped_texture":
-		_fail("The green ground must retain its single-plane, shared-texture rendering strategy.")
-		return
-
-	# The initial interlocked mode has already been checked above. We are now on
-	# the green option, so one toggle must select and build asphalt.
-	_world_under_test.call("_toggle_ground_type")
 	var interlocked_ground := _world_under_test.get_node_or_null("RockyGround/InterlockedGround") as MeshInstance3D
-	if asphalt_ground == null or not asphalt_ground.visible or rocky_ground.visible or interlocked_ground == null or interlocked_ground.visible or not (asphalt_ground.mesh is ArrayMesh):
-		_fail("Selecting asphalt from the green option did not build and reveal the flat asphalt mesh.")
+	if not _verify_authored_ground(rocky_ground, "res://scenes/world_ground_rocky.tscn", "rocky_green", 1, 1):
 		return
-	var asphalt_arrays: Array = asphalt_ground.mesh.surface_get_arrays(0)
-	var asphalt_vertices: PackedVector3Array = asphalt_arrays[Mesh.ARRAY_VERTEX]
-	var asphalt_colours: PackedColorArray = asphalt_arrays[Mesh.ARRAY_COLOR]
-	var asphalt_indices: PackedInt32Array = asphalt_arrays[Mesh.ARRAY_INDEX]
-	if asphalt_vertices.size() != 129 * 105 or asphalt_colours.size() != asphalt_vertices.size() or asphalt_indices.size() != 128 * 104 * 6:
-		_fail("Asphalt must use its indexed 128-by-104 flat vertex-colour grid.")
+	if not _verify_authored_ground(asphalt_ground, "res://scenes/world_ground_asphalt.tscn", "asphalt", 128, 104):
 		return
-	var distinct_asphalt_colours := {}
-	var asphalt_minimum_height := INF
-	var asphalt_maximum_height := -INF
-	var asphalt_minimum_luminance := INF
-	var asphalt_maximum_luminance := -INF
-	for vertex_index in range(asphalt_vertices.size()):
-		var vertex := asphalt_vertices[vertex_index]
-		asphalt_minimum_height = minf(asphalt_minimum_height, vertex.y)
-		asphalt_maximum_height = maxf(asphalt_maximum_height, vertex.y)
-		var colour := asphalt_colours[vertex_index]
-		var colour_key := "%d:%d:%d" % [roundi(colour.r * 255.0), roundi(colour.g * 255.0), roundi(colour.b * 255.0)]
-		distinct_asphalt_colours[colour_key] = true
-		var luminance := colour.r * 0.2126 + colour.g * 0.7152 + colour.b * 0.0722
-		asphalt_minimum_luminance = minf(asphalt_minimum_luminance, luminance)
-		asphalt_maximum_luminance = maxf(asphalt_maximum_luminance, luminance)
-	if absf(asphalt_minimum_height) > 0.0001 or absf(asphalt_maximum_height) > 0.0001:
-		_fail("Asphalt must remain a perfectly flat plane without terrain displacement.")
-		return
-	if distinct_asphalt_colours.size() < 24 or asphalt_maximum_luminance - asphalt_minimum_luminance < 0.035:
-		_fail("Asphalt must retain its dark multicolour, multigradient vertex finish.")
-		return
-	var asphalt_material := asphalt_ground.material_override as StandardMaterial3D
-	if asphalt_material == null or not asphalt_material.vertex_color_use_as_albedo or asphalt_material.albedo_texture != null or not is_equal_approx(asphalt_material.roughness, 1.0) or not is_zero_approx(asphalt_material.metallic):
-		_fail("Asphalt must use texture-free vertex colours, roughness 1.0 and no metallic response.")
-		return
-	if str(asphalt_ground.get_meta("ground_render_strategy", "")) != "single_flat_indexed_vertex_colour_mesh" or bool(asphalt_ground.get_meta("ground_uses_texture", true)):
-		_fail("Asphalt must declare its flat, texture-free vertex-colour rendering strategy.")
-		return
-	var cached_mesh_id := asphalt_ground.mesh.get_instance_id()
-	_world_under_test.call("_toggle_ground_type")
-	if not interlocked_ground.visible or asphalt_ground.visible or rocky_ground.visible:
-		_fail("The World ground selector did not restore the interlocked surface after asphalt.")
-		return
-	var paver_container := interlocked_ground.get_node_or_null("InterlockingPaverInstances") as Node3D
-	if paver_container == null or paver_container.get_child_count() != 64:
-		_fail("Interlocked ground must retain sixty-four independently frustum-culled paver chunks.")
-		return
-	var paver_instances := paver_container.get_child(0) as MultiMeshInstance3D
-	if paver_instances == null or paver_instances.multimesh == null:
-		_fail("Interlocked ground must use valid chunked MultiMesh geometry.")
-		return
-	var total_paver_instances := 0
-	for chunk_node in paver_container.get_children():
-		var chunk := chunk_node as MultiMeshInstance3D
-		if chunk == null or chunk.multimesh == null or chunk.multimesh.mesh != paver_instances.multimesh.mesh:
-			_fail("Every paver chunk must share the same tile mesh resource.")
-			return
-		if chunk.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
-			_fail("Every paver chunk must keep shadow casting disabled.")
-			return
-		if not is_equal_approx(chunk.visibility_range_end, 320.0) or not is_equal_approx(chunk.visibility_range_end_margin, 20.0) or chunk.visibility_range_fade_mode != GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF:
-			_fail("Every paver chunk must retain its distance-based visibility limit.")
-			return
-		total_paver_instances += chunk.multimesh.instance_count
-	if total_paver_instances < 100000:
-		_fail("Chunked interlocked ground has too few pavers to cover the World.")
-		return
-	if not (paver_instances.multimesh.mesh is ArrayMesh):
-		_fail("Interlocked pavers must use one shared authored geometry mesh.")
-		return
-	var paver_material := paver_instances.material_override as StandardMaterial3D
-	if paver_material == null or paver_material.albedo_texture != null or not paver_material.vertex_color_use_as_albedo:
-		_fail("Interlocked pavers must use vertex colours without any texture maps.")
-		return
-	if not is_equal_approx(paver_material.roughness, 1.0):
-		_fail("Interlocked pavers must retain a fully rough weathered stone finish.")
-		return
-	if str(interlocked_ground.get_meta("ground_render_strategy", "")) != "spatially_chunked_flat_paver_multimesh_vertex_colours" or bool(interlocked_ground.get_meta("ground_uses_texture", true)):
-		_fail("Interlocked ground must declare its flat, texture-free MultiMesh rendering strategy.")
-		return
-	var paver_arrays := paver_instances.multimesh.mesh.surface_get_arrays(0)
-	var paver_vertices: PackedVector3Array = paver_arrays[Mesh.ARRAY_VERTEX]
-	var paver_colours: PackedColorArray = paver_arrays[Mesh.ARRAY_COLOR]
-	if paver_vertices.size() != 6 or int(interlocked_ground.get_meta("ground_paver_triangles_per_instance", 0)) != 2:
-		_fail("Every interlocking paver must be a flat two-triangle quad with no bevelled side geometry.")
-		return
-	for vertex in paver_vertices:
-		if not is_equal_approx(vertex.y, paver_vertices[0].y):
-			_fail("All paver vertices must remain on one flat surface plane.")
-			return
-	if paver_colours.is_empty():
-		_fail("Interlocked paver geometry must carry vertex-colour gradients.")
-		return
-	var paver_mesh_id := paver_instances.multimesh.mesh.get_instance_id()
-
-	_world_under_test.call("_toggle_ground_type")
-	if not rocky_ground.visible or asphalt_ground.visible or interlocked_ground.visible:
-		_fail("Switching from interlock did not restore the rocky ground.")
-		return
-	_world_under_test.call("_toggle_ground_type")
-	if asphalt_ground.mesh.get_instance_id() != cached_mesh_id:
-		_fail("Asphalt ground was regenerated instead of reusing its cached mesh.")
-		return
-	_world_under_test.call("_toggle_ground_type")
-	if not interlocked_ground.visible or paver_instances.multimesh.mesh.get_instance_id() != paver_mesh_id:
-		_fail("Interlocked paver geometry was regenerated instead of reusing its cached mesh.")
+	if not _verify_authored_ground(interlocked_ground, "res://scenes/world_ground_interlocked.tscn", "interlocked_pavers", 1, 1):
 		return
 
-	print("WORLD_RENDERING_OPTIMIZATION_SMOKE_TEST: PASS (flat green plane; cached asphalt; flat texture-free colour-defined interlocking pavers)")
+	if rocky_ground.visible or asphalt_ground.visible or not interlocked_ground.visible:
+		_fail("World must start with only its interlocking ground visible.")
+		return
+
+	var floor_collision := _world_under_test.get_node_or_null("RockyGround/FloorCollision") as CollisionShape3D
+	if floor_collision == null or not (floor_collision.shape is BoxShape3D):
+		_fail("World's scene-authored floor collision must remain present.")
+		return
+	var floor_box := floor_collision.shape as BoxShape3D
+	if floor_box.size != Vector3(WORLD_WIDTH, 0.5, WORLD_DEPTH):
+		_fail("World floor collision no longer matches the ground dimensions.")
+		return
+
+	var grass_field := _world_under_test.get_node_or_null("GrassShrubField") as Node3D
+	if grass_field == null or grass_field.scene_file_path != "res://scenes/grass_shrub_field.tscn" or grass_field.get_script() != null:
+		_fail("World grass must remain an authored grass_shrub_field.tscn instance.")
+		return
+
+	var ground_button := _world_under_test.get_node_or_null("WorldControlsLayer/WorldControls/GroundTypeButton") as Button
+	if ground_button == null or ground_button.text != "GROUND: INTERLOCK":
+		_fail("World ground selector must retain interlock as its default option.")
+		return
+
+	var original_mesh_ids := [
+		rocky_ground.mesh.get_instance_id(),
+		asphalt_ground.mesh.get_instance_id(),
+		interlocked_ground.mesh.get_instance_id()
+	]
+	_world_under_test.call("_toggle_ground_type")
+	if not rocky_ground.visible or asphalt_ground.visible or interlocked_ground.visible or ground_button.text != "GROUND: ROCKY":
+		_fail("Ground selector did not switch interlock -> rocky.")
+		return
+	_world_under_test.call("_toggle_ground_type")
+	if rocky_ground.visible or not asphalt_ground.visible or interlocked_ground.visible or ground_button.text != "GROUND: ASPHALT":
+		_fail("Ground selector did not switch rocky -> asphalt.")
+		return
+	_world_under_test.call("_toggle_ground_type")
+	if rocky_ground.visible or asphalt_ground.visible or not interlocked_ground.visible or ground_button.text != "GROUND: INTERLOCK":
+		_fail("Ground selector did not switch asphalt -> interlock.")
+		return
+
+	var current_mesh_ids := [
+		rocky_ground.mesh.get_instance_id(),
+		asphalt_ground.mesh.get_instance_id(),
+		interlocked_ground.mesh.get_instance_id()
+	]
+	if current_mesh_ids != original_mesh_ids:
+		_fail("Changing ground options replaced a pre-authored mesh resource.")
+		return
+
+	print("WORLD_RENDERING_OPTIMIZATION_SMOKE_TEST: PASS (all World grounds are static TSCN PlaneMesh scenes; no runtime mesh builders or textures)")
 	call_deferred("_cleanup_and_exit", 0)
+
+
+func _verify_authored_ground(
+	ground: MeshInstance3D,
+	expected_scene_path: String,
+	expected_surface_type: String,
+	expected_subdivide_width: int,
+	expected_subdivide_depth: int
+) -> bool:
+	if ground == null:
+		_fail("A World ground scene instance is missing: " + expected_surface_type)
+		return false
+	if ground.scene_file_path != expected_scene_path:
+		_fail("Ground is not an instance of its dedicated authored scene: " + expected_scene_path)
+		return false
+	if ground.get_script() != null:
+		_fail("Ground scene has a runtime generator script attached: " + expected_surface_type)
+		return false
+	if ground.get_child_count() != 0:
+		_fail("Ground scene unexpectedly creates child nodes: " + expected_surface_type)
+		return false
+	if not (ground.mesh is PlaneMesh):
+		_fail("Ground must use a PlaneMesh resource authored in its TSCN: " + expected_surface_type)
+		return false
+
+	var plane := ground.mesh as PlaneMesh
+	if plane.size != Vector2(WORLD_WIDTH, WORLD_DEPTH):
+		_fail("Ground PlaneMesh dimensions changed: " + expected_surface_type)
+		return false
+	if plane.subdivide_width != expected_subdivide_width or plane.subdivide_depth != expected_subdivide_depth:
+		_fail("Ground PlaneMesh subdivisions changed: " + expected_surface_type)
+		return false
+
+	var material := ground.material_override as ShaderMaterial
+	if material == null or material.shader == null:
+		_fail("Ground must use its scene-authored ShaderMaterial: " + expected_surface_type)
+		return false
+	var shader_code := material.shader.code
+	if shader_code.contains("sampler2D") or shader_code.contains("texture("):
+		_fail("World ground shaders must remain texture-free: " + expected_surface_type)
+		return false
+	if str(ground.get_meta("ground_surface_type", "")) != expected_surface_type:
+		_fail("Ground scene metadata does not identify the surface: " + expected_surface_type)
+		return false
+	if str(ground.get_meta("ground_render_strategy", "")) != "authored_tscn_plane_shader_colour_no_runtime_mesh_generation":
+		_fail("Ground scene must declare its authored geometry strategy: " + expected_surface_type)
+		return false
+	if bool(ground.get_meta("ground_uses_texture", true)):
+		_fail("Ground scenes must not require image textures: " + expected_surface_type)
+		return false
+	if bool(ground.get_meta("ground_runtime_mesh_generation", true)):
+		_fail("Ground scenes must not generate geometry at runtime: " + expected_surface_type)
+		return false
+	if ground.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
+		_fail("World ground must not cast expensive terrain shadows: " + expected_surface_type)
+		return false
+	return true
 
 
 func _fail(reason: String) -> void:

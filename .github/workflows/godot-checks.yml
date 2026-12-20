@@ -515,7 +515,7 @@ jobs:
   world-rendering-optimization-smoke:
     needs: test-selection
     if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'world-rendering-optimization-smoke') }}
-    name: Indexed terrain meshes and lazy asphalt ground
+    name: Scene-authored World ground surfaces
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
@@ -523,7 +523,7 @@ jobs:
       - name: Run reusable Godot smoke test
         uses: ./.github/actions/godot-smoke-test
         with:
-          test_name: Indexed World ground meshes and on-demand asphalt rendering
+          test_name: Authored World ground TSCN resources and static geometry
           script_path: scripts/tests/world_rendering_optimization_smoke.gd
           pass_marker: "WORLD_RENDERING_OPTIMIZATION_SMOKE_TEST: PASS"
           log_name: world-rendering-optimization-smoke.log

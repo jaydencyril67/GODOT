@@ -1,9 +1,9 @@
 [gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/world.gd" id="1_world"]
-[ext_resource type="Script" path="res://scripts/world/rocky_ground.gd" id="2_rocky_ground"]
-[ext_resource type="Script" path="res://scripts/world/asphalt_ground.gd" id="4_asphalt_ground"]
-[ext_resource type="Script" path="res://scripts/world/interlocked_ground.gd" id="5_interlocked_ground"]
+[ext_resource type="PackedScene" path="res://scenes/world_ground_rocky.tscn" id="2_rocky_ground"]
+[ext_resource type="PackedScene" path="res://scenes/world_ground_asphalt.tscn" id="4_asphalt_ground"]
+[ext_resource type="PackedScene" path="res://scenes/world_ground_interlocked.tscn" id="5_interlocked_ground"]
 [ext_resource type="PackedScene" path="res://scenes/grass_shrub_field.tscn" id="3_grass_shrub_field"]
 
 [sub_resource type="BoxShape3D" id="WorldFloorCollision"]
@@ -28,20 +28,17 @@ position = Vector3(0, -0.25, 0)
 collision_layer = 1
 collision_mask = 1
 
-[node name="GroundFloor" type="MeshInstance3D" parent="RockyGround"]
+[node name="GroundFloor" parent="RockyGround" instance=ExtResource("2_rocky_ground")]
 position = Vector3(0, 0.25, 0)
 visible = false
-script = ExtResource("2_rocky_ground")
 
-[node name="AsphaltGround" type="MeshInstance3D" parent="RockyGround"]
+[node name="AsphaltGround" parent="RockyGround" instance=ExtResource("4_asphalt_ground")]
 position = Vector3(0, 0.25, 0)
 visible = false
-script = ExtResource("4_asphalt_ground")
 
-[node name="InterlockedGround" type="MeshInstance3D" parent="RockyGround"]
+[node name="InterlockedGround" parent="RockyGround" instance=ExtResource("5_interlocked_ground")]
 position = Vector3(0, 0.25, 0)
 visible = true
-script = ExtResource("5_interlocked_ground")
 
 [node name="FloorCollision" type="CollisionShape3D" parent="RockyGround"]
 position = Vector3(0, 0.2, 0)

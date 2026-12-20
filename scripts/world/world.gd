@@ -259,22 +259,14 @@ func _ensure_ground_references() -> void:
 		rocky_ground.visible = ground_mode == 0
 	if is_instance_valid(asphalt_ground):
 		asphalt_ground.visible = ground_mode == 1
-		if ground_mode == 1:
-			asphalt_ground.call("ensure_mesh_built")
 	if is_instance_valid(interlocked_ground):
 		interlocked_ground.visible = ground_mode == 2
-		if ground_mode == 2:
-			interlocked_ground.call("ensure_mesh_built")
 
 
 func _toggle_ground_type() -> void:
 	if not is_instance_valid(rocky_ground) or not is_instance_valid(asphalt_ground) or not is_instance_valid(interlocked_ground):
 		return
 	ground_mode = (ground_mode + 1) % 3
-	if ground_mode == 1:
-		asphalt_ground.call("ensure_mesh_built")
-	elif ground_mode == 2:
-		interlocked_ground.call("ensure_mesh_built")
 	rocky_ground.visible = ground_mode == 0
 	asphalt_ground.visible = ground_mode == 1
 	interlocked_ground.visible = ground_mode == 2
