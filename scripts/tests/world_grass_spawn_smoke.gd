@@ -163,18 +163,31 @@ func _run_smoke_test() -> void:
 
 
 
-# Verify the selectable asphalt surface before checking authored shrub placement and draw-buffer data.
+# Verify the World starts with grey interlocking pavers and retains the other ground options.
 func _verify_asphalt_ground(world: Node3D) -> bool:
 	var rocky_ground := world.get_node_or_null("RockyGround/GroundFloor") as MeshInstance3D
 	var asphalt_ground := world.get_node_or_null("RockyGround/AsphaltGround") as MeshInstance3D
-	if rocky_ground == null or asphalt_ground == null:
-		_fail("World must retain rocky ground and include an AsphaltGround mesh.")
+	var interlocked_ground := world.get_node_or_null("RockyGround/InterlockedGround") as MeshInstance3D
+	if rocky_ground == null or asphalt_ground == null or interlocked_ground == null:
+		_fail("World must retain its green, asphalt and interlocked ground options.")
 		return false
 	if world.get_node_or_null("RockyGround/ConcreteGround") != null:
-		_fail("The old ConcreteGround node must be replaced by AsphaltGround.")
+		_fail("The old ConcreteGround node must remain removed.")
 		return false
-	if not rocky_ground.visible or asphalt_ground.visible or asphalt_ground.mesh != null:
-		_fail("World should start with rocky ground visible and the hidden asphalt mesh unbuilt.")
+	if rocky_ground.visible or asphalt_ground.visible or asphalt_ground.mesh != null or not interlocked_ground.visible:
+		_fail("World should start with only the built interlocked surface visible.")
+		return false
+
+	var paver_instances := interlocked_ground.get_node_or_null("InterlockingPaverInstances") as MultiMeshInstance3D
+	if paver_instances == null or paver_instances.multimesh == null or paver_instances.multimesh.instance_count < 100000:
+		_fail("The default interlocked surface must use the shared high-count MultiMesh.")
+		return false
+	if paver_instances.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_ON:
+		_fail("The default interlocked pavers must cast shadows.")
+		return false
+	var grout_bedding := interlocked_ground.get_node_or_null("InterlockingGroutBedding") as MeshInstance3D
+	if grout_bedding == null or not (grout_bedding.mesh is PlaneMesh):
+		_fail("The interlocking gaps must show the dark grout bedding.")
 		return false
 
 	var floor_collision := world.get_node_or_null("RockyGround/FloorCollision") as CollisionShape3D
@@ -183,12 +196,18 @@ func _verify_asphalt_ground(world: Node3D) -> bool:
 		return false
 
 	var ground_button := world.get_node_or_null("WorldControlsLayer/WorldControls/GroundTypeButton") as Button
-	if ground_button == null or ground_button.text != "GROUND: ROCKY":
-		_fail("The ground selector must remain available with rocky ground as its default.")
+	if ground_button == null or ground_button.text != "GROUND: INTERLOCK":
+		_fail("The ground selector must show interlock as its default.")
+		return false
+
+	# The selector cycles interlock -> green -> asphalt -> interlock.
+	ground_button.emit_signal("pressed")
+	if not rocky_ground.visible or asphalt_ground.visible or interlocked_ground.visible or ground_button.text != "GROUND: ROCKY":
+		_fail("The selector did not switch from interlock to green ground.")
 		return false
 	ground_button.emit_signal("pressed")
-	if not asphalt_ground.visible or rocky_ground.visible or ground_button.text != "GROUND: ASPHALT":
-		_fail("The selector did not switch the World scene to asphalt.")
+	if not asphalt_ground.visible or rocky_ground.visible or interlocked_ground.visible or ground_button.text != "GROUND: ASPHALT":
+		_fail("The selector did not switch from green ground to asphalt.")
 		return false
 	if asphalt_ground.mesh == null or asphalt_ground.mesh.get_surface_count() != 1:
 		_fail("Selecting asphalt did not build one renderable flat surface.")
@@ -234,16 +253,21 @@ func _verify_asphalt_ground(world: Node3D) -> bool:
 
 	var cached_mesh_id := asphalt_ground.mesh.get_instance_id()
 	ground_button.emit_signal("pressed")
-	if not rocky_ground.visible or asphalt_ground.visible or ground_button.text != "GROUND: ROCKY":
-		_fail("The selector did not switch back to rocky ground.")
+	if not interlocked_ground.visible or asphalt_ground.visible or rocky_ground.visible or ground_button.text != "GROUND: INTERLOCK":
+		_fail("The selector did not return to the interlocked default.")
+		return false
+	if interlocked_ground.get_node("InterlockingPaverInstances").multimesh.mesh == null:
+		_fail("Switching back to interlock removed the cached paver mesh.")
+		return false
+	ground_button.emit_signal("pressed")
+	if not rocky_ground.visible or asphalt_ground.visible or interlocked_ground.visible:
+		_fail("The selector did not continue cycling after interlock.")
 		return false
 	ground_button.emit_signal("pressed")
 	if not asphalt_ground.visible or asphalt_ground.mesh.get_instance_id() != cached_mesh_id:
-		_fail("Switching back to asphalt must reuse the already-built mesh.")
+		_fail("Switching back to asphalt must reuse its cached mesh.")
 		return false
 	return true
-
-
 
 func _fail(reason: String) -> void:
 	push_error("WORLD_GRASS_SHRUB_SMOKE_TEST: FAIL - " + reason)
