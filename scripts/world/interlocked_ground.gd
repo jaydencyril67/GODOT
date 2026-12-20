@@ -14,6 +14,15 @@ const CHUNKS_X := 8
 const CHUNKS_Z := 8
 const PAVER_VISIBILITY_RANGE_END := 320.0
 const PAVER_VISIBILITY_RANGE_END_MARGIN := 20.0
+const PAVER_PALETTE := [
+	Color(0.58, 0.61, 0.63),
+	Color(0.63, 0.62, 0.58),
+	Color(0.51, 0.54, 0.56),
+	Color(0.67, 0.66, 0.62),
+	Color(0.55, 0.58, 0.59),
+	Color(0.61, 0.57, 0.52),
+	Color(0.47, 0.50, 0.52)
+]
 
 var _built := false
 
@@ -145,16 +154,7 @@ func _add_flat_triangle(surface: SurfaceTool, a: Vector3, b: Vector3, c: Vector3
 func _tile_colour(index: int) -> Color:
 	var variation_a := _fractional_sine(float(index) * 12.9898)
 	var variation_b := _fractional_sine(float(index) * 78.233 + 19.19)
-	var palette := [
-		Color(0.58, 0.61, 0.63),
-		Color(0.63, 0.62, 0.58),
-		Color(0.51, 0.54, 0.56),
-		Color(0.67, 0.66, 0.62),
-		Color(0.55, 0.58, 0.59),
-		Color(0.61, 0.57, 0.52),
-		Color(0.47, 0.50, 0.52)
-	]
-	var base: Color = palette[int(variation_a * palette.size()) % palette.size()]
+	var base: Color = PAVER_PALETTE[int(variation_a * PAVER_PALETTE.size()) % PAVER_PALETTE.size()]
 	var dusty_wear := maxf(variation_b - 0.73, 0.0) * 0.20
 	base = base.lerp(Color(0.76, 0.73, 0.67), dusty_wear)
 	var brightness := 0.92 + variation_b * 0.12
