@@ -22,6 +22,29 @@ func _run_smoke_test() -> void:
 	await process_frame
 	await process_frame
 
+	var startup_interlock := _world_under_test.get_node_or_null("RockyGround/InterlockedGround") as MeshInstance3D
+	if startup_interlock == null or not startup_interlock.visible:
+		_fail("World must start with the interlocked paver surface visible.")
+		return
+	var startup_pavers := startup_interlock.get_node_or_null("InterlockingPaverInstances") as MultiMeshInstance3D
+	if startup_pavers == null or startup_pavers.multimesh == null or startup_pavers.multimesh.instance_count < 100000:
+		_fail("The default interlocked ground must use one high-count shared MultiMesh.")
+		return
+	if startup_pavers.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_ON:
+		_fail("The default interlocked pavers must cast directional-light shadows.")
+		return
+	var grout_bedding := startup_interlock.get_node_or_null("InterlockingGroutBedding") as MeshInstance3D
+	if grout_bedding == null or not (grout_bedding.mesh is PlaneMesh):
+		_fail("The interlocking gaps must reveal the dark flat grout bedding, not the green floor.")
+		return
+	var default_paver_material := startup_pavers.material_override as StandardMaterial3D
+	if default_paver_material == null or not is_equal_approx(default_paver_material.roughness, 1.0):
+		_fail("The default interlocked pavers must keep a fully rough stone finish.")
+		return
+
+	# Move once from the default interlock to the green option so the existing
+	# green and asphalt surface checks continue to exercise their own modes.
+	_world_under_test.call("_toggle_ground_type")
 	var rocky_ground := _world_under_test.get_node_or_null("RockyGround/GroundFloor") as MeshInstance3D
 	var asphalt_ground := _world_under_test.get_node_or_null("RockyGround/AsphaltGround") as MeshInstance3D
 	if rocky_ground == null or not (rocky_ground.mesh is PlaneMesh):
@@ -125,8 +148,11 @@ func _run_smoke_test() -> void:
 	if paver_material == null or paver_material.albedo_texture != null or not paver_material.vertex_color_use_as_albedo:
 		_fail("Interlocked pavers must use vertex colours without any texture maps.")
 		return
-	if not is_equal_approx(paver_material.roughness, 0.88):
-		_fail("Interlocked pavers must retain a clean, rough stone finish.")
+	if not is_equal_approx(paver_material.roughness, 1.0):
+		_fail("Interlocked pavers must retain a fully rough weathered stone finish.")
+		return
+	if paver_instances.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_ON:
+		_fail("Interlocked pavers must keep shadow casting enabled.")
 		return
 	if str(interlocked_ground.get_meta("ground_render_strategy", "")) != "single_bevelled_paver_mesh_multimesh_vertex_colours" or bool(interlocked_ground.get_meta("ground_uses_texture", true)):
 		_fail("Interlocked ground must declare its bevelled, texture-free MultiMesh rendering strategy.")
