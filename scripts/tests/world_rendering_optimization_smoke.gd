@@ -47,6 +47,10 @@ func _run_smoke_test() -> void:
 	if grout_bedding == null or not (grout_bedding.mesh is PlaneMesh):
 		_fail("The interlocking gaps must reveal the dark flat grout bedding, not the green floor.")
 		return
+	var startup_pavers := startup_container.get_child(0) as MultiMeshInstance3D
+	if startup_pavers == null:
+		_fail("The first cullable paving chunk is missing.")
+		return
 	var default_paver_material := startup_pavers.material_override as StandardMaterial3D
 	if default_paver_material == null or not is_equal_approx(default_paver_material.roughness, 1.0):
 		_fail("The default interlocked pavers must keep a fully rough stone finish.")
