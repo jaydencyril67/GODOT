@@ -12,6 +12,8 @@ const TILE_SURFACE_Y := 0.018
 const BEDDING_HEIGHT := 0.008
 const CHUNKS_X := 8
 const CHUNKS_Z := 8
+const PAVER_VISIBILITY_RANGE_END := 320.0
+const PAVER_VISIBILITY_RANGE_END_MARGIN := 20.0
 
 var _built := false
 
@@ -68,6 +70,8 @@ func ensure_mesh_built() -> void:
 			instance.multimesh = multimesh
 			instance.material_override = shared_material
 			instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			instance.visibility_range_end = PAVER_VISIBILITY_RANGE_END
+			instance.visibility_range_end_margin = PAVER_VISIBILITY_RANGE_END_MARGIN
 			instance.custom_aabb = AABB(
 				Vector3(-chunk_width * 0.5 - TILE_WIDTH, 0.0, -chunk_depth * 0.5 - TILE_DEPTH),
 				Vector3(chunk_width + TILE_WIDTH * 2.0, TILE_SURFACE_Y + 0.01, chunk_depth + TILE_DEPTH * 2.0)
@@ -85,6 +89,8 @@ func ensure_mesh_built() -> void:
 	set_meta("ground_casts_shadows", false)
 	set_meta("ground_paver_instance_count", total_instances)
 	set_meta("ground_paver_chunk_count", CHUNKS_X * CHUNKS_Z)
+	set_meta("ground_paver_visibility_range_end", PAVER_VISIBILITY_RANGE_END)
+	set_meta("ground_paver_visibility_range_end_margin", PAVER_VISIBILITY_RANGE_END_MARGIN)
 	set_meta("ground_paver_triangles_per_instance", 2)
 	_built = true
 
