@@ -11,6 +11,8 @@ const TILE_HEIGHT := 0.20
 const TOP_BEVEL := 0.055
 const CORNER_CUT := 0.055
 const BEDDING_HEIGHT := 0.008
+const CHUNKS_X := 4
+const CHUNKS_Z := 4
 
 var _built := false
 
@@ -24,45 +26,68 @@ func ensure_mesh_built() -> void:
 	var tile_mesh := _build_bevelled_tile_mesh()
 	var columns := ceili(WORLD_WIDTH / TILE_WIDTH)
 	var rows := ceili(WORLD_DEPTH / TILE_DEPTH)
-	var multimesh := MultiMesh.new()
-	multimesh.transform_format = MultiMesh.TRANSFORM_3D
-	multimesh.use_colors = true
-	multimesh.mesh = tile_mesh
-	multimesh.instance_count = columns * rows
+	var chunk_width := WORLD_WIDTH / float(CHUNKS_X)
+	var chunk_depth := WORLD_DEPTH / float(CHUNKS_Z)
+	var shared_material := _build_paver_material()
+	var container := Node3D.new()
+	container.name = "InterlockingPaverInstances"
+	add_child(container)
 
-	var index := 0
-	for row in range(rows):
-		var z := (float(row) + 0.5) * TILE_DEPTH - WORLD_DEPTH * 0.5
-		var stagger := TILE_WIDTH * 0.5 if row % 2 == 1 else 0.0
-		for column in range(columns):
-			var x := (float(column) + 0.5) * TILE_WIDTH - WORLD_WIDTH * 0.5 + stagger
-			multimesh.set_instance_transform(
-				index,
-				Transform3D(Basis.IDENTITY, Vector3(x, 0.0, z))
+	# Separate MultiMeshes allow Godot to frustum-cull distant world regions
+	# independently instead of submitting every paver in the 50-hectare map.
+	var total_instances := 0
+	for chunk_z in range(CHUNKS_Z):
+		var row_start := floori(float(chunk_z * rows) / float(CHUNKS_Z))
+		var row_end := floori(float((chunk_z + 1) * rows) / float(CHUNKS_Z))
+		for chunk_x in range(CHUNKS_X):
+			var column_start := floori(float(chunk_x * columns) / float(CHUNKS_X))
+			var column_end := floori(float((chunk_x + 1) * columns) / float(CHUNKS_X))
+			var chunk_columns := column_end - column_start
+			var chunk_rows := row_end - row_start
+			var chunk_centre_x := -WORLD_WIDTH * 0.5 + (float(chunk_x) + 0.5) * chunk_width
+			var chunk_centre_z := -WORLD_DEPTH * 0.5 + (float(chunk_z) + 0.5) * chunk_depth
+
+			var multimesh := MultiMesh.new()
+			multimesh.transform_format = MultiMesh.TRANSFORM_3D
+			multimesh.use_colors = true
+			multimesh.mesh = tile_mesh
+			multimesh.instance_count = chunk_columns * chunk_rows
+
+			var index := 0
+			for row in range(row_start, row_end):
+				var world_z := (float(row) + 0.5) * TILE_DEPTH - WORLD_DEPTH * 0.5
+				var stagger := TILE_WIDTH * 0.5 if row % 2 == 1 else 0.0
+				for column in range(column_start, column_end):
+					var world_x := (float(column) + 0.5) * TILE_WIDTH - WORLD_WIDTH * 0.5 + stagger
+					var local_position := Vector3(world_x - chunk_centre_x, 0.0, world_z - chunk_centre_z)
+					multimesh.set_instance_transform(index, Transform3D(Basis.IDENTITY, local_position))
+					multimesh.set_instance_color(index, _tile_colour(row * columns + column))
+					index += 1
+
+			var instance := MultiMeshInstance3D.new()
+			instance.name = "PaverChunk_%02d_%02d" % [chunk_z, chunk_x]
+			instance.position = Vector3(chunk_centre_x, 0.0, chunk_centre_z)
+			instance.multimesh = multimesh
+			instance.material_override = shared_material
+			instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+			instance.custom_aabb = AABB(
+				Vector3(-chunk_width * 0.5 - TILE_WIDTH, 0.0, -chunk_depth * 0.5 - TILE_DEPTH),
+				Vector3(chunk_width + TILE_WIDTH * 2.0, TILE_HEIGHT, chunk_depth + TILE_DEPTH * 2.0)
 			)
-			multimesh.set_instance_color(index, _tile_colour(index))
-			index += 1
-
-	var instance := MultiMeshInstance3D.new()
-	instance.name = "InterlockingPaverInstances"
-	instance.multimesh = multimesh
-	instance.material_override = _build_paver_material()
-	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-	instance.custom_aabb = AABB(
-		Vector3(-WORLD_WIDTH * 0.5 - TILE_WIDTH * 0.5, 0.0, -WORLD_DEPTH * 0.5 - TILE_DEPTH * 0.5),
-		Vector3(WORLD_WIDTH + TILE_WIDTH, TILE_HEIGHT, WORLD_DEPTH + TILE_DEPTH)
-	)
-	add_child(instance)
+			container.add_child(instance)
+			total_instances += index
 
 	mesh = null
-	set_meta("ground_render_strategy", "single_bevelled_paver_mesh_multimesh_vertex_colours")
+	container.set_meta("ground_chunk_count", CHUNKS_X * CHUNKS_Z)
+	container.set_meta("ground_paver_instance_count", total_instances)
+	set_meta("ground_render_strategy", "spatially_chunked_bevelled_paver_multimesh_vertex_colours")
 	set_meta("ground_surface", "weathered_mid_grey_interlocking_pavers")
 	set_meta("ground_surface_finish", "vertex_colour_dirt_spots_mineral_grit_and_wear")
 	set_meta("ground_uses_texture", false)
 	set_meta("ground_casts_shadows", true)
-	set_meta("ground_paver_instance_count", index)
+	set_meta("ground_paver_instance_count", total_instances)
+	set_meta("ground_paver_chunk_count", CHUNKS_X * CHUNKS_Z)
 	_built = true
-
 
 func _build_grout_bedding() -> void:
 	var bedding := MeshInstance3D.new()
