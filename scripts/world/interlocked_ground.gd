@@ -167,15 +167,15 @@ func _build_bevelled_tile_mesh() -> ArrayMesh:
 	_add_triangle(
 		surface,
 		Vector3(0.44, spot_y, 0.18),
-		Vector3(0.59, spot_y, 0.15),
 		Vector3(0.51, spot_y, 0.30),
+		Vector3(0.59, spot_y, 0.15),
 		Color(0.62, 0.54, 0.43)
 	)
 	_add_triangle(
 		surface,
 		Vector3(-0.10, spot_y, 0.31),
-		Vector3(0.02, spot_y, 0.27),
 		Vector3(-0.03, spot_y, 0.38),
+		Vector3(0.02, spot_y, 0.27),
 		Color(0.98, 0.97, 0.91)
 	)
 
