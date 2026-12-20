@@ -27,7 +27,7 @@ var ground_button: Button
 var asphalt_ground: MeshInstance3D
 var interlocked_ground: MeshInstance3D
 var rocky_ground: MeshInstance3D
-var ground_mode := 1
+var ground_mode := 2
 var move_axis := Vector2.ZERO
 var yaw := 0.0
 var pitch := 0.0
@@ -193,7 +193,7 @@ func _build_controls() -> void:
 
 	ground_button = Button.new()
 	ground_button.name = "GroundTypeButton"
-	ground_button.text = "GROUND: ASPHALT"
+	ground_button.text = "GROUND: INTERLOCK"
 	ground_button.anchor_left = 1.0
 	ground_button.anchor_top = 0.0
 	ground_button.anchor_right = 1.0
