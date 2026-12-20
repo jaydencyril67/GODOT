@@ -60,8 +60,12 @@ func ensure_mesh_built() -> void:
 				for column in range(column_start, column_end):
 					var world_x := (float(column) + 0.5) * TILE_WIDTH - WORLD_WIDTH * 0.5 + stagger
 					var local_position := Vector3(world_x - chunk_centre_x, 0.0, world_z - chunk_centre_z)
-					multimesh.set_instance_transform(index, Transform3D(Basis.IDENTITY, local_position))
-					multimesh.set_instance_color(index, _tile_colour(row * columns + column))
+					var tile_index := row * columns + column
+					# A half-turn keeps the rectangular brick bond intact while
+					# distributing the shared surface wear in two orientations.
+					var tile_rotation := PI if posmod(tile_index, 2) == 1 else 0.0
+					multimesh.set_instance_transform(index, Transform3D(Basis(Vector3.UP, tile_rotation), local_position))
+					multimesh.set_instance_color(index, _tile_colour(tile_index))
 					index += 1
 
 			var instance := MultiMeshInstance3D.new()
@@ -141,12 +145,39 @@ func _build_bevelled_tile_mesh() -> ArrayMesh:
 		)
 		var inner_tone := face_tone.lerp(Color(0.68, 0.69, 0.68), mineral_grit * 0.045)
 		var outer_tone := face_tone.lerp(Color(0.98, 0.97, 0.92), mineral_grit * 0.04)
+		# Reverse the fan winding so the broad top surfaces receive upward-facing light.
 		_add_gradient_triangle(
 			surface,
 			top[0], face_tone,
-			top[point], inner_tone,
-			top[point + 1], outer_tone
+			top[point + 1], outer_tone,
+			top[point], inner_tone
 		)
+
+	# Sparse colour-only wear marks sit just proud of the otherwise flat face.
+	# They add a few low-cost triangles to the shared tile mesh, not per-tile nodes.
+	var spot_y := TILE_HEIGHT + 0.001
+	_add_quad(
+		surface,
+		Vector3(-0.70, spot_y, -0.25),
+		Vector3(-0.35, spot_y, -0.30),
+		Vector3(-0.27, spot_y, -0.12),
+		Vector3(-0.61, spot_y, -0.07),
+		Color(0.60, 0.56, 0.49)
+	)
+	_add_triangle(
+		surface,
+		Vector3(0.44, spot_y, 0.18),
+		Vector3(0.59, spot_y, 0.15),
+		Vector3(0.51, spot_y, 0.30),
+		Color(0.62, 0.54, 0.43)
+	)
+	_add_triangle(
+		surface,
+		Vector3(-0.10, spot_y, 0.31),
+		Vector3(0.02, spot_y, 0.27),
+		Vector3(-0.03, spot_y, 0.38),
+		Color(0.98, 0.97, 0.91)
+	)
 
 	surface.generate_normals()
 	return surface.commit()
