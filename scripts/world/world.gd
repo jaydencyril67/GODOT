@@ -24,9 +24,9 @@ var joystick: Control
 var jump_button: Button
 var run_button: Button
 var ground_button: Button
-var asphalt_ground: MeshInstance3D
-var interlocked_ground: MeshInstance3D
-var rocky_ground: MeshInstance3D
+var asphalt_ground: Node3D
+var interlocked_ground: Node3D
+var rocky_ground: Node3D
 var ground_mode := 2
 var move_axis := Vector2.ZERO
 var yaw := 0.0
@@ -312,9 +312,9 @@ func _refresh_ground_debug() -> void:
 
 
 func _ensure_ground_references() -> void:
-	rocky_ground = get_node_or_null("RockyGround/GroundFloor") as MeshInstance3D
-	asphalt_ground = get_node_or_null("RockyGround/AsphaltGround") as MeshInstance3D
-	interlocked_ground = get_node_or_null("RockyGround/InterlockedGround") as MeshInstance3D
+	rocky_ground = get_node_or_null("RockyGround/GroundFloor") as Node3D
+	asphalt_ground = get_node_or_null("RockyGround/AsphaltGround") as Node3D
+	interlocked_ground = get_node_or_null("RockyGround/InterlockedGround") as Node3D
 	if is_instance_valid(rocky_ground):
 		rocky_ground.visible = ground_mode == 0
 	if is_instance_valid(asphalt_ground):
