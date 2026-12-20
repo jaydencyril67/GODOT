@@ -178,12 +178,26 @@ func _verify_asphalt_ground(world: Node3D) -> bool:
 		_fail("World should start with only the built interlocked surface visible.")
 		return false
 
-	var paver_instances := interlocked_ground.get_node_or_null("InterlockingPaverInstances") as MultiMeshInstance3D
-	if paver_instances == null or paver_instances.multimesh == null or paver_instances.multimesh.instance_count < 100000:
-		_fail("The default interlocked surface must use the shared high-count MultiMesh.")
+	var paver_container := interlocked_ground.get_node_or_null("InterlockingPaverInstances") as Node3D
+	if paver_container == null or paver_container.get_child_count() != 16:
+		_fail("The default interlocked surface must use sixteen cullable chunks.")
 		return false
-	if paver_instances.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_ON:
-		_fail("The default interlocked pavers must cast shadows.")
+	var paver_instances := paver_container.get_child(0) as MultiMeshInstance3D
+	if paver_instances == null or paver_instances.multimesh == null:
+		_fail("The default interlocked surface must use valid MultiMesh chunks.")
+		return false
+	var total_pavers := 0
+	for chunk_node in paver_container.get_children():
+		var chunk := chunk_node as MultiMeshInstance3D
+		if chunk == null or chunk.multimesh == null or chunk.multimesh.mesh != paver_instances.multimesh.mesh:
+			_fail("All interlocked chunks must share the same paver mesh.")
+			return false
+		if chunk.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_ON:
+			_fail("All default interlocked pavers must cast shadows.")
+			return false
+		total_pavers += chunk.multimesh.instance_count
+	if total_pavers < 100000:
+		_fail("The default interlocked surface must cover the full world.")
 		return false
 	var grout_bedding := interlocked_ground.get_node_or_null("InterlockingGroutBedding") as MeshInstance3D
 	if grout_bedding == null or not (grout_bedding.mesh is PlaneMesh):
@@ -256,9 +270,15 @@ func _verify_asphalt_ground(world: Node3D) -> bool:
 	if not interlocked_ground.visible or asphalt_ground.visible or rocky_ground.visible or ground_button.text != "GROUND: INTERLOCK":
 		_fail("The selector did not return to the interlocked default.")
 		return false
-	if interlocked_ground.get_node("InterlockingPaverInstances").multimesh.mesh == null:
-		_fail("Switching back to interlock removed the cached paver mesh.")
+	var restored_container := interlocked_ground.get_node("InterlockingPaverInstances") as Node3D
+	if restored_container == null or restored_container.get_child_count() != 16:
+		_fail("Switching back to interlock removed its cached chunks.")
 		return false
+	for chunk_node in restored_container.get_children():
+		var restored_chunk := chunk_node as MultiMeshInstance3D
+		if restored_chunk == null or restored_chunk.multimesh.mesh == null:
+			_fail("Switching back to interlock removed the shared paver mesh.")
+			return false
 	ground_button.emit_signal("pressed")
 	if not rocky_ground.visible or asphalt_ground.visible or interlocked_ground.visible:
 		_fail("The selector did not continue cycling after interlock.")
