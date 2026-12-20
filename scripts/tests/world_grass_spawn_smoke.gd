@@ -183,12 +183,21 @@ func _verify_asphalt_ground(world: Node3D) -> bool:
 			_fail("World grounds must be pre-authored PlaneMesh nodes, not runtime-generated geometry.")
 			return false
 		var material := ground.material_override as ShaderMaterial
-		if material == null or material.shader == null or material.shader.code.contains("sampler2D") or material.shader.code.contains("texture("):
-			_fail("World ground shading must be scene-authored and texture-free.")
+		if material == null or material.shader == null:
+			_fail("World ground must keep its scene-authored ShaderMaterial.")
 			return false
-		if bool(ground.get_meta("ground_runtime_mesh_generation", true)) or bool(ground.get_meta("ground_uses_texture", true)):
-			_fail("World ground scene metadata reports runtime geometry or texture generation.")
+		var expects_textures := index == 1
+		var shader_uses_textures := material.shader.code.contains("sampler2D") and material.shader.code.contains("texture(")
+		if shader_uses_textures != expects_textures:
+			_fail("Only the asphalt ground should use imported image textures.")
 			return false
+		if bool(ground.get_meta("ground_runtime_mesh_generation", true)) or bool(ground.get_meta("ground_uses_texture", not expects_textures)) != expects_textures:
+			_fail("World ground metadata must match authored texture use and keep geometry static.")
+			return false
+		if expects_textures:
+			if material.get_shader_parameter("asphalt_albedo_texture") == null or material.get_shader_parameter("asphalt_normal_texture") == null:
+				_fail("Asphalt is missing one of its scene-assigned PBR textures.")
+				return false
 
 	var expected_size := Vector2(790.569415, 632.455532)
 	for ground in grounds:

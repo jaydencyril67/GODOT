@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+<!-- Seamless, low-amplitude tangent-space normal detail for the mineral grain. -->
+<defs>
+  <filter id="asphalt-normal" x="0" y="0" width="512" height="512" color-interpolation-filters="sRGB">
+    <feTurbulence type="fractalNoise" baseFrequency=".38" numOctaves="3" seed="37" stitchTiles="stitch"/>
+    <feColorMatrix type="matrix" values="
+      .16 0 0 0 .42
+      0 .16 0 0 .42
+      0 0 0 0 1
+      0 0 0 1 0"/>
+  </filter>
+</defs>
+<rect width="512" height="512" filter="url(#asphalt-normal)"/>
+</svg>

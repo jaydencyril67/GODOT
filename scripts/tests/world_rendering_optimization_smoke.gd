@@ -27,11 +27,11 @@ func _run_smoke_test() -> void:
 	var rocky_ground := _world_under_test.get_node_or_null("RockyGround/GroundFloor") as MeshInstance3D
 	var asphalt_ground := _world_under_test.get_node_or_null("RockyGround/AsphaltGround") as MeshInstance3D
 	var interlocked_ground := _world_under_test.get_node_or_null("RockyGround/InterlockedGround") as MeshInstance3D
-	if not _verify_authored_ground(rocky_ground, "res://scenes/world_ground_rocky.tscn", "rocky_green", 1, 1):
+	if not _verify_authored_ground(rocky_ground, "res://scenes/world_ground_rocky.tscn", "rocky_green", 1, 1, false):
 		return
-	if not _verify_authored_ground(asphalt_ground, "res://scenes/world_ground_asphalt.tscn", "asphalt", 128, 104):
+	if not _verify_authored_ground(asphalt_ground, "res://scenes/world_ground_asphalt.tscn", "asphalt", 0, 0, true):
 		return
-	if not _verify_authored_ground(interlocked_ground, "res://scenes/world_ground_interlocked.tscn", "interlocked_pavers", 1, 1):
+	if not _verify_authored_ground(interlocked_ground, "res://scenes/world_ground_interlocked.tscn", "interlocked_pavers", 1, 1, false):
 		return
 
 	if rocky_ground.visible or asphalt_ground.visible or not interlocked_ground.visible:
@@ -84,7 +84,7 @@ func _run_smoke_test() -> void:
 		_fail("Changing ground options replaced a pre-authored mesh resource.")
 		return
 
-	print("WORLD_RENDERING_OPTIMIZATION_SMOKE_TEST: PASS (all World grounds are static TSCN PlaneMesh scenes; no runtime mesh builders or textures)")
+	print("WORLD_RENDERING_OPTIMIZATION_SMOKE_TEST: PASS (static TSCN grounds; asphalt uses two mipmapped PBR textures; no runtime mesh generation)")
 	call_deferred("_cleanup_and_exit", 0)
 
 
@@ -93,7 +93,8 @@ func _verify_authored_ground(
 	expected_scene_path: String,
 	expected_surface_type: String,
 	expected_subdivide_width: int,
-	expected_subdivide_depth: int
+	expected_subdivide_depth: int,
+	expected_uses_texture: bool
 ) -> bool:
 	if ground == null:
 		_fail("A World ground scene instance is missing: " + expected_surface_type)
@@ -124,17 +125,28 @@ func _verify_authored_ground(
 		_fail("Ground must use its scene-authored ShaderMaterial: " + expected_surface_type)
 		return false
 	var shader_code := material.shader.code
-	if shader_code.contains("sampler2D") or shader_code.contains("texture("):
-		_fail("World ground shaders must remain texture-free: " + expected_surface_type)
+	var shader_uses_textures := shader_code.contains("sampler2D") and shader_code.contains("texture(")
+	if shader_uses_textures != expected_uses_texture:
+		_fail("Ground texture usage does not match its authored material: " + expected_surface_type)
 		return false
+	if expected_uses_texture:
+		var albedo_texture := material.get_shader_parameter("asphalt_albedo_texture") as Texture2D
+		var normal_texture := material.get_shader_parameter("asphalt_normal_texture") as Texture2D
+		if albedo_texture == null or normal_texture == null:
+			_fail("Asphalt must have both scene-assigned albedo and normal textures.")
+			return false
+		if albedo_texture.get_width() != 512 or albedo_texture.get_height() != 512 or normal_texture.get_width() != 512 or normal_texture.get_height() != 512:
+			_fail("Asphalt PBR textures must both import at 512 x 512.")
+			return false
 	if str(ground.get_meta("ground_surface_type", "")) != expected_surface_type:
 		_fail("Ground scene metadata does not identify the surface: " + expected_surface_type)
 		return false
-	if str(ground.get_meta("ground_render_strategy", "")) != "authored_tscn_plane_shader_colour_no_runtime_mesh_generation":
-		_fail("Ground scene must declare its authored geometry strategy: " + expected_surface_type)
+	var expected_strategy := "authored_tscn_plane_mipmapped_texture_shader_no_runtime_mesh_generation" if expected_uses_texture else "authored_tscn_plane_shader_colour_no_runtime_mesh_generation"
+	if str(ground.get_meta("ground_render_strategy", "")) != expected_strategy:
+		_fail("Ground scene must declare its authored render strategy: " + expected_surface_type)
 		return false
-	if bool(ground.get_meta("ground_uses_texture", true)):
-		_fail("Ground scenes must not require image textures: " + expected_surface_type)
+	if bool(ground.get_meta("ground_uses_texture", not expected_uses_texture)) != expected_uses_texture:
+		_fail("Ground scene texture metadata does not match its material: " + expected_surface_type)
 		return false
 	if bool(ground.get_meta("ground_runtime_mesh_generation", true)):
 		_fail("Ground scenes must not generate geometry at runtime: " + expected_surface_type)

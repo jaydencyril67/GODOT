@@ -1,14 +1,19 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Shader" path="res://shaders/world_ground_asphalt.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" path="res://assets/world/ground/asphalt/asphalt_albedo.svg" id="2_albedo"]
+[ext_resource type="Texture2D" path="res://assets/world/ground/asphalt/asphalt_normal.svg" id="3_normal"]
 
 [sub_resource type="PlaneMesh" id="WorldGroundPlane"]
 size = Vector2(790.569415, 632.455532)
-subdivide_width = 128
-subdivide_depth = 104
+subdivide_width = 0
+subdivide_depth = 0
 
 [sub_resource type="ShaderMaterial" id="WorldGroundMaterial"]
 shader = ExtResource("1_shader")
+shader_parameter/asphalt_albedo_texture = ExtResource("2_albedo")
+shader_parameter/asphalt_normal_texture = ExtResource("3_normal")
+shader_parameter/asphalt_uv_repeat = Vector2(263.523, 210.819)
 
 [node name="AsphaltGround" type="MeshInstance3D"]
 position = Vector3(0, 0, 0)
@@ -16,6 +21,8 @@ mesh = SubResource("WorldGroundPlane")
 material_override = SubResource("WorldGroundMaterial")
 cast_shadow = 0
 metadata/ground_surface_type = "asphalt"
-metadata/ground_render_strategy = "authored_tscn_plane_shader_colour_no_runtime_mesh_generation"
-metadata/ground_uses_texture = false
+metadata/ground_render_strategy = "authored_tscn_plane_mipmapped_texture_shader_no_runtime_mesh_generation"
+metadata/ground_uses_texture = true
+metadata/ground_texture_count = 2
+metadata/ground_texture_tile_metres = 3.0
 metadata/ground_runtime_mesh_generation = false
