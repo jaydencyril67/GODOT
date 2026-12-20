@@ -369,7 +369,7 @@ func _toggle_ground_type() -> void:
 	_ensure_ground_references()
 	if not is_instance_valid(rocky_ground) or not is_instance_valid(asphalt_ground) or not is_instance_valid(interlocked_ground):
 		ground_debug_status = "ERROR: one or more ground nodes missing/wrong type"
-		push_error("[World] Ground selector failed: RockyGround/GroundFloor, AsphaltGround, or InterlockedGround is missing or is not a MeshInstance3D.")
+		push_error("[World] Ground selector failed: RockyGround/GroundFloor, AsphaltGround, or InterlockedGround is missing or is not a Node3D.")
 		_refresh_ground_debug()
 		return
 	if not is_instance_valid(ground_button):
