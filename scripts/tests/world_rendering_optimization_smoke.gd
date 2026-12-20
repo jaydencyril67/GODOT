@@ -103,15 +103,24 @@ func _run_smoke_test() -> void:
 
 	# Advance from the selected green option to the retained asphalt option.
 	_world_under_test.call("_toggle_ground_type")
-	if asphalt_ground == null or not asphalt_ground.visible or rocky_ground.visible or not (asphalt_ground.mesh is ArrayMesh):
-		_fail("Selecting asphalt must reveal its built, flat surface while hiding the green surface.")
+	var interlocked_ground := _world_under_test.get_node_or_null("RockyGround/InterlockedGround") as MeshInstance3D
+	if asphalt_ground == null or asphalt_ground.visible or asphalt_ground.mesh != null or rocky_ground.visible or interlocked_ground == null or not interlocked_ground.visible:
+		_fail("World must start with only its built interlocked ground visible; asphalt stays unbuilt until selected.")
+		return
+	_world_under_test.call("_toggle_ground_type")
+	if not rocky_ground.visible or asphalt_ground.visible or interlocked_ground.visible:
+		_fail("The World ground selector must switch from interlock to the green ground.")
+		return
+	_world_under_test.call("_toggle_ground_type")
+	if not asphalt_ground.visible or rocky_ground.visible or interlocked_ground.visible or not (asphalt_ground.mesh is ArrayMesh):
+		_fail("Selecting asphalt did not build and reveal the flat asphalt mesh.")
 		return
 	var asphalt_arrays: Array = asphalt_ground.mesh.surface_get_arrays(0)
 	var asphalt_vertices: PackedVector3Array = asphalt_arrays[Mesh.ARRAY_VERTEX]
 	var asphalt_colours: PackedColorArray = asphalt_arrays[Mesh.ARRAY_COLOR]
 	var asphalt_indices: PackedInt32Array = asphalt_arrays[Mesh.ARRAY_INDEX]
 	if asphalt_vertices.size() != 129 * 105 or asphalt_colours.size() != asphalt_vertices.size() or asphalt_indices.size() != 128 * 104 * 6:
-		_fail("Asphalt must use its shared indexed 128-by-104 flat vertex-colour grid.")
+		_fail("Asphalt must use its indexed 128-by-104 flat vertex-colour grid.")
 		return
 	var distinct_asphalt_colours := {}
 	var asphalt_minimum_height := INF
@@ -129,7 +138,7 @@ func _run_smoke_test() -> void:
 		asphalt_minimum_luminance = minf(asphalt_minimum_luminance, luminance)
 		asphalt_maximum_luminance = maxf(asphalt_maximum_luminance, luminance)
 	if absf(asphalt_minimum_height) > 0.0001 or absf(asphalt_maximum_height) > 0.0001:
-		_fail("Asphalt must remain a completely flat plane without terrain displacement.")
+		_fail("Asphalt must remain a perfectly flat plane without terrain displacement.")
 		return
 	if distinct_asphalt_colours.size() < 24 or asphalt_maximum_luminance - asphalt_minimum_luminance < 0.035:
 		_fail("Asphalt must retain its dark multicolour, multigradient vertex finish.")
@@ -142,11 +151,9 @@ func _run_smoke_test() -> void:
 		_fail("Asphalt must declare its flat, texture-free vertex-colour rendering strategy.")
 		return
 	var cached_mesh_id := asphalt_ground.mesh.get_instance_id()
-
 	_world_under_test.call("_toggle_ground_type")
-	var interlocked_ground := _world_under_test.get_node_or_null("RockyGround/InterlockedGround") as MeshInstance3D
-	if interlocked_ground == null or not interlocked_ground.visible:
-		_fail("Selecting the third ground mode did not reveal the interlocked surface.")
+	if not interlocked_ground.visible or asphalt_ground.visible or rocky_ground.visible:
+		_fail("The World ground selector did not restore the interlocked surface after asphalt.")
 		return
 	var paver_container := interlocked_ground.get_node_or_null("InterlockingPaverInstances") as Node3D
 	if paver_container == null or paver_container.get_child_count() != 16:
