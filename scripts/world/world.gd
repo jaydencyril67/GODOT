@@ -280,7 +280,7 @@ func _build_ground_debug_panel(root: Control) -> void:
 	ground_debug_label.name = "GroundDebugStatus"
 	ground_debug_label.add_theme_font_size_override("font_size", 11)
 	ground_debug_label.add_theme_color_override("font_color", Color("#F4EFE6"))
-	ground_debug_label.text = "GROUND DEBUG\\nWaiting for input"
+	ground_debug_label.text = "GROUND DEBUG\nWaiting for input"
 	ground_debug_panel.add_child(ground_debug_label)
 	root.add_child(ground_debug_panel)
 	_refresh_ground_debug()
@@ -299,7 +299,7 @@ func _refresh_ground_debug() -> void:
 	var rocky_valid := is_instance_valid(rocky_ground)
 	var asphalt_valid := is_instance_valid(asphalt_ground)
 	var interlock_valid := is_instance_valid(interlocked_ground)
-	ground_debug_label.text = "GROUND DEBUG | presses: %d\\nButton: %s | signal: %s\\nMode: %s | %s\\nRocky: %s | Asphalt: %s\\nInterlock: %s" % [
+	ground_debug_label.text = "GROUND DEBUG | presses: %d\nButton: %s | signal: %s\nMode: %s | %s\nRocky: %s | Asphalt: %s\nInterlock: %s" % [
 		ground_press_count,
 		"OK" if button_valid else "MISSING",
 		"CONNECTED" if signal_connected else "NOT CONNECTED",
