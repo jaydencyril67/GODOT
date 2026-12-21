@@ -5,16 +5,15 @@ const SIDE := 707.1067811865476
 const WIDTH := SIDE
 const DEPTH := SIDE
 const EXPECTED_AREA_SQUARE_METRES := 500000.0
-const COLUMNS := 8
-const ROWS := 8
+const COLUMNS := 6
+const ROWS := 5
 const PLOT_COUNT := COLUMNS * ROWS
-const ROAD_WIDTH := 12.0
+const ROAD_WIDTH := 24.0
 const EDGE_MARGIN := 6.0
-const PLOT_SIDE := (SIDE - 2.0 * EDGE_MARGIN - (COLUMNS + 1) * ROAD_WIDTH) / COLUMNS
-const PLOT_WIDTH := PLOT_SIDE
-const PLOT_DEPTH := PLOT_SIDE
-const COLUMN_PITCH := PLOT_SIDE + ROAD_WIDTH
-const ROW_PITCH := PLOT_SIDE + ROAD_WIDTH
+const PLOT_WIDTH := (WIDTH - 2.0 * EDGE_MARGIN - (COLUMNS + 1) * ROAD_WIDTH) / COLUMNS
+const PLOT_DEPTH := (DEPTH - 2.0 * EDGE_MARGIN - (ROWS + 1) * ROAD_WIDTH) / ROWS
+const COLUMN_PITCH := PLOT_WIDTH + ROAD_WIDTH
+const ROW_PITCH := PLOT_DEPTH + ROAD_WIDTH
 const GRASS_COLOR := "res://Textures/Grass/Grass002_1K-JPG_Color.jpg"
 const GRASS_NORMAL := "res://Textures/Grass/Grass002_1K-JPG_NormalGL.jpg"
 const GRASS_ROUGHNESS := "res://Textures/Grass/Grass002_1K-JPG_Roughness.jpg"
@@ -55,7 +54,7 @@ func _run() -> void:
 
 	var plots := _world.get_node_or_null("WorldPlots") as Node3D
 	if plots == null or plots.get_child_count() != PLOT_COUNT:
-		_fail("World must contain exactly 64 authored square plot surfaces.")
+		_fail("World must contain exactly 30 authored rectangular plot surfaces.")
 		return
 
 	for index in range(PLOT_COUNT):
@@ -86,11 +85,11 @@ func _run() -> void:
 		if material.roughness_texture != load(GRASS_ROUGHNESS) or not material.ao_enabled or material.ao_texture != load(GRASS_AO):
 			_fail("The Grass002 roughness or AO map is missing from " + plot_id)
 			return
-		if not is_equal_approx(plot.scale.x, PLOT_SIDE) or not is_equal_approx(plot.scale.z, PLOT_SIDE) or not is_equal_approx(plot.scale.x, plot.scale.z):
-			_fail("Plot is not a square with equal width and depth: " + plot_id)
+		if not is_equal_approx(plot.scale.x, PLOT_WIDTH) or not is_equal_approx(plot.scale.z, PLOT_DEPTH):
+			_fail("Plot dimensions do not match the enlarged 6 x 5 layout: " + plot_id)
 			return
-		var expected_x := -SIDE * 0.5 + EDGE_MARGIN + ROAD_WIDTH + PLOT_SIDE * 0.5 + float(column) * COLUMN_PITCH
-		var expected_z := -SIDE * 0.5 + EDGE_MARGIN + ROAD_WIDTH + PLOT_SIDE * 0.5 + float(row) * ROW_PITCH
+		var expected_x := -SIDE * 0.5 + EDGE_MARGIN + ROAD_WIDTH + PLOT_WIDTH * 0.5 + float(column) * COLUMN_PITCH
+		var expected_z := -SIDE * 0.5 + EDGE_MARGIN + ROAD_WIDTH + PLOT_DEPTH * 0.5 + float(row) * ROW_PITCH
 		if not is_equal_approx(plot.position.x, expected_x) or not is_equal_approx(plot.position.z, expected_z):
 			_fail("Plot position does not align with the connected street grid: " + plot_id)
 			return
@@ -104,8 +103,13 @@ func _run() -> void:
 	if horizontal == null or vertical == null or horizontal.multimesh == null or vertical.multimesh == null:
 		_fail("The authored asphalt MultiMesh road surfaces are missing.")
 		return
-	if horizontal.multimesh.instance_count != 9 or vertical.multimesh.instance_count != 72:
-		_fail("The authored asphalt scene does not contain all 81 road segments.")
+	if horizontal.multimesh.instance_count != ROWS + 1 or vertical.multimesh.instance_count != (COLUMNS + 1) * ROWS:
+		_fail("The authored asphalt scene does not contain all 41 road segments for the 6 x 5 plot grid.")
+		return
+	var horizontal_mesh := horizontal.multimesh.mesh as PlaneMesh
+	var vertical_mesh := vertical.multimesh.mesh as PlaneMesh
+	if horizontal_mesh == null or vertical_mesh == null or not is_equal_approx(horizontal_mesh.size.x, WIDTH - 2.0 * EDGE_MARGIN) or not is_equal_approx(horizontal_mesh.size.y, ROAD_WIDTH) or not is_equal_approx(vertical_mesh.size.x, ROAD_WIDTH) or not is_equal_approx(vertical_mesh.size.y, PLOT_DEPTH):
+		_fail("The authored asphalt corridors are not twice as wide or no longer align with the enlarged plots.")
 		return
 	var road_material := horizontal.multimesh.mesh.surface_get_material(0) as StandardMaterial3D
 	var vertical_material := vertical.multimesh.mesh.surface_get_material(0) as StandardMaterial3D
@@ -118,10 +122,10 @@ func _run() -> void:
 	if road_material.roughness_texture == null or road_material.roughness_texture.resource_path != ASPHALT_ROUGHNESS or not road_material.ao_enabled or road_material.ao_texture == null or road_material.ao_texture.resource_path != ASPHALT_AO or vertical_material.roughness_texture == null or vertical_material.roughness_texture.resource_path != ASPHALT_ROUGHNESS or not vertical_material.ao_enabled or vertical_material.ao_texture == null or vertical_material.ao_texture.resource_path != ASPHALT_AO:
 		_fail("The uploaded Asphalt023S roughness or AO map is not assigned to the road surface.")
 		return
-	if int(roads.get_meta("road_corridor_count", 0)) != 18 or int(roads.get_meta("road_intersection_count", 0)) != 81:
-		_fail("The asphalt street grid does not border every side of all 64 plots.")
+	if int(roads.get_meta("road_corridor_count", 0)) != 13 or int(roads.get_meta("road_intersection_count", 0)) != 42 or not is_equal_approx(float(roads.get_meta("road_width_metres", 0.0)), ROAD_WIDTH):
+		_fail("The asphalt grid does not preserve all 13 corridors, 42 junctions and 24-metre roads.")
 		return
-	if int(roads.get_meta("asphalt_surface_quad_count", 0)) != 81 or int(roads.get_meta("road_perimeter_side_count", 0)) != 4:
+	if int(roads.get_meta("asphalt_surface_quad_count", 0)) != 41 or int(roads.get_meta("road_perimeter_side_count", 0)) != 4:
 		_fail("The asphalt mesh is missing a plot-to-plot corridor or one of its four outer perimeter roads.")
 		return
 	var road_edge := -SIDE * 0.5 + EDGE_MARGIN
@@ -139,7 +143,7 @@ func _run() -> void:
 		_fail("An old full-field grass or legacy ground node remains.")
 		return
 
-	print("WORLD_GRASS_SPAWN_SMOKE_TEST: PASS (64 authored square grass plots, Grass002 PBR maps, 18 asphalt corridors, 81 authored road segments, four-sided perimeter roads, 50-hectare floor collision, no fences)")
+	print("WORLD_GRASS_SPAWN_SMOKE_TEST: PASS (30 authored rectangular grass plots, Grass002 PBR maps, 13 asphalt corridors, 41 authored road segments, 24-metre roads, four-sided perimeter roads, 50-hectare floor collision, no fences)")
 	_finish(0)
 
 
