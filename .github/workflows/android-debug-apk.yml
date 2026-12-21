@@ -349,8 +349,9 @@ jobs:
             echo "::notice::No GITHUB_RELEASE_TOKEN is configured. The validated APK and checksum remain available as this workflow's artifact for 7 days; release publication is skipped."
           fi
 
-      - name: Publish versioned GitHub Release
+      - name: Publish versioned GitHub Release (optional)
         if: steps.release_token.outputs.available == 'true'
+        continue-on-error: true
         id: publish_release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_RELEASE_TOKEN }}
