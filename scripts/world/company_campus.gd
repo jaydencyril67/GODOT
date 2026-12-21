@@ -3421,7 +3421,7 @@ func _build_phone_controls_batched(root: Control) -> void:
 	phone_control_buttons.append(phone_button)
 	phone_control_buttons.append(fourth_action_button)
 
-	# Use the actual OS Worksite handset model, not a hand-drawn UI substitute.
+	# Use the shared physical handset model, not a hand-drawn UI substitute.
 	# The worksite model supplies its own fixed front-facing camera, metal chassis,
 	# true rounded extrusion, inset bezel, dark glass, side keys and bottom hardware.
 	phone_device = SubViewportContainer.new()
@@ -3430,7 +3430,7 @@ func _build_phone_controls_batched(root: Control) -> void:
 	phone_device.mouse_filter = Control.MOUSE_FILTER_STOP
 	phone_device.focus_mode = Control.FOCUS_NONE
 	phone_device.stretch = true
-	phone_device.set_meta("phone_design", "shared_os_worksite_physical_handset")
+	phone_device.set_meta("phone_design", "shared_phone_handset")
 	phone_device.set_meta("screen_powered", true)
 	phone_device.set_meta("phone_fixed", true)
 	phone_device.z_index = 5
