@@ -8,10 +8,10 @@ const GRASS_TEXTURES := [
 	"res://Textures/Grass/Grass002_1K-JPG_AmbientOcclusion.jpg"
 ]
 const ASPHALT_TEXTURES := [
-	"res://Textures/Asphalt/Asphalt025C_1K-JPG_Color.jpg",
-	"res://Textures/Asphalt/Asphalt025C_1K-JPG_NormalGL.jpg",
-	"res://Textures/Asphalt/Asphalt025C_1K-JPG_Roughness.jpg",
-	"res://Textures/Asphalt/Asphalt025C_1K-JPG_AmbientOcclusion.jpg"
+	"res://Textures/Asphalt/Asphalt023S_1K-JPG_Color.jpg",
+	"res://Textures/Asphalt/Asphalt023S_1K-JPG_NormalGL.jpg",
+	"res://Textures/Asphalt/Asphalt023S_1K-JPG_Roughness.jpg",
+	"res://Textures/Asphalt/Asphalt023S_1K-JPG_AmbientOcclusion.jpg"
 ]
 const REMOVED := [
 	"res://scenes/world_ground_rocky.tscn",
@@ -97,13 +97,13 @@ func _run() -> void:
 	var asphalt_material := horizontal.multimesh.mesh.surface_get_material(0) as StandardMaterial3D
 	var vertical_material := vertical.multimesh.mesh.surface_get_material(0) as StandardMaterial3D
 	if asphalt_material == null or asphalt_material.albedo_texture == null or asphalt_material.albedo_texture.resource_path != ASPHALT_TEXTURES[0] or vertical_material == null or vertical_material.albedo_texture == null or vertical_material.albedo_texture.resource_path != ASPHALT_TEXTURES[0]:
-		_fail("The Asphalt025C color map is not assigned to the road material.")
+		_fail("The Asphalt023S color map is not assigned to the road material.")
 		return
 	if not asphalt_material.normal_enabled or asphalt_material.normal_texture == null or asphalt_material.normal_texture.resource_path != ASPHALT_TEXTURES[1] or not vertical_material.normal_enabled or vertical_material.normal_texture == null or vertical_material.normal_texture.resource_path != ASPHALT_TEXTURES[1]:
-		_fail("The Asphalt025C normal map is not assigned to the road material.")
+		_fail("The Asphalt023S normal map is not assigned to the road material.")
 		return
 	if asphalt_material.roughness_texture == null or asphalt_material.roughness_texture.resource_path != ASPHALT_TEXTURES[2] or not asphalt_material.ao_enabled or asphalt_material.ao_texture == null or asphalt_material.ao_texture.resource_path != ASPHALT_TEXTURES[3] or vertical_material.roughness_texture == null or vertical_material.roughness_texture.resource_path != ASPHALT_TEXTURES[2] or not vertical_material.ao_enabled or vertical_material.ao_texture == null or vertical_material.ao_texture.resource_path != ASPHALT_TEXTURES[3]:
-		_fail("The Asphalt025C roughness/AO maps are not assigned to the road material.")
+		_fail("The Asphalt023S roughness/AO maps are not assigned to the road material.")
 		return
 	if horizontal.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or horizontal.gi_mode != GeometryInstance3D.GI_MODE_DISABLED or vertical.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or vertical.gi_mode != GeometryInstance3D.GI_MODE_DISABLED:
 		_fail("The merged asphalt surface lost its low-overhead render settings.")
@@ -116,7 +116,7 @@ func _run() -> void:
 			_fail("An unrequested World ground or fence node remains: " + node_name)
 			return
 
-	print("WORLD_RENDERING_OPTIMIZATION_SMOKE_TEST: PASS (64 authored square plot scenes, existing Grass002 PBR, one authored 81-segment Asphalt025C PBR road scene with outer perimeter, no fences or legacy surfaces)")
+	print("WORLD_RENDERING_OPTIMIZATION_SMOKE_TEST: PASS (64 authored square plot scenes, existing Grass002 PBR, one authored 81-segment Asphalt023S PBR road scene with outer perimeter, no fences or legacy surfaces)")
 	_finish(0)
 
 

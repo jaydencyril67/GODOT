@@ -34,7 +34,7 @@ metadata/asphalt_surface_quad_count = 81
 metadata/road_perimeter_side_count = 4
 metadata/road_width_metres = 12.0
 metadata/texture_repeat_metres = 3.0
-metadata/asphalt_material = "Asphalt025C_1K_PBR"
+metadata/asphalt_material = "Asphalt023S_1K_PBR"
 metadata/render_strategy = "authored_two_multimesh_instances_shared_pbr_material"
 
 [node name="HorizontalRoads" type="MultiMeshInstance3D" parent="."]

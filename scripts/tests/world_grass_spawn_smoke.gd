@@ -19,10 +19,10 @@ const GRASS_COLOR := "res://Textures/Grass/Grass002_1K-JPG_Color.jpg"
 const GRASS_NORMAL := "res://Textures/Grass/Grass002_1K-JPG_NormalGL.jpg"
 const GRASS_ROUGHNESS := "res://Textures/Grass/Grass002_1K-JPG_Roughness.jpg"
 const GRASS_AO := "res://Textures/Grass/Grass002_1K-JPG_AmbientOcclusion.jpg"
-const ASPHALT_COLOR := "res://Textures/Asphalt/Asphalt025C_1K-JPG_Color.jpg"
-const ASPHALT_NORMAL := "res://Textures/Asphalt/Asphalt025C_1K-JPG_NormalGL.jpg"
-const ASPHALT_ROUGHNESS := "res://Textures/Asphalt/Asphalt025C_1K-JPG_Roughness.jpg"
-const ASPHALT_AO := "res://Textures/Asphalt/Asphalt025C_1K-JPG_AmbientOcclusion.jpg"
+const ASPHALT_COLOR := "res://Textures/Asphalt/Asphalt023S_1K-JPG_Color.jpg"
+const ASPHALT_NORMAL := "res://Textures/Asphalt/Asphalt023S_1K-JPG_NormalGL.jpg"
+const ASPHALT_ROUGHNESS := "res://Textures/Asphalt/Asphalt023S_1K-JPG_Roughness.jpg"
+const ASPHALT_AO := "res://Textures/Asphalt/Asphalt023S_1K-JPG_AmbientOcclusion.jpg"
 
 var _world: Node3D
 
@@ -110,13 +110,13 @@ func _run() -> void:
 	var road_material := horizontal.multimesh.mesh.surface_get_material(0) as StandardMaterial3D
 	var vertical_material := vertical.multimesh.mesh.surface_get_material(0) as StandardMaterial3D
 	if road_material == null or road_material.albedo_texture == null or road_material.albedo_texture.resource_path != ASPHALT_COLOR or vertical_material == null or vertical_material.albedo_texture == null or vertical_material.albedo_texture.resource_path != ASPHALT_COLOR:
-		_fail("The uploaded Asphalt025C color map is not assigned to the road surface.")
+		_fail("The uploaded Asphalt023S color map is not assigned to the road surface.")
 		return
 	if not road_material.normal_enabled or road_material.normal_texture == null or road_material.normal_texture.resource_path != ASPHALT_NORMAL or not vertical_material.normal_enabled or vertical_material.normal_texture == null or vertical_material.normal_texture.resource_path != ASPHALT_NORMAL:
-		_fail("The uploaded Asphalt025C normal map is not assigned to the road surface.")
+		_fail("The uploaded Asphalt023S normal map is not assigned to the road surface.")
 		return
 	if road_material.roughness_texture == null or road_material.roughness_texture.resource_path != ASPHALT_ROUGHNESS or not road_material.ao_enabled or road_material.ao_texture == null or road_material.ao_texture.resource_path != ASPHALT_AO or vertical_material.roughness_texture == null or vertical_material.roughness_texture.resource_path != ASPHALT_ROUGHNESS or not vertical_material.ao_enabled or vertical_material.ao_texture == null or vertical_material.ao_texture.resource_path != ASPHALT_AO:
-		_fail("The uploaded Asphalt025C roughness or AO map is not assigned to the road surface.")
+		_fail("The uploaded Asphalt023S roughness or AO map is not assigned to the road surface.")
 		return
 	if int(roads.get_meta("road_corridor_count", 0)) != 18 or int(roads.get_meta("road_intersection_count", 0)) != 81:
 		_fail("The asphalt street grid does not border every side of all 64 plots.")
