@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://scripts/world/world.gd" id="1_world"]
 [ext_resource type="Texture2D" path="res://Textures/HDRI Environment/DayEnvironmentHDRI057_2K_HDR.exr" id="6_world_hdri"]
 [ext_resource type="PackedScene" path="res://scenes/world/world_plots.tscn" id="7_world_plots"]
+[ext_resource type="PackedScene" path="res://scenes/world/world_asphalt_road_network.tscn" id="8_world_asphalt"]
 
 [sub_resource type="BoxShape3D" id="WorldFloorCollision"]
 size = Vector3(707.1067811865476, 0.5, 707.1067811865476)
@@ -51,3 +52,5 @@ position = Vector3(0, 0.2, 0)
 shape = SubResource("WorldFloorCollision")
 
 [node name="WorldPlots" parent="." instance=ExtResource("7_world_plots")]
+
+[node name="World_Asphalt_Road_Network" parent="." instance=ExtResource("8_world_asphalt")]
