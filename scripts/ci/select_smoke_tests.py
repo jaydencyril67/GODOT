@@ -296,8 +296,8 @@ RULES: dict[str, tuple[str, ...]] = {
     "world-rendering-optimization-smoke": (
         "scenes/World.tscn",
         "scripts/world/world.gd",
-        "Textures/HDRI Environment/DayEnvironmentHDRI095_2K_HDR.exr",
-        "Textures/HDRI Environment/DayEnvironmentHDRI095_2K_HDR.exr.import",
+        "Textures/HDRI Environment/DayEnvironmentHDRI057_2K_HDR.exr",
+        "Textures/HDRI Environment/DayEnvironmentHDRI057_2K_HDR.exr.import",
         "Textures/Grass/Grass002_1K-JPG_Color.jpg",
         "Textures/Grass/Grass002_1K-JPG_NormalGL.jpg",
         "Textures/Grass/Grass002_1K-JPG_Roughness.jpg",

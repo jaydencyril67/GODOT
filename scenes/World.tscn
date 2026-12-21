@@ -5,7 +5,7 @@
 [ext_resource type="Texture2D" path="res://Textures/Grass/Grass002_1K-JPG_NormalGL.jpg" id="3_grass_normal"]
 [ext_resource type="Texture2D" path="res://Textures/Grass/Grass002_1K-JPG_Roughness.jpg" id="4_grass_roughness"]
 [ext_resource type="Texture2D" path="res://Textures/Grass/Grass002_1K-JPG_AmbientOcclusion.jpg" id="5_grass_ao"]
-[ext_resource type="Texture2D" path="res://Textures/HDRI Environment/DayEnvironmentHDRI095_2K_HDR.exr" id="6_world_hdri"]
+[ext_resource type="Texture2D" path="res://Textures/HDRI Environment/DayEnvironmentHDRI057_2K_HDR.exr" id="6_world_hdri"]
 
 [sub_resource type="PlaneMesh" id="GrassGroundPlane"]
 size = Vector2(790.569415, 632.455532)
