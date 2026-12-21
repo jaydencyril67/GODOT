@@ -8,7 +8,7 @@
 [ext_resource type="Texture2D" path="res://Textures/HDRI Environment/DayEnvironmentHDRI057_2K_HDR.exr" id="6_world_hdri"]
 
 [sub_resource type="PlaneMesh" id="GrassGroundPlane"]
-size = Vector2(790.569415, 632.455532)
+size = Vector2(707.1067811865476, 707.1067811865476)
 subdivide_width = 0
 subdivide_depth = 0
 
@@ -20,10 +20,10 @@ normal_enabled = true
 normal_texture = ExtResource("3_grass_normal")
 ao_enabled = true
 ao_texture = ExtResource("5_grass_ao")
-uv1_scale = Vector3(263.523, 210.819, 1.0)
+uv1_scale = Vector3(263.523, 263.523, 1.0)
 
 [sub_resource type="BoxShape3D" id="WorldFloorCollision"]
-size = Vector3(790.569415, 0.5, 632.455532)
+size = Vector3(707.1067811865476, 0.5, 707.1067811865476)
 
 [sub_resource type="PanoramaSkyMaterial" id="WorldHDRIMaterial"]
 panorama = ExtResource("6_world_hdri")

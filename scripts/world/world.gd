@@ -2,9 +2,10 @@ extends Node3D
 
 signal back_requested
 
-# 50 hectares = 500,000 m², retaining the original 5:4 map proportions.
-const WORLD_WIDTH := 790.569415
-const WORLD_DEPTH := 632.455532
+# 50 hectares = 500,000 m². Equal dimensions keep the World perfectly square.
+const WORLD_SIZE := 707.1067811865476
+const WORLD_WIDTH := WORLD_SIZE
+const WORLD_DEPTH := WORLD_SIZE
 const WALK_SPEED := 2.7
 const RUN_SPEED := 5.5
 const WALK_ACCELERATION := 16.0
