@@ -1489,7 +1489,7 @@ func _run_test_body() -> void:
 	var fourth_action_button := campus.find_child("PhoneActionButton4", true, false) as Button
 	var phone_device := campus.find_child("PhoneDevice", true, false) as SubViewportContainer
 	var phone_viewport := campus.find_child("CampusPhoneModelViewport", true, false) as SubViewport
-	var phone_model := campus.find_child("CampusOSWorksiteHandsetModel", true, false) as Node3D
+	var phone_model := campus.find_child("CampusPhoneHandsetModel", true, false) as Node3D
 	var phone_screen_ui := campus.find_child("PhoneScreenUI", true, false) as Panel
 	var phone_home_view := campus.find_child("PhoneHomeScreen", true, false) as Control
 	var explore_app_view := campus.find_child("ExploreAppScreen", true, false) as Control
