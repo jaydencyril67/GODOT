@@ -148,11 +148,6 @@ var last_ground_dashboard_progress_step := -1
 var career: Dictionary = {}
 var api_client
 var current_screen := "menu"
-var world_navigation_debug_active := false
-var world_navigation_debug_layer: CanvasLayer
-var world_navigation_debug_text: TextEdit
-var world_navigation_debug_copy_status: Label
-var world_navigation_debug_entries: Array[String] = []
 var full_name_input: LineEdit
 var company_name_input: LineEdit
 var logo_option: Button
@@ -963,123 +958,7 @@ func _show_menu() -> void:
 
 
 func _open_world() -> void:
-	world_navigation_debug_active = true
-	world_navigation_debug_entries.clear()
-	_record_world_navigation_debug("WORLD BUTTON PRESSED")
-	_record_world_navigation_debug("Button callback: _open_world()")
-	_record_world_navigation_debug("Requested scene: " + WORLD_SCENE_PATH)
-	_record_world_navigation_debug("Resource exists: " + str(ResourceLoader.exists(WORLD_SCENE_PATH)))
-	_record_world_navigation_debug("Current screen before navigation: " + current_screen)
-	_record_world_navigation_debug("Platform: " + OS.get_name())
-	_record_world_navigation_debug("Godot version: " + str(Engine.get_version_info()))
-	_record_world_navigation_debug("Viewport size: " + str(get_viewport().get_visible_rect().size))
-	_record_world_navigation_debug("Frames per second at click: " + str(Engine.get_frames_per_second()))
-	_record_world_navigation_debug("Main node path: " + str(get_path()))
-	_record_world_navigation_debug("Main node process mode: " + str(process_mode))
-	_show_world_navigation_debug_panel()
 	_open_local_world_tool(WORLD_SCENE_PATH, "world", "World", "World")
-
-
-func _record_world_navigation_debug(message: String) -> void:
-	if not world_navigation_debug_active:
-		return
-	var stamp := Time.get_datetime_string_from_system(true)
-	var entry := "[%s] %s" % [stamp, message]
-	world_navigation_debug_entries.append(entry)
-	print("[WORLD NAV DEBUG] " + entry)
-	if is_instance_valid(world_navigation_debug_text):
-		world_navigation_debug_text.text = "\n".join(world_navigation_debug_entries)
-		world_navigation_debug_text.scroll_vertical = maxi(0, world_navigation_debug_text.get_line_count() - 1)
-
-
-func _show_world_navigation_debug_panel() -> void:
-	if is_instance_valid(world_navigation_debug_layer):
-		world_navigation_debug_layer.show()
-		return
-	world_navigation_debug_layer = CanvasLayer.new()
-	world_navigation_debug_layer.name = "World_Navigation_Debug_Layer"
-	world_navigation_debug_layer.layer = 120
-	world_navigation_debug_layer.process_mode = Node.PROCESS_MODE_ALWAYS
-	add_child(world_navigation_debug_layer)
-
-	var backdrop := ColorRect.new()
-	backdrop.name = "World_Navigation_Debug_Backdrop"
-	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	backdrop.color = Color(0.0, 0.0, 0.0, 0.78)
-	backdrop.mouse_filter = Control.MOUSE_FILTER_STOP
-	world_navigation_debug_layer.add_child(backdrop)
-
-	var margin := MarginContainer.new()
-	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	margin.add_theme_constant_override("margin_left", 12)
-	margin.add_theme_constant_override("margin_right", 12)
-	margin.add_theme_constant_override("margin_top", 12)
-	margin.add_theme_constant_override("margin_bottom", 12)
-	world_navigation_debug_layer.add_child(margin)
-
-	var panel := PanelContainer.new()
-	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	var panel_style := StyleBoxFlat.new()
-	panel_style.bg_color = Color("#111820")
-	panel_style.border_color = Color("#C58A3A")
-	panel_style.set_border_width_all(2)
-	panel_style.set_corner_radius_all(12)
-	panel.add_theme_stylebox_override("panel", panel_style)
-	margin.add_child(panel)
-
-	var content := VBoxContainer.new()
-	content.add_theme_constant_override("separation", 8)
-	panel.add_child(content)
-
-	var heading := _label("WORLD NAVIGATION DEBUG", 18, Color("#E5B66D"))
-	content.add_child(heading)
-	var explanation := _label("Diagnostic log stays open while the World scene is being loaded.", 12, Color("#C8C5BE"))
-	content.add_child(explanation)
-
-	world_navigation_debug_text = TextEdit.new()
-	world_navigation_debug_text.name = "WorldNavigationDebugLog"
-	world_navigation_debug_text.editable = false
-	world_navigation_debug_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	world_navigation_debug_text.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	world_navigation_debug_text.custom_minimum_size = Vector2(0, 220)
-	world_navigation_debug_text.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
-	world_navigation_debug_text.add_theme_font_size_override("font_size", 12)
-	content.add_child(world_navigation_debug_text)
-
-	var actions := HBoxContainer.new()
-	actions.add_theme_constant_override("separation", 8)
-	content.add_child(actions)
-
-	var copy_button := Button.new()
-	copy_button.text = "COPY DEBUG LOG"
-	copy_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	copy_button.pressed.connect(_copy_world_navigation_debug_log)
-	actions.add_child(copy_button)
-
-	world_navigation_debug_copy_status = _label("", 11, Color("#8FE5E8"))
-	world_navigation_debug_copy_status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	actions.add_child(world_navigation_debug_copy_status)
-
-	var close_button := Button.new()
-	close_button.text = "CLOSE"
-	close_button.pressed.connect(func() -> void:
-		if is_instance_valid(world_navigation_debug_layer):
-			world_navigation_debug_layer.hide()
-	)
-	actions.add_child(close_button)
-	world_navigation_debug_text.text = "\n".join(world_navigation_debug_entries)
-
-
-func _copy_world_navigation_debug_log() -> void:
-	var log_text := "\n".join(world_navigation_debug_entries)
-	if log_text.is_empty():
-		log_text = "World navigation debug log is empty."
-	DisplayServer.clipboard_set(log_text)
-	if is_instance_valid(world_navigation_debug_copy_status):
-		world_navigation_debug_copy_status.text = "COPIED TO CLIPBOARD"
-
-
 
 
 func _open_worker_model_factory() -> void:
@@ -1087,10 +966,6 @@ func _open_worker_model_factory() -> void:
 
 
 func _open_local_world_tool(scene_path: String, screen_id: String, node_name: String, feature_name: String) -> void:
-	if world_navigation_debug_active and screen_id == "world":
-		_record_world_navigation_debug("Navigation handler entered: _open_local_world_tool()")
-		_record_world_navigation_debug("Arguments: screen_id=%s, node_name=%s, feature_name=%s" % [screen_id, node_name, feature_name])
-		_record_world_navigation_debug("Scene path exists before cleanup: " + str(ResourceLoader.exists(scene_path)))
 	# Standalone development studios share one lifecycle and remain account-free.
 	pending_authenticated_action = ""
 	current_screen = screen_id
@@ -1104,33 +979,12 @@ func _open_local_world_tool(scene_path: String, screen_id: String, node_name: St
 	ui_layer = null
 	ui_root = null
 
-	if world_navigation_debug_active and screen_id == "world":
-		_record_world_navigation_debug("Clearing previous world and menu UI completed.")
-		_record_world_navigation_debug("Loading scene resource now: " + scene_path)
-		var dependencies := ResourceLoader.get_dependencies(scene_path)
-		_record_world_navigation_debug("Scene dependency count: " + str(dependencies.size()))
-		for dependency in dependencies:
-			var dependency_path := str(dependency).get_slice("::", 0)
-			_record_world_navigation_debug("Dependency: " + dependency_path + " | exists=" + str(ResourceLoader.exists(dependency_path)))
-			if ResourceLoader.exists(dependency_path):
-				var dependency_resource := ResourceLoader.load(dependency_path)
-				_record_world_navigation_debug("Dependency load: " + dependency_path + " | " + ("SUCCESS" if dependency_resource != null else "FAILED"))
 	var packed_scene := _load_feature_scene(scene_path, feature_name)
-	if world_navigation_debug_active and screen_id == "world":
-		_record_world_navigation_debug("PackedScene load result: " + ("SUCCESS" if packed_scene != null else "FAILED"))
 	if packed_scene == null:
-		if world_navigation_debug_active and screen_id == "world":
-			_record_world_navigation_debug("STOP: scene resource could not be loaded; returning to landing menu.")
 		_show_menu()
 		return
-	if world_navigation_debug_active and screen_id == "world":
-		_record_world_navigation_debug("PackedScene.instantiate() starting.")
 	local_world_tool = packed_scene.instantiate() as Node3D
-	if world_navigation_debug_active and screen_id == "world":
-		_record_world_navigation_debug("Instance result: " + ("VALID Node3D" if is_instance_valid(local_world_tool) else "INVALID / NOT Node3D"))
 	if not is_instance_valid(local_world_tool):
-		if world_navigation_debug_active and screen_id == "world":
-			_record_world_navigation_debug("STOP: World scene did not instantiate as Node3D.")
 		push_error("[DigitalWorld] %s could not be instantiated." % feature_name)
 		local_world_tool = null
 		_show_menu()
@@ -1140,19 +994,8 @@ func _open_local_world_tool(scene_path: String, screen_id: String, node_name: St
 	if not local_world_tool.is_connected("back_requested", back_callback):
 		local_world_tool.connect("back_requested", back_callback)
 	add_child(local_world_tool)
-	if world_navigation_debug_active and screen_id == "world":
-		_record_world_navigation_debug("World node added to main scene tree.")
-		_record_world_navigation_debug("World node path: " + str(local_world_tool.get_path()))
-		_record_world_navigation_debug("World node visible: " + str(local_world_tool.is_visible_in_tree()))
-		_record_world_navigation_debug("World child count: " + str(local_world_tool.get_child_count()))
-		_record_world_navigation_debug("World process mode: " + str(local_world_tool.process_mode))
-		_record_world_navigation_debug("World process enabled: " + str(local_world_tool.is_processing()))
-		_record_world_navigation_debug("Current screen after navigation: " + current_screen)
-		_record_world_navigation_debug("Scene tree node count: " + str(get_tree().root.get_child_count()))
-		_record_world_navigation_debug("Scene tree current_scene: " + (str(get_tree().current_scene.get_path()) if get_tree().current_scene != null else "<null>"))
-		_record_world_navigation_debug("Navigation handler completed.")
 
- 
+
 func _open_battery_creation_worksite() -> void:
 	# Independent development worksite: no login, career or online-service dependency.
 	pending_authenticated_action = ""
