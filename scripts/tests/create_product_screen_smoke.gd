@@ -38,6 +38,23 @@ func _run_test() -> void:
 		_fail("The authored Product Studio vignette is missing.")
 		return
 
+	if ResourceLoader.exists("res://scenes/os_creation_worksite.tscn") or FileAccess.file_exists("res://scripts/os_creation_worksite.gd"):
+		_fail("The removed OS worksite scene or controller is still present.")
+		return
+	var game_source := FileAccess.get_file_as_string("res://scripts/digitalworld_game.gd")
+	var create_handler_start := game_source.find("func _on_create_category_pressed")
+	var create_handler_end := game_source.find("\nfunc ", create_handler_start + 1)
+	if create_handler_start < 0 or create_handler_end < 0:
+		_fail("The Create-page category handler could not be inspected.")
+		return
+	var create_handler := game_source.substr(create_handler_start, create_handler_end - create_handler_start)
+	if create_handler.contains("_show_os_creation_worksite") or create_handler.contains("_prepare_os_creation_worksite"):
+		_fail("The Operating System card must not launch the deleted OS worksite.")
+		return
+	if not create_handler.contains("creation will be available here"):
+		_fail("The Operating System card must remain as a dummy placeholder.")
+		return
+
 	var signal_state: Dictionary = {"back": 0, "categories": []}
 	product_studio.back_requested.connect(func() -> void:
 		signal_state["back"] = int(signal_state["back"]) + 1
