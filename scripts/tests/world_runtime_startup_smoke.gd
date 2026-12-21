@@ -98,13 +98,25 @@ func _run_smoke_test() -> void:
 	if first_material.albedo_texture.resource_path != GRASS_COLOR:
 		_fail("World plot surfaces are not using the existing AmbientCG grass color map.")
 		return
-	var asphalt := _world.get_node_or_null("World_Asphalt_Road_Network") as MeshInstance3D
-	var asphalt_material := asphalt.material_override as StandardMaterial3D if asphalt != null else null
-	if asphalt == null or asphalt.mesh == null or asphalt_material == null or asphalt_material.albedo_texture == null or asphalt_material.albedo_texture.resource_path != ASPHALT_COLOR:
-		_fail("The uploaded Asphalt025C street surface is missing or not renderable.")
+	var asphalt := _world.get_node_or_null("World_Asphalt_Road_Network") as Node3D
+	if asphalt == null:
+		_fail("The authored Asphalt025C road scene is missing.")
+		return
+	var horizontal_roads := asphalt.get_node_or_null("HorizontalRoads") as MultiMeshInstance3D
+	var vertical_roads := asphalt.get_node_or_null("VerticalRoads") as MultiMeshInstance3D
+	if horizontal_roads == null or vertical_roads == null or horizontal_roads.multimesh == null or vertical_roads.multimesh == null:
+		_fail("The authored asphalt road MultiMeshes are missing.")
+		return
+	if horizontal_roads.multimesh.instance_count != 9 or vertical_roads.multimesh.instance_count != 72:
+		_fail("The authored asphalt scene does not contain all 81 road segments.")
+		return
+	var asphalt_material := horizontal_roads.multimesh.mesh.surface_get_material(0) as StandardMaterial3D
+	var vertical_material := vertical_roads.multimesh.mesh.surface_get_material(0) as StandardMaterial3D
+	if asphalt_material == null or vertical_material == null or asphalt_material.albedo_texture == null or vertical_material.albedo_texture == null or asphalt_material.albedo_texture.resource_path != ASPHALT_COLOR or vertical_material.albedo_texture.resource_path != ASPHALT_COLOR:
+		_fail("The authored Asphalt025C street surfaces are missing their color texture.")
 		return
 	if int(asphalt.get_meta("road_corridor_count", 0)) != 18 or int(asphalt.get_meta("road_intersection_count", 0)) != 81:
-		_fail("The connected street grid did not initialize all road corridors and junctions.")
+		_fail("The authored street grid does not contain all road corridors and junctions.")
 		return
 
 	var player := _world.get_node_or_null("PlayerCharacter") as CharacterBody3D
@@ -131,7 +143,7 @@ func _run_smoke_test() -> void:
 		_fail("World still contains legacy shrubs or alternate ground scenes.")
 		return
 
-	print("WORLD_RUNTIME_STARTUP_SMOKE_TEST: PASS (World loaded; authored HDRI and active first-person camera; mobile controls visible; 40 grass plots; Asphalt025C roads; player moved along a street corridor)")
+	print("WORLD_RUNTIME_STARTUP_SMOKE_TEST: PASS (World loaded; authored HDRI and active first-person camera; mobile controls visible; 64 authored grass plots; authored Asphalt025C road scene; player moved along a street corridor)")
 	call_deferred("_cleanup_and_exit", 0)
 
 
