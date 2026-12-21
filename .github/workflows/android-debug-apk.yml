@@ -364,6 +364,11 @@ jobs:
             exit 1
           fi
 
+          # The verified APK and checksum have already been uploaded as an Actions
+          # artifact. A restricted workflow token must not turn a good APK build
+          # into a failed build; tolerate only this specific permissions error.
+          RELEASE_LOG="$RUNNER_TEMP/github-release-create.log"
+          set +e
           gh release create "$tag" DigitalWorldHQ.apk DigitalWorldHQ.apk.sha256 \
             --target "$GITHUB_SHA" \
             --title "DigitalWorld HQ $APP_VERSION" \
@@ -371,4 +376,16 @@ jobs:
 
           Download DigitalWorldHQ.apk and install it on Android. Android may ask you to confirm installation.
 
-          Android version code: ${{ github.run_number }}"
+          Android version code: ${{ github.run_number }}" >"$RELEASE_LOG" 2>&1
+          RELEASE_STATUS=$?
+          set -e
+          cat "$RELEASE_LOG"
+
+          if [[ "$RELEASE_STATUS" -eq 0 ]]; then
+            exit 0
+          fi
+          if grep -Fq "HTTP 403: Resource not accessible by integration" "$RELEASE_LOG"; then
+            echo "::warning::This workflow token cannot create GitHub Releases. The verified APK and SHA-256 checksum are available in the Actions artifact."
+            exit 0
+          fi
+          exit "$RELEASE_STATUS"
