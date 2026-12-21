@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import fnmatch
 import json
+import re
 import os
 import subprocess
 import sys
@@ -165,6 +166,8 @@ RULES: dict[str, tuple[str, ...]] = {
         "scripts/world/fence_worker_actor.gd",
         "scripts/world/worker_human_motion_layer.gd",
         "scripts/tests/owned_plot_gates_smoke.gd",
+        "scripts/tests/luxury_gate_factory_smoke.gd",
+        "scripts/tests/premium_gate_factory_smoke.gd",
     ),
     "processor-worksite-smoke": (
         "scripts/processor_creation_worksite.gd",
@@ -505,6 +508,39 @@ def emit_github_outputs(selected: set[str], run_project_validation: bool, run_ma
         output.write(f"run_main_scene={'true' if run_main_scene else 'false'}\n")
 
 
+def validate_workflow_test_job_ids() -> None:
+    workflow_path = Path(".github/workflows/godot-checks.yml")
+    if not workflow_path.is_file():
+        raise AssertionError(f"GitHub Actions workflow is missing: {workflow_path}")
+
+    lines = workflow_path.read_text(encoding="utf-8").splitlines()
+    blocks: dict[str, list[str]] = {}
+    current_job = ""
+    for line in lines:
+        match = re.match(r"^  ([a-z0-9][a-z0-9_-]*):\s*$", line)
+        if match:
+            current_job = match.group(1)
+            blocks[current_job] = []
+        elif current_job:
+            blocks[current_job].append(line)
+
+    workflow_test_jobs = {
+        job_id
+        for job_id, block in blocks.items()
+        if any(line.strip() == "needs: test-selection" for line in block)
+        and any("selected_tests" in line for line in block)
+    }
+    selector_jobs = set(ALL_TEST_JOBS)
+    missing = sorted(selector_jobs - workflow_test_jobs)
+    untracked = sorted(workflow_test_jobs - selector_jobs)
+    if missing or untracked:
+        raise AssertionError(
+            "Workflow/selector job mismatch: "
+            f"missing workflow jobs={missing}; untracked workflow jobs={untracked}"
+        )
+    print(f"WORKFLOW SMOKE JOB PARITY: PASS ({len(selector_jobs)} jobs)")
+
+
 def run_self_tests() -> None:
     cases = [
         (
@@ -668,6 +704,13 @@ def run_self_tests() -> None:
             {"owned-plot-gates-smoke", "project-dashboard-smoke", "company-campus-smoke"},
         ),
         (
+            [
+                "scripts/tests/luxury_gate_factory_smoke.gd",
+                "scripts/tests/premium_gate_factory_smoke.gd",
+            ],
+            {"owned-plot-gates-smoke"},
+        ),
+        (
             ["scripts/tests/building_worksite_smoke.gd"],
             {"building-worksite-square-only-smoke"},
         ),
@@ -695,6 +738,7 @@ def run_self_tests() -> None:
                 f"selector self-test failed for {paths}: "
                 f"expected {sorted(expected)}, got {sorted(actual)}"
             )
+    validate_workflow_test_job_ids()
     print(f"SMOKE TEST SELECTOR SELF-TEST: PASS ({len(cases)} cases)")
 
 
