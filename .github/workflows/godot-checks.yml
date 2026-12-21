@@ -527,6 +527,13 @@ jobs:
           script_path: scripts/tests/world_rendering_optimization_smoke.gd
           pass_marker: "WORLD_RENDERING_OPTIMIZATION_SMOKE_TEST: PASS"
           log_name: world-rendering-optimization-smoke.log
+      - name: Smoke-test World runtime startup, camera and mobile controls
+        uses: ./.github/actions/godot-smoke-test
+        with:
+          test_name: World startup creates a visible sky, active player camera and mobile controls
+          script_path: scripts/tests/world_runtime_startup_smoke.gd
+          pass_marker: "WORLD_RUNTIME_STARTUP_SMOKE_TEST: PASS"
+          log_name: world-runtime-startup-smoke.log
   company-campus-smoke:
     needs: test-selection
     if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'company-campus-smoke') }}
