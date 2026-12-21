@@ -79,7 +79,7 @@ jobs:
           cp scripts/camera_worksite_phone_model.gd .ci-camera-worksite/scripts/
           cp scripts/digitalworld_research_manager.gd .ci-camera-worksite/scripts/
           cp scripts/screen_technology_system.gd .ci-camera-worksite/scripts/
-          cp scripts/os_worksite_phone_model.gd .ci-camera-worksite/scripts/
+          cp scripts/phone_handset_model.gd .ci-camera-worksite/scripts/
           cp scripts/tests/camera_creation_worksite_smoke.gd .ci-camera-worksite/scripts/tests/
           cp scenes/camera_creation_worksite.tscn .ci-camera-worksite/scenes/
           cp 'assets/fonts/STIXTwoText[wght].ttf' .ci-camera-worksite/assets/fonts/
