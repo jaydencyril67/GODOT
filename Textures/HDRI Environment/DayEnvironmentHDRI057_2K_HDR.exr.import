@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dojwcfomxxmds"
-path="res://.godot/imported/analog-12.png-0598007d9ce533e633a6befe020c5cd3.ctex"
+uid="uid://7l4123yqcwrs"
+path="res://.godot/imported/DayEnvironmentHDRI057_2K_HDR.exr-ff7c979c40adffa9df0b866034c2719e.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/lock-screen/clocks/analog/analog-12.png"
-dest_files=["res://.godot/imported/analog-12.png-0598007d9ce533e633a6befe020c5cd3.ctex"]
+source_file="res://Textures/HDRI Environment/DayEnvironmentHDRI057_2K_HDR.exr"
+dest_files=["res://.godot/imported/DayEnvironmentHDRI057_2K_HDR.exr-ff7c979c40adffa9df0b866034c2719e.ctex"]
 
 [params]
 
