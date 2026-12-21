@@ -1,7 +1,7 @@
-extends "res://scripts/os_worksite_phone_model.gd"
+extends "res://scripts/phone_handset_model.gd"
 
-# Camera Creation starts from the same finished handset geometry used by the
-# OS worksite, but deliberately leaves both faces free of camera hardware.
+# Camera Creation uses the shared finished handset geometry while leaving
+# both faces free of camera hardware.
 func build_camera_less(screen_texture: Texture2D) -> void:
 	for child in get_children():
 		child.free()
