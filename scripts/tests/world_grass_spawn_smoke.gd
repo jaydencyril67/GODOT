@@ -114,13 +114,13 @@ func _run() -> void:
 	var road_material := horizontal.multimesh.mesh.surface_get_material(0) as StandardMaterial3D
 	var vertical_material := vertical.multimesh.mesh.surface_get_material(0) as StandardMaterial3D
 	if road_material == null or road_material.albedo_texture == null or road_material.albedo_texture.resource_path != ASPHALT_COLOR or vertical_material == null or vertical_material.albedo_texture == null or vertical_material.albedo_texture.resource_path != ASPHALT_COLOR:
-		_fail("The uploaded Asphalt023S color map is not assigned to the road surface.")
+		_fail("The uploaded Asphalt026C color map is not assigned to the road surface.")
 		return
 	if not road_material.normal_enabled or road_material.normal_texture == null or road_material.normal_texture.resource_path != ASPHALT_NORMAL or not vertical_material.normal_enabled or vertical_material.normal_texture == null or vertical_material.normal_texture.resource_path != ASPHALT_NORMAL:
-		_fail("The uploaded Asphalt023S normal map is not assigned to the road surface.")
+		_fail("The uploaded Asphalt026C normal map is not assigned to the road surface.")
 		return
 	if road_material.roughness_texture == null or road_material.roughness_texture.resource_path != ASPHALT_ROUGHNESS or not road_material.ao_enabled or road_material.ao_texture == null or road_material.ao_texture.resource_path != ASPHALT_AO or vertical_material.roughness_texture == null or vertical_material.roughness_texture.resource_path != ASPHALT_ROUGHNESS or not vertical_material.ao_enabled or vertical_material.ao_texture == null or vertical_material.ao_texture.resource_path != ASPHALT_AO:
-		_fail("The uploaded Asphalt023S roughness or AO map is not assigned to the road surface.")
+		_fail("The uploaded Asphalt026C roughness or AO map is not assigned to the road surface.")
 		return
 	if int(roads.get_meta("road_corridor_count", 0)) != 13 or int(roads.get_meta("road_intersection_count", 0)) != 42 or not is_equal_approx(float(roads.get_meta("road_width_metres", 0.0)), ROAD_WIDTH):
 		_fail("The asphalt grid does not preserve all 13 corridors, 42 junctions and 24-metre roads.")
