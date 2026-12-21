@@ -16,7 +16,7 @@ const JoystickScript = preload("res://scripts/world/campus_joystick.gd")
 const HumanoidStepUpController = preload("res://scripts/world/humanoid_step_up_controller.gd")
 const WorldInteractionManagerScript = preload("res://scripts/world/world_interaction_manager.gd")
 const CampusBuildingPlacementManagerScript = preload("res://scripts/world/campus_building_placement_manager.gd")
-const OSPhoneModelScript = preload("res://scripts/os_worksite_phone_model.gd")
+const PhoneHandsetModelScript = preload("res://scripts/phone_handset_model.gd")
 const OwnedPlotGateConstructionManagerScript = preload("res://scripts/world/owned_plot_gate_construction_manager.gd")
 const AuthoredSceneLoader = preload("res://scripts/core/authored_scene_loader.gd")
 const CAMPUS_WOODEN_GATE_SCENE_PATH := "res://scenes/gates/wooden_plot_gate.tscn"
@@ -3448,9 +3448,9 @@ func _build_phone_controls_batched(root: Control) -> void:
 	phone_viewport.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
 	phone_device.add_child(phone_viewport)
 
-	phone_model = OSPhoneModelScript.new() as Node3D
-	phone_model.name = "CampusOSWorksiteHandsetModel"
-	phone_model.set_meta("handset_source", "res://scripts/os_worksite_phone_model.gd")
+	phone_model = PhoneHandsetModelScript.new() as Node3D
+	phone_model.name = "CampusPhoneHandsetModel"
+	phone_model.set_meta("handset_source", "res://scripts/phone_handset_model.gd")
 	phone_model.set_meta("rotation_locked", true)
 	phone_viewport.add_child(phone_model)
 	phone_model.call("build", _create_phone_screen_texture())
