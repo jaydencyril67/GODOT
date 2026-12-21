@@ -30,8 +30,6 @@ const WORLD_PLOT_WIDTH := WORLD_PLOT_SIDE
 const WORLD_PLOT_DEPTH := WORLD_PLOT_SIDE
 const WORLD_PLOT_COLUMN_PITCH := WORLD_PLOT_SIDE + WORLD_ROAD_WIDTH
 const WORLD_PLOT_ROW_PITCH := WORLD_PLOT_SIDE + WORLD_ROAD_WIDTH
-const WORLD_ASPHALT_TEXTURE_REPEAT_METRES := 3.0
-const WORLD_ASPHALT_MATERIAL = preload("res://scenes/world/world_asphalt_material.tres")
 
 var player: CharacterBody3D
 var camera: Camera3D
@@ -122,7 +120,6 @@ func _ready() -> void:
 		world_plots.set_meta("plot_grid_rows", WORLD_PLOT_ROWS)
 	else:
 		push_error("[World] The authored 40-plot WorldPlots scene is missing.")
-	_build_asphalt_road_network()
 	_build_player()
 	_build_controls()
 	_ensure_movement_input_actions()
@@ -132,93 +129,6 @@ func _ready() -> void:
 	if not OS.has_feature("mobile"):
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
-
-
-func _build_asphalt_road_network() -> void:
-	var road_surface := SurfaceTool.new()
-	road_surface.begin(Mesh.PRIMITIVE_TRIANGLES)
-	road_surface.set_material(WORLD_ASPHALT_MATERIAL)
-
-	var road_min_x := -WORLD_WIDTH * 0.5 + WORLD_PLOT_EDGE_MARGIN
-	var road_max_x := WORLD_WIDTH * 0.5 - WORLD_PLOT_EDGE_MARGIN
-	var road_min_z := -WORLD_DEPTH * 0.5 + WORLD_PLOT_EDGE_MARGIN
-
-	# Horizontal lanes include the top and bottom perimeter roads, as well as
-	# every internal road between adjacent plot rows.
-	for road_row_index in range(WORLD_PLOT_ROWS + 1):
-		var road_z_min := road_min_z + float(road_row_index) * WORLD_PLOT_ROW_PITCH
-		_append_world_asphalt_quad(
-			road_surface,
-			road_min_x,
-			road_max_x,
-			road_z_min,
-			road_z_min + WORLD_ROAD_WIDTH
-		)
-
-	# Every vertical lane is split into plot-height segments. This leaves the
-	# horizontal lanes as the shared junction surface, with no overlapping faces.
-	# The first and last vertical lanes form the left and right perimeter roads.
-	for road_column_index in range(WORLD_PLOT_COLUMNS + 1):
-		var road_x_min := road_min_x + float(road_column_index) * WORLD_PLOT_COLUMN_PITCH
-		var road_x_max := road_x_min + WORLD_ROAD_WIDTH
-		for plot_row_index in range(WORLD_PLOT_ROWS):
-			var plot_row_min_z := road_min_z + WORLD_ROAD_WIDTH + float(plot_row_index) * WORLD_PLOT_ROW_PITCH
-			var plot_row_max_z := plot_row_min_z + WORLD_PLOT_DEPTH
-			_append_world_asphalt_quad(
-				road_surface,
-				road_x_min,
-				road_x_max,
-				plot_row_min_z,
-				plot_row_max_z
-			)
-
-	road_surface.generate_normals()
-	var road_instance := MeshInstance3D.new()
-	road_instance.name = "World_Asphalt_Road_Network"
-	road_instance.mesh = road_surface.commit()
-	if road_instance.mesh == null:
-		push_error("[World] Failed to build the connected asphalt road mesh.")
-		return
-	road_instance.material_override = WORLD_ASPHALT_MATERIAL
-	road_instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	road_instance.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-	road_instance.set_meta("road_corridor_count", WORLD_PLOT_COLUMNS + WORLD_PLOT_ROWS + 2)
-	road_instance.set_meta("road_intersection_count", (WORLD_PLOT_COLUMNS + 1) * (WORLD_PLOT_ROWS + 1))
-	road_instance.set_meta("asphalt_surface_quad_count", (WORLD_PLOT_ROWS + 1) + (WORLD_PLOT_COLUMNS + 1) * WORLD_PLOT_ROWS)
-	road_instance.set_meta("road_perimeter_side_count", 4)
-	road_instance.set_meta("road_width_metres", WORLD_ROAD_WIDTH)
-	road_instance.set_meta("texture_repeat_metres", WORLD_ASPHALT_TEXTURE_REPEAT_METRES)
-	road_instance.set_meta("asphalt_material", "Asphalt025C_1K_PBR")
-	road_instance.set_meta("render_strategy", "single_merged_mesh_shared_pbr_material")
-	add_child(road_instance)
-
-func _append_world_asphalt_quad(
-	surface: SurfaceTool,
-	min_x: float,
-	max_x: float,
-	min_z: float,
-	max_z: float
-) -> void:
-	var a := Vector3(min_x, 0.035, min_z)
-	var b := Vector3(min_x, 0.035, max_z)
-	var c := Vector3(max_x, 0.035, max_z)
-	var d := Vector3(max_x, 0.035, min_z)
-	var min_uv_x := min_x / WORLD_ASPHALT_TEXTURE_REPEAT_METRES
-	var max_uv_x := max_x / WORLD_ASPHALT_TEXTURE_REPEAT_METRES
-	var min_uv_z := min_z / WORLD_ASPHALT_TEXTURE_REPEAT_METRES
-	var max_uv_z := max_z / WORLD_ASPHALT_TEXTURE_REPEAT_METRES
-	surface.set_uv(Vector2(min_uv_x, min_uv_z))
-	surface.add_vertex(a)
-	surface.set_uv(Vector2(min_uv_x, max_uv_z))
-	surface.add_vertex(b)
-	surface.set_uv(Vector2(max_uv_x, max_uv_z))
-	surface.add_vertex(c)
-	surface.set_uv(Vector2(min_uv_x, min_uv_z))
-	surface.add_vertex(a)
-	surface.set_uv(Vector2(max_uv_x, max_uv_z))
-	surface.add_vertex(c)
-	surface.set_uv(Vector2(max_uv_x, min_uv_z))
-	surface.add_vertex(d)
 
 
 func _build_player() -> void:
