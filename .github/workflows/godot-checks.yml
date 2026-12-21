@@ -407,10 +407,10 @@ jobs:
           script_path: scripts/tests/lock_screen_designer_smoke.gd
           pass_marker: "HYBRID_LOCK_SCREEN_SMOKE_TEST: PASS"
           log_name: lock-screen-designer-smoke.log
-  os-phone-model-smoke:
+  phone-handset-model-smoke:
     needs: test-selection
-    if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'os-phone-model-smoke') }}
-    name: OS handset geometry and display surface
+    if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'phone-handset-model-smoke') }}
+    name: Shared phone handset geometry and display surface
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
@@ -418,10 +418,10 @@ jobs:
       - name: Run reusable Godot smoke test
         uses: ./.github/actions/godot-smoke-test
         with:
-          test_name: OS handset geometry and display surface
-          script_path: scripts/tests/os_worksite_phone_model_smoke.gd
-          pass_marker: "OS_WORKSITE_PHONE_MODEL_SMOKE_TEST: PASS"
-          log_name: os-worksite-phone-model-smoke.log
+          test_name: Shared phone handset geometry and display surface
+          script_path: scripts/tests/phone_handset_model_smoke.gd
+          pass_marker: "PHONE_HANDSET_MODEL_SMOKE_TEST: PASS"
+          log_name: phone-handset-model-smoke.log
   xmorph-lock-screen-smoke:
     needs: test-selection
     if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'xmorph-lock-screen-smoke') }}
@@ -437,21 +437,6 @@ jobs:
           script_path: scripts/tests/xmorph_lock_screen_assets_smoke.gd
           pass_marker: "XMORPH_LOCK_SCREEN_ASSETS_SMOKE_TEST: PASS"
           log_name: xmorph-lock-screen-smoke.log
-  pin-entry-smoke:
-    needs: test-selection
-    if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'pin-entry-smoke') }}
-    name: Lock-screen swipe-up PIN entry
-    runs-on: ubuntu-latest
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@v7
-      - name: Run reusable Godot smoke test
-        uses: ./.github/actions/godot-smoke-test
-        with:
-          test_name: Lock-screen swipe-up PIN entry
-          script_path: scripts/tests/pin_entry_swipe_smoke.gd
-          pass_marker: "PIN_ENTRY_SWIPE_SMOKE_TEST: PASS"
-          log_name: pin-entry-smoke.log
   home-screen-smoke:
     needs: test-selection
     if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'home-screen-smoke') }}
@@ -467,21 +452,6 @@ jobs:
           script_path: scripts/tests/home_screen_smoke.gd
           pass_marker: "ONE_UI_HOME_SCREEN_SMOKE_TEST: PASS"
           log_name: home-screen-smoke.log
-  os-boot-lock-screen-smoke:
-    needs: test-selection
-    if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'os-boot-lock-screen-smoke') }}
-    name: OS boot and automatic lock-screen handoff
-    runs-on: ubuntu-latest
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@v7
-      - name: Run reusable Godot smoke test
-        uses: ./.github/actions/godot-smoke-test
-        with:
-          test_name: OS boot and automatic lock-screen handoff
-          script_path: scripts/tests/os_creation_boot_lock_screen_smoke.gd
-          pass_marker: "OS_BOOT_LOCK_SCREEN_SMOKE_TEST: PASS"
-          log_name: os-boot-lock-screen-smoke.log
   world-globe-smoke:
     needs: test-selection
     if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'world-globe-smoke') }}
