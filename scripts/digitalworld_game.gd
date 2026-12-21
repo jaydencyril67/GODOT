@@ -256,13 +256,11 @@ func _load_feature_scene(scene_path: String, feature_name: String) -> PackedScen
 	# Authored TSCN resources are loaded directly. SmartCache is reserved for
 	# durable generated-world snapshots, career data and remote asset recovery;
 	# it must not serialize or maintain a second cache for authored Worksite UI.
-	if not ResourceLoader.exists(scene_path, "PackedScene"):
-		push_error("[DigitalWorld] %s scene resource does not exist: %s." % [feature_name, scene_path])
-		return null
-	# Reuse Godot's imported resource cache for authored scenes. Deep cache bypass
-	# can force duplicate dependency loads (notably imported textures) during a
-	# live menu-to-scene transition on mobile.
-	var scene_resource := ResourceLoader.load(scene_path, "PackedScene") as PackedScene
+	var scene_resource := ResourceLoader.load(
+		scene_path,
+		"PackedScene",
+		ResourceLoader.CACHE_MODE_IGNORE_DEEP
+	) as PackedScene
 	if scene_resource == null:
 		push_error("[DigitalWorld] Failed to load %s from %s." % [feature_name, scene_path])
 		return null
