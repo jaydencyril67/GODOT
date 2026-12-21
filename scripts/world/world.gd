@@ -97,6 +97,7 @@ func _ready() -> void:
 	_build_player()
 	_build_controls()
 	_ensure_movement_input_actions()
+	set_process(true)
 	set_process_input(true)
 	set_physics_process(true)
 	if not OS.has_feature("mobile"):
