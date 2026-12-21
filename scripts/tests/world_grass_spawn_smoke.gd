@@ -1,16 +1,35 @@
 extends SceneTree
+
 const WORLD := "res://scenes/World.tscn"
 const SIDE := 707.1067811865476
 const WIDTH := SIDE
 const DEPTH := SIDE
 const EXPECTED_AREA_SQUARE_METRES := 500000.0
-const COLOR := "res://Textures/Grass/Grass002_1K-JPG_Color.jpg"
-const NORMAL := "res://Textures/Grass/Grass002_1K-JPG_NormalGL.jpg"
-const ROUGHNESS := "res://Textures/Grass/Grass002_1K-JPG_Roughness.jpg"
-const AO := "res://Textures/Grass/Grass002_1K-JPG_AmbientOcclusion.jpg"
+const COLUMNS := 8
+const ROWS := 5
+const PLOT_COUNT := COLUMNS * ROWS
+const ROAD_WIDTH := 12.0
+const EDGE_MARGIN := 6.0
+const PLOT_WIDTH := (SIDE - 2.0 * EDGE_MARGIN - (COLUMNS - 1) * ROAD_WIDTH) / COLUMNS
+const PLOT_DEPTH := (SIDE - 2.0 * EDGE_MARGIN - (ROWS - 1) * ROAD_WIDTH) / ROWS
+const COLUMN_PITCH := PLOT_WIDTH + ROAD_WIDTH
+const ROW_PITCH := PLOT_DEPTH + ROAD_WIDTH
+const GRASS_COLOR := "res://Textures/Grass/Grass002_1K-JPG_Color.jpg"
+const GRASS_NORMAL := "res://Textures/Grass/Grass002_1K-JPG_NormalGL.jpg"
+const GRASS_ROUGHNESS := "res://Textures/Grass/Grass002_1K-JPG_Roughness.jpg"
+const GRASS_AO := "res://Textures/Grass/Grass002_1K-JPG_AmbientOcclusion.jpg"
+const ASPHALT_COLOR := "res://Textures/Asphalt/Asphalt025C_1K-JPG_Color.jpg"
+const ASPHALT_NORMAL := "res://Textures/Asphalt/Asphalt025C_1K-JPG_NormalGL.jpg"
+const ASPHALT_ROUGHNESS := "res://Textures/Asphalt/Asphalt025C_1K-JPG_Roughness.jpg"
+const ASPHALT_AO := "res://Textures/Asphalt/Asphalt025C_1K-JPG_AmbientOcclusion.jpg"
+
 var _world: Node3D
+
+
 func _initialize() -> void:
 	call_deferred("_run")
+
+
 func _run() -> void:
 	var packed := load(WORLD) as PackedScene
 	if packed == null:
@@ -23,50 +42,95 @@ func _run() -> void:
 	root.add_child(_world)
 	await process_frame
 	await process_frame
+
 	var body := _world.get_node_or_null("WorldGround") as StaticBody3D
-	var ground := _world.get_node_or_null("WorldGround/GrassGround") as MeshInstance3D
-	if body == null or ground == null or not (ground.mesh is PlaneMesh):
-		_fail("The single authored grass PlaneMesh is missing.")
+	var collision := _world.get_node_or_null("WorldGround/FloorCollision") as CollisionShape3D
+	if body == null or collision == null or body.get_child_count() != 1:
+		_fail("World must retain its single ground collision without a full-field grass mesh.")
 		return
-	var plane := ground.mesh as PlaneMesh
-	if plane.size != Vector2(WIDTH, DEPTH):
-		_fail("The grass ground no longer covers the complete World.")
+	if not (collision.shape is BoxShape3D) or (collision.shape as BoxShape3D).size != Vector3(WIDTH, 0.5, DEPTH):
+		_fail("The floor collision no longer covers the complete 50-hectare World.")
 		return
-	var material := ground.material_override as StandardMaterial3D
-	if material == null or material.albedo_texture != load(COLOR):
-		_fail("The AmbientCG color map is not on the World ground.")
+
+	var plots := _world.get_node_or_null("WorldPlots") as Node3D
+	if plots == null or plots.get_child_count() != PLOT_COUNT:
+		_fail("World must contain exactly 40 authored plot surfaces.")
 		return
-	if not material.normal_enabled or material.normal_texture != load(NORMAL):
-		_fail("The AmbientCG NormalGL map is missing.")
+
+	for index in range(PLOT_COUNT):
+		var row := int(floor(float(index) / float(COLUMNS)))
+		var column := index % COLUMNS
+		var plot_id := "WORLD-%02d" % (index + 1)
+		var plot := plots.get_node_or_null("Plot_%02d" % (index + 1)) as Node3D
+		if plot == null or str(plot.get_meta("plot_id", "")) != plot_id:
+			_fail("The authored plot is missing or has an incorrect ID: " + plot_id)
+			return
+		if plot.get_child_count() != 1:
+			_fail("Plots must remain unfenced and contain only their grass ground: " + plot_id)
+			return
+		var ground := plot.get_node_or_null("PlotGround") as MeshInstance3D
+		if ground == null or not (ground.mesh is PlaneMesh):
+			_fail("The grass PlaneMesh is missing from " + plot_id)
+			return
+		if (ground.mesh as PlaneMesh).size != Vector2.ONE:
+			_fail("The reusable plot ground mesh changed its unit dimensions: " + plot_id)
+			return
+		var material := ground.material_override as StandardMaterial3D
+		if material == null or material.albedo_texture != load(GRASS_COLOR):
+			_fail("The Grass002 color map is missing from " + plot_id)
+			return
+		if not material.normal_enabled or material.normal_texture != load(GRASS_NORMAL):
+			_fail("The Grass002 normal map is missing from " + plot_id)
+			return
+		if material.roughness_texture != load(GRASS_ROUGHNESS) or not material.ao_enabled or material.ao_texture != load(GRASS_AO):
+			_fail("The Grass002 roughness or AO map is missing from " + plot_id)
+			return
+		if not is_equal_approx(plot.scale.x, PLOT_WIDTH) or not is_equal_approx(plot.scale.z, PLOT_DEPTH):
+			_fail("Plot dimensions do not match the calculated 8 x 5 grid: " + plot_id)
+			return
+		var expected_x := -SIDE * 0.5 + EDGE_MARGIN + PLOT_WIDTH * 0.5 + float(column) * COLUMN_PITCH
+		var expected_z := -SIDE * 0.5 + EDGE_MARGIN + PLOT_DEPTH * 0.5 + float(row) * ROW_PITCH
+		if not is_equal_approx(plot.position.x, expected_x) or not is_equal_approx(plot.position.z, expected_z):
+			_fail("Plot position does not align with the connected street grid: " + plot_id)
+			return
+
+	var roads := _world.get_node_or_null("World_Asphalt_Road_Network") as MeshInstance3D
+	if roads == null or not (roads.mesh is ArrayMesh):
+		_fail("The connected asphalt road mesh is missing.")
 		return
-	if material.roughness_texture != load(ROUGHNESS) or not material.ao_enabled or material.ao_texture != load(AO):
-		_fail("The AmbientCG roughness or AO map is missing.")
+	var road_material := roads.material_override as StandardMaterial3D
+	if road_material == null or road_material.albedo_texture == null or road_material.albedo_texture.resource_path != ASPHALT_COLOR:
+		_fail("The uploaded Asphalt025C color map is not assigned to the road surface.")
 		return
-	if material.uv1_scale.x < 200.0 or material.uv1_scale.y < 200.0 or not is_equal_approx(material.uv1_scale.x, material.uv1_scale.y):
-		_fail("The grass texture is not tiled evenly across the square World.")
+	if not road_material.normal_enabled or road_material.normal_texture == null or road_material.normal_texture.resource_path != ASPHALT_NORMAL:
+		_fail("The uploaded Asphalt025C normal map is not assigned to the road surface.")
 		return
-	var collision := body.get_node_or_null("FloorCollision") as CollisionShape3D
-	if collision == null or not (collision.shape is BoxShape3D) or (collision.shape as BoxShape3D).size != Vector3(WIDTH,0.5,DEPTH):
-		_fail("The floor collision was not preserved.")
+	if road_material.roughness_texture == null or road_material.roughness_texture.resource_path != ASPHALT_ROUGHNESS or not road_material.ao_enabled or road_material.ao_texture == null or road_material.ao_texture.resource_path != ASPHALT_AO:
+		_fail("The uploaded Asphalt025C roughness or AO map is not assigned to the road surface.")
 		return
+	if int(roads.get_meta("road_corridor_count", 0)) != 11 or int(roads.get_meta("road_intersection_count", 0)) != 28:
+		_fail("The road grid is not connected across all 40 plots.")
+		return
+
 	var world_dimensions: Vector2 = _world.get_meta("world_dimensions_metres", Vector2.ZERO)
 	var world_area_square_metres := float(_world.get_meta("world_area_square_metres", 0.0))
 	var world_area_hectares := float(_world.get_meta("world_area_hectares", 0.0))
 	if world_dimensions != Vector2(SIDE, SIDE) or not is_equal_approx(world_area_square_metres, EXPECTED_AREA_SQUARE_METRES) or not is_equal_approx(world_area_hectares, 50.0):
 		_fail("The World dimensions or area metadata do not describe a 50-hectare square.")
 		return
-	if body.get_child_count() != 2 or _world.get_node_or_null("GrassShrubField") != null:
-		_fail("WorldGround must contain only the textured surface and collision, with no shrubs.")
+	if _world.get_node_or_null("GrassGround") != null or _world.get_node_or_null("GrassShrubField") != null or _world.get_node_or_null("RockyGround") != null:
+		_fail("An old full-field grass or legacy ground node remains.")
 		return
-	for old_node in ["RockyGround","GroundTypeButton","GroundDebugPanel"]:
-		if _world.get_node_or_null(old_node) != null:
-			_fail("Legacy ground node remains: "+old_node)
-			return
-	print("WORLD_GRASS_SPAWN_SMOKE_TEST: PASS (707.106781 m square, 50 hectares, matching floor collision, even grass tiling, all four PBR maps loaded)")
+
+	print("WORLD_GRASS_SPAWN_SMOKE_TEST: PASS (40 authored grass plots, Grass002 PBR maps, 11 connected asphalt corridors, 28 intersections, 50-hectare floor collision, no fences)")
 	_finish(0)
+
+
 func _fail(reason: String) -> void:
-	push_error("WORLD_GRASS_SPAWN_SMOKE_TEST: FAIL - "+reason)
+	push_error("WORLD_GRASS_SPAWN_SMOKE_TEST: FAIL - " + reason)
 	_finish(1)
+
+
 func _finish(code: int) -> void:
 	if is_instance_valid(_world):
 		_world.queue_free()

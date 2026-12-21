@@ -1,6 +1,9 @@
 extends SceneTree
 
 const WORLD_SCENE := "res://scenes/World.tscn"
+const GRASS_COLOR := "res://Textures/Grass/Grass002_1K-JPG_Color.jpg"
+const ASPHALT_COLOR := "res://Textures/Asphalt/Asphalt025C_1K-JPG_Color.jpg"
+const PLOT_COUNT := 40
 
 var _world: Node3D
 
@@ -75,19 +78,56 @@ func _run_smoke_test() -> void:
 			return
 
 	var body := _world.get_node_or_null("WorldGround") as StaticBody3D
-	var ground := _world.get_node_or_null("WorldGround/GrassGround") as MeshInstance3D
-	var material := ground.material_override as StandardMaterial3D if ground != null else null
-	if body == null or ground == null or ground.mesh == null or material == null or material.albedo_texture == null:
-		_fail("The single AmbientCG grass ground is not present and renderable.")
+	var collision := _world.get_node_or_null("WorldGround/FloorCollision") as CollisionShape3D
+	if body == null or collision == null or body.get_child_count() != 1:
+		_fail("World floor collision is missing or contains unexpected full-field ground geometry.")
 		return
-	if material.albedo_texture.resource_path != "res://Textures/Grass/Grass002_1K-JPG_Color.jpg":
-		_fail("World did not load the downloaded AmbientCG grass color map.")
+	var plots := _world.get_node_or_null("WorldPlots") as Node3D
+	if plots == null or plots.get_child_count() != PLOT_COUNT:
+		_fail("World did not load all 40 authored plot surfaces.")
 		return
+	var first_ground := plots.get_node_or_null("Plot_01/PlotGround") as MeshInstance3D
+	var first_material := first_ground.material_override as StandardMaterial3D if first_ground != null else null
+	if first_ground == null or first_ground.mesh == null or first_material == null or first_material.albedo_texture == null:
+		_fail("The first authored grass plot is not renderable.")
+		return
+	if first_material.albedo_texture.resource_path != GRASS_COLOR:
+		_fail("World plot surfaces are not using the existing AmbientCG grass color map.")
+		return
+	var asphalt := _world.get_node_or_null("World_Asphalt_Road_Network") as MeshInstance3D
+	var asphalt_material := asphalt.material_override as StandardMaterial3D if asphalt != null else null
+	if asphalt == null or asphalt.mesh == null or asphalt_material == null or asphalt_material.albedo_texture == null or asphalt_material.albedo_texture.resource_path != ASPHALT_COLOR:
+		_fail("The uploaded Asphalt025C street surface is missing or not renderable.")
+		return
+	if int(asphalt.get_meta("road_corridor_count", 0)) != 11 or int(asphalt.get_meta("road_intersection_count", 0)) != 28:
+		_fail("The connected street grid did not initialize all road corridors and junctions.")
+		return
+
+	var player := _world.get_node_or_null("PlayerCharacter") as CharacterBody3D
+	if player == null:
+		_fail("The first-person player body is missing.")
+		return
+	var starting_position := player.global_position
+	_world.set("move_axis", Vector2(0.0, 1.0))
+	for frame_index in range(18):
+		await physics_frame
+	_world.set("move_axis", Vector2.ZERO)
+	var horizontal_travel := Vector2(
+		player.global_position.x - starting_position.x,
+		player.global_position.z - starting_position.z
+	).length()
+	if horizontal_travel < 0.05:
+		_fail("The first-person controller did not move along the World street corridor.")
+		return
+	if absf(player.global_position.x) > 6.1:
+		_fail("The player drifted outside the centre asphalt road during the movement smoke test.")
+		return
+
 	if _world.get_node_or_null("GrassShrubField") != null or _world.get_node_or_null("RockyGround") != null:
 		_fail("World still contains legacy shrubs or alternate ground scenes.")
 		return
 
-	print("WORLD_RUNTIME_STARTUP_SMOKE_TEST: PASS (World loaded; authored AmbientCG HDRI sky and ambient lighting active; first-person camera active; mobile controls visible; single AmbientCG grass ground renderable)")
+	print("WORLD_RUNTIME_STARTUP_SMOKE_TEST: PASS (World loaded; authored HDRI and active first-person camera; mobile controls visible; 40 grass plots; Asphalt025C roads; player moved along a street corridor)")
 	call_deferred("_cleanup_and_exit", 0)
 
 

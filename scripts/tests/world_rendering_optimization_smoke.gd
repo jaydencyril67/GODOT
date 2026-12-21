@@ -1,10 +1,17 @@
 extends SceneTree
+
 const WORLD := "res://scenes/World.tscn"
-const TEXTURES := [
+const GRASS_TEXTURES := [
 	"res://Textures/Grass/Grass002_1K-JPG_Color.jpg",
 	"res://Textures/Grass/Grass002_1K-JPG_NormalGL.jpg",
 	"res://Textures/Grass/Grass002_1K-JPG_Roughness.jpg",
 	"res://Textures/Grass/Grass002_1K-JPG_AmbientOcclusion.jpg"
+]
+const ASPHALT_TEXTURES := [
+	"res://Textures/Asphalt/Asphalt025C_1K-JPG_Color.jpg",
+	"res://Textures/Asphalt/Asphalt025C_1K-JPG_NormalGL.jpg",
+	"res://Textures/Asphalt/Asphalt025C_1K-JPG_Roughness.jpg",
+	"res://Textures/Asphalt/Asphalt025C_1K-JPG_AmbientOcclusion.jpg"
 ]
 const REMOVED := [
 	"res://scenes/world_ground_rocky.tscn",
@@ -20,18 +27,24 @@ const REMOVED := [
 	"res://assets/world/ground/asphalt/asphalt_albedo.svg",
 	"res://assets/world/ground/asphalt/asphalt_normal.svg"
 ]
+
 var _world: Node3D
+
+
 func _initialize() -> void:
 	call_deferred("_run")
+
+
 func _run() -> void:
 	for path in REMOVED:
 		if FileAccess.file_exists(path):
-			_fail("Legacy World ground resource still exists: "+path)
+			_fail("Legacy World ground resource still exists: " + path)
 			return
-	for path in TEXTURES:
+	for path in GRASS_TEXTURES + ASPHALT_TEXTURES:
 		if not FileAccess.file_exists(path) or load(path) == null:
-			_fail("AmbientCG texture missing or failed to import: "+path)
+			_fail("Ground PBR texture is missing or failed to import: " + path)
 			return
+
 	var packed := load(WORLD) as PackedScene
 	if packed == null:
 		_fail("World.tscn failed to load.")
@@ -43,27 +56,69 @@ func _run() -> void:
 	root.add_child(_world)
 	await process_frame
 	await process_frame
+
 	var body := _world.get_node_or_null("WorldGround") as StaticBody3D
-	var ground := _world.get_node_or_null("WorldGround/GrassGround") as MeshInstance3D
-	if body == null or ground == null or body.get_child_count() != 2:
-		_fail("World must contain exactly one ground mesh and its collision.")
+	if body == null or body.get_child_count() != 1 or body.get_node_or_null("FloorCollision") == null:
+		_fail("WorldGround must retain only its floor collision; plot surfaces are separate authored scenes.")
 		return
-	var mat := ground.material_override as StandardMaterial3D
-	if mat == null or mat.albedo_texture != load(TEXTURES[0]) or mat.normal_texture != load(TEXTURES[1]) or mat.roughness_texture != load(TEXTURES[2]) or mat.ao_texture != load(TEXTURES[3]):
-		_fail("World's StandardMaterial3D is not wired to all four AmbientCG maps.")
+	var plots := _world.get_node_or_null("WorldPlots") as Node3D
+	if plots == null or plots.get_child_count() != 40:
+		_fail("The World does not contain its 40 authored plot surfaces.")
 		return
-	if not mat.normal_enabled or not mat.ao_enabled or mat.metallic != 0.0:
-		_fail("The grass PBR material settings are incorrect.")
-		return
-	for path in ["GrassShrubField","RockyGround","GroundFloor","AsphaltGround","InterlockedGround"]:
-		if _world.get_node_or_null(path) != null:
-			_fail("Removed World ground/vegetation node remains: "+path)
+
+	for plot in plots.get_children():
+		if not plot is Node3D or plot.get_child_count() != 1:
+			_fail("A plot contains missing ground or unrequested fence/gate geometry.")
 			return
-	print("WORLD_RENDERING_OPTIMIZATION_SMOKE_TEST: PASS (one authored grass PlaneMesh, AmbientCG 1K PBR maps, no legacy surfaces or shrubs)")
+		var ground := plot.get_node_or_null("PlotGround") as MeshInstance3D
+		var grass_material := ground.material_override as StandardMaterial3D if ground != null else null
+		if ground == null or ground.mesh == null or grass_material == null:
+			_fail("An authored grass plot surface is not renderable.")
+			return
+		if grass_material.albedo_texture == null or grass_material.albedo_texture.resource_path != GRASS_TEXTURES[0]:
+			_fail("A plot is not using the existing AmbientCG grass color map.")
+			return
+
+	var roads := _world.get_node_or_null("World_Asphalt_Road_Network") as MeshInstance3D
+	if roads == null or not (roads.mesh is ArrayMesh):
+		_fail("The asphalt grid is not a mesh.")
+		return
+	var road_mesh := roads.mesh as ArrayMesh
+	if road_mesh.get_surface_count() != 1:
+		_fail("The asphalt grid must be merged into one render surface.")
+		return
+	var road_arrays := road_mesh.surface_get_arrays(0)
+	var road_vertices: PackedVector3Array = road_arrays[Mesh.ARRAY_VERTEX]
+	if road_vertices.size() != 234:
+		_fail("The connected road mesh does not contain the expected 39 non-overlapping quads.")
+		return
+	var asphalt_material := roads.material_override as StandardMaterial3D
+	if asphalt_material == null or asphalt_material.albedo_texture == null or asphalt_material.albedo_texture.resource_path != ASPHALT_TEXTURES[0]:
+		_fail("The Asphalt025C color map is not assigned to the road material.")
+		return
+	if not asphalt_material.normal_enabled or asphalt_material.normal_texture == null or asphalt_material.normal_texture.resource_path != ASPHALT_TEXTURES[1]:
+		_fail("The Asphalt025C normal map is not assigned to the road material.")
+		return
+	if asphalt_material.roughness_texture == null or asphalt_material.roughness_texture.resource_path != ASPHALT_TEXTURES[2] or not asphalt_material.ao_enabled or asphalt_material.ao_texture == null or asphalt_material.ao_texture.resource_path != ASPHALT_TEXTURES[3]:
+		_fail("The Asphalt025C roughness/AO maps are not assigned to the road material.")
+		return
+	if roads.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or roads.gi_mode != GeometryInstance3D.GI_MODE_DISABLED:
+		_fail("The merged asphalt surface lost its low-overhead render settings.")
+		return
+	for node_name in ["GrassShrubField", "RockyGround", "GroundFloor", "AsphaltGround", "InterlockedGround", "Fence", "Gates"]:
+		if _world.get_node_or_null(node_name) != null:
+			_fail("An unrequested World ground or fence node remains: " + node_name)
+			return
+
+	print("WORLD_RENDERING_OPTIMIZATION_SMOKE_TEST: PASS (40 authored plot scenes, existing Grass002 PBR, one merged 39-quad Asphalt025C PBR road mesh, no fences or legacy surfaces)")
 	_finish(0)
+
+
 func _fail(reason: String) -> void:
-	push_error("WORLD_RENDERING_OPTIMIZATION_SMOKE_TEST: FAIL - "+reason)
+	push_error("WORLD_RENDERING_OPTIMIZATION_SMOKE_TEST: FAIL - " + reason)
 	_finish(1)
+
+
 func _finish(code: int) -> void:
 	if is_instance_valid(_world):
 		_world.queue_free()
