@@ -4,10 +4,6 @@ on:
   push:
     branches:
       - main
-    paths:
-      - '.github/workflows/android-debug-apk.yml'
-      - '.github/scripts/validate_android_export_log.py'
-      - 'export_presets.cfg'
   workflow_dispatch:
     inputs:
       build_apk:
@@ -338,23 +334,10 @@ jobs:
         id: release_token
         shell: bash
         env:
-          GH_RELEASE_TOKEN: ${{ secrets.GITHUB_RELEASE_TOKEN }}
-        run: |
-          set -euo pipefail
-          if [[ -n "${GH_RELEASE_TOKEN:-}" ]]; then
-            echo "available=true" >> "$GITHUB_OUTPUT"
-            echo "GitHub Release token configured."
-          else
-            echo "available=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::No GITHUB_RELEASE_TOKEN is configured. The validated APK and checksum remain available as this workflow's artifact for 7 days; release publication is skipped."
-          fi
-
-      - name: Publish versioned GitHub Release (optional)
-        if: steps.release_token.outputs.available == 'true'
-        continue-on-error: true
+          GH_RELEASE_TOKEN: ${{ secret      - name: Publish versioned GitHub Release
         id: publish_release
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_RELEASE_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
           APP_VERSION: ${{ steps.version.outputs.app_version }}
         run: |
           set -euo pipefail
@@ -365,11 +348,6 @@ jobs:
             exit 1
           fi
 
-          # The verified APK and checksum have already been uploaded as an Actions
-          # artifact. A restricted workflow token must not turn a good APK build
-          # into a failed build; tolerate only this specific permissions error.
-          RELEASE_LOG="$RUNNER_TEMP/github-release-create.log"
-          set +e
           gh release create "$tag" DigitalWorldHQ.apk DigitalWorldHQ.apk.sha256 \
             --target "$GITHUB_SHA" \
             --title "DigitalWorld HQ $APP_VERSION" \
@@ -377,16 +355,4 @@ jobs:
 
           Download DigitalWorldHQ.apk and install it on Android. Android may ask you to confirm installation.
 
-          Android version code: ${{ github.run_number }}" >"$RELEASE_LOG" 2>&1
-          RELEASE_STATUS=$?
-          set -e
-          cat "$RELEASE_LOG"
-
-          if [[ "$RELEASE_STATUS" -eq 0 ]]; then
-            exit 0
-          fi
-          if grep -Fq "HTTP 403: Resource not accessible by integration" "$RELEASE_LOG"; then
-            echo "::warning::This workflow token cannot create GitHub Releases. The verified APK and SHA-256 checksum are available in the Actions artifact."
-            exit 0
-          fi
-          exit "$RELEASE_STATUS"
+          Android version code: ${{ github.run_number }}"
