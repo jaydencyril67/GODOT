@@ -256,11 +256,7 @@ func _load_feature_scene(scene_path: String, feature_name: String) -> PackedScen
 	# Authored TSCN resources are loaded directly. SmartCache is reserved for
 	# durable generated-world snapshots, career data and remote asset recovery;
 	# it must not serialize or maintain a second cache for authored Worksite UI.
-	var scene_resource := ResourceLoader.load(
-		scene_path,
-		"PackedScene",
-		ResourceLoader.CACHE_MODE_IGNORE_DEEP
-	) as PackedScene
+	var scene_resource := ResourceLoader.load(scene_path, "PackedScene", ResourceLoader.CACHE_MODE_IGNORE_DEEP) as PackedScene
 	if scene_resource == null:
 		push_error("[DigitalWorld] Failed to load %s from %s." % [feature_name, scene_path])
 		return null
