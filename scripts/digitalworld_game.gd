@@ -41,7 +41,6 @@ class AccountDetectionSpinner extends Control:
 		draw_circle(center, 3.0, Color("#D5A15D", 0.22))
 
 const PHONE_CREATION_WORKSITE_SCENE_PATH := "res://scenes/phone_creation_worksite.tscn"
-const OS_CREATION_WORKSITE_SCENE_PATH := "res://scenes/os_creation_worksite.tscn"
 const PROCESSOR_CREATION_WORKSITE_SCENE_PATH := "res://scenes/processor_creation_worksite.tscn"
 const CAMERA_CREATION_WORKSITE_SCENE_PATH := "res://scenes/camera_creation_worksite.tscn"
 const PHONE_RESEARCH_DASHBOARD_SCENE_PATH := "res://scenes/phone_research_dashboard.tscn"
@@ -115,7 +114,6 @@ var battery_creation_worksite: Control
 var research_allocation_dashboard: Control
 var project_dashboard: Control
 var phone_creation_worksite: Node3D
-var os_creation_worksite: Node3D
 var processor_creation_worksite: Node3D
 var camera_creation_worksite: Node3D
 var processor_worksite_open_pending := false
@@ -354,7 +352,7 @@ func _process(delta: float) -> void:
 		return
 	# Keep the in-game clock and monthly staff refresh running on all company screens,
 	# including while the player is browsing products, research, or other HQ features.
-	if current_screen not in ["company_campus", "project_development", "create", "research", "research_allocation", "camera_research_allocation", "staffs", "staff_market", "staff_management", "phone_creation_worksite", "processor_creation_worksite", "camera_creation_worksite", "os_creation_worksite"]:
+	if current_screen not in ["company_campus", "project_development", "create", "research", "research_allocation", "camera_research_allocation", "staffs", "staff_market", "staff_management", "phone_creation_worksite", "processor_creation_worksite", "camera_creation_worksite"]:
 		return
 	var previous_day := floori(game_date_unix / 86400.0)
 	var previous_month := _get_game_month_key(game_date_unix)
@@ -1153,28 +1151,6 @@ func _open_worksite_from_campus(_worksite_id: String) -> void:
 		return
 	_suspend_company_campus_for_phone_app()
 	_show_create_scene()
-
-
-func _open_os_worksite_from_campus() -> void:
-	if not is_instance_valid(os_creation_worksite):
-		_prepare_os_creation_worksite()
-	if not is_instance_valid(os_creation_worksite):
-		_resume_company_campus_after_phone_app()
-		return
-	if bool(os_creation_worksite.get("setup_complete")):
-		_show_os_creation_worksite()
-		return
-	var ready_callback := Callable(self, "_show_os_creation_worksite")
-	if not os_creation_worksite.is_connected("setup_completed", ready_callback):
-		os_creation_worksite.connect("setup_completed", ready_callback, CONNECT_ONE_SHOT)
-	var failed_callback := Callable(self, "_on_campus_os_worksite_setup_failed")
-	if not os_creation_worksite.is_connected("setup_failed", failed_callback):
-		os_creation_worksite.connect("setup_failed", failed_callback, CONNECT_ONE_SHOT)
-
-
-func _on_campus_os_worksite_setup_failed(message: String) -> void:
-	push_error("OS Worksite could not be opened from the campus phone: " + message)
-	_resume_company_campus_after_phone_app()
 
 
 func _open_research_from_campus(_research_id: String) -> void:
@@ -3911,71 +3887,6 @@ func _update_campus_startup_loading(message: String, progress: float) -> void:
 			_update_campus_loading_range(message, progress, 38.0, 74.0)
 
 
-func _update_os_startup_loading(message: String, progress: float) -> void:
-	var stage_start := 74.0
-	var stage_end := 75.5
-	match message:
-		"Building OS worksite screen layout":
-			stage_start = 74.0
-			stage_end = 75.5
-		"Preparing handset screen and boot interface":
-			stage_start = 75.5
-			stage_end = 77.0
-		"Preparing handset scene connection":
-			stage_start = 77.0
-			stage_end = 77.3
-		"Building OS worksite controls and navigation":
-			stage_start = 77.3
-			stage_end = 79.0
-		"Generating the default lock screen":
-			stage_start = 84.7
-			stage_end = 85.2
-		"Preparing lock-screen clock styles":
-			stage_start = 85.2
-			stage_end = 90.8
-		"Loading Papirus app catalogue":
-			stage_start = 90.8
-			stage_end = 91.5
-		"Building the One UI homepage and dock":
-			stage_start = 91.5
-			stage_end = 92.5
-		"Building app drawer icons":
-			stage_start = 92.5
-			stage_end = 96.5
-		"Building OS worksite step panels":
-			stage_start = 96.5
-			stage_end = 100.0
-		_:
-			var handset_stages := [
-				"Building handset studio environment",
-				"Setting up handset studio lighting",
-				"Preparing handset preview camera",
-				"Constructing handset chassis",
-				"Building handset glass display",
-				"Building handset front hardware",
-				"Building handset side controls",
-				"Building handset bottom hardware"
-			]
-			var handset_index := handset_stages.find(message)
-			if handset_index >= 0:
-				stage_start = 79.0 + float(handset_index) * 0.35
-				stage_end = stage_start + 0.35
-			else:
-				var asset_categories := [
-					"app icons", "widgets", "wallpapers", "status bar",
-					"quick settings", "notifications", "navigation", "recent apps"
-				]
-				var asset_index := -1
-				for index in range(asset_categories.size()):
-					if message == "Indexing " + asset_categories[index] + " assets":
-						asset_index = index
-						break
-				if asset_index >= 0:
-					stage_start = 81.8 + float(asset_index) * 0.36
-					stage_end = stage_start + 0.36
-	_update_campus_loading_range(message, progress, stage_start, stage_end)
-
-
 func _update_campus_loading_range(message: String, progress: float, range_start: float, range_end: float) -> void:
 	var mapped_progress := lerpf(range_start, range_end, clampf(progress, 0.0, 100.0) / 100.0)
 	_update_campus_loading_absolute(message, mapped_progress)
@@ -4019,15 +3930,13 @@ func _are_career_startup_scenes_ready() -> bool:
 		return false
 	if not bool(phone_creation_worksite.get("startup_setup_complete")):
 		return false
-	if not is_instance_valid(os_creation_worksite):
-		return false
-	return bool(os_creation_worksite.get("setup_complete"))
+	return true
 
 func _finish_campus_loading() -> void:
 	if campus_loading_finish_started:
 		return
-	# Do not dismiss preparation until every scene required by the first
-	# career session has completed its synchronous construction and OS setup.
+	# Do not dismiss preparation until the required scenes for the first
+	# career session have completed their setup.
 	if not _are_career_startup_scenes_ready():
 		return
 	campus_loading_finish_started = true
@@ -4611,9 +4520,6 @@ func _on_create_category_pressed(category: String) -> void:
 	if category.to_upper() == "CAMERA":
 		_show_camera_creation_worksite()
 		return
-	if category.to_upper() == "OPERATING SYSTEM":
-		_show_os_creation_worksite()
-		return
 	_show_notice("PRODUCT STUDIO", category.capitalize() + " creation will be available here.")
 
 
@@ -4624,105 +4530,7 @@ func _on_building_placement_alert_requested(title_text: String, message_text: St
 
 
 func _on_company_campus_setup_completed() -> void:
-	# The campus is always loaded from authored TSCN resources; career state is
-	# reconciled onto those nodes and saved independently of scene geometry.
-	# Home is not revealed until the OS Worksite is also completely prepared.
-	if is_instance_valid(os_creation_worksite):
-		if bool(os_creation_worksite.get("setup_complete")):
-			_finish_campus_loading()
-		return
-	_update_campus_loading("Preparing OS Creation Worksite", 0.0)
-	_prepare_os_creation_worksite()
-
-func _on_os_worksite_setup_failed(message: String) -> void:
-	push_error("OS Creation Worksite startup preparation failed: " + message)
-	_update_campus_loading("OS Worksite setup failed: " + message, 0.0)
-
-
-func _prepare_os_creation_worksite() -> void:
-	if is_instance_valid(os_creation_worksite):
-		return
-
-	# Remove the obsolete per-career OS Worksite snapshot. The interface is now
-	# a fixed authored TSCN and must always load from its source scene.
-	var cache := _get_smart_cache_node()
-	if cache != null:
-		cache.call("remove_generated_scene_snapshot", _generated_scene_cache_key("os-worksite"))
-
-	var worksite_scene := _load_feature_scene(OS_CREATION_WORKSITE_SCENE_PATH, "OS Creation Worksite")
-	if worksite_scene == null:
-		return
-	os_creation_worksite = worksite_scene.instantiate() as Node3D
-	if not is_instance_valid(os_creation_worksite):
-		push_error("OS Creation Worksite scene could not be initialized during company startup.")
-		return
-	os_creation_worksite.name = "OS_Creation_Worksite"
-	os_creation_worksite.call("set_preparing_for_first_load", true)
-
-	# Company branding remains live career data and is reapplied to the authored
-	# scene every time it is instantiated; it is never stored in a scene snapshot.
-	var logo_id := clampi(int(career.get("logo_id", 1)), 1, 50)
-	os_creation_worksite.set_company_logo_texture(_company_logo_texture(logo_id))
-
-	os_creation_worksite.process_mode = Node.PROCESS_MODE_DISABLED
-	os_creation_worksite.connect("back_requested", Callable(self, "_return_from_os_creation_worksite"))
-	os_creation_worksite.connect("setup_progress", Callable(self, "_update_os_startup_loading"))
-	os_creation_worksite.connect("setup_completed", Callable(self, "_finish_campus_loading"))
-	os_creation_worksite.connect("setup_failed", Callable(self, "_on_os_worksite_setup_failed"))
-	os_creation_worksite.hide()
-	add_child(os_creation_worksite)
-	for child in os_creation_worksite.get_children():
-		if child is CanvasLayer:
-			child.hide()
-
-func _show_os_creation_worksite() -> void:
-	if current_screen == "os_creation_worksite" and is_instance_valid(os_creation_worksite):
-		return
-	if not is_instance_valid(os_creation_worksite) or not bool(os_creation_worksite.get("setup_complete")):
-		push_error("OS Creation Worksite cannot open before startup preparation is complete.")
-		_show_notice("OS WORKSITE NOT READY", "The operating-system workspace has not finished preparing. Return to Home and try again after startup completes.")
-		return
-	for layer in [ui_layer, create_ui_layer, staff_ui_layer]:
-		if is_instance_valid(layer):
-			layer.hide()
-	if is_instance_valid(phone_creation_worksite):
-		phone_creation_worksite.process_mode = Node.PROCESS_MODE_DISABLED
-		phone_creation_worksite.hide()
-		for child in phone_creation_worksite.get_children():
-			if child is CanvasLayer:
-				child.hide()
-	if is_instance_valid(processor_creation_worksite):
-		processor_creation_worksite.process_mode = Node.PROCESS_MODE_DISABLED
-		processor_creation_worksite.hide()
-		for child in processor_creation_worksite.get_children():
-			if child is CanvasLayer:
-				child.hide()
-	ui_layer = null
-	ui_root = null
-	current_screen = "os_creation_worksite"
-	os_creation_worksite.process_mode = Node.PROCESS_MODE_INHERIT
-	os_creation_worksite.show()
-	for child in os_creation_worksite.get_children():
-		if child is CanvasLayer:
-			child.show()
-
-
-func _return_from_os_creation_worksite() -> void:
-	if current_screen != "os_creation_worksite":
-		return
-	current_screen = "create"
-	if is_instance_valid(os_creation_worksite):
-		os_creation_worksite.process_mode = Node.PROCESS_MODE_DISABLED
-		os_creation_worksite.hide()
-		for child in os_creation_worksite.get_children():
-			if child is CanvasLayer:
-				child.hide()
-	# Return to the Create access page. Keep the campus suspended until
-	# the player explicitly presses BACK on that parent page.
-	if is_instance_valid(create_ui_layer):
-		create_ui_layer.show()
-		ui_layer = create_ui_layer
-		ui_root = create_ui_root
+	_finish_campus_loading()
 
 
 func _apply_worksite_settings_batched(
@@ -4944,7 +4752,7 @@ func _activate_camera_creation_worksite() -> void:
 	for layer in [ui_layer, create_ui_layer, staff_ui_layer]:
 		if is_instance_valid(layer):
 			layer.hide()
-	for worksite in [phone_creation_worksite, processor_creation_worksite, os_creation_worksite]:
+	for worksite in [phone_creation_worksite, processor_creation_worksite]:
 		if is_instance_valid(worksite):
 			worksite.process_mode = Node.PROCESS_MODE_DISABLED
 			worksite.hide()
