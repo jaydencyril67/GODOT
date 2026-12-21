@@ -5,7 +5,6 @@ signal back_requested
 # 50 hectares = 500,000 m², retaining the original 5:4 map proportions.
 const WORLD_WIDTH := 790.569415
 const WORLD_DEPTH := 632.455532
-const ASPHALT_GROUND_SCENE: PackedScene = preload("res://scenes/world_ground_asphalt.tscn")
 const WALK_SPEED := 2.7
 const RUN_SPEED := 5.5
 const WALK_ACCELERATION := 16.0
@@ -24,21 +23,12 @@ var camera_pivot: Node3D
 var joystick: Control
 var jump_button: Button
 var run_button: Button
-var ground_button: Button
-var asphalt_ground: Node3D
-var interlocked_ground: Node3D
-var rocky_ground: Node3D
-var ground_mode := 2
 var move_axis := Vector2.ZERO
 var yaw := 0.0
 var pitch := 0.0
 var sprinting := false
 var look_touch_index := -1
 var last_look_position := Vector2.ZERO
-var ground_debug_panel: PanelContainer
-var ground_debug_label: Label
-var ground_press_count := 0
-var ground_debug_status := "Waiting for input"
 
 
 class WorldJoystick extends Control:
@@ -102,9 +92,8 @@ func _ready() -> void:
 	set_meta("world_area_hectares", 50.0)
 	set_meta("world_area_square_metres", WORLD_WIDTH * WORLD_DEPTH)
 	set_meta("world_dimensions_metres", Vector2(WORLD_WIDTH, WORLD_DEPTH))
-	set_meta("ground_design", "weathered_grey_interlocked_pavers_default_with_rocky_and_asphalt_options")
+	set_meta("ground_design", "ambientcg_grass002_1k_pbr_single_surface")
 	_build_sky()
-	_ensure_ground_references()
 	_build_player()
 	_build_controls()
 	_ensure_movement_input_actions()
@@ -196,26 +185,6 @@ func _build_controls() -> void:
 	back.pressed.connect(_on_back_pressed)
 	root.add_child(back)
 
-	ground_button = Button.new()
-	ground_button.name = "GroundTypeButton"
-	ground_button.text = "GROUND: INTERLOCK"
-	# Trigger as soon as a finger presses the button.
-	ground_button.action_mode = BaseButton.ACTION_MODE_BUTTON_PRESS
-	ground_button.mouse_filter = Control.MOUSE_FILTER_STOP
-	ground_button.anchor_left = 1.0
-	ground_button.anchor_top = 0.0
-	ground_button.anchor_right = 1.0
-	ground_button.anchor_bottom = 0.0
-	ground_button.offset_left = -174.0
-	ground_button.offset_top = 18.0
-	ground_button.offset_right = -18.0
-	ground_button.offset_bottom = 60.0
-	_style_button(ground_button)
-	# button_down fires directly for both mouse and touchscreen input.
-	ground_button.button_down.connect(_toggle_ground_type)
-	root.add_child(ground_button)
-	_build_ground_debug_panel(root)
-
 	joystick = WorldJoystick.new()
 	joystick.name = "MovementJoystick"
 	joystick.anchor_left = 0.0
@@ -259,158 +228,6 @@ func _build_controls() -> void:
 	_style_button(run_button)
 	run_button.toggled.connect(_on_run_toggled)
 	root.add_child(run_button)
-
-
-func _build_ground_debug_panel(root: Control) -> void:
-	ground_debug_panel = PanelContainer.new()
-	ground_debug_panel.name = "GroundDebugPanel"
-	ground_debug_panel.position = Vector2(18.0, 70.0)
-	ground_debug_panel.custom_minimum_size = Vector2(410.0, 214.0)
-	ground_debug_panel.mouse_filter = Control.MOUSE_FILTER_STOP
-	var panel_style := StyleBoxFlat.new()
-	panel_style.bg_color = Color(0.035, 0.045, 0.055, 0.92)
-	panel_style.border_color = Color("#B88A4B")
-	panel_style.set_border_width_all(1)
-	panel_style.set_corner_radius_all(8)
-	panel_style.content_margin_left = 10.0
-	panel_style.content_margin_right = 10.0
-	panel_style.content_margin_top = 7.0
-	panel_style.content_margin_bottom = 7.0
-	ground_debug_panel.add_theme_stylebox_override("panel", panel_style)
-
-	var panel_content := VBoxContainer.new()
-	panel_content.add_theme_constant_override("separation", 5)
-	ground_debug_label = Label.new()
-	ground_debug_label.name = "GroundDebugStatus"
-	ground_debug_label.add_theme_font_size_override("font_size", 11)
-	ground_debug_label.add_theme_color_override("font_color", Color("#F4EFE6"))
-	ground_debug_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	panel_content.add_child(ground_debug_label)
-
-	var copy_button := Button.new()
-	copy_button.name = "CopyGroundDebugReport"
-	copy_button.text = "COPY DEBUG REPORT"
-	copy_button.custom_minimum_size = Vector2(150.0, 30.0)
-	copy_button.mouse_filter = Control.MOUSE_FILTER_STOP
-	_style_button(copy_button)
-	copy_button.pressed.connect(_copy_ground_debug_report)
-	panel_content.add_child(copy_button)
-	ground_debug_panel.add_child(panel_content)
-	root.add_child(ground_debug_panel)
-	_refresh_ground_debug()
-
-
-func _ground_node_report(node_path: String) -> String:
-	var found := get_node_or_null(NodePath(node_path))
-	if found == null:
-		return "%s: NOT FOUND (expected Node3D)" % node_path
-	return "%s: FOUND (%s), visible=%s" % [node_path, found.get_class(), str(found is Node3D and found.visible)]
-
-
-func _get_ground_debug_report() -> String:
-	var button_valid := is_instance_valid(ground_button)
-	var signal_connected := button_valid and ground_button.button_down.is_connected(_toggle_ground_type)
-	var parent_node := get_node_or_null("RockyGround")
-	var mode_name: String = str(["ROCKY", "ASPHALT", "INTERLOCK"][clampi(ground_mode, 0, 2)])
-	var lines := PackedStringArray()
-	lines.append("WORLD GROUND SELECTOR DEBUG")
-	lines.append("Press count: %d" % ground_press_count)
-	lines.append("Button: %s" % ("FOUND" if button_valid else "MISSING"))
-	lines.append("button_down signal: %s" % ("CONNECTED" if signal_connected else "NOT CONNECTED"))
-	lines.append("Current mode index/name: %d / %s" % [ground_mode, mode_name])
-	lines.append("Last status: %s" % ground_debug_status)
-	lines.append("World scene: %s" % scene_file_path)
-	lines.append("Expected parent RockyGround: %s" % ("FOUND (" + parent_node.get_class() + ")" if parent_node != null else "NOT FOUND"))
-	lines.append(_ground_node_report("RockyGround/GroundFloor"))
-	lines.append(_ground_node_report("RockyGround/AsphaltGround"))
-	lines.append(_ground_node_report("RockyGround/InterlockedGround"))
-	lines.append("Expected: all three paths must resolve to Node3D nodes. Asphalt resource: res://scenes/world_ground_asphalt.tscn")
-	if parent_node != null:
-		var child_names := PackedStringArray()
-		for child in parent_node.get_children():
-			child_names.append("%s (%s)" % [child.name, child.get_class()])
-		lines.append("Actual RockyGround children: " + ", ".join(child_names))
-	if not is_instance_valid(rocky_ground) or not is_instance_valid(asphalt_ground) or not is_instance_valid(interlocked_ground):
-		lines.append("Diagnosis: at least one expected ground path did not resolve. Compare the actual child names above with the expected paths.")
-		lines.append("What the selector needs: RockyGround/GroundFloor, RockyGround/AsphaltGround and RockyGround/InterlockedGround, each as a Node3D.")
-	else:
-		lines.append("Diagnosis: all three ground references are valid; inspect signal and mode status if switching still fails.")
-	return "\n".join(lines)
-
-
-func _copy_ground_debug_report() -> void:
-	var report := _get_ground_debug_report()
-	DisplayServer.clipboard_set(report)
-	ground_debug_status = "Debug report copied to clipboard"
-	_refresh_ground_debug()
-
-
-func _refresh_ground_debug() -> void:
-	if not is_instance_valid(ground_debug_label):
-		return
-	ground_debug_label.text = _get_ground_debug_report()
-func _ensure_ground_references() -> void:
-	rocky_ground = get_node_or_null("RockyGround/GroundFloor") as Node3D
-	asphalt_ground = get_node_or_null("RockyGround/AsphaltGround") as Node3D
-	interlocked_ground = get_node_or_null("RockyGround/InterlockedGround") as Node3D
-
-	# Recover a missing parent-scene instance from the same authored TSCN.
-	# This keeps the asphalt geometry/material scene-authored and avoids runtime mesh generation.
-	if not is_instance_valid(asphalt_ground):
-		var ground_parent := get_node_or_null("RockyGround") as Node3D
-		if is_instance_valid(ground_parent):
-			var asphalt_scene := ASPHALT_GROUND_SCENE
-			if asphalt_scene == null:
-				push_error("[World] Could not load authored asphalt ground scene: res://scenes/world_ground_asphalt.tscn")
-			else:
-				var restored_ground := asphalt_scene.instantiate() as Node3D
-				if restored_ground == null:
-					push_error("[World] Authored asphalt ground scene did not instantiate as Node3D.")
-				else:
-					restored_ground.name = "AsphaltGround"
-					restored_ground.position = Vector3(0.0, 0.25, 0.0)
-					ground_parent.add_child(restored_ground)
-					asphalt_ground = restored_ground
-					ground_debug_status = "Restored missing AsphaltGround from authored TSCN"
-
-	if is_instance_valid(rocky_ground):
-		rocky_ground.visible = ground_mode == 0
-	if is_instance_valid(asphalt_ground):
-		asphalt_ground.visible = ground_mode == 1
-	if is_instance_valid(interlocked_ground):
-		interlocked_ground.visible = ground_mode == 2
-
-
-func _toggle_ground_type() -> void:
-	ground_press_count += 1
-	ground_debug_status = "Button signal received; checking ground nodes"
-	_refresh_ground_debug()
-	# Re-resolve the authored scene nodes on every press instead of trusting
-	# cached references that may have become stale after a scene transition.
-	_ensure_ground_references()
-	if not is_instance_valid(rocky_ground) or not is_instance_valid(asphalt_ground) or not is_instance_valid(interlocked_ground):
-		ground_debug_status = "ERROR: one or more ground nodes missing/wrong type"
-		push_error("[World] Ground selector failed: RockyGround/GroundFloor, AsphaltGround, or InterlockedGround is missing or is not a Node3D.")
-		_refresh_ground_debug()
-		return
-	if not is_instance_valid(ground_button):
-		ground_debug_status = "ERROR: selector button is invalid"
-		push_error("[World] Ground selector failed: GroundTypeButton is no longer valid.")
-		_refresh_ground_debug()
-		return
-
-	ground_mode = (ground_mode + 1) % 3
-	rocky_ground.visible = ground_mode == 0
-	asphalt_ground.visible = ground_mode == 1
-	interlocked_ground.visible = ground_mode == 2
-	if ground_mode == 0:
-		ground_button.text = "GROUND: ROCKY"
-	elif ground_mode == 1:
-		ground_button.text = "GROUND: ASPHALT"
-	else:
-		ground_button.text = "GROUND: INTERLOCK"
-	ground_debug_status = "Ground changed successfully"
-	_refresh_ground_debug()
 
 
 func _ensure_movement_input_actions() -> void:
