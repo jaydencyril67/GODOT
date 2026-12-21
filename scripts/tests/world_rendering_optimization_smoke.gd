@@ -1,6 +1,13 @@
 extends SceneTree
 
 const WORLD := "res://scenes/World.tscn"
+const SIDE := 707.1067811865476
+const COLUMNS := 6
+const ROWS := 5
+const ROAD_WIDTH := 24.0
+const EDGE_MARGIN := 6.0
+const PLOT_WIDTH := (SIDE - 2.0 * EDGE_MARGIN - (COLUMNS + 1) * ROAD_WIDTH) / COLUMNS
+const PLOT_DEPTH := (SIDE - 2.0 * EDGE_MARGIN - (ROWS + 1) * ROAD_WIDTH) / ROWS
 const GRASS_TEXTURES := [
 	"res://Textures/Grass/Grass002_1K-JPG_Color.jpg",
 	"res://Textures/Grass/Grass002_1K-JPG_NormalGL.jpg",
@@ -62,16 +69,16 @@ func _run() -> void:
 		_fail("WorldGround must retain only its floor collision; plot surfaces are separate authored scenes.")
 		return
 	var plots := _world.get_node_or_null("WorldPlots") as Node3D
-	if plots == null or plots.get_child_count() != 64:
-		_fail("The World does not contain its 64 authored square plot surfaces.")
+	if plots == null or plots.get_child_count() != 30:
+		_fail("The World does not contain its 30 authored plot surfaces.")
 		return
 
 	for plot in plots.get_children():
 		if not plot is Node3D or plot.get_child_count() != 1:
 			_fail("A plot contains missing ground or unrequested fence/gate geometry.")
 			return
-		if not is_equal_approx(plot.scale.x, plot.scale.z):
-			_fail("A World plot is rectangular instead of square.")
+		if not is_equal_approx(plot.scale.x, PLOT_WIDTH) or not is_equal_approx(plot.scale.z, PLOT_DEPTH):
+			_fail("A World plot does not retain the enlarged 6 x 5 layout dimensions.")
 			return
 		var ground := plot.get_node_or_null("PlotGround") as MeshInstance3D
 		var grass_material := ground.material_override as StandardMaterial3D if ground != null else null
@@ -91,8 +98,13 @@ func _run() -> void:
 	if horizontal == null or vertical == null or horizontal.multimesh == null or vertical.multimesh == null:
 		_fail("The authored asphalt MultiMesh road surfaces are missing.")
 		return
-	if horizontal.multimesh.instance_count != 9 or vertical.multimesh.instance_count != 72:
-		_fail("The authored asphalt scene does not contain all 81 road segments.")
+	if horizontal.multimesh.instance_count != ROWS + 1 or vertical.multimesh.instance_count != (COLUMNS + 1) * ROWS:
+		_fail("The authored asphalt scene does not contain all 41 road segments.")
+		return
+	var horizontal_mesh := horizontal.multimesh.mesh as PlaneMesh
+	var vertical_mesh := vertical.multimesh.mesh as PlaneMesh
+	if horizontal_mesh == null or vertical_mesh == null or not is_equal_approx(horizontal_mesh.size.y, ROAD_WIDTH) or not is_equal_approx(vertical_mesh.size.x, ROAD_WIDTH) or not is_equal_approx(vertical_mesh.size.y, PLOT_DEPTH):
+		_fail("The authored asphalt surfaces are not twice as wide or aligned to the enlarged plots.")
 		return
 	var asphalt_material := horizontal.multimesh.mesh.surface_get_material(0) as StandardMaterial3D
 	var vertical_material := vertical.multimesh.mesh.surface_get_material(0) as StandardMaterial3D
@@ -108,15 +120,15 @@ func _run() -> void:
 	if horizontal.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or horizontal.gi_mode != GeometryInstance3D.GI_MODE_DISABLED or vertical.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or vertical.gi_mode != GeometryInstance3D.GI_MODE_DISABLED:
 		_fail("The merged asphalt surface lost its low-overhead render settings.")
 		return
-	if int(roads.get_meta("road_corridor_count", 0)) != 18 or int(roads.get_meta("road_intersection_count", 0)) != 81 or int(roads.get_meta("road_perimeter_side_count", 0)) != 4:
-		_fail("The merged asphalt grid does not fully surround the square plots.")
+	if int(roads.get_meta("road_corridor_count", 0)) != 13 or int(roads.get_meta("road_intersection_count", 0)) != 42 or int(roads.get_meta("asphalt_surface_quad_count", 0)) != 41 or int(roads.get_meta("road_perimeter_side_count", 0)) != 4 or not is_equal_approx(float(roads.get_meta("road_width_metres", 0.0)), ROAD_WIDTH):
+		_fail("The merged asphalt grid does not preserve all widened roads and the complete plot perimeter.")
 		return
 	for node_name in ["GrassShrubField", "RockyGround", "GroundFloor", "AsphaltGround", "InterlockedGround", "Fence", "Gates"]:
 		if _world.get_node_or_null(node_name) != null:
 			_fail("An unrequested World ground or fence node remains: " + node_name)
 			return
 
-	print("WORLD_RENDERING_OPTIMIZATION_SMOKE_TEST: PASS (64 authored square plot scenes, existing Grass002 PBR, one authored 81-segment Asphalt023S PBR road scene with outer perimeter, no fences or legacy surfaces)")
+	print("WORLD_RENDERING_OPTIMIZATION_SMOKE_TEST: PASS (30 authored rectangular plot scenes, existing Grass002 PBR, one authored 41-segment 24-metre Asphalt023S PBR road scene with outer perimeter, no fences or legacy surfaces)")
 	_finish(0)
 
 
