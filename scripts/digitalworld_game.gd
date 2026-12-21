@@ -970,6 +970,12 @@ func _open_world() -> void:
 	_record_world_navigation_debug("Requested scene: " + WORLD_SCENE_PATH)
 	_record_world_navigation_debug("Resource exists: " + str(ResourceLoader.exists(WORLD_SCENE_PATH)))
 	_record_world_navigation_debug("Current screen before navigation: " + current_screen)
+	_record_world_navigation_debug("Platform: " + OS.get_name())
+	_record_world_navigation_debug("Godot version: " + str(Engine.get_version_info()))
+	_record_world_navigation_debug("Viewport size: " + str(get_viewport().get_visible_rect().size))
+	_record_world_navigation_debug("Frames per second at click: " + str(Engine.get_frames_per_second()))
+	_record_world_navigation_debug("Main node path: " + str(get_path()))
+	_record_world_navigation_debug("Main node process mode: " + str(process_mode))
 	_show_world_navigation_debug_panel()
 	_open_local_world_tool(WORLD_SCENE_PATH, "world", "World", "World")
 
@@ -1131,7 +1137,10 @@ func _open_local_world_tool(scene_path: String, screen_id: String, node_name: St
 		_record_world_navigation_debug("World node path: " + str(local_world_tool.get_path()))
 		_record_world_navigation_debug("World node visible: " + str(local_world_tool.is_visible_in_tree()))
 		_record_world_navigation_debug("World child count: " + str(local_world_tool.get_child_count()))
+		_record_world_navigation_debug("World process mode: " + str(local_world_tool.process_mode))
+		_record_world_navigation_debug("World process enabled: " + str(local_world_tool.is_processing()))
 		_record_world_navigation_debug("Current screen after navigation: " + current_screen)
+		_record_world_navigation_debug("Scene tree node count: " + str(get_tree().root.get_child_count()))
 		_record_world_navigation_debug("Scene tree current_scene: " + (str(get_tree().current_scene.get_path()) if get_tree().current_scene != null else "<null>"))
 		_record_world_navigation_debug("Navigation handler completed.")
 
