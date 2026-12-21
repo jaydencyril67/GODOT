@@ -95,18 +95,27 @@ func _run() -> void:
 			_fail("Plot position does not align with the connected street grid: " + plot_id)
 			return
 
-	var roads := _world.get_node_or_null("World_Asphalt_Road_Network") as MeshInstance3D
-	if roads == null or not (roads.mesh is ArrayMesh):
-		_fail("The connected asphalt road mesh is missing.")
+	var roads := _world.get_node_or_null("World_Asphalt_Road_Network") as Node3D
+	if roads == null:
+		_fail("The authored asphalt road scene is missing.")
 		return
-	var road_material := roads.material_override as StandardMaterial3D
-	if road_material == null or road_material.albedo_texture == null or road_material.albedo_texture.resource_path != ASPHALT_COLOR:
+	var horizontal := roads.get_node_or_null("HorizontalRoads") as MultiMeshInstance3D
+	var vertical := roads.get_node_or_null("VerticalRoads") as MultiMeshInstance3D
+	if horizontal == null or vertical == null or horizontal.multimesh == null or vertical.multimesh == null:
+		_fail("The authored asphalt MultiMesh road surfaces are missing.")
+		return
+	if horizontal.multimesh.instance_count != 9 or vertical.multimesh.instance_count != 72:
+		_fail("The authored asphalt scene does not contain all 81 road segments.")
+		return
+	var road_material := horizontal.multimesh.mesh.surface_get_material(0) as StandardMaterial3D
+	var vertical_material := vertical.multimesh.mesh.surface_get_material(0) as StandardMaterial3D
+	if road_material == null or road_material.albedo_texture == null or road_material.albedo_texture.resource_path != ASPHALT_COLOR or vertical_material == null or vertical_material.albedo_texture == null or vertical_material.albedo_texture.resource_path != ASPHALT_COLOR:
 		_fail("The uploaded Asphalt025C color map is not assigned to the road surface.")
 		return
-	if not road_material.normal_enabled or road_material.normal_texture == null or road_material.normal_texture.resource_path != ASPHALT_NORMAL:
+	if not road_material.normal_enabled or road_material.normal_texture == null or road_material.normal_texture.resource_path != ASPHALT_NORMAL or not vertical_material.normal_enabled or vertical_material.normal_texture == null or vertical_material.normal_texture.resource_path != ASPHALT_NORMAL:
 		_fail("The uploaded Asphalt025C normal map is not assigned to the road surface.")
 		return
-	if road_material.roughness_texture == null or road_material.roughness_texture.resource_path != ASPHALT_ROUGHNESS or not road_material.ao_enabled or road_material.ao_texture == null or road_material.ao_texture.resource_path != ASPHALT_AO:
+	if road_material.roughness_texture == null or road_material.roughness_texture.resource_path != ASPHALT_ROUGHNESS or not road_material.ao_enabled or road_material.ao_texture == null or road_material.ao_texture.resource_path != ASPHALT_AO or vertical_material.roughness_texture == null or vertical_material.roughness_texture.resource_path != ASPHALT_ROUGHNESS or not vertical_material.ao_enabled or vertical_material.ao_texture == null or vertical_material.ao_texture.resource_path != ASPHALT_AO:
 		_fail("The uploaded Asphalt025C roughness or AO map is not assigned to the road surface.")
 		return
 	if int(roads.get_meta("road_corridor_count", 0)) != 18 or int(roads.get_meta("road_intersection_count", 0)) != 81:
@@ -115,19 +124,9 @@ func _run() -> void:
 	if int(roads.get_meta("asphalt_surface_quad_count", 0)) != 81 or int(roads.get_meta("road_perimeter_side_count", 0)) != 4:
 		_fail("The asphalt mesh is missing a plot-to-plot corridor or one of its four outer perimeter roads.")
 		return
-	var road_mesh := roads.mesh as ArrayMesh
-	if road_mesh.get_surface_count() != 1:
-		_fail("The plot roads are not merged into one render surface.")
-		return
-	var road_arrays := road_mesh.surface_get_arrays(0)
-	var road_vertices: PackedVector3Array = road_arrays[Mesh.ARRAY_VERTEX]
-	if road_vertices.size() != 486:
-		_fail("The road mesh does not contain all 81 separate road quads.")
-		return
-	var road_bounds := road_mesh.get_aabb()
 	var road_edge := -SIDE * 0.5 + EDGE_MARGIN
-	if not is_equal_approx(road_bounds.position.x, road_edge) or not is_equal_approx(road_bounds.position.z, road_edge) or not is_equal_approx(road_bounds.size.x, SIDE - 2.0 * EDGE_MARGIN) or not is_equal_approx(road_bounds.size.z, SIDE - 2.0 * EDGE_MARGIN):
-		_fail("The asphalt outer perimeter does not surround the full square plot grid.")
+	if not is_equal_approx(float(roads.position.x), 0.0) or not is_equal_approx(float(roads.position.z), 0.0):
+		_fail("The authored asphalt network is not aligned to the World origin.")
 		return
 
 	var world_dimensions: Vector2 = _world.get_meta("world_dimensions_metres", Vector2.ZERO)
@@ -140,7 +139,7 @@ func _run() -> void:
 		_fail("An old full-field grass or legacy ground node remains.")
 		return
 
-	print("WORLD_GRASS_SPAWN_SMOKE_TEST: PASS (64 authored square grass plots, Grass002 PBR maps, 18 asphalt corridors, 81 junctions, four-sided perimeter roads, 50-hectare floor collision, no fences)")
+	print("WORLD_GRASS_SPAWN_SMOKE_TEST: PASS (64 authored square grass plots, Grass002 PBR maps, 18 asphalt corridors, 81 authored road segments, four-sided perimeter roads, 50-hectare floor collision, no fences)")
 	_finish(0)
 
 
