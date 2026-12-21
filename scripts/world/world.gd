@@ -18,18 +18,17 @@ const CAPSULE_RADIUS := 0.29
 const EYE_HEIGHT := 1.62
 const LOOK_SENSITIVITY := 0.0028
 
-# The square 50-hectare property uses an authored 8 x 8 grid of square plots.
-# Twelve-metre asphalt lanes surround every plot, including the outside edge.
-const WORLD_PLOT_COLUMNS := 8
-const WORLD_PLOT_ROWS := 8
+# The 50-hectare square property uses thirty authored plots in a 6 x 5 grid.
+# Twenty-four-metre asphalt lanes separate every plot and surround the outer edge.
+const WORLD_PLOT_COLUMNS := 6
+const WORLD_PLOT_ROWS := 5
 const WORLD_PLOT_COUNT := WORLD_PLOT_COLUMNS * WORLD_PLOT_ROWS
-const WORLD_ROAD_WIDTH := 12.0
+const WORLD_ROAD_WIDTH := 24.0
 const WORLD_PLOT_EDGE_MARGIN := 6.0
-const WORLD_PLOT_SIDE := (WORLD_WIDTH - 2.0 * WORLD_PLOT_EDGE_MARGIN - (WORLD_PLOT_COLUMNS + 1) * WORLD_ROAD_WIDTH) / WORLD_PLOT_COLUMNS
-const WORLD_PLOT_WIDTH := WORLD_PLOT_SIDE
-const WORLD_PLOT_DEPTH := WORLD_PLOT_SIDE
-const WORLD_PLOT_COLUMN_PITCH := WORLD_PLOT_SIDE + WORLD_ROAD_WIDTH
-const WORLD_PLOT_ROW_PITCH := WORLD_PLOT_SIDE + WORLD_ROAD_WIDTH
+const WORLD_PLOT_WIDTH := (WORLD_WIDTH - 2.0 * WORLD_PLOT_EDGE_MARGIN - (WORLD_PLOT_COLUMNS + 1) * WORLD_ROAD_WIDTH) / WORLD_PLOT_COLUMNS
+const WORLD_PLOT_DEPTH := (WORLD_DEPTH - 2.0 * WORLD_PLOT_EDGE_MARGIN - (WORLD_PLOT_ROWS + 1) * WORLD_ROAD_WIDTH) / WORLD_PLOT_ROWS
+const WORLD_PLOT_COLUMN_PITCH := WORLD_PLOT_WIDTH + WORLD_ROAD_WIDTH
+const WORLD_PLOT_ROW_PITCH := WORLD_PLOT_DEPTH + WORLD_ROAD_WIDTH
 
 var player: CharacterBody3D
 var camera: Camera3D
@@ -106,20 +105,20 @@ func _ready() -> void:
 	set_meta("world_area_hectares", 50.0)
 	set_meta("world_area_square_metres", WORLD_WIDTH * WORLD_DEPTH)
 	set_meta("world_dimensions_metres", Vector2(WORLD_WIDTH, WORLD_DEPTH))
-	set_meta("ground_design", "64_authored_square_grass_plots_with_perimeter_asphalt_roads")
+	set_meta("ground_design", "30_authored_rectangular_grass_plots_with_perimeter_asphalt_roads")
 	set_meta("plot_count", WORLD_PLOT_COUNT)
 	set_meta("plot_grid_columns", WORLD_PLOT_COLUMNS)
 	set_meta("plot_grid_rows", WORLD_PLOT_ROWS)
 	set_meta("plot_dimensions_metres", Vector2(WORLD_PLOT_WIDTH, WORLD_PLOT_DEPTH))
 	set_meta("road_width_metres", WORLD_ROAD_WIDTH)
-	set_meta("road_grid_type", "8x8_square_plots_with_four_sided_asphalt_perimeters")
+	set_meta("road_grid_type", "6x5_rectangular_plots_with_four_sided_asphalt_perimeters")
 	var world_plots := get_node_or_null("WorldPlots")
 	if is_instance_valid(world_plots):
 		world_plots.set_meta("plot_count", WORLD_PLOT_COUNT)
 		world_plots.set_meta("plot_grid_columns", WORLD_PLOT_COLUMNS)
 		world_plots.set_meta("plot_grid_rows", WORLD_PLOT_ROWS)
 	else:
-		push_error("[World] The authored 40-plot WorldPlots scene is missing.")
+		push_error("[World] The authored 30-plot WorldPlots scene is missing.")
 	_build_player()
 	_build_controls()
 	_ensure_movement_input_actions()
