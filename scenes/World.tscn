@@ -48,7 +48,7 @@ collision_layer = 1
 collision_mask = 1
 
 [node name="FloorCollision" type="CollisionShape3D" parent="WorldGround"]
-position = Vector3(0, 0.2, 0)
+position = Vector3(0, 0.035, 0)
 shape = SubResource("WorldFloorCollision")
 
 [node name="WorldPlots" parent="." instance=ExtResource("7_world_plots")]

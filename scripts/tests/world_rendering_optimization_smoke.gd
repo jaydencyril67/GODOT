@@ -106,8 +106,41 @@ func _run() -> void:
 	if horizontal_mesh == null or vertical_mesh == null or not is_equal_approx(horizontal_mesh.size.y, ROAD_WIDTH) or not is_equal_approx(vertical_mesh.size.x, ROAD_WIDTH) or not is_equal_approx(vertical_mesh.size.y, PLOT_DEPTH):
 		_fail("The authored asphalt surfaces are not twice as wide or aligned to the enlarged plots.")
 		return
+	# MultiMesh visibility is all-or-nothing: both authored road batches must
+	# explicitly bound every distant instance, not just the source PlaneMesh.
+	var horizontal_bounds: AABB = horizontal.multimesh.custom_aabb
+	var vertical_bounds: AABB = vertical.multimesh.custom_aabb
+	for bounds in [horizontal_bounds, vertical_bounds]:
+		var bounds_end: Vector3 = bounds.position + bounds.size
+		if bounds.size == Vector3.ZERO or bounds.position.x > -SIDE * 0.5 or bounds.position.z > -SIDE * 0.5 or bounds_end.x < SIDE * 0.5 or bounds_end.z < SIDE * 0.5 or bounds.position.y > 0.035 or bounds_end.y < 0.035:
+			_fail("An asphalt MultiMesh visibility bound does not enclose the complete World road network.")
+			return
+	# Verify the actual 41 instance transforms, not merely the instance counts.
+	for row in range(ROWS + 1):
+		var expected_z := -SIDE * 0.5 + EDGE_MARGIN + ROAD_WIDTH * 0.5 + float(row) * (PLOT_DEPTH + ROAD_WIDTH)
+		var actual := horizontal.multimesh.get_instance_transform(row).origin
+		if not is_equal_approx(actual.x, 0.0) or not is_equal_approx(actual.y, 0.035) or not is_equal_approx(actual.z, expected_z):
+			_fail("An authored horizontal asphalt lane has an incorrect world transform.")
+			return
+	for column in range(COLUMNS + 1):
+		for row in range(ROWS):
+			var instance_index := column * ROWS + row
+			var expected_x := -SIDE * 0.5 + EDGE_MARGIN + ROAD_WIDTH * 0.5 + float(column) * (PLOT_WIDTH + ROAD_WIDTH)
+			var expected_z := -SIDE * 0.5 + EDGE_MARGIN + ROAD_WIDTH + PLOT_DEPTH * 0.5 + float(row) * (PLOT_DEPTH + ROAD_WIDTH)
+			var actual := vertical.multimesh.get_instance_transform(instance_index).origin
+			if not is_equal_approx(actual.x, expected_x) or not is_equal_approx(actual.y, 0.035) or not is_equal_approx(actual.z, expected_z):
+				_fail("An authored vertical asphalt lane has an incorrect world transform.")
+				return
+	var floor_collision := _world.get_node_or_null("WorldGround/FloorCollision") as CollisionShape3D
+	var floor_shape := floor_collision.shape as BoxShape3D if floor_collision != null else null
+	if floor_shape == null or not is_equal_approx(floor_collision.global_position.y + floor_shape.size.y * 0.5, 0.035):
+		_fail("The invisible floor collision is not aligned with the asphalt road surface height.")
+		return
 	var asphalt_material := horizontal.multimesh.mesh.surface_get_material(0) as StandardMaterial3D
 	var vertical_material := vertical.multimesh.mesh.surface_get_material(0) as StandardMaterial3D
+	if horizontal.material_override != asphalt_material or vertical.material_override != vertical_material:
+		_fail("The asphalt road instances must explicitly override with their matching PBR material resources.")
+		return
 	if asphalt_material == null or asphalt_material.albedo_texture == null or asphalt_material.albedo_texture.resource_path != ASPHALT_TEXTURES[0] or vertical_material == null or vertical_material.albedo_texture == null or vertical_material.albedo_texture.resource_path != ASPHALT_TEXTURES[0]:
 		_fail("The Asphalt026C color map is not assigned to the road material.")
 		return
