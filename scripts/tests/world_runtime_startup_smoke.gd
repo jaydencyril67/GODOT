@@ -2,7 +2,7 @@ extends SceneTree
 
 const WORLD_SCENE := "res://scenes/World.tscn"
 const GRASS_COLOR := "res://Textures/Grass/Grass002_1K-JPG_Color.jpg"
-const ASPHALT_COLOR := "res://Textures/Asphalt/Asphalt023S_1K-JPG_Color.jpg"
+const ASPHALT_COLOR := "res://Textures/Concrete/Asphalt023S_1K-JPG_Color.jpg"
 const PLOT_COUNT := 30
 const SIDE := 707.1067811865476
 const COLUMNS := 6
