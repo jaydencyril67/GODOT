@@ -39,7 +39,7 @@ func _run_smoke_test() -> void:
 		_fail("World sky is not using a loaded PanoramaSkyMaterial.")
 		return
 	if panorama_material.panorama.resource_path != "res://Textures/HDRI Environment/DaySkyHDRI069A_2K_HDR.exr":
-		_fail("World sky is not using the committed AmbientCG Day Environment HDRI 057 2K EXR.")
+		_fail("World sky is not using the uploaded DaySkyHDRI069A 2K EXR.")
 		return
 	if sky.environment.ambient_light_source != Environment.AMBIENT_SOURCE_SKY:
 		_fail("World ambient lighting is not sourced from the HDRI sky.")
