@@ -18,10 +18,10 @@ const GRASS_COLOR := "res://Textures/Grass/Grass002_1K-JPG_Color.jpg"
 const GRASS_NORMAL := "res://Textures/Grass/Grass002_1K-JPG_NormalGL.jpg"
 const GRASS_ROUGHNESS := "res://Textures/Grass/Grass002_1K-JPG_Roughness.jpg"
 const GRASS_AO := "res://Textures/Grass/Grass002_1K-JPG_AmbientOcclusion.jpg"
-const ASPHALT_COLOR := "res://Textures/Concrete/Asphalt023S_1K-JPG_Color.jpg"
-const ASPHALT_NORMAL := "res://Textures/Concrete/Asphalt023S_1K-JPG_NormalGL.jpg"
-const ASPHALT_ROUGHNESS := "res://Textures/Concrete/Asphalt023S_1K-JPG_Roughness.jpg"
-const ASPHALT_AO := "res://Textures/Concrete/Asphalt023S_1K-JPG_AmbientOcclusion.jpg"
+const ASPHALT_COLOR := "res://Textures/Asphalt/Asphalt026C_1K-JPG_Color.jpg"
+const ASPHALT_NORMAL := "res://Textures/Asphalt/Asphalt026C_1K-JPG_NormalGL.jpg"
+const ASPHALT_ROUGHNESS := "res://Textures/Asphalt/Asphalt026C_1K-JPG_Roughness.jpg"
+const ASPHALT_AO := "res://Textures/Asphalt/Asphalt026C_1K-JPG_AmbientOcclusion.jpg"
 
 var _world: Node3D
 
