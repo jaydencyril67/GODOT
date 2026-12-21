@@ -310,7 +310,7 @@ func _get_ground_debug_report() -> String:
 	var button_valid := is_instance_valid(ground_button)
 	var signal_connected := button_valid and ground_button.button_down.is_connected(_toggle_ground_type)
 	var parent_node := get_node_or_null("RockyGround")
-	var mode_name := ["ROCKY", "ASPHALT", "INTERLOCK"][clampi(ground_mode, 0, 2)]
+	var mode_name: String = str(["ROCKY", "ASPHALT", "INTERLOCK"][clampi(ground_mode, 0, 2)])
 	var lines := PackedStringArray()
 	lines.append("WORLD GROUND SELECTOR DEBUG")
 	lines.append("Press count: %d" % ground_press_count)
