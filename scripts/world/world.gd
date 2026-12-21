@@ -352,6 +352,26 @@ func _ensure_ground_references() -> void:
 	rocky_ground = get_node_or_null("RockyGround/GroundFloor") as Node3D
 	asphalt_ground = get_node_or_null("RockyGround/AsphaltGround") as Node3D
 	interlocked_ground = get_node_or_null("RockyGround/InterlockedGround") as Node3D
+
+	# Recover a missing parent-scene instance from the same authored TSCN.
+	# This keeps the asphalt geometry/material scene-authored and avoids runtime mesh generation.
+	if not is_instance_valid(asphalt_ground):
+		var ground_parent := get_node_or_null("RockyGround") as Node3D
+		if is_instance_valid(ground_parent):
+			var asphalt_scene := load("res://scenes/world_ground_asphalt.tscn") as PackedScene
+			if asphalt_scene == null:
+				push_error("[World] Could not load authored asphalt ground scene: res://scenes/world_ground_asphalt.tscn")
+			else:
+				var restored_ground := asphalt_scene.instantiate() as Node3D
+				if restored_ground == null:
+					push_error("[World] Authored asphalt ground scene did not instantiate as Node3D.")
+				else:
+					restored_ground.name = "AsphaltGround"
+					restored_ground.position = Vector3(0.0, 0.25, 0.0)
+					ground_parent.add_child(restored_ground)
+					asphalt_ground = restored_ground
+					ground_debug_status = "Restored missing AsphaltGround from authored TSCN"
+
 	if is_instance_valid(rocky_ground):
 		rocky_ground.visible = ground_mode == 0
 	if is_instance_valid(asphalt_ground):
