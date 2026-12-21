@@ -1107,6 +1107,14 @@ func _open_local_world_tool(scene_path: String, screen_id: String, node_name: St
 	if world_navigation_debug_active and screen_id == "world":
 		_record_world_navigation_debug("Clearing previous world and menu UI completed.")
 		_record_world_navigation_debug("Loading scene resource now: " + scene_path)
+		var dependencies := ResourceLoader.get_dependencies(scene_path)
+		_record_world_navigation_debug("Scene dependency count: " + str(dependencies.size()))
+		for dependency in dependencies:
+			var dependency_path := str(dependency).get_slice("::", 0)
+			_record_world_navigation_debug("Dependency: " + dependency_path + " | exists=" + str(ResourceLoader.exists(dependency_path)))
+			if ResourceLoader.exists(dependency_path):
+				var dependency_resource := ResourceLoader.load(dependency_path)
+				_record_world_navigation_debug("Dependency load: " + dependency_path + " | " + ("SUCCESS" if dependency_resource != null else "FAILED"))
 	var packed_scene := _load_feature_scene(scene_path, feature_name)
 	if world_navigation_debug_active and screen_id == "world":
 		_record_world_navigation_debug("PackedScene load result: " + ("SUCCESS" if packed_scene != null else "FAILED"))
