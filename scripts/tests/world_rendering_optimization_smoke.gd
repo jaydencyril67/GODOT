@@ -82,30 +82,30 @@ func _run() -> void:
 			_fail("A plot is not using the existing AmbientCG grass color map.")
 			return
 
-	var roads := _world.get_node_or_null("World_Asphalt_Road_Network") as MeshInstance3D
-	if roads == null or not (roads.mesh is ArrayMesh):
-		_fail("The asphalt grid is not a mesh.")
+	var roads := _world.get_node_or_null("World_Asphalt_Road_Network") as Node3D
+	if roads == null:
+		_fail("The authored asphalt road scene is missing.")
 		return
-	var road_mesh := roads.mesh as ArrayMesh
-	if road_mesh.get_surface_count() != 1:
-		_fail("The asphalt grid must be merged into one render surface.")
+	var horizontal := roads.get_node_or_null("HorizontalRoads") as MultiMeshInstance3D
+	var vertical := roads.get_node_or_null("VerticalRoads") as MultiMeshInstance3D
+	if horizontal == null or vertical == null or horizontal.multimesh == null or vertical.multimesh == null:
+		_fail("The authored asphalt MultiMesh road surfaces are missing.")
 		return
-	var road_arrays := road_mesh.surface_get_arrays(0)
-	var road_vertices: PackedVector3Array = road_arrays[Mesh.ARRAY_VERTEX]
-	if road_vertices.size() != 486:
-		_fail("The connected road mesh does not contain the expected 81 non-overlapping road quads.")
+	if horizontal.multimesh.instance_count != 9 or vertical.multimesh.instance_count != 72:
+		_fail("The authored asphalt scene does not contain all 81 road segments.")
 		return
-	var asphalt_material := roads.material_override as StandardMaterial3D
-	if asphalt_material == null or asphalt_material.albedo_texture == null or asphalt_material.albedo_texture.resource_path != ASPHALT_TEXTURES[0]:
+	var asphalt_material := horizontal.multimesh.mesh.surface_get_material(0) as StandardMaterial3D
+	var vertical_material := vertical.multimesh.mesh.surface_get_material(0) as StandardMaterial3D
+	if asphalt_material == null or asphalt_material.albedo_texture == null or asphalt_material.albedo_texture.resource_path != ASPHALT_TEXTURES[0] or vertical_material == null or vertical_material.albedo_texture == null or vertical_material.albedo_texture.resource_path != ASPHALT_TEXTURES[0]:
 		_fail("The Asphalt025C color map is not assigned to the road material.")
 		return
-	if not asphalt_material.normal_enabled or asphalt_material.normal_texture == null or asphalt_material.normal_texture.resource_path != ASPHALT_TEXTURES[1]:
+	if not asphalt_material.normal_enabled or asphalt_material.normal_texture == null or asphalt_material.normal_texture.resource_path != ASPHALT_TEXTURES[1] or not vertical_material.normal_enabled or vertical_material.normal_texture == null or vertical_material.normal_texture.resource_path != ASPHALT_TEXTURES[1]:
 		_fail("The Asphalt025C normal map is not assigned to the road material.")
 		return
-	if asphalt_material.roughness_texture == null or asphalt_material.roughness_texture.resource_path != ASPHALT_TEXTURES[2] or not asphalt_material.ao_enabled or asphalt_material.ao_texture == null or asphalt_material.ao_texture.resource_path != ASPHALT_TEXTURES[3]:
+	if asphalt_material.roughness_texture == null or asphalt_material.roughness_texture.resource_path != ASPHALT_TEXTURES[2] or not asphalt_material.ao_enabled or asphalt_material.ao_texture == null or asphalt_material.ao_texture.resource_path != ASPHALT_TEXTURES[3] or vertical_material.roughness_texture == null or vertical_material.roughness_texture.resource_path != ASPHALT_TEXTURES[2] or not vertical_material.ao_enabled or vertical_material.ao_texture == null or vertical_material.ao_texture.resource_path != ASPHALT_TEXTURES[3]:
 		_fail("The Asphalt025C roughness/AO maps are not assigned to the road material.")
 		return
-	if roads.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or roads.gi_mode != GeometryInstance3D.GI_MODE_DISABLED:
+	if horizontal.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or horizontal.gi_mode != GeometryInstance3D.GI_MODE_DISABLED or vertical.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or vertical.gi_mode != GeometryInstance3D.GI_MODE_DISABLED:
 		_fail("The merged asphalt surface lost its low-overhead render settings.")
 		return
 	if int(roads.get_meta("road_corridor_count", 0)) != 18 or int(roads.get_meta("road_intersection_count", 0)) != 81 or int(roads.get_meta("road_perimeter_side_count", 0)) != 4:
@@ -116,7 +116,7 @@ func _run() -> void:
 			_fail("An unrequested World ground or fence node remains: " + node_name)
 			return
 
-	print("WORLD_RENDERING_OPTIMIZATION_SMOKE_TEST: PASS (64 authored square plot scenes, existing Grass002 PBR, one merged 81-quad Asphalt025C PBR road mesh with outer perimeter, no fences or legacy surfaces)")
+	print("WORLD_RENDERING_OPTIMIZATION_SMOKE_TEST: PASS (64 authored square plot scenes, existing Grass002 PBR, one authored 81-segment Asphalt025C PBR road scene with outer perimeter, no fences or legacy surfaces)")
 	_finish(0)
 
 
