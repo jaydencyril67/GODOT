@@ -12,7 +12,7 @@ on:
       build_apk:
         description: 'Build and publish the DigitalWorld HQ Android APK'
         required: true
-        default: false
+        default: true
         type: boolean
 
 permissions:
@@ -35,7 +35,7 @@ jobs:
 
   build-android-release:
     needs: validate-export-log-checker
-    if: github.event_name == 'workflow_dispatch' && inputs.build_apk
+    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.build_apk)
     name: Build Android APK (Godot 4.8.0)
     runs-on: ubuntu-latest
     timeout-minutes: 45
