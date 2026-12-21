@@ -1,9 +1,6 @@
 name: DigitalWorld HQ Android Release APK
 
 on:
-  push:
-    branches:
-      - main
   workflow_dispatch:
     inputs:
       build_apk:
@@ -32,7 +29,7 @@ jobs:
 
   build-android-release:
     needs: validate-export-log-checker
-    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.build_apk)
+    if: inputs.build_apk
     name: Build Android APK (Godot 4.8.0)
     runs-on: ubuntu-latest
     timeout-minutes: 45
