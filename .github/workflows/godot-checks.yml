@@ -500,7 +500,7 @@ jobs:
   world-grass-spawn-smoke:
     needs: test-selection
     if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'world-grass-spawn-smoke') }}
-    name: World spawn grass visibility and geometry
+    name: World AmbientCG ground texture and vegetation removal
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
@@ -508,14 +508,14 @@ jobs:
       - name: Run reusable Godot smoke test
         uses: ./.github/actions/godot-smoke-test
         with:
-          test_name: Two authored white grass clumps load and remain visible in front of spawn
+          test_name: One AmbientCG grass PBR ground with no shrubs or alternate surfaces
           script_path: scripts/tests/world_grass_spawn_smoke.gd
           pass_marker: "WORLD_GRASS_SPAWN_SMOKE_TEST: PASS"
           log_name: world-grass-spawn-smoke.log
   world-rendering-optimization-smoke:
     needs: test-selection
     if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'world-rendering-optimization-smoke') }}
-    name: Scene-authored World ground surfaces
+    name: Single scene-authored World grass ground
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
@@ -523,14 +523,14 @@ jobs:
       - name: Run reusable Godot smoke test
         uses: ./.github/actions/godot-smoke-test
         with:
-          test_name: Authored World ground TSCN resources and static geometry
+          test_name: Single AmbientCG grass PlaneMesh and removed legacy World ground resources
           script_path: scripts/tests/world_rendering_optimization_smoke.gd
           pass_marker: "WORLD_RENDERING_OPTIMIZATION_SMOKE_TEST: PASS"
           log_name: world-rendering-optimization-smoke.log
-      - name: Smoke-test World runtime startup, camera and mobile controls
+      - name: Smoke-test World runtime startup, camera, single ground and mobile controls
         uses: ./.github/actions/godot-smoke-test
         with:
-          test_name: World startup creates a visible sky, active player camera and mobile controls
+          test_name: World startup creates the grass surface, visible sky, active camera and mobile controls
           script_path: scripts/tests/world_runtime_startup_smoke.gd
           pass_marker: "WORLD_RUNTIME_STARTUP_SMOKE_TEST: PASS"
           log_name: world-runtime-startup-smoke.log
