@@ -6,14 +6,15 @@ const WIDTH := SIDE
 const DEPTH := SIDE
 const EXPECTED_AREA_SQUARE_METRES := 500000.0
 const COLUMNS := 8
-const ROWS := 5
+const ROWS := 8
 const PLOT_COUNT := COLUMNS * ROWS
 const ROAD_WIDTH := 12.0
 const EDGE_MARGIN := 6.0
-const PLOT_WIDTH := (SIDE - 2.0 * EDGE_MARGIN - (COLUMNS - 1) * ROAD_WIDTH) / COLUMNS
-const PLOT_DEPTH := (SIDE - 2.0 * EDGE_MARGIN - (ROWS - 1) * ROAD_WIDTH) / ROWS
-const COLUMN_PITCH := PLOT_WIDTH + ROAD_WIDTH
-const ROW_PITCH := PLOT_DEPTH + ROAD_WIDTH
+const PLOT_SIDE := (SIDE - 2.0 * EDGE_MARGIN - (COLUMNS + 1) * ROAD_WIDTH) / COLUMNS
+const PLOT_WIDTH := PLOT_SIDE
+const PLOT_DEPTH := PLOT_SIDE
+const COLUMN_PITCH := PLOT_SIDE + ROAD_WIDTH
+const ROW_PITCH := PLOT_SIDE + ROAD_WIDTH
 const GRASS_COLOR := "res://Textures/Grass/Grass002_1K-JPG_Color.jpg"
 const GRASS_NORMAL := "res://Textures/Grass/Grass002_1K-JPG_NormalGL.jpg"
 const GRASS_ROUGHNESS := "res://Textures/Grass/Grass002_1K-JPG_Roughness.jpg"
@@ -54,7 +55,7 @@ func _run() -> void:
 
 	var plots := _world.get_node_or_null("WorldPlots") as Node3D
 	if plots == null or plots.get_child_count() != PLOT_COUNT:
-		_fail("World must contain exactly 40 authored plot surfaces.")
+		_fail("World must contain exactly 64 authored square plot surfaces.")
 		return
 
 	for index in range(PLOT_COUNT):
@@ -85,11 +86,11 @@ func _run() -> void:
 		if material.roughness_texture != load(GRASS_ROUGHNESS) or not material.ao_enabled or material.ao_texture != load(GRASS_AO):
 			_fail("The Grass002 roughness or AO map is missing from " + plot_id)
 			return
-		if not is_equal_approx(plot.scale.x, PLOT_WIDTH) or not is_equal_approx(plot.scale.z, PLOT_DEPTH):
-			_fail("Plot dimensions do not match the calculated 8 x 5 grid: " + plot_id)
+		if not is_equal_approx(plot.scale.x, PLOT_SIDE) or not is_equal_approx(plot.scale.z, PLOT_SIDE) or not is_equal_approx(plot.scale.x, plot.scale.z):
+			_fail("Plot is not a square with equal width and depth: " + plot_id)
 			return
-		var expected_x := -SIDE * 0.5 + EDGE_MARGIN + PLOT_WIDTH * 0.5 + float(column) * COLUMN_PITCH
-		var expected_z := -SIDE * 0.5 + EDGE_MARGIN + PLOT_DEPTH * 0.5 + float(row) * ROW_PITCH
+		var expected_x := -SIDE * 0.5 + EDGE_MARGIN + ROAD_WIDTH + PLOT_SIDE * 0.5 + float(column) * COLUMN_PITCH
+		var expected_z := -SIDE * 0.5 + EDGE_MARGIN + ROAD_WIDTH + PLOT_SIDE * 0.5 + float(row) * ROW_PITCH
 		if not is_equal_approx(plot.position.x, expected_x) or not is_equal_approx(plot.position.z, expected_z):
 			_fail("Plot position does not align with the connected street grid: " + plot_id)
 			return
@@ -108,8 +109,25 @@ func _run() -> void:
 	if road_material.roughness_texture == null or road_material.roughness_texture.resource_path != ASPHALT_ROUGHNESS or not road_material.ao_enabled or road_material.ao_texture == null or road_material.ao_texture.resource_path != ASPHALT_AO:
 		_fail("The uploaded Asphalt025C roughness or AO map is not assigned to the road surface.")
 		return
-	if int(roads.get_meta("road_corridor_count", 0)) != 11 or int(roads.get_meta("road_intersection_count", 0)) != 28:
-		_fail("The road grid is not connected across all 40 plots.")
+	if int(roads.get_meta("road_corridor_count", 0)) != 18 or int(roads.get_meta("road_intersection_count", 0)) != 81:
+		_fail("The asphalt street grid does not border every side of all 64 plots.")
+		return
+	if int(roads.get_meta("asphalt_surface_quad_count", 0)) != 81 or int(roads.get_meta("road_perimeter_side_count", 0)) != 4:
+		_fail("The asphalt mesh is missing a plot-to-plot corridor or one of its four outer perimeter roads.")
+		return
+	var road_mesh := roads.mesh as ArrayMesh
+	if road_mesh.get_surface_count() != 1:
+		_fail("The plot roads are not merged into one render surface.")
+		return
+	var road_arrays := road_mesh.surface_get_arrays(0)
+	var road_vertices: PackedVector3Array = road_arrays[Mesh.ARRAY_VERTEX]
+	if road_vertices.size() != 486:
+		_fail("The road mesh does not contain all 81 separate road quads.")
+		return
+	var road_bounds := road_mesh.get_aabb()
+	var road_edge := -SIDE * 0.5 + EDGE_MARGIN
+	if not is_equal_approx(road_bounds.position.x, road_edge) or not is_equal_approx(road_bounds.position.z, road_edge) or not is_equal_approx(road_bounds.size.x, SIDE - 2.0 * EDGE_MARGIN) or not is_equal_approx(road_bounds.size.z, SIDE - 2.0 * EDGE_MARGIN):
+		_fail("The asphalt outer perimeter does not surround the full square plot grid.")
 		return
 
 	var world_dimensions: Vector2 = _world.get_meta("world_dimensions_metres", Vector2.ZERO)
@@ -122,7 +140,7 @@ func _run() -> void:
 		_fail("An old full-field grass or legacy ground node remains.")
 		return
 
-	print("WORLD_GRASS_SPAWN_SMOKE_TEST: PASS (40 authored grass plots, Grass002 PBR maps, 11 connected asphalt corridors, 28 intersections, 50-hectare floor collision, no fences)")
+	print("WORLD_GRASS_SPAWN_SMOKE_TEST: PASS (64 authored square grass plots, Grass002 PBR maps, 18 asphalt corridors, 81 junctions, four-sided perimeter roads, 50-hectare floor collision, no fences)")
 	_finish(0)
 
 

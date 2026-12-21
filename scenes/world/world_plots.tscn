@@ -5,201 +5,322 @@
 [node name="WorldPlots" type="Node3D"]
 
 [node name="Plot_01" parent="." instance=ExtResource("1_plot")]
-position = Vector3(-309.359216769, 0.0, -282.842712475)
-scale = Vector3(76.388347648, 1.0, 129.421356237)
+position = Vector3(-298.859216769, 0.0, -298.859216769)
+scale = Vector3(73.388347648, 1.0, 73.388347648)
 metadata/plot_id = "WORLD-01"
 
 [node name="Plot_02" parent="." instance=ExtResource("1_plot")]
-position = Vector3(-220.970869121, 0.0, -282.842712475)
-scale = Vector3(76.388347648, 1.0, 129.421356237)
+position = Vector3(-213.470869121, 0.0, -298.859216769)
+scale = Vector3(73.388347648, 1.0, 73.388347648)
 metadata/plot_id = "WORLD-02"
 
 [node name="Plot_03" parent="." instance=ExtResource("1_plot")]
-position = Vector3(-132.582521472, 0.0, -282.842712475)
-scale = Vector3(76.388347648, 1.0, 129.421356237)
+position = Vector3(-128.082521472, 0.0, -298.859216769)
+scale = Vector3(73.388347648, 1.0, 73.388347648)
 metadata/plot_id = "WORLD-03"
 
 [node name="Plot_04" parent="." instance=ExtResource("1_plot")]
-position = Vector3(-44.194173824, 0.0, -282.842712475)
-scale = Vector3(76.388347648, 1.0, 129.421356237)
+position = Vector3(-42.694173824, 0.0, -298.859216769)
+scale = Vector3(73.388347648, 1.0, 73.388347648)
 metadata/plot_id = "WORLD-04"
 
 [node name="Plot_05" parent="." instance=ExtResource("1_plot")]
-position = Vector3(44.194173824, 0.0, -282.842712475)
-scale = Vector3(76.388347648, 1.0, 129.421356237)
+position = Vector3(42.694173824, 0.0, -298.859216769)
+scale = Vector3(73.388347648, 1.0, 73.388347648)
 metadata/plot_id = "WORLD-05"
 
 [node name="Plot_06" parent="." instance=ExtResource("1_plot")]
-position = Vector3(132.582521472, 0.0, -282.842712475)
-scale = Vector3(76.388347648, 1.0, 129.421356237)
+position = Vector3(128.082521472, 0.0, -298.859216769)
+scale = Vector3(73.388347648, 1.0, 73.388347648)
 metadata/plot_id = "WORLD-06"
 
 [node name="Plot_07" parent="." instance=ExtResource("1_plot")]
-position = Vector3(220.970869121, 0.0, -282.842712475)
-scale = Vector3(76.388347648, 1.0, 129.421356237)
+position = Vector3(213.470869121, 0.0, -298.859216769)
+scale = Vector3(73.388347648, 1.0, 73.388347648)
 metadata/plot_id = "WORLD-07"
 
 [node name="Plot_08" parent="." instance=ExtResource("1_plot")]
-position = Vector3(309.359216769, 0.0, -282.842712475)
-scale = Vector3(76.388347648, 1.0, 129.421356237)
+position = Vector3(298.859216769, 0.0, -298.859216769)
+scale = Vector3(73.388347648, 1.0, 73.388347648)
 metadata/plot_id = "WORLD-08"
 
 [node name="Plot_09" parent="." instance=ExtResource("1_plot")]
-position = Vector3(-309.359216769, 0.0, -141.421356237)
-scale = Vector3(76.388347648, 1.0, 129.421356237)
+position = Vector3(-298.859216769, 0.0, -213.470869121)
+scale = Vector3(73.388347648, 1.0, 73.388347648)
 metadata/plot_id = "WORLD-09"
 
 [node name="Plot_10" parent="." instance=ExtResource("1_plot")]
-position = Vector3(-220.970869121, 0.0, -141.421356237)
-scale = Vector3(76.388347648, 1.0, 129.421356237)
+position = Vector3(-213.470869121, 0.0, -213.470869121)
+scale = Vector3(73.388347648, 1.0, 73.388347648)
 metadata/plot_id = "WORLD-10"
 
 [node name="Plot_11" parent="." instance=ExtResource("1_plot")]
-position = Vector3(-132.582521472, 0.0, -141.421356237)
-scale = Vector3(76.388347648, 1.0, 129.421356237)
+position = Vector3(-128.082521472, 0.0, -213.470869121)
+scale = Vector3(73.388347648, 1.0, 73.388347648)
 metadata/plot_id = "WORLD-11"
 
 [node name="Plot_12" parent="." instance=ExtResource("1_plot")]
-position = Vector3(-44.194173824, 0.0, -141.421356237)
-scale = Vector3(76.388347648, 1.0, 129.421356237)
+position = Vector3(-42.694173824, 0.0, -213.470869121)
+scale = Vector3(73.388347648, 1.0, 73.388347648)
 metadata/plot_id = "WORLD-12"
 
 [node name="Plot_13" parent="." instance=ExtResource("1_plot")]
-position = Vector3(44.194173824, 0.0, -141.421356237)
-scale = Vector3(76.388347648, 1.0, 129.421356237)
+position = Vector3(42.694173824, 0.0, -213.470869121)
+scale = Vector3(73.388347648, 1.0, 73.388347648)
 metadata/plot_id = "WORLD-13"
 
 [node name="Plot_14" parent="." instance=ExtResource("1_plot")]
-position = Vector3(132.582521472, 0.0, -141.421356237)
-scale = Vector3(76.388347648, 1.0, 129.421356237)
+position = Vector3(128.082521472, 0.0, -213.470869121)
+scale = Vector3(73.388347648, 1.0, 73.388347648)
 metadata/plot_id = "WORLD-14"
 
 [node name="Plot_15" parent="." instance=ExtResource("1_plot")]
-position = Vector3(220.970869121, 0.0, -141.421356237)
-scale = Vector3(76.388347648, 1.0, 129.421356237)
+position = Vector3(213.470869121, 0.0, -213.470869121)
+scale = Vector3(73.388347648, 1.0, 73.388347648)
 metadata/plot_id = "WORLD-15"
 
 [node name="Plot_16" parent="." instance=ExtResource("1_plot")]
-position = Vector3(309.359216769, 0.0, -141.421356237)
-scale = Vector3(76.388347648, 1.0, 129.421356237)
+position = Vector3(298.859216769, 0.0, -213.470869121)
+scale = Vector3(73.388347648, 1.0, 73.388347648)
 metadata/plot_id = "WORLD-16"
 
 [node name="Plot_17" parent="." instance=ExtResource("1_plot")]
-position = Vector3(-309.359216769, 0.0, 0.000000000)
-scale = Vector3(76.388347648, 1.0, 129.421356237)
+position = Vector3(-298.859216769, 0.0, -128.082521472)
+scale = Vector3(73.388347648, 1.0, 73.388347648)
 metadata/plot_id = "WORLD-17"
 
 [node name="Plot_18" parent="." instance=ExtResource("1_plot")]
-position = Vector3(-220.970869121, 0.0, 0.000000000)
-scale = Vector3(76.388347648, 1.0, 129.421356237)
+position = Vector3(-213.470869121, 0.0, -128.082521472)
+scale = Vector3(73.388347648, 1.0, 73.388347648)
 metadata/plot_id = "WORLD-18"
 
 [node name="Plot_19" parent="." instance=ExtResource("1_plot")]
-position = Vector3(-132.582521472, 0.0, 0.000000000)
-scale = Vector3(76.388347648, 1.0, 129.421356237)
+position = Vector3(-128.082521472, 0.0, -128.082521472)
+scale = Vector3(73.388347648, 1.0, 73.388347648)
 metadata/plot_id = "WORLD-19"
 
 [node name="Plot_20" parent="." instance=ExtResource("1_plot")]
-position = Vector3(-44.194173824, 0.0, 0.000000000)
-scale = Vector3(76.388347648, 1.0, 129.421356237)
+position = Vector3(-42.694173824, 0.0, -128.082521472)
+scale = Vector3(73.388347648, 1.0, 73.388347648)
 metadata/plot_id = "WORLD-20"
 
 [node name="Plot_21" parent="." instance=ExtResource("1_plot")]
-position = Vector3(44.194173824, 0.0, 0.000000000)
-scale = Vector3(76.388347648, 1.0, 129.421356237)
+position = Vector3(42.694173824, 0.0, -128.082521472)
+scale = Vector3(73.388347648, 1.0, 73.388347648)
 metadata/plot_id = "WORLD-21"
 
 [node name="Plot_22" parent="." instance=ExtResource("1_plot")]
-position = Vector3(132.582521472, 0.0, 0.000000000)
-scale = Vector3(76.388347648, 1.0, 129.421356237)
+position = Vector3(128.082521472, 0.0, -128.082521472)
+scale = Vector3(73.388347648, 1.0, 73.388347648)
 metadata/plot_id = "WORLD-22"
 
 [node name="Plot_23" parent="." instance=ExtResource("1_plot")]
-position = Vector3(220.970869121, 0.0, 0.000000000)
-scale = Vector3(76.388347648, 1.0, 129.421356237)
+position = Vector3(213.470869121, 0.0, -128.082521472)
+scale = Vector3(73.388347648, 1.0, 73.388347648)
 metadata/plot_id = "WORLD-23"
 
 [node name="Plot_24" parent="." instance=ExtResource("1_plot")]
-position = Vector3(309.359216769, 0.0, 0.000000000)
-scale = Vector3(76.388347648, 1.0, 129.421356237)
+position = Vector3(298.859216769, 0.0, -128.082521472)
+scale = Vector3(73.388347648, 1.0, 73.388347648)
 metadata/plot_id = "WORLD-24"
 
 [node name="Plot_25" parent="." instance=ExtResource("1_plot")]
-position = Vector3(-309.359216769, 0.0, 141.421356237)
-scale = Vector3(76.388347648, 1.0, 129.421356237)
+position = Vector3(-298.859216769, 0.0, -42.694173824)
+scale = Vector3(73.388347648, 1.0, 73.388347648)
 metadata/plot_id = "WORLD-25"
 
 [node name="Plot_26" parent="." instance=ExtResource("1_plot")]
-position = Vector3(-220.970869121, 0.0, 141.421356237)
-scale = Vector3(76.388347648, 1.0, 129.421356237)
+position = Vector3(-213.470869121, 0.0, -42.694173824)
+scale = Vector3(73.388347648, 1.0, 73.388347648)
 metadata/plot_id = "WORLD-26"
 
 [node name="Plot_27" parent="." instance=ExtResource("1_plot")]
-position = Vector3(-132.582521472, 0.0, 141.421356237)
-scale = Vector3(76.388347648, 1.0, 129.421356237)
+position = Vector3(-128.082521472, 0.0, -42.694173824)
+scale = Vector3(73.388347648, 1.0, 73.388347648)
 metadata/plot_id = "WORLD-27"
 
 [node name="Plot_28" parent="." instance=ExtResource("1_plot")]
-position = Vector3(-44.194173824, 0.0, 141.421356237)
-scale = Vector3(76.388347648, 1.0, 129.421356237)
+position = Vector3(-42.694173824, 0.0, -42.694173824)
+scale = Vector3(73.388347648, 1.0, 73.388347648)
 metadata/plot_id = "WORLD-28"
 
 [node name="Plot_29" parent="." instance=ExtResource("1_plot")]
-position = Vector3(44.194173824, 0.0, 141.421356237)
-scale = Vector3(76.388347648, 1.0, 129.421356237)
+position = Vector3(42.694173824, 0.0, -42.694173824)
+scale = Vector3(73.388347648, 1.0, 73.388347648)
 metadata/plot_id = "WORLD-29"
 
 [node name="Plot_30" parent="." instance=ExtResource("1_plot")]
-position = Vector3(132.582521472, 0.0, 141.421356237)
-scale = Vector3(76.388347648, 1.0, 129.421356237)
+position = Vector3(128.082521472, 0.0, -42.694173824)
+scale = Vector3(73.388347648, 1.0, 73.388347648)
 metadata/plot_id = "WORLD-30"
 
 [node name="Plot_31" parent="." instance=ExtResource("1_plot")]
-position = Vector3(220.970869121, 0.0, 141.421356237)
-scale = Vector3(76.388347648, 1.0, 129.421356237)
+position = Vector3(213.470869121, 0.0, -42.694173824)
+scale = Vector3(73.388347648, 1.0, 73.388347648)
 metadata/plot_id = "WORLD-31"
 
 [node name="Plot_32" parent="." instance=ExtResource("1_plot")]
-position = Vector3(309.359216769, 0.0, 141.421356237)
-scale = Vector3(76.388347648, 1.0, 129.421356237)
+position = Vector3(298.859216769, 0.0, -42.694173824)
+scale = Vector3(73.388347648, 1.0, 73.388347648)
 metadata/plot_id = "WORLD-32"
 
 [node name="Plot_33" parent="." instance=ExtResource("1_plot")]
-position = Vector3(-309.359216769, 0.0, 282.842712475)
-scale = Vector3(76.388347648, 1.0, 129.421356237)
+position = Vector3(-298.859216769, 0.0, 42.694173824)
+scale = Vector3(73.388347648, 1.0, 73.388347648)
 metadata/plot_id = "WORLD-33"
 
 [node name="Plot_34" parent="." instance=ExtResource("1_plot")]
-position = Vector3(-220.970869121, 0.0, 282.842712475)
-scale = Vector3(76.388347648, 1.0, 129.421356237)
+position = Vector3(-213.470869121, 0.0, 42.694173824)
+scale = Vector3(73.388347648, 1.0, 73.388347648)
 metadata/plot_id = "WORLD-34"
 
 [node name="Plot_35" parent="." instance=ExtResource("1_plot")]
-position = Vector3(-132.582521472, 0.0, 282.842712475)
-scale = Vector3(76.388347648, 1.0, 129.421356237)
+position = Vector3(-128.082521472, 0.0, 42.694173824)
+scale = Vector3(73.388347648, 1.0, 73.388347648)
 metadata/plot_id = "WORLD-35"
 
 [node name="Plot_36" parent="." instance=ExtResource("1_plot")]
-position = Vector3(-44.194173824, 0.0, 282.842712475)
-scale = Vector3(76.388347648, 1.0, 129.421356237)
+position = Vector3(-42.694173824, 0.0, 42.694173824)
+scale = Vector3(73.388347648, 1.0, 73.388347648)
 metadata/plot_id = "WORLD-36"
 
 [node name="Plot_37" parent="." instance=ExtResource("1_plot")]
-position = Vector3(44.194173824, 0.0, 282.842712475)
-scale = Vector3(76.388347648, 1.0, 129.421356237)
+position = Vector3(42.694173824, 0.0, 42.694173824)
+scale = Vector3(73.388347648, 1.0, 73.388347648)
 metadata/plot_id = "WORLD-37"
 
 [node name="Plot_38" parent="." instance=ExtResource("1_plot")]
-position = Vector3(132.582521472, 0.0, 282.842712475)
-scale = Vector3(76.388347648, 1.0, 129.421356237)
+position = Vector3(128.082521472, 0.0, 42.694173824)
+scale = Vector3(73.388347648, 1.0, 73.388347648)
 metadata/plot_id = "WORLD-38"
 
 [node name="Plot_39" parent="." instance=ExtResource("1_plot")]
-position = Vector3(220.970869121, 0.0, 282.842712475)
-scale = Vector3(76.388347648, 1.0, 129.421356237)
+position = Vector3(213.470869121, 0.0, 42.694173824)
+scale = Vector3(73.388347648, 1.0, 73.388347648)
 metadata/plot_id = "WORLD-39"
 
 [node name="Plot_40" parent="." instance=ExtResource("1_plot")]
-position = Vector3(309.359216769, 0.0, 282.842712475)
-scale = Vector3(76.388347648, 1.0, 129.421356237)
+position = Vector3(298.859216769, 0.0, 42.694173824)
+scale = Vector3(73.388347648, 1.0, 73.388347648)
 metadata/plot_id = "WORLD-40"
+
+[node name="Plot_41" parent="." instance=ExtResource("1_plot")]
+position = Vector3(-298.859216769, 0.0, 128.082521472)
+scale = Vector3(73.388347648, 1.0, 73.388347648)
+metadata/plot_id = "WORLD-41"
+
+[node name="Plot_42" parent="." instance=ExtResource("1_plot")]
+position = Vector3(-213.470869121, 0.0, 128.082521472)
+scale = Vector3(73.388347648, 1.0, 73.388347648)
+metadata/plot_id = "WORLD-42"
+
+[node name="Plot_43" parent="." instance=ExtResource("1_plot")]
+position = Vector3(-128.082521472, 0.0, 128.082521472)
+scale = Vector3(73.388347648, 1.0, 73.388347648)
+metadata/plot_id = "WORLD-43"
+
+[node name="Plot_44" parent="." instance=ExtResource("1_plot")]
+position = Vector3(-42.694173824, 0.0, 128.082521472)
+scale = Vector3(73.388347648, 1.0, 73.388347648)
+metadata/plot_id = "WORLD-44"
+
+[node name="Plot_45" parent="." instance=ExtResource("1_plot")]
+position = Vector3(42.694173824, 0.0, 128.082521472)
+scale = Vector3(73.388347648, 1.0, 73.388347648)
+metadata/plot_id = "WORLD-45"
+
+[node name="Plot_46" parent="." instance=ExtResource("1_plot")]
+position = Vector3(128.082521472, 0.0, 128.082521472)
+scale = Vector3(73.388347648, 1.0, 73.388347648)
+metadata/plot_id = "WORLD-46"
+
+[node name="Plot_47" parent="." instance=ExtResource("1_plot")]
+position = Vector3(213.470869121, 0.0, 128.082521472)
+scale = Vector3(73.388347648, 1.0, 73.388347648)
+metadata/plot_id = "WORLD-47"
+
+[node name="Plot_48" parent="." instance=ExtResource("1_plot")]
+position = Vector3(298.859216769, 0.0, 128.082521472)
+scale = Vector3(73.388347648, 1.0, 73.388347648)
+metadata/plot_id = "WORLD-48"
+
+[node name="Plot_49" parent="." instance=ExtResource("1_plot")]
+position = Vector3(-298.859216769, 0.0, 213.470869121)
+scale = Vector3(73.388347648, 1.0, 73.388347648)
+metadata/plot_id = "WORLD-49"
+
+[node name="Plot_50" parent="." instance=ExtResource("1_plot")]
+position = Vector3(-213.470869121, 0.0, 213.470869121)
+scale = Vector3(73.388347648, 1.0, 73.388347648)
+metadata/plot_id = "WORLD-50"
+
+[node name="Plot_51" parent="." instance=ExtResource("1_plot")]
+position = Vector3(-128.082521472, 0.0, 213.470869121)
+scale = Vector3(73.388347648, 1.0, 73.388347648)
+metadata/plot_id = "WORLD-51"
+
+[node name="Plot_52" parent="." instance=ExtResource("1_plot")]
+position = Vector3(-42.694173824, 0.0, 213.470869121)
+scale = Vector3(73.388347648, 1.0, 73.388347648)
+metadata/plot_id = "WORLD-52"
+
+[node name="Plot_53" parent="." instance=ExtResource("1_plot")]
+position = Vector3(42.694173824, 0.0, 213.470869121)
+scale = Vector3(73.388347648, 1.0, 73.388347648)
+metadata/plot_id = "WORLD-53"
+
+[node name="Plot_54" parent="." instance=ExtResource("1_plot")]
+position = Vector3(128.082521472, 0.0, 213.470869121)
+scale = Vector3(73.388347648, 1.0, 73.388347648)
+metadata/plot_id = "WORLD-54"
+
+[node name="Plot_55" parent="." instance=ExtResource("1_plot")]
+position = Vector3(213.470869121, 0.0, 213.470869121)
+scale = Vector3(73.388347648, 1.0, 73.388347648)
+metadata/plot_id = "WORLD-55"
+
+[node name="Plot_56" parent="." instance=ExtResource("1_plot")]
+position = Vector3(298.859216769, 0.0, 213.470869121)
+scale = Vector3(73.388347648, 1.0, 73.388347648)
+metadata/plot_id = "WORLD-56"
+
+[node name="Plot_57" parent="." instance=ExtResource("1_plot")]
+position = Vector3(-298.859216769, 0.0, 298.859216769)
+scale = Vector3(73.388347648, 1.0, 73.388347648)
+metadata/plot_id = "WORLD-57"
+
+[node name="Plot_58" parent="." instance=ExtResource("1_plot")]
+position = Vector3(-213.470869121, 0.0, 298.859216769)
+scale = Vector3(73.388347648, 1.0, 73.388347648)
+metadata/plot_id = "WORLD-58"
+
+[node name="Plot_59" parent="." instance=ExtResource("1_plot")]
+position = Vector3(-128.082521472, 0.0, 298.859216769)
+scale = Vector3(73.388347648, 1.0, 73.388347648)
+metadata/plot_id = "WORLD-59"
+
+[node name="Plot_60" parent="." instance=ExtResource("1_plot")]
+position = Vector3(-42.694173824, 0.0, 298.859216769)
+scale = Vector3(73.388347648, 1.0, 73.388347648)
+metadata/plot_id = "WORLD-60"
+
+[node name="Plot_61" parent="." instance=ExtResource("1_plot")]
+position = Vector3(42.694173824, 0.0, 298.859216769)
+scale = Vector3(73.388347648, 1.0, 73.388347648)
+metadata/plot_id = "WORLD-61"
+
+[node name="Plot_62" parent="." instance=ExtResource("1_plot")]
+position = Vector3(128.082521472, 0.0, 298.859216769)
+scale = Vector3(73.388347648, 1.0, 73.388347648)
+metadata/plot_id = "WORLD-62"
+
+[node name="Plot_63" parent="." instance=ExtResource("1_plot")]
+position = Vector3(213.470869121, 0.0, 298.859216769)
+scale = Vector3(73.388347648, 1.0, 73.388347648)
+metadata/plot_id = "WORLD-63"
+
+[node name="Plot_64" parent="." instance=ExtResource("1_plot")]
+position = Vector3(298.859216769, 0.0, 298.859216769)
+scale = Vector3(73.388347648, 1.0, 73.388347648)
+metadata/plot_id = "WORLD-64"
+

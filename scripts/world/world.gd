@@ -18,17 +18,18 @@ const CAPSULE_RADIUS := 0.29
 const EYE_HEIGHT := 1.62
 const LOOK_SENSITIVITY := 0.0028
 
-# The 50-hectare property is divided into an authored 8 x 5 plot grid.
-# Corridor and edge dimensions follow the existing Campus road layout.
+# The square 50-hectare property uses an authored 8 x 8 grid of square plots.
+# Twelve-metre asphalt lanes surround every plot, including the outside edge.
 const WORLD_PLOT_COLUMNS := 8
-const WORLD_PLOT_ROWS := 5
+const WORLD_PLOT_ROWS := 8
 const WORLD_PLOT_COUNT := WORLD_PLOT_COLUMNS * WORLD_PLOT_ROWS
 const WORLD_ROAD_WIDTH := 12.0
 const WORLD_PLOT_EDGE_MARGIN := 6.0
-const WORLD_PLOT_WIDTH := (WORLD_WIDTH - 2.0 * WORLD_PLOT_EDGE_MARGIN - (WORLD_PLOT_COLUMNS - 1) * WORLD_ROAD_WIDTH) / WORLD_PLOT_COLUMNS
-const WORLD_PLOT_DEPTH := (WORLD_DEPTH - 2.0 * WORLD_PLOT_EDGE_MARGIN - (WORLD_PLOT_ROWS - 1) * WORLD_ROAD_WIDTH) / WORLD_PLOT_ROWS
-const WORLD_PLOT_COLUMN_PITCH := WORLD_PLOT_WIDTH + WORLD_ROAD_WIDTH
-const WORLD_PLOT_ROW_PITCH := WORLD_PLOT_DEPTH + WORLD_ROAD_WIDTH
+const WORLD_PLOT_SIDE := (WORLD_WIDTH - 2.0 * WORLD_PLOT_EDGE_MARGIN - (WORLD_PLOT_COLUMNS + 1) * WORLD_ROAD_WIDTH) / WORLD_PLOT_COLUMNS
+const WORLD_PLOT_WIDTH := WORLD_PLOT_SIDE
+const WORLD_PLOT_DEPTH := WORLD_PLOT_SIDE
+const WORLD_PLOT_COLUMN_PITCH := WORLD_PLOT_SIDE + WORLD_ROAD_WIDTH
+const WORLD_PLOT_ROW_PITCH := WORLD_PLOT_SIDE + WORLD_ROAD_WIDTH
 const WORLD_ASPHALT_TEXTURE_REPEAT_METRES := 3.0
 const WORLD_ASPHALT_MATERIAL = preload("res://scenes/world/world_asphalt_material.tres")
 
@@ -107,13 +108,13 @@ func _ready() -> void:
 	set_meta("world_area_hectares", 50.0)
 	set_meta("world_area_square_metres", WORLD_WIDTH * WORLD_DEPTH)
 	set_meta("world_dimensions_metres", Vector2(WORLD_WIDTH, WORLD_DEPTH))
-	set_meta("ground_design", "40_authored_grass_plots_with_connected_asphalt_roads")
+	set_meta("ground_design", "64_authored_square_grass_plots_with_perimeter_asphalt_roads")
 	set_meta("plot_count", WORLD_PLOT_COUNT)
 	set_meta("plot_grid_columns", WORLD_PLOT_COLUMNS)
 	set_meta("plot_grid_rows", WORLD_PLOT_ROWS)
 	set_meta("plot_dimensions_metres", Vector2(WORLD_PLOT_WIDTH, WORLD_PLOT_DEPTH))
 	set_meta("road_width_metres", WORLD_ROAD_WIDTH)
-	set_meta("road_grid_type", "connected_8x5_plot_grid")
+	set_meta("road_grid_type", "8x8_square_plots_with_four_sided_asphalt_perimeters")
 	var world_plots := get_node_or_null("WorldPlots")
 	if is_instance_valid(world_plots):
 		world_plots.set_meta("plot_count", WORLD_PLOT_COUNT)
@@ -141,45 +142,34 @@ func _build_asphalt_road_network() -> void:
 	var road_min_x := -WORLD_WIDTH * 0.5 + WORLD_PLOT_EDGE_MARGIN
 	var road_max_x := WORLD_WIDTH * 0.5 - WORLD_PLOT_EDGE_MARGIN
 	var road_min_z := -WORLD_DEPTH * 0.5 + WORLD_PLOT_EDGE_MARGIN
-	var road_max_z := WORLD_DEPTH * 0.5 - WORLD_PLOT_EDGE_MARGIN
-	var road_half_width := WORLD_ROAD_WIDTH * 0.5
 
-	# Horizontal streets run continuously across the full plot grid.
-	for row_index in range(WORLD_PLOT_ROWS - 1):
-		var road_z := road_min_z + WORLD_PLOT_DEPTH + road_half_width + float(row_index) * WORLD_PLOT_ROW_PITCH
+	# Horizontal lanes include the top and bottom perimeter roads, as well as
+	# every internal road between adjacent plot rows.
+	for road_row_index in range(WORLD_PLOT_ROWS + 1):
+		var road_z_min := road_min_z + float(road_row_index) * WORLD_PLOT_ROW_PITCH
 		_append_world_asphalt_quad(
 			road_surface,
 			road_min_x,
 			road_max_x,
-			road_z - road_half_width,
-			road_z + road_half_width
+			road_z_min,
+			road_z_min + WORLD_ROAD_WIDTH
 		)
 
-	# Vertical streets are split at intersections so the merged surface has
-	# no overlapping faces where the two road directions meet.
-	for column_index in range(WORLD_PLOT_COLUMNS - 1):
-		var road_x := road_min_x + WORLD_PLOT_WIDTH + road_half_width + float(column_index) * WORLD_PLOT_COLUMN_PITCH
-		var segment_start_z := road_min_z
-		for row_index in range(WORLD_PLOT_ROWS - 1):
-			var horizontal_road_z := road_min_z + WORLD_PLOT_DEPTH + road_half_width + float(row_index) * WORLD_PLOT_ROW_PITCH
-			var intersection_min_z := horizontal_road_z - road_half_width
-			var intersection_max_z := horizontal_road_z + road_half_width
-			if intersection_min_z > segment_start_z:
-				_append_world_asphalt_quad(
-					road_surface,
-					road_x - road_half_width,
-					road_x + road_half_width,
-					segment_start_z,
-					intersection_min_z
-				)
-			segment_start_z = intersection_max_z
-		if segment_start_z < road_max_z:
+	# Every vertical lane is split into plot-height segments. This leaves the
+	# horizontal lanes as the shared junction surface, with no overlapping faces.
+	# The first and last vertical lanes form the left and right perimeter roads.
+	for road_column_index in range(WORLD_PLOT_COLUMNS + 1):
+		var road_x_min := road_min_x + float(road_column_index) * WORLD_PLOT_COLUMN_PITCH
+		var road_x_max := road_x_min + WORLD_ROAD_WIDTH
+		for plot_row_index in range(WORLD_PLOT_ROWS):
+			var plot_row_min_z := road_min_z + WORLD_ROAD_WIDTH + float(plot_row_index) * WORLD_PLOT_ROW_PITCH
+			var plot_row_max_z := plot_row_min_z + WORLD_PLOT_DEPTH
 			_append_world_asphalt_quad(
 				road_surface,
-				road_x - road_half_width,
-				road_x + road_half_width,
-				segment_start_z,
-				road_max_z
+				road_x_min,
+				road_x_max,
+				plot_row_min_z,
+				plot_row_max_z
 			)
 
 	road_surface.generate_normals()
@@ -192,15 +182,15 @@ func _build_asphalt_road_network() -> void:
 	road_instance.material_override = WORLD_ASPHALT_MATERIAL
 	road_instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	road_instance.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-	road_instance.set_meta("road_corridor_count", WORLD_PLOT_COLUMNS + WORLD_PLOT_ROWS - 2)
-	road_instance.set_meta("road_intersection_count", (WORLD_PLOT_COLUMNS - 1) * (WORLD_PLOT_ROWS - 1))
-	road_instance.set_meta("asphalt_surface_quad_count", (WORLD_PLOT_ROWS - 1) + (WORLD_PLOT_COLUMNS - 1) * WORLD_PLOT_ROWS)
+	road_instance.set_meta("road_corridor_count", WORLD_PLOT_COLUMNS + WORLD_PLOT_ROWS + 2)
+	road_instance.set_meta("road_intersection_count", (WORLD_PLOT_COLUMNS + 1) * (WORLD_PLOT_ROWS + 1))
+	road_instance.set_meta("asphalt_surface_quad_count", (WORLD_PLOT_ROWS + 1) + (WORLD_PLOT_COLUMNS + 1) * WORLD_PLOT_ROWS)
+	road_instance.set_meta("road_perimeter_side_count", 4)
 	road_instance.set_meta("road_width_metres", WORLD_ROAD_WIDTH)
 	road_instance.set_meta("texture_repeat_metres", WORLD_ASPHALT_TEXTURE_REPEAT_METRES)
 	road_instance.set_meta("asphalt_material", "Asphalt025C_1K_PBR")
 	road_instance.set_meta("render_strategy", "single_merged_mesh_shared_pbr_material")
 	add_child(road_instance)
-
 
 func _append_world_asphalt_quad(
 	surface: SurfaceTool,

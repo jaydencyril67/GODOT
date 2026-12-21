@@ -269,6 +269,8 @@ RULES: dict[str, tuple[str, ...]] = {
     ),
     "world-grass-spawn-smoke": (
         "scenes/World.tscn",
+        "scenes/world/world_plots.tscn",
+        "scenes/world/world_plot_surface.tscn",
         "scripts/world/world.gd",
         "Textures/Grass/Grass002_1K-JPG_Color.jpg",
         "Textures/Grass/Grass002_1K-JPG_NormalGL.jpg",
@@ -278,6 +280,8 @@ RULES: dict[str, tuple[str, ...]] = {
     ),
     "world-rendering-optimization-smoke": (
         "scenes/World.tscn",
+        "scenes/world/world_plots.tscn",
+        "scenes/world/world_plot_surface.tscn",
         "scripts/world/world.gd",
         "Textures/HDRI Environment/DayEnvironmentHDRI057_2K_HDR.exr",
         "Textures/HDRI Environment/DayEnvironmentHDRI057_2K_HDR.exr.import",
@@ -657,6 +661,18 @@ def run_self_tests() -> None:
                 "construction-skeleton-engine-smoke",
                 "worker-character-assets-animation-smoke",
             },
+        ),
+        (
+            ["scenes/world/world_plots.tscn"],
+            {"world-grass-spawn-smoke", "world-rendering-optimization-smoke"},
+        ),
+        (
+            ["scenes/world/world_plot_surface.tscn"],
+            {"world-grass-spawn-smoke", "world-rendering-optimization-smoke"},
+        ),
+        (
+            ["scripts/world/world.gd"],
+            {"world-grass-spawn-smoke", "world-rendering-optimization-smoke"},
         ),
         (
             ["project.godot"],

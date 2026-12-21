@@ -62,13 +62,16 @@ func _run() -> void:
 		_fail("WorldGround must retain only its floor collision; plot surfaces are separate authored scenes.")
 		return
 	var plots := _world.get_node_or_null("WorldPlots") as Node3D
-	if plots == null or plots.get_child_count() != 40:
-		_fail("The World does not contain its 40 authored plot surfaces.")
+	if plots == null or plots.get_child_count() != 64:
+		_fail("The World does not contain its 64 authored square plot surfaces.")
 		return
 
 	for plot in plots.get_children():
 		if not plot is Node3D or plot.get_child_count() != 1:
 			_fail("A plot contains missing ground or unrequested fence/gate geometry.")
+			return
+		if not is_equal_approx(plot.scale.x, plot.scale.z):
+			_fail("A World plot is rectangular instead of square.")
 			return
 		var ground := plot.get_node_or_null("PlotGround") as MeshInstance3D
 		var grass_material := ground.material_override as StandardMaterial3D if ground != null else null
@@ -89,8 +92,8 @@ func _run() -> void:
 		return
 	var road_arrays := road_mesh.surface_get_arrays(0)
 	var road_vertices: PackedVector3Array = road_arrays[Mesh.ARRAY_VERTEX]
-	if road_vertices.size() != 234:
-		_fail("The connected road mesh does not contain the expected 39 non-overlapping quads.")
+	if road_vertices.size() != 486:
+		_fail("The connected road mesh does not contain the expected 81 non-overlapping road quads.")
 		return
 	var asphalt_material := roads.material_override as StandardMaterial3D
 	if asphalt_material == null or asphalt_material.albedo_texture == null or asphalt_material.albedo_texture.resource_path != ASPHALT_TEXTURES[0]:
@@ -105,12 +108,15 @@ func _run() -> void:
 	if roads.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or roads.gi_mode != GeometryInstance3D.GI_MODE_DISABLED:
 		_fail("The merged asphalt surface lost its low-overhead render settings.")
 		return
+	if int(roads.get_meta("road_corridor_count", 0)) != 18 or int(roads.get_meta("road_intersection_count", 0)) != 81 or int(roads.get_meta("road_perimeter_side_count", 0)) != 4:
+		_fail("The merged asphalt grid does not fully surround the square plots.")
+		return
 	for node_name in ["GrassShrubField", "RockyGround", "GroundFloor", "AsphaltGround", "InterlockedGround", "Fence", "Gates"]:
 		if _world.get_node_or_null(node_name) != null:
 			_fail("An unrequested World ground or fence node remains: " + node_name)
 			return
 
-	print("WORLD_RENDERING_OPTIMIZATION_SMOKE_TEST: PASS (40 authored plot scenes, existing Grass002 PBR, one merged 39-quad Asphalt025C PBR road mesh, no fences or legacy surfaces)")
+	print("WORLD_RENDERING_OPTIMIZATION_SMOKE_TEST: PASS (64 authored square plot scenes, existing Grass002 PBR, one merged 81-quad Asphalt025C PBR road mesh with outer perimeter, no fences or legacy surfaces)")
 	_finish(0)
 
 

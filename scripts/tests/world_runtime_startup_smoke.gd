@@ -3,7 +3,7 @@ extends SceneTree
 const WORLD_SCENE := "res://scenes/World.tscn"
 const GRASS_COLOR := "res://Textures/Grass/Grass002_1K-JPG_Color.jpg"
 const ASPHALT_COLOR := "res://Textures/Asphalt/Asphalt025C_1K-JPG_Color.jpg"
-const PLOT_COUNT := 40
+const PLOT_COUNT := 64
 
 var _world: Node3D
 
@@ -84,7 +84,11 @@ func _run_smoke_test() -> void:
 		return
 	var plots := _world.get_node_or_null("WorldPlots") as Node3D
 	if plots == null or plots.get_child_count() != PLOT_COUNT:
-		_fail("World did not load all 40 authored plot surfaces.")
+		_fail("World did not load all 64 authored square plot surfaces.")
+		return
+	var first_plot := plots.get_node_or_null("Plot_01") as Node3D
+	if first_plot == null or not is_equal_approx(first_plot.scale.x, first_plot.scale.z):
+		_fail("World plots are not square.")
 		return
 	var first_ground := plots.get_node_or_null("Plot_01/PlotGround") as MeshInstance3D
 	var first_material := first_ground.material_override as StandardMaterial3D if first_ground != null else null
@@ -99,7 +103,7 @@ func _run_smoke_test() -> void:
 	if asphalt == null or asphalt.mesh == null or asphalt_material == null or asphalt_material.albedo_texture == null or asphalt_material.albedo_texture.resource_path != ASPHALT_COLOR:
 		_fail("The uploaded Asphalt025C street surface is missing or not renderable.")
 		return
-	if int(asphalt.get_meta("road_corridor_count", 0)) != 11 or int(asphalt.get_meta("road_intersection_count", 0)) != 28:
+	if int(asphalt.get_meta("road_corridor_count", 0)) != 18 or int(asphalt.get_meta("road_intersection_count", 0)) != 81:
 		_fail("The connected street grid did not initialize all road corridors and junctions.")
 		return
 
