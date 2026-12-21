@@ -308,6 +308,7 @@ RULES: dict[str, tuple[str, ...]] = {
         "shaders/world_ground_interlocked.gdshader",
         "scripts/world/world.gd",
         "scripts/tests/world_rendering_optimization_smoke.gd",
+        "scripts/tests/world_runtime_startup_smoke.gd",
     ),
     "company-campus-smoke": (
         "scripts/core/digital_world_cache.gd",
