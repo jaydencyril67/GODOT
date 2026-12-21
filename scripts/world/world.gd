@@ -18,6 +18,20 @@ const CAPSULE_RADIUS := 0.29
 const EYE_HEIGHT := 1.62
 const LOOK_SENSITIVITY := 0.0028
 
+# The 50-hectare property is divided into an authored 8 x 5 plot grid.
+# Corridor and edge dimensions follow the existing Campus road layout.
+const WORLD_PLOT_COLUMNS := 8
+const WORLD_PLOT_ROWS := 5
+const WORLD_PLOT_COUNT := WORLD_PLOT_COLUMNS * WORLD_PLOT_ROWS
+const WORLD_ROAD_WIDTH := 12.0
+const WORLD_PLOT_EDGE_MARGIN := 6.0
+const WORLD_PLOT_WIDTH := (WORLD_WIDTH - 2.0 * WORLD_PLOT_EDGE_MARGIN - (WORLD_PLOT_COLUMNS - 1) * WORLD_ROAD_WIDTH) / WORLD_PLOT_COLUMNS
+const WORLD_PLOT_DEPTH := (WORLD_DEPTH - 2.0 * WORLD_PLOT_EDGE_MARGIN - (WORLD_PLOT_ROWS - 1) * WORLD_ROAD_WIDTH) / WORLD_PLOT_ROWS
+const WORLD_PLOT_COLUMN_PITCH := WORLD_PLOT_WIDTH + WORLD_ROAD_WIDTH
+const WORLD_PLOT_ROW_PITCH := WORLD_PLOT_DEPTH + WORLD_ROAD_WIDTH
+const WORLD_ASPHALT_TEXTURE_REPEAT_METRES := 3.0
+const WORLD_ASPHALT_MATERIAL = preload("res://scenes/world/world_asphalt_material.tres")
+
 var player: CharacterBody3D
 var camera: Camera3D
 var camera_pivot: Node3D
@@ -93,7 +107,21 @@ func _ready() -> void:
 	set_meta("world_area_hectares", 50.0)
 	set_meta("world_area_square_metres", WORLD_WIDTH * WORLD_DEPTH)
 	set_meta("world_dimensions_metres", Vector2(WORLD_WIDTH, WORLD_DEPTH))
-	set_meta("ground_design", "ambientcg_grass002_1k_pbr_single_surface")
+	set_meta("ground_design", "40_authored_grass_plots_with_connected_asphalt_roads")
+	set_meta("plot_count", WORLD_PLOT_COUNT)
+	set_meta("plot_grid_columns", WORLD_PLOT_COLUMNS)
+	set_meta("plot_grid_rows", WORLD_PLOT_ROWS)
+	set_meta("plot_dimensions_metres", Vector2(WORLD_PLOT_WIDTH, WORLD_PLOT_DEPTH))
+	set_meta("road_width_metres", WORLD_ROAD_WIDTH)
+	set_meta("road_grid_type", "connected_8x5_plot_grid")
+	var world_plots := get_node_or_null("WorldPlots")
+	if is_instance_valid(world_plots):
+		world_plots.set_meta("plot_count", WORLD_PLOT_COUNT)
+		world_plots.set_meta("plot_grid_columns", WORLD_PLOT_COLUMNS)
+		world_plots.set_meta("plot_grid_rows", WORLD_PLOT_ROWS)
+	else:
+		push_error("[World] The authored 40-plot WorldPlots scene is missing.")
+	_build_asphalt_road_network()
 	_build_player()
 	_build_controls()
 	_ensure_movement_input_actions()
@@ -102,6 +130,105 @@ func _ready() -> void:
 	set_physics_process(true)
 	if not OS.has_feature("mobile"):
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+
+func _build_asphalt_road_network() -> void:
+	var road_surface := SurfaceTool.new()
+	road_surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	road_surface.set_material(WORLD_ASPHALT_MATERIAL)
+
+	var road_min_x := -WORLD_WIDTH * 0.5 + WORLD_PLOT_EDGE_MARGIN
+	var road_max_x := WORLD_WIDTH * 0.5 - WORLD_PLOT_EDGE_MARGIN
+	var road_min_z := -WORLD_DEPTH * 0.5 + WORLD_PLOT_EDGE_MARGIN
+	var road_max_z := WORLD_DEPTH * 0.5 - WORLD_PLOT_EDGE_MARGIN
+	var road_half_width := WORLD_ROAD_WIDTH * 0.5
+
+	# Horizontal streets run continuously across the full plot grid.
+	for row_index in range(WORLD_PLOT_ROWS - 1):
+		var road_z := road_min_z + WORLD_PLOT_DEPTH + road_half_width + float(row_index) * WORLD_PLOT_ROW_PITCH
+		_append_world_asphalt_quad(
+			road_surface,
+			road_min_x,
+			road_max_x,
+			road_z - road_half_width,
+			road_z + road_half_width
+		)
+
+	# Vertical streets are split at intersections so the merged surface has
+	# no overlapping faces where the two road directions meet.
+	for column_index in range(WORLD_PLOT_COLUMNS - 1):
+		var road_x := road_min_x + WORLD_PLOT_WIDTH + road_half_width + float(column_index) * WORLD_PLOT_COLUMN_PITCH
+		var segment_start_z := road_min_z
+		for row_index in range(WORLD_PLOT_ROWS - 1):
+			var horizontal_road_z := road_min_z + WORLD_PLOT_DEPTH + road_half_width + float(row_index) * WORLD_PLOT_ROW_PITCH
+			var intersection_min_z := horizontal_road_z - road_half_width
+			var intersection_max_z := horizontal_road_z + road_half_width
+			if intersection_min_z > segment_start_z:
+				_append_world_asphalt_quad(
+					road_surface,
+					road_x - road_half_width,
+					road_x + road_half_width,
+					segment_start_z,
+					intersection_min_z
+				)
+			segment_start_z = intersection_max_z
+		if segment_start_z < road_max_z:
+			_append_world_asphalt_quad(
+				road_surface,
+				road_x - road_half_width,
+				road_x + road_half_width,
+				segment_start_z,
+				road_max_z
+			)
+
+	road_surface.generate_normals()
+	var road_instance := MeshInstance3D.new()
+	road_instance.name = "World_Asphalt_Road_Network"
+	road_instance.mesh = road_surface.commit()
+	if road_instance.mesh == null:
+		push_error("[World] Failed to build the connected asphalt road mesh.")
+		return
+	road_instance.material_override = WORLD_ASPHALT_MATERIAL
+	road_instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	road_instance.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	road_instance.set_meta("road_corridor_count", WORLD_PLOT_COLUMNS + WORLD_PLOT_ROWS - 2)
+	road_instance.set_meta("road_intersection_count", (WORLD_PLOT_COLUMNS - 1) * (WORLD_PLOT_ROWS - 1))
+	road_instance.set_meta("asphalt_surface_quad_count", (WORLD_PLOT_ROWS - 1) + (WORLD_PLOT_COLUMNS - 1) * WORLD_PLOT_ROWS)
+	road_instance.set_meta("road_width_metres", WORLD_ROAD_WIDTH)
+	road_instance.set_meta("texture_repeat_metres", WORLD_ASPHALT_TEXTURE_REPEAT_METRES)
+	road_instance.set_meta("asphalt_material", "Asphalt025C_1K_PBR")
+	road_instance.set_meta("render_strategy", "single_merged_mesh_shared_pbr_material")
+	add_child(road_instance)
+
+
+func _append_world_asphalt_quad(
+	surface: SurfaceTool,
+	min_x: float,
+	max_x: float,
+	min_z: float,
+	max_z: float
+) -> void:
+	var a := Vector3(min_x, 0.035, min_z)
+	var b := Vector3(min_x, 0.035, max_z)
+	var c := Vector3(max_x, 0.035, max_z)
+	var d := Vector3(max_x, 0.035, min_z)
+	var min_uv_x := min_x / WORLD_ASPHALT_TEXTURE_REPEAT_METRES
+	var max_uv_x := max_x / WORLD_ASPHALT_TEXTURE_REPEAT_METRES
+	var min_uv_z := min_z / WORLD_ASPHALT_TEXTURE_REPEAT_METRES
+	var max_uv_z := max_z / WORLD_ASPHALT_TEXTURE_REPEAT_METRES
+	surface.set_uv(Vector2(min_uv_x, min_uv_z))
+	surface.add_vertex(a)
+	surface.set_uv(Vector2(min_uv_x, max_uv_z))
+	surface.add_vertex(b)
+	surface.set_uv(Vector2(max_uv_x, max_uv_z))
+	surface.add_vertex(c)
+	surface.set_uv(Vector2(min_uv_x, min_uv_z))
+	surface.add_vertex(a)
+	surface.set_uv(Vector2(max_uv_x, max_uv_z))
+	surface.add_vertex(c)
+	surface.set_uv(Vector2(max_uv_x, min_uv_z))
+	surface.add_vertex(d)
 
 
 func _build_player() -> void:

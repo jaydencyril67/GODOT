@@ -1,0 +1,16 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="StandardMaterial3D" path="res://scenes/world/world_grass_material.tres" id="1_grass_material"]
+
+[sub_resource type="PlaneMesh" id="WorldPlotPlane"]
+size = Vector2(1.0, 1.0)
+subdivide_width = 0
+subdivide_depth = 0
+
+[node name="WorldPlotSurface" type="Node3D"]
+
+[node name="PlotGround" type="MeshInstance3D" parent="."]
+mesh = SubResource("WorldPlotPlane")
+material_override = ExtResource("1_grass_material")
+cast_shadow = 0
+gi_mode = 0

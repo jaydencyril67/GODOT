@@ -1,26 +1,8 @@
-[gd_scene load_steps=13 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/world.gd" id="1_world"]
-[ext_resource type="Texture2D" path="res://Textures/Grass/Grass002_1K-JPG_Color.jpg" id="2_grass_color"]
-[ext_resource type="Texture2D" path="res://Textures/Grass/Grass002_1K-JPG_NormalGL.jpg" id="3_grass_normal"]
-[ext_resource type="Texture2D" path="res://Textures/Grass/Grass002_1K-JPG_Roughness.jpg" id="4_grass_roughness"]
-[ext_resource type="Texture2D" path="res://Textures/Grass/Grass002_1K-JPG_AmbientOcclusion.jpg" id="5_grass_ao"]
 [ext_resource type="Texture2D" path="res://Textures/HDRI Environment/DayEnvironmentHDRI057_2K_HDR.exr" id="6_world_hdri"]
-
-[sub_resource type="PlaneMesh" id="GrassGroundPlane"]
-size = Vector2(707.1067811865476, 707.1067811865476)
-subdivide_width = 0
-subdivide_depth = 0
-
-[sub_resource type="StandardMaterial3D" id="GrassGroundMaterial"]
-albedo_texture = ExtResource("2_grass_color")
-roughness = 1.0
-roughness_texture = ExtResource("4_grass_roughness")
-normal_enabled = true
-normal_texture = ExtResource("3_grass_normal")
-ao_enabled = true
-ao_texture = ExtResource("5_grass_ao")
-uv1_scale = Vector3(263.523, 263.523, 1.0)
+[ext_resource type="PackedScene" path="res://scenes/world/world_plots.tscn" id="7_world_plots"]
 
 [sub_resource type="BoxShape3D" id="WorldFloorCollision"]
 size = Vector3(707.1067811865476, 0.5, 707.1067811865476)
@@ -64,14 +46,8 @@ position = Vector3(0, -0.25, 0)
 collision_layer = 1
 collision_mask = 1
 
-[node name="GrassGround" type="MeshInstance3D" parent="WorldGround"]
-position = Vector3(0, 0.25, 0)
-mesh = SubResource("GrassGroundPlane")
-material_override = SubResource("GrassGroundMaterial")
-cast_shadow = 0
-metadata/ground_surface_source = "AmbientCG Grass002 1K JPG"
-metadata/ground_uses_texture = true
-
 [node name="FloorCollision" type="CollisionShape3D" parent="WorldGround"]
 position = Vector3(0, 0.2, 0)
 shape = SubResource("WorldFloorCollision")
+
+[node name="WorldPlots" parent="." instance=ExtResource("7_world_plots")]
