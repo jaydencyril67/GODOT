@@ -5,6 +5,7 @@ signal back_requested
 # 50 hectares = 500,000 m², retaining the original 5:4 map proportions.
 const WORLD_WIDTH := 790.569415
 const WORLD_DEPTH := 632.455532
+const ASPHALT_GROUND_SCENE: PackedScene = preload("res://scenes/world_ground_asphalt.tscn")
 const WALK_SPEED := 2.7
 const RUN_SPEED := 5.5
 const WALK_ACCELERATION := 16.0
@@ -358,7 +359,7 @@ func _ensure_ground_references() -> void:
 	if not is_instance_valid(asphalt_ground):
 		var ground_parent := get_node_or_null("RockyGround") as Node3D
 		if is_instance_valid(ground_parent):
-			var asphalt_scene := load("res://scenes/world_ground_asphalt.tscn") as PackedScene
+			var asphalt_scene := ASPHALT_GROUND_SCENE
 			if asphalt_scene == null:
 				push_error("[World] Could not load authored asphalt ground scene: res://scenes/world_ground_asphalt.tscn")
 			else:
