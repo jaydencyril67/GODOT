@@ -93,7 +93,6 @@ func _ready() -> void:
 	set_meta("world_area_square_metres", WORLD_WIDTH * WORLD_DEPTH)
 	set_meta("world_dimensions_metres", Vector2(WORLD_WIDTH, WORLD_DEPTH))
 	set_meta("ground_design", "ambientcg_grass002_1k_pbr_single_surface")
-	_build_sky()
 	_build_player()
 	_build_controls()
 	_ensure_movement_input_actions()
@@ -102,29 +101,6 @@ func _ready() -> void:
 	set_physics_process(true)
 	if not OS.has_feature("mobile"):
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-
-
-func _build_sky() -> void:
-	var environment := Environment.new()
-	environment.background_mode = Environment.BG_SKY
-	var sky := Sky.new()
-	var sky_material := ProceduralSkyMaterial.new()
-	sky_material.sky_top_color = Color(0.20, 0.39, 0.62)
-	sky_material.sky_horizon_color = Color(0.70, 0.78, 0.86)
-	sky_material.ground_bottom_color = Color(0.82, 0.86, 0.9)
-	sky_material.ground_horizon_color = Color(0.78, 0.83, 0.88)
-	sky_material.sun_angle_max = 18.0
-	sky_material.sun_curve = 0.12
-	sky.sky_material = sky_material
-	environment.sky = sky
-	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	environment.ambient_light_color = Color(1.0, 1.0, 1.0, 1.0)
-	environment.ambient_light_energy = 0.42
-	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	var world_environment := WorldEnvironment.new()
-	world_environment.name = "WorldSky"
-	world_environment.environment = environment
-	add_child(world_environment)
 
 
 func _build_player() -> void:

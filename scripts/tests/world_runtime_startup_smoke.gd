@@ -26,10 +26,26 @@ func _run_smoke_test() -> void:
 
 	var sky := _world.get_node_or_null("WorldSky") as WorldEnvironment
 	if sky == null or sky.environment == null:
-		_fail("World did not create its WorldEnvironment.")
+		_fail("World's authored WorldEnvironment is missing or unconfigured.")
 		return
 	if sky.environment.background_mode != Environment.BG_SKY or sky.environment.sky == null:
-		_fail("World sky environment is not configured.")
+		_fail("World HDRI sky background is not configured.")
+		return
+	var panorama_material := sky.environment.sky.sky_material as PanoramaSkyMaterial
+	if panorama_material == null or panorama_material.panorama == null:
+		_fail("World sky is not using a loaded PanoramaSkyMaterial.")
+		return
+	if panorama_material.panorama.resource_path != "res://Textures/HDRI Environment/DayEnvironmentHDRI095_2K_HDR.exr":
+		_fail("World sky is not using the committed AmbientCG Day Environment HDRI 095 2K EXR.")
+		return
+	if sky.environment.ambient_light_source != Environment.AMBIENT_SOURCE_SKY:
+		_fail("World ambient lighting is not sourced from the HDRI sky.")
+		return
+	if sky.environment.sky.radiance_size != Sky.RADIANCE_SIZE_128 or sky.environment.sky.process_mode != Sky.PROCESS_MODE_INCREMENTAL:
+		_fail("World HDRI radiance settings are not using the mobile-friendly incremental 128px configuration.")
+		return
+	if sky.environment.tonemap_mode != Environment.TONE_MAPPER_FILMIC:
+		_fail("World HDRI environment lost the existing filmic tonemapper.")
 		return
 
 	var camera := _world.get_node_or_null("PlayerCharacter/FirstPersonCameraPivot/PlayerCamera") as Camera3D
@@ -71,7 +87,7 @@ func _run_smoke_test() -> void:
 		_fail("World still contains legacy shrubs or alternate ground scenes.")
 		return
 
-	print("WORLD_RUNTIME_STARTUP_SMOKE_TEST: PASS (World loaded; sky and first-person camera active; mobile controls visible; single AmbientCG grass ground renderable)")
+	print("WORLD_RUNTIME_STARTUP_SMOKE_TEST: PASS (World loaded; authored AmbientCG HDRI sky and ambient lighting active; first-person camera active; mobile controls visible; single AmbientCG grass ground renderable)")
 	call_deferred("_cleanup_and_exit", 0)
 
 
