@@ -107,7 +107,7 @@ func _run_smoke_test() -> void:
 		return
 	var asphalt := _world.get_node_or_null("World_Asphalt_Road_Network") as Node3D
 	if asphalt == null:
-		_fail("The authored Asphalt023S road scene is missing.")
+		_fail("The authored Asphalt026C road scene is missing.")
 		return
 	var horizontal_roads := asphalt.get_node_or_null("HorizontalRoads") as MultiMeshInstance3D
 	var vertical_roads := asphalt.get_node_or_null("VerticalRoads") as MultiMeshInstance3D
@@ -125,7 +125,7 @@ func _run_smoke_test() -> void:
 	var asphalt_material := horizontal_roads.multimesh.mesh.surface_get_material(0) as StandardMaterial3D
 	var vertical_material := vertical_roads.multimesh.mesh.surface_get_material(0) as StandardMaterial3D
 	if asphalt_material == null or vertical_material == null or asphalt_material.albedo_texture == null or vertical_material.albedo_texture == null or asphalt_material.albedo_texture.resource_path != ASPHALT_COLOR or vertical_material.albedo_texture.resource_path != ASPHALT_COLOR:
-		_fail("The authored Asphalt023S street surfaces are missing their color texture.")
+		_fail("The authored Asphalt026C street surfaces are missing their color texture.")
 		return
 	if int(asphalt.get_meta("road_corridor_count", 0)) != 13 or int(asphalt.get_meta("road_intersection_count", 0)) != 42 or not is_equal_approx(float(asphalt.get_meta("road_width_metres", 0.0)), ROAD_WIDTH):
 		_fail("The authored street grid does not contain its 13 corridors, 42 junctions and 24-metre roads.")
@@ -155,7 +155,7 @@ func _run_smoke_test() -> void:
 		_fail("World still contains legacy shrubs or alternate ground scenes.")
 		return
 
-	print("WORLD_RUNTIME_STARTUP_SMOKE_TEST: PASS (World loaded; authored HDRI and active first-person camera; mobile controls visible; 30 authored grass plots; 24-metre Asphalt023S road scene; player moved along a street corridor)")
+	print("WORLD_RUNTIME_STARTUP_SMOKE_TEST: PASS (World loaded; authored HDRI and active first-person camera; mobile controls visible; 30 authored grass plots; 24-metre Asphalt026C road scene; player moved along a street corridor)")
 	call_deferred("_cleanup_and_exit", 0)
 
 
