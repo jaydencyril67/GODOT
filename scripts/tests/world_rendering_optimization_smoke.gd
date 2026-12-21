@@ -102,7 +102,22 @@ func _run_smoke_test() -> void:
 		_fail("Changing ground options replaced a pre-authored mesh resource.")
 		return
 
-	print("WORLD_RENDERING_OPTIMIZATION_SMOKE_TEST: PASS (static TSCN grounds; asphalt uses two mipmapped PBR textures; no runtime mesh generation)")
+	# Simulate a build whose World parent scene omitted its asphalt child.
+	# The World script must restore the exact authored ground TSCN and keep its selector functional.
+	asphalt_ground.queue_free()
+	await process_frame
+	_world_under_test.call("_ensure_ground_references")
+	var restored_asphalt := _world_under_test.get_node_or_null("RockyGround/AsphaltGround") as MeshInstance3D
+	if restored_asphalt == null or restored_asphalt.scene_file_path != "res://scenes/world_ground_asphalt.tscn":
+		_fail("A missing AsphaltGround node must be restored from its authored TSCN scene.")
+		return
+	ground_button.emit_signal("button_down")
+	ground_button.emit_signal("button_down")
+	if not restored_asphalt.visible or ground_button.text != "GROUND: ASPHALT":
+		_fail("The restored authored asphalt ground must become visible when selected.")
+		return
+
+	print("WORLD_RENDERING_OPTIMIZATION_SMOKE_TEST: PASS (static TSCN grounds; asphalt uses two mipmapped PBR textures; missing asphalt scene instance recovers from authored TSCN; no runtime mesh generation)")
 	call_deferred("_cleanup_and_exit", 0)
 
 
