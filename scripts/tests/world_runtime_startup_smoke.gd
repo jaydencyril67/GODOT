@@ -3,7 +3,14 @@ extends SceneTree
 const WORLD_SCENE := "res://scenes/World.tscn"
 const GRASS_COLOR := "res://Textures/Grass/Grass002_1K-JPG_Color.jpg"
 const ASPHALT_COLOR := "res://Textures/Asphalt/Asphalt023S_1K-JPG_Color.jpg"
-const PLOT_COUNT := 64
+const PLOT_COUNT := 30
+const SIDE := 707.1067811865476
+const COLUMNS := 6
+const ROWS := 5
+const ROAD_WIDTH := 24.0
+const EDGE_MARGIN := 6.0
+const PLOT_WIDTH := (SIDE - 2.0 * EDGE_MARGIN - (COLUMNS + 1) * ROAD_WIDTH) / COLUMNS
+const PLOT_DEPTH := (SIDE - 2.0 * EDGE_MARGIN - (ROWS + 1) * ROAD_WIDTH) / ROWS
 
 var _world: Node3D
 
@@ -84,11 +91,11 @@ func _run_smoke_test() -> void:
 		return
 	var plots := _world.get_node_or_null("WorldPlots") as Node3D
 	if plots == null or plots.get_child_count() != PLOT_COUNT:
-		_fail("World did not load all 64 authored square plot surfaces.")
+		_fail("World did not load all 30 authored plot surfaces.")
 		return
 	var first_plot := plots.get_node_or_null("Plot_01") as Node3D
-	if first_plot == null or not is_equal_approx(first_plot.scale.x, first_plot.scale.z):
-		_fail("World plots are not square.")
+	if first_plot == null or not is_equal_approx(first_plot.scale.x, PLOT_WIDTH) or not is_equal_approx(first_plot.scale.z, PLOT_DEPTH):
+		_fail("World plots do not have the enlarged 6 x 5 rectangular dimensions.")
 		return
 	var first_ground := plots.get_node_or_null("Plot_01/PlotGround") as MeshInstance3D
 	var first_material := first_ground.material_override as StandardMaterial3D if first_ground != null else null
@@ -107,16 +114,21 @@ func _run_smoke_test() -> void:
 	if horizontal_roads == null or vertical_roads == null or horizontal_roads.multimesh == null or vertical_roads.multimesh == null:
 		_fail("The authored asphalt road MultiMeshes are missing.")
 		return
-	if horizontal_roads.multimesh.instance_count != 9 or vertical_roads.multimesh.instance_count != 72:
-		_fail("The authored asphalt scene does not contain all 81 road segments.")
+	if horizontal_roads.multimesh.instance_count != ROWS + 1 or vertical_roads.multimesh.instance_count != (COLUMNS + 1) * ROWS:
+		_fail("The authored asphalt scene does not contain all 41 road segments.")
+		return
+	var horizontal_mesh := horizontal_roads.multimesh.mesh as PlaneMesh
+	var vertical_mesh := vertical_roads.multimesh.mesh as PlaneMesh
+	if horizontal_mesh == null or vertical_mesh == null or not is_equal_approx(horizontal_mesh.size.y, ROAD_WIDTH) or not is_equal_approx(vertical_mesh.size.x, ROAD_WIDTH) or not is_equal_approx(vertical_mesh.size.y, PLOT_DEPTH):
+		_fail("The authored asphalt road surfaces are not twice as wide or aligned to the larger plots.")
 		return
 	var asphalt_material := horizontal_roads.multimesh.mesh.surface_get_material(0) as StandardMaterial3D
 	var vertical_material := vertical_roads.multimesh.mesh.surface_get_material(0) as StandardMaterial3D
 	if asphalt_material == null or vertical_material == null or asphalt_material.albedo_texture == null or vertical_material.albedo_texture == null or asphalt_material.albedo_texture.resource_path != ASPHALT_COLOR or vertical_material.albedo_texture.resource_path != ASPHALT_COLOR:
 		_fail("The authored Asphalt023S street surfaces are missing their color texture.")
 		return
-	if int(asphalt.get_meta("road_corridor_count", 0)) != 18 or int(asphalt.get_meta("road_intersection_count", 0)) != 81:
-		_fail("The authored street grid does not contain all road corridors and junctions.")
+	if int(asphalt.get_meta("road_corridor_count", 0)) != 13 or int(asphalt.get_meta("road_intersection_count", 0)) != 42 or not is_equal_approx(float(asphalt.get_meta("road_width_metres", 0.0)), ROAD_WIDTH):
+		_fail("The authored street grid does not contain its 13 corridors, 42 junctions and 24-metre roads.")
 		return
 
 	var player := _world.get_node_or_null("PlayerCharacter") as CharacterBody3D
@@ -135,15 +147,15 @@ func _run_smoke_test() -> void:
 	if horizontal_travel < 0.05:
 		_fail("The first-person controller did not move along the World street corridor.")
 		return
-	if absf(player.global_position.x) > 6.1:
-		_fail("The player drifted outside the centre asphalt road during the movement smoke test.")
+	if absf(player.global_position.x) > ROAD_WIDTH * 0.5 + 0.1:
+		_fail("The player drifted outside the widened centre asphalt road during the movement smoke test.")
 		return
 
 	if _world.get_node_or_null("GrassShrubField") != null or _world.get_node_or_null("RockyGround") != null:
 		_fail("World still contains legacy shrubs or alternate ground scenes.")
 		return
 
-	print("WORLD_RUNTIME_STARTUP_SMOKE_TEST: PASS (World loaded; authored HDRI and active first-person camera; mobile controls visible; 64 authored grass plots; authored Asphalt023S road scene; player moved along a street corridor)")
+	print("WORLD_RUNTIME_STARTUP_SMOKE_TEST: PASS (World loaded; authored HDRI and active first-person camera; mobile controls visible; 30 authored grass plots; 24-metre Asphalt023S road scene; player moved along a street corridor)")
 	call_deferred("_cleanup_and_exit", 0)
 
 
