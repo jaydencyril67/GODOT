@@ -1,7 +1,0 @@
-[gd_resource type="ShaderMaterial" load_steps=2 format=3]
-
-[sub_resource type="Shader" id="GrassShrubGradientShader"]
-code = "shader_type spatial;\nrender_mode cull_disabled;\n\nuniform vec4 deep_forest : source_color = vec4(0.012, 0.105, 0.025, 1.0);\nuniform vec4 forest_green : source_color = vec4(0.025, 0.245, 0.045, 1.0);\nuniform vec4 leaf_green : source_color = vec4(0.105, 0.43, 0.055, 1.0);\nuniform vec4 fresh_green : source_color = vec4(0.34, 0.62, 0.095, 1.0);\n\nvarying float blade_height;\nvarying float blade_tone;\n\nvoid vertex() {\n    blade_height = clamp(VERTEX.y / 0.88, 0.0, 1.0);\n    vec3 shrub_origin = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;\n    blade_tone = fract(sin(dot(shrub_origin.xz, vec2(12.9898, 78.233))) * 43758.5453);\n}\n\nvoid fragment() {\n    vec3 lower = mix(deep_forest.rgb, forest_green.rgb, smoothstep(0.0, 0.48, blade_height));\n    vec3 upper = mix(leaf_green.rgb, fresh_green.rgb, smoothstep(0.52, 1.0, blade_height));\n    vec3 gradient = mix(lower, upper, smoothstep(0.30, 0.88, blade_height));\n    float tone = mix(0.88, 1.08, blade_tone);\n    ALBEDO = gradient * tone;\n    ROUGHNESS = 1.0;\n}"
-
-[resource]
-shader = SubResource("GrassShrubGradientShader")
