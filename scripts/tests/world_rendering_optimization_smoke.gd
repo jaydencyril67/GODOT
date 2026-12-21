@@ -15,10 +15,10 @@ const GRASS_TEXTURES := [
 	"res://Textures/Grass/Grass002_1K-JPG_AmbientOcclusion.jpg"
 ]
 const ASPHALT_TEXTURES := [
-	"res://Textures/Asphalt/Asphalt023S_1K-JPG_Color.jpg",
-	"res://Textures/Asphalt/Asphalt023S_1K-JPG_NormalGL.jpg",
-	"res://Textures/Asphalt/Asphalt023S_1K-JPG_Roughness.jpg",
-	"res://Textures/Asphalt/Asphalt023S_1K-JPG_AmbientOcclusion.jpg"
+	"res://Textures/Concrete/Asphalt023S_1K-JPG_Color.jpg",
+	"res://Textures/Concrete/Asphalt023S_1K-JPG_NormalGL.jpg",
+	"res://Textures/Concrete/Asphalt023S_1K-JPG_Roughness.jpg",
+	"res://Textures/Concrete/Asphalt023S_1K-JPG_AmbientOcclusion.jpg"
 ]
 const REMOVED := [
 	"res://scenes/world_ground_rocky.tscn",
