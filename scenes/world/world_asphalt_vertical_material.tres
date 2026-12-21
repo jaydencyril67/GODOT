@@ -15,4 +15,4 @@ ao_enabled = true
 ao_texture = ExtResource("4_asphalt_ao")
 metallic = 0.0
 metallic_specular = 0.1
-uv1_scale = Vector3(4, 24.46278254943948, 1.0)
+uv1_scale = Vector3(8, 36.740452079, 1.0)
