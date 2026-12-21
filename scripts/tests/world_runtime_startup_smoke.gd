@@ -49,23 +49,29 @@ func _run_smoke_test() -> void:
 		return
 	for control_path in [
 		"WorldControlsLayer/WorldControls/BackToLanding",
-		"WorldControlsLayer/WorldControls/GroundTypeButton",
 		"WorldControlsLayer/WorldControls/MovementJoystick",
 		"WorldControlsLayer/WorldControls/JumpButton",
 		"WorldControlsLayer/WorldControls/RunButton",
-		"WorldControlsLayer/WorldControls/GroundDebugPanel"
 	]:
 		var control := _world.get_node_or_null(control_path)
 		if control == null or not control is Control or not (control as Control).is_visible_in_tree():
 			_fail("World startup control is missing or invisible: " + control_path)
 			return
 
-	var ground := _world.get_node_or_null("RockyGround/InterlockedGround") as MeshInstance3D
-	if ground == null or not ground.visible or ground.mesh == null:
-		_fail("Default interlocked ground is not visible and renderable.")
+	var body := _world.get_node_or_null("WorldGround") as StaticBody3D
+	var ground := _world.get_node_or_null("WorldGround/GrassGround") as MeshInstance3D
+	var material := ground.material_override as StandardMaterial3D if ground != null else null
+	if body == null or ground == null or ground.mesh == null or material == null or material.albedo_texture == null:
+		_fail("The single AmbientCG grass ground is not present and renderable.")
+		return
+	if material.albedo_texture.resource_path != "res://Textures/Grass/Grass002_1K-JPG_Color.jpg":
+		_fail("World did not load the downloaded AmbientCG grass color map.")
+		return
+	if _world.get_node_or_null("GrassShrubField") != null or _world.get_node_or_null("RockyGround") != null:
+		_fail("World still contains legacy shrubs or alternate ground scenes.")
 		return
 
-	print("WORLD_RUNTIME_STARTUP_SMOKE_TEST: PASS (World scene loaded; sky configured; active first-person camera; mobile controls visible; default ground renderable)")
+	print("WORLD_RUNTIME_STARTUP_SMOKE_TEST: PASS (World loaded; sky and first-person camera active; mobile controls visible; single AmbientCG grass ground renderable)")
 	call_deferred("_cleanup_and_exit", 0)
 
 
