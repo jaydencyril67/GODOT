@@ -123,6 +123,21 @@ jobs:
             exit 1
           fi
 
+  construction-worksite-layout-smoke:
+    needs: test-selection
+    if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'construction-worksite-layout-smoke') }}
+    name: Construction Worksite full-height horizontal card strip
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+      - name: Run reusable Godot smoke test
+        uses: ./.github/actions/godot-smoke-test
+        with:
+          test_name: Construction Worksite dark background, twelve-card horizontal strip and landscape sizing
+          script_path: scripts/tests/construction_worksite_smoke.gd
+          pass_marker: "CONSTRUCTION_WORKSITE_SMOKE_TEST: PASS"
+          log_name: construction-worksite-layout-smoke.log
   building-worksite-square-only-smoke:
     needs: test-selection
     if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'building-worksite-square-only-smoke') }}
