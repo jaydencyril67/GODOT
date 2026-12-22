@@ -1,6 +1,7 @@
 extends Node3D
 
 signal back_requested
+signal construction_worksite_requested
 
 # 50 hectares = 500,000 m². Equal dimensions keep the World perfectly square.
 const WORLD_SIZE := 707.1067811865476
@@ -188,6 +189,21 @@ func _build_controls() -> void:
 	_style_button(back)
 	back.pressed.connect(_on_back_pressed)
 	root.add_child(back)
+
+	var construction_worksite_button := Button.new()
+	construction_worksite_button.name = "OpenConstructionWorksite"
+	construction_worksite_button.text = "CONSTRUCTION WORKSITE"
+	construction_worksite_button.anchor_left = 1.0
+	construction_worksite_button.anchor_right = 1.0
+	construction_worksite_button.offset_left = -250.0
+	construction_worksite_button.offset_top = 18.0
+	construction_worksite_button.offset_right = -18.0
+	construction_worksite_button.offset_bottom = 60.0
+	_style_button(construction_worksite_button)
+	construction_worksite_button.pressed.connect(func() -> void:
+		construction_worksite_requested.emit()
+	)
+	root.add_child(construction_worksite_button)
 
 	joystick = WorldJoystick.new()
 	joystick.name = "MovementJoystick"
