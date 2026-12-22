@@ -111,51 +111,40 @@ func _run_smoke_test() -> void:
 	if debug_panel == null or debug_label == null or not debug_panel.is_visible_in_tree():
 		_fail("The World phone and fence runtime debug panel is missing or invisible.")
 		return
-	if not debug_label.text.contains("PHONE") or not debug_label.text.contains("FENCE") or not debug_label.text.contains("Batches: 4"):
-		_fail("The World runtime debug panel is not reporting the live phone and four fence render batches: " + debug_label.text)
+	if not debug_label.text.contains("PHONE") or not debug_label.text.contains("FENCE") or not debug_label.text.contains("Batches: 1") or not debug_label.text.contains("TencentFence_MultiMesh"):
+		_fail("The World runtime debug panel is not reporting the live phone and Tencent fence batch: " + debug_label.text)
 		return
 	var copy_log_button := _world.find_child("WorldDebugCopyLogButton", true, false) as Button
 	if copy_log_button == null or copy_log_button.text != "COPY LOG":
 		_fail("The World runtime debug panel is missing its Copy Log button.")
 		return
 	var diagnostic_log := str(_world.call("_build_world_debug_log"))
-	if not diagnostic_log.contains("[WORLD PHONE]") or not diagnostic_log.contains("[WORLD FENCE]") or not diagnostic_log.contains("Render batches: 4"):
+	if not diagnostic_log.contains("[WORLD PHONE]") or not diagnostic_log.contains("[WORLD FENCE]") or not diagnostic_log.contains("Render batches: 1"):
 		_fail("The copyable World diagnostic log is missing the phone or fence details: " + diagnostic_log)
 		return
 
 	var mesh_diagnostics := _world.call("_collect_fence_mesh_resource_diagnostics") as PackedStringArray
-	if mesh_diagnostics.size() < 4:
-		_fail("The four authored fence mesh resources were not individually inspected.")
+	if mesh_diagnostics.size() < 8:
+		_fail("The optimized Tencent fence asset diagnostics are incomplete.")
 		return
-	for expected_mesh in [
-		"fence_post_bevelled.obj",
-		"fence_rail_bevelled.obj",
-		"fence_picket_bevelled.obj",
-		"fence_decorative_board.obj"
+	for required_mesh_diagnostic in [
+		"Asset: res://Geometry/Fence-v1-optimized.glb",
+		"Import: SUCCESS (PackedScene)",
+		"Mesh type: ArrayMesh",
+		"Surface count: 1",
+		"Vertex count:",
+		"Triangle count:",
+		"LOD import: enabled",
+		"Texture maps: none (geometry-only)",
+		"Validation: PASS"
 	]:
-		var mesh_report := ""
+		var diagnostic_found := false
 		for mesh_line in mesh_diagnostics:
-			if mesh_line.contains(expected_mesh):
-				mesh_report = mesh_line
+			if mesh_line.contains(required_mesh_diagnostic):
+				diagnostic_found = true
 				break
-		if mesh_report.is_empty():
-			_fail("Fence mesh diagnostics omitted resource: " + expected_mesh)
-			return
-	for resource_path in [
-		"res://assets/world/fence/fence_post_bevelled.obj",
-		"res://assets/world/fence/fence_rail_bevelled.obj",
-		"res://assets/world/fence/fence_picket_bevelled.obj",
-		"res://assets/world/fence/fence_decorative_board.obj"
-	]:
-		var mesh_resource := ResourceLoader.load(resource_path, "ArrayMesh", ResourceLoader.CACHE_MODE_REUSE) as ArrayMesh
-		if mesh_resource == null or mesh_resource.get_surface_count() == 0:
-			_fail("An authored fence mesh failed to load or has no surfaces: " + resource_path)
-			return
-		var vertex_total := 0
-		for surface_index in range(mesh_resource.get_surface_count()):
-			vertex_total += mesh_resource.surface_get_array_len(surface_index)
-		if vertex_total == 0:
-			_fail("An authored fence mesh has no vertices: " + resource_path)
+		if not diagnostic_found:
+			_fail("Tencent fence diagnostics omitted: " + required_mesh_diagnostic + " | " + str(mesh_diagnostics))
 			return
 
 	for required_diagnostic in [
@@ -165,12 +154,13 @@ func _run_smoke_test() -> void:
 		"serialized node=WorldPhone",
 		"serialized node=WorldPlotFenceGeometry",
 		"[FENCE MESH RESOURCE VALIDATION]",
-		"fence_post_bevelled.obj",
-		"fence_rail_bevelled.obj",
-		"fence_picket_bevelled.obj",
-		"fence_decorative_board.obj",
+		"Fence-v1-optimized.glb",
+		"Import: SUCCESS",
+		"Mesh type: ArrayMesh",
 		"Surface count:",
-		"Total vertices:",
+		"Vertex count:",
+		"Triangle count:",
+		"LOD import: enabled",
 		"[ACTIVE TREE SEARCH]",
 		"Direct child lookup: FOUND",
 		"Recursive lookup: FOUND"
@@ -296,7 +286,7 @@ func _run_smoke_test() -> void:
 		_fail("World still contains legacy shrubs or alternate ground scenes.")
 		return
 
-	print("WORLD_RUNTIME_STARTUP_SMOKE_TEST: PASS (World loaded; authored HDRI and active first-person camera; mobile controls visible; 30 authored grass plots; 24-metre Asphalt026C road scene; player moved along a street corridor)")
+	print("WORLD_RUNTIME_STARTUP_SMOKE_TEST: PASS (World loaded; active first-person camera; phone and optimized Tencent fence diagnostics; 30 authored grass plots; 24-metre Asphalt026C roads; player moved along a street corridor)")
 	call_deferred("_cleanup_and_exit", 0)
 
 

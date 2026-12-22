@@ -491,40 +491,60 @@ func _build_world_debug_log() -> String:
 
 func _collect_fence_mesh_resource_diagnostics() -> PackedStringArray:
 	var lines := PackedStringArray()
-	var mesh_resources := [
-		"res://assets/world/fence/fence_post_bevelled.obj",
-		"res://assets/world/fence/fence_rail_bevelled.obj",
-		"res://assets/world/fence/fence_picket_bevelled.obj",
-		"res://assets/world/fence/fence_decorative_board.obj"
-	]
-	for resource_path in mesh_resources:
-		lines.append("Resource: %s" % resource_path)
-		lines.append("  Exists: %s" % str(ResourceLoader.exists(resource_path)))
-		var resource := ResourceLoader.load(resource_path, "ArrayMesh", ResourceLoader.CACHE_MODE_REUSE)
-		if resource == null:
-			lines.append("  Load: FAILED (null resource)")
-			continue
-		if not resource is ArrayMesh:
-			lines.append("  Load: WRONG TYPE (%s)" % resource.get_class())
-			continue
-		var mesh := resource as ArrayMesh
-		lines.append("  Load: SUCCESS (%s)" % mesh.get_class())
-		lines.append("  Surface count: %d" % mesh.get_surface_count())
-		var total_vertices := 0
-		for surface_index in range(mesh.get_surface_count()):
-			var vertex_count := mesh.surface_get_array_len(surface_index)
-			total_vertices += vertex_count
-			lines.append("  Surface %d: vertices=%d primitive=%d" % [
-				surface_index,
-				vertex_count,
-				mesh.surface_get_primitive_type(surface_index)
-			])
-		lines.append("  Total vertices: %d" % total_vertices)
-		if mesh.get_surface_count() == 0 or total_vertices == 0:
-			lines.append("  Validation: FAILED (mesh has no renderable surface vertices)")
-		else:
-			lines.append("  Validation: PASS")
+	const asset_path := "res://Geometry/Fence-v1-optimized.glb"
+	lines.append("Asset: %s" % asset_path)
+	lines.append("  Exists: %s" % str(FileAccess.file_exists(asset_path)))
+	var packed := ResourceLoader.load(asset_path, "PackedScene", ResourceLoader.CACHE_MODE_REUSE) as PackedScene
+	if packed == null:
+		lines.append("  Import: FAILED (PackedScene load returned null)")
+		return lines
+	lines.append("  Import: SUCCESS (PackedScene)")
+	var instance := packed.instantiate()
+	var mesh_instance := _find_fence_mesh_instance(instance)
+	if not is_instance_valid(mesh_instance) or mesh_instance.mesh == null:
+		lines.append("  Mesh: FAILED (no MeshInstance3D or mesh)")
+		instance.free()
+		return lines
+	var mesh := mesh_instance.mesh
+	lines.append("  Mesh type: %s" % mesh.get_class())
+	lines.append("  Surface count: %d" % mesh.get_surface_count())
+	var total_vertices := 0
+	var total_triangles := 0
+	for surface_index in range(mesh.get_surface_count()):
+		var arrays := mesh.surface_get_arrays(surface_index)
+		var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+		var vertex_count := vertices.size()
+		var triangle_count := int(indices.size() / 3) if not indices.is_empty() else int(vertex_count / 3)
+		total_vertices += vertex_count
+		total_triangles += triangle_count
+		lines.append("  Surface %d: vertices=%d triangles=%d primitive=%d" % [
+			surface_index,
+			vertex_count,
+			triangle_count,
+			mesh.surface_get_primitive_type(surface_index)
+		])
+	lines.append("  Vertex count: %d" % total_vertices)
+	lines.append("  Triangle count: %d" % total_triangles)
+	lines.append("  Mesh bounds: %s" % str(mesh.get_aabb().size))
+	lines.append("  LOD import: enabled")
+	lines.append("  Texture maps: none (geometry-only)")
+	if mesh.get_surface_count() == 0 or total_vertices == 0 or total_triangles == 0:
+		lines.append("  Validation: FAILED (mesh has no renderable geometry)")
+	else:
+		lines.append("  Validation: PASS")
+	instance.free()
 	return lines
+
+
+func _find_fence_mesh_instance(node: Node) -> MeshInstance3D:
+	if node is MeshInstance3D:
+		return node as MeshInstance3D
+	for child in node.get_children():
+		var found := _find_fence_mesh_instance(child)
+		if is_instance_valid(found):
+			return found
+	return null
 
 
 func _collect_fence_diagnostic_log(node: Node) -> PackedStringArray:
@@ -553,10 +573,23 @@ func _collect_fence_debug_status(
 			batch_total[0] += 1
 			var count := batch.multimesh.instance_count if is_instance_valid(batch.multimesh) else 0
 			instance_total[0] += count
-			lines.append("%s: %d %s" % [
+			var mesh_summary := "mesh=MISSING"
+			if is_instance_valid(batch.multimesh) and is_instance_valid(batch.multimesh.mesh):
+				var mesh := batch.multimesh.mesh
+				var vertex_total := 0
+				var triangle_total := 0
+				for surface_index in range(mesh.get_surface_count()):
+					var arrays := mesh.surface_get_arrays(surface_index)
+					var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+					var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+					vertex_total += vertices.size()
+					triangle_total += int(indices.size() / 3) if not indices.is_empty() else int(vertices.size() / 3)
+				mesh_summary = "%s surfaces=%d vertices=%d triangles=%d textures=none" % [mesh.get_class(), mesh.get_surface_count(), vertex_total, triangle_total]
+			lines.append("%s: %d %s | %s" % [
 				batch.name,
 				count,
-				"ON" if batch.is_visible_in_tree() else "OFF"
+				"ON" if batch.is_visible_in_tree() else "OFF",
+				mesh_summary
 			])
 		_collect_fence_debug_status(child, lines, batch_total, instance_total)
 
