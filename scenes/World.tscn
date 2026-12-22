@@ -5,7 +5,6 @@
 [ext_resource type="PackedScene" path="res://scenes/world/world_plots.tscn" id="7_world_plots"]
 [ext_resource type="PackedScene" path="res://scenes/world/world_asphalt_road_network.tscn" id="8_world_asphalt"]
 [ext_resource type="Script" path="res://scripts/world/world_phone.gd" id="9_world_phone"]
-[ext_resource type="Script" path="res://scripts/world/world_plot_fences.gd" id="10_world_plot_fences"]
 
 [sub_resource type="BoxShape3D" id="WorldFloorCollision"]
 size = Vector3(707.1067811865476, 0.5, 707.1067811865476)
@@ -59,9 +58,6 @@ shape = SubResource("WorldFloorCollision")
 [node name="WorldPlots" parent="." instance=ExtResource("7_world_plots")]
 
 [node name="World_Asphalt_Road_Network" parent="." instance=ExtResource("8_world_asphalt")]
-
-[node name="WorldPlotFences" type="Node3D" parent="."]
-script = ExtResource("10_world_plot_fences")
 
 [node name="WorldPhone" type="Node" parent="."]
 script = ExtResource("9_world_phone")
