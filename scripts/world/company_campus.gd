@@ -1757,6 +1757,11 @@ func _build_campus_sections_batched(progress_start: float, progress_end: float) 
 	fence_visual_chunks.set_meta("chunk_count", LAND_PARCEL_COUNT)
 	fence_visual_chunks.set_meta("chunking_strategy", "one_plot_local_multimesh_pair")
 	fence_visual_chunks.set_meta("visibility_range_end_metres", FENCE_CHUNK_VISIBILITY_END)
+	fence_visual_chunks.set_meta("visibility_range_end_margin_metres", 12.0)
+	fence_visual_chunks.set_meta("frustum_culling_enabled", true)
+	fence_visual_chunks.set_meta("distance_culling_enabled", true)
+	fence_visual_chunks.set_meta("occlusion_culling_eligible", true)
+	fence_visual_chunks.set_meta("shadow_rendering_disabled", true)
 	for plot_index in range(LAND_PARCEL_COUNT):
 		var plot_center := Vector3(
 			SECTION_COLUMN_CENTERS[plot_index % CAMPUS_GRID_COLUMNS],
@@ -2327,10 +2332,22 @@ func _add_fence_plot_visual_chunk(
 	instance.material_override = material
 	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	instance.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	# Each plot/component is an independent renderable. Godot performs camera
+	# frustum culling per chunk; the visibility range adds a hard distance cap.
+	# Keep occlusion culling enabled (do not opt these instances out) and avoid
+	# fade overdraw on low-memory mobile GPUs.
+	instance.visibility_range_begin = 0.0
 	instance.visibility_range_end = FENCE_CHUNK_VISIBILITY_END
+	instance.visibility_range_end_margin = 12.0
+	instance.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
+	instance.ignore_occlusion_culling = false
 	instance.set_meta("plot_index", plot_index)
 	instance.set_meta("fence_component", component_name)
 	instance.set_meta("render_chunk", true)
+	instance.set_meta("distance_culling_enabled", true)
+	instance.set_meta("frustum_culling_enabled", true)
+	instance.set_meta("occlusion_culling_eligible", true)
+	instance.set_meta("shadow_rendering_disabled", true)
 	parent.add_child(instance)
 	return instance
 
