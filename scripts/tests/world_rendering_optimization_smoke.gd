@@ -120,7 +120,7 @@ func _run() -> void:
 		var expected_z := -SIDE * 0.5 + EDGE_MARGIN + ROAD_WIDTH * 0.5 + float(row) * (PLOT_DEPTH + ROAD_WIDTH)
 		var actual := horizontal.multimesh.get_instance_transform(row).origin
 		if not is_equal_approx(actual.x, 0.0) or not is_equal_approx(actual.y, 0.035) or not is_equal_approx(actual.z, expected_z):
-			_fail("An authored horizontal asphalt lane has an incorrect world transform. row=%d actual=%s expected=(0.0, 0.035, %.6f) buffer=%s" % [row, str(actual), expected_z, str(horizontal.multimesh.buffer.slice(0, 12))])
+			_fail("An authored horizontal asphalt lane has an incorrect world transform. row=%d actual=%s expected=(0.0, 0.035, %.6f) format=%d count=%d buffer_size=%d buffer=%s" % [row, str(actual), expected_z, horizontal.multimesh.transform_format, horizontal.multimesh.instance_count, horizontal.multimesh.buffer.size(), str(horizontal.multimesh.buffer.slice(0, 12))])
 			return
 	for column in range(COLUMNS + 1):
 		for row in range(ROWS):
