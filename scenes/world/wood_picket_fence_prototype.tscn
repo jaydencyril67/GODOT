@@ -1,6 +1,0 @@
-[gd_scene load_steps=2 format=3]
-
-[ext_resource type="Script" path="res://scripts/world/wood_picket_fence_prototype.gd" id="1_prototype"]
-
-[node name="WoodPicketFencePrototype" type="Node3D"]
-script = ExtResource("1_prototype")
