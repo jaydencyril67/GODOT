@@ -535,6 +535,7 @@ func _collect_fence_geometry_diagnostics() -> PackedStringArray:
 	lines.append("Render batches: %d (live=%d)" % [declared_batch_count, batch_count])
 	lines.append("Instances: %d" % instance_count)
 	lines.append("Distance culling: %.1fm" % cull_distance)
+	lines.append("Distance culling origin: centered on each side chunk")
 	lines.append("Frustum culling: per plot-side bounds")
 	lines.append("Shadows: disabled | GI: disabled")
 	lines.append("Texture maps: none")
@@ -546,6 +547,7 @@ func _collect_fence_geometry_diagnostics() -> PackedStringArray:
 		and batch_count == declared_batch_count
 		and instance_count > 0
 		and is_equal_approx(cull_distance, 170.0)
+		and str(fence_root.get_meta("distance_culling_origin", "")) == "center_of_each_plot_side"
 		and bool(fence_root.get_meta("distance_culling_enabled", false))
 		and bool(fence_root.get_meta("frustum_culling", false))
 		and bool(fence_root.get_meta("imported_mesh_lod_enabled", false))

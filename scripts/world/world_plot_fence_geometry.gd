@@ -167,6 +167,7 @@ func _build_world_fences() -> void:
 	set_meta("target_fence_height_metres", 1.86)
 	set_meta("distance_culling_enabled", true)
 	set_meta("distance_culling_end_metres", DISTANCE_CULL_END_METRES)
+	set_meta("distance_culling_origin", "center_of_each_plot_side")
 	set_meta("frustum_culling", true)
 	set_meta("spatial_chunking", "one_independent_chunk_per_plot_side")
 	set_meta("shadow_casting_enabled", false)
@@ -254,6 +255,8 @@ func _build_plot_side(
 	side_root.set_meta("fence_side_chunk", true)
 	side_root.set_meta("plot_index", plot_index + 1)
 	side_root.set_meta("side_name", side_name)
+	side_root.set_meta("bounds_center", bounds.get_center())
+	side_root.set_meta("bounds_size", bounds.size)
 	add_child(side_root)
 
 	var batch_count := 0
@@ -301,15 +304,18 @@ func _add_multimesh_batch(
 	multimesh.use_custom_data = false
 	multimesh.mesh = mesh
 	multimesh.instance_count = transforms.size()
-	multimesh.custom_aabb = bounds
+	var bounds_center := bounds.get_center()
+	multimesh.custom_aabb = AABB(-bounds.size * 0.5, bounds.size)
 	for index in range(transforms.size()):
 		var instance_transform: Transform3D = transforms[index]
 		var instance_color: Color = colors[index]
+		instance_transform.origin -= bounds_center
 		multimesh.set_instance_transform(index, instance_transform)
 		multimesh.set_instance_color(index, instance_color)
 
 	var batch := MultiMeshInstance3D.new()
 	batch.name = component
+	batch.position = bounds_center
 	batch.multimesh = multimesh
 	batch.material_override = _wood_material
 	batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

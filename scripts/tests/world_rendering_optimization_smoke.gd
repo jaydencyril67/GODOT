@@ -142,6 +142,10 @@ func _run() -> void:
 			if batch.multimesh.custom_aabb.size == Vector3.ZERO or batch.multimesh.custom_aabb.size.x > 120.0 or batch.multimesh.custom_aabb.size.z > 120.0:
 				_fail("A fence MultiMesh is not using a tight per-side visibility bound.")
 				return
+			var chunk_bounds_center: Vector3 = chunk.get_meta("bounds_center")
+			if batch.position.distance_to(chunk_bounds_center) > 0.001 or batch.multimesh.custom_aabb.position.distance_to(-batch.multimesh.custom_aabb.size * 0.5) > 0.001:
+				_fail("A fence's distance-culling origin or local frustum bounds are not centred on the actual plot-side section.")
+				return
 			if not is_equal_approx(batch.visibility_range_end, FENCE_CULL_DISTANCE) or batch.visibility_range_begin != 0.0:
 				_fail("A timber component lost its 170-metre distance culling range.")
 				return
@@ -166,7 +170,7 @@ func _run() -> void:
 	if int(fence_geometry.get_meta("instance_count", 0)) != total_fence_instances:
 		_fail("The world fence instance diagnostics do not match the live MultiMeshes.")
 		return
-	if not bool(fence_geometry.get_meta("frustum_culling", false)) or not bool(fence_geometry.get_meta("distance_culling_enabled", false)) or not is_equal_approx(float(fence_geometry.get_meta("distance_culling_end_metres", 0.0)), FENCE_CULL_DISTANCE):
+	if not bool(fence_geometry.get_meta("frustum_culling", false)) or not bool(fence_geometry.get_meta("distance_culling_enabled", false)) or str(fence_geometry.get_meta("distance_culling_origin", "")) != "center_of_each_plot_side" or not is_equal_approx(float(fence_geometry.get_meta("distance_culling_end_metres", 0.0)), FENCE_CULL_DISTANCE):
 		_fail("The world timber fence lost per-side frustum culling or distance culling.")
 		return
 	
