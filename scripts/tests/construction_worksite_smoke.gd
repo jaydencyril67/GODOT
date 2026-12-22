@@ -16,55 +16,57 @@ func _run_test() -> void:
 		_fail("Construction Worksite root is not a Control.")
 		return
 
-	root.size = Vector2i(720, 1280)
+	root.size = Vector2i(1280, 720)
 	root.add_child(page)
 	await process_frame
 	await process_frame
 
 	var header := page.get_node_or_null("ContentMargin/PageLayout/HeaderRow/Header") as Label
 	var back_button := page.get_node_or_null("ContentMargin/PageLayout/HeaderRow/BackToWorld") as Button
-	var upper := page.get_node_or_null("ContentMargin/PageLayout/UpperRow") as ScrollContainer
-	var lower := page.get_node_or_null("ContentMargin/PageLayout/LowerRow") as ScrollContainer
+	var scroll := page.get_node_or_null("ContentMargin/PageLayout/WorksiteScroll") as ScrollContainer
+	var cards := page.get_node_or_null("ContentMargin/PageLayout/WorksiteScroll/WorksiteCards") as HBoxContainer
 	if header == null or header.text != "CONSTRUCTION WORKSITE" or back_button == null:
 		_fail("The page header or return-to-World button is missing.")
 		return
-	if upper == null or lower == null:
-		_fail("Both independent horizontal scroll rows must exist.")
+	if scroll == null or cards == null:
+		_fail("The single horizontal card strip is missing.")
 		return
-
-	var upper_cards := upper.get_node_or_null("UpperCards")
-	var lower_cards := lower.get_node_or_null("LowerCards")
-	if upper_cards == null or lower_cards == null:
-		_fail("Card containers are missing.")
+	if cards.get_child_count() != 12:
+		_fail("The single strip must contain exactly twelve dummy cards.")
 		return
-	if upper_cards.get_child_count() != 6 or lower_cards.get_child_count() != 6:
-		_fail("Each row must contain exactly six dummy cards.")
-		return
-	for card in upper_cards.get_children() + lower_cards.get_children():
-		if not card is Button:
+	for index in range(cards.get_child_count()):
+		var card := cards.get_child(index) as Button
+		if card == null:
 			_fail("Every dummy card must be a Button.")
+			return
+		if card.text != "WORKSITE %02d" % (index + 1):
+			_fail("Worksite cards must remain in numerical order from 01 to 12.")
+			return
+		if card.custom_minimum_size.x < 200.0 or card.size.y < 500.0:
+			_fail("Cards must be slightly wider and stretch across the landscape screen height.")
 			return
 		var glass_style := card.get_theme_stylebox("normal") as StyleBoxFlat
 		if glass_style == null or glass_style.bg_color.a <= 0.0 or glass_style.bg_color.a >= 1.0:
-			_fail("Every dummy card must use a translucent glass style.")
+			_fail("Every dummy card must retain its translucent glass style.")
 			return
 
-	if upper.horizontal_scroll_mode != ScrollContainer.SCROLL_MODE_AUTO or lower.horizontal_scroll_mode != ScrollContainer.SCROLL_MODE_AUTO:
-		_fail("Both rows must use automatic horizontal scrolling.")
+	if scroll.horizontal_scroll_mode != ScrollContainer.SCROLL_MODE_AUTO:
+		_fail("The single card strip must scroll horizontally.")
 		return
-	if upper.vertical_scroll_mode != ScrollContainer.SCROLL_MODE_DISABLED or lower.vertical_scroll_mode != ScrollContainer.SCROLL_MODE_DISABLED:
-		_fail("The card rows must not scroll vertically.")
+	if scroll.vertical_scroll_mode != ScrollContainer.SCROLL_MODE_DISABLED:
+		_fail("The card strip must not scroll vertically.")
 		return
-	if upper.get_h_scroll_bar().max_value <= upper.get_h_scroll_bar().page or lower.get_h_scroll_bar().max_value <= lower.get_h_scroll_bar().page:
-		_fail("Six cards must overflow each row's visible width.")
+	if scroll.get_h_scroll_bar().max_value <= scroll.get_h_scroll_bar().page:
+		_fail("All twelve cards must overflow the visible width and be scrollable.")
 		return
-	upper.scroll_horizontal = 120
-	if upper.scroll_horizontal == 0 or lower.scroll_horizontal != 0:
-		_fail("The upper row must scroll independently of the lower row.")
+	scroll.scroll_horizontal = 160
+	if scroll.scroll_horizontal != 160:
+		_fail("The single card strip did not respond to horizontal scrolling.")
 		return
-	var background := page.get_node_or_null("BlueBackground") as ColorRect
-	if background == null or background.color.b <= background.color.r:
-		_fail("The page must use a blue background.")
+
+	var background := page.get_node_or_null("DarkBackground") as ColorRect
+	if background == null or not (background.color.r < 0.2 and background.color.g < 0.2 and background.color.b < 0.2):
+		_fail("The page background must be dark grey.")
 		return
 
 	var world_scene := load(WORLD_PATH) as PackedScene
