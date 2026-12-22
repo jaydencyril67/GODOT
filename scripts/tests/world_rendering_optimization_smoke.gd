@@ -99,6 +99,9 @@ func _run() -> void:
 	const EXPECTED_FENCE_CHUNKS := 120
 	const EXPECTED_FENCE_BATCHES := 480
 	const FENCE_CULL_DISTANCE := 170.0
+	if not bool(fence_geometry.get_meta("corner_posts_deduplicated", false)):
+		_fail("Plot corner posts must be placed once without overlapping endpoint meshes.")
+		return
 	if int(fence_geometry.get_meta("chunk_count", 0)) != EXPECTED_FENCE_CHUNKS or int(fence_geometry.get_meta("render_batch_count", 0)) != EXPECTED_FENCE_BATCHES:
 		_fail("The timber fence must have four independently culled sides per plot and four component batches per side.")
 		return

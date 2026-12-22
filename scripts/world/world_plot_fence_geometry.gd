@@ -165,6 +165,7 @@ func _build_world_fences() -> void:
 	set_meta("source_vertex_count", total_source_vertices)
 	set_meta("source_triangle_count", total_source_triangles)
 	set_meta("target_fence_height_metres", 1.86)
+	set_meta("corner_posts_deduplicated", true)
 	set_meta("distance_culling_enabled", true)
 	set_meta("distance_culling_end_metres", DISTANCE_CULL_END_METRES)
 	set_meta("distance_culling_origin", "center_of_each_plot_side")
@@ -206,7 +207,9 @@ func _build_plot_side(
 		transforms_by_component[component] = []
 		colors_by_component[component] = []
 
-	for post_index in range(panel_count + 1):
+	var post_start_index := 0 if side_index < 2 else 1
+	var post_end_index := panel_count + 1 if side_index < 2 else panel_count
+	for post_index in range(post_start_index, post_end_index):
 		var post_position := start + direction * panel_length * float(post_index)
 		var post_basis := side_basis.scaled(Vector3(0.24, POST_HEIGHT, 0.24))
 		var post_transform := Transform3D(post_basis, post_position + Vector3.UP * POST_CENTER_Y)
