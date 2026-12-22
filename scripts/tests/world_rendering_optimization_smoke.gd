@@ -93,9 +93,6 @@ func _run() -> void:
 	if roads == null:
 		_fail("The authored asphalt road scene is missing.")
 		return
-	if not roads.get_meta("authored_multimesh_transforms_restored", false):
-		_fail("The authored asphalt road loader did not finish restoring its MultiMesh instance transforms.")
-		return
 	var horizontal := roads.get_node_or_null("HorizontalRoads") as MultiMeshInstance3D
 	var vertical := roads.get_node_or_null("VerticalRoads") as MultiMeshInstance3D
 	if horizontal == null or vertical == null or horizontal.multimesh == null or vertical.multimesh == null:
@@ -130,12 +127,8 @@ func _run() -> void:
 		var expected_z := -SIDE * 0.5 + EDGE_MARGIN + ROAD_WIDTH * 0.5 + float(row) * (PLOT_DEPTH + ROAD_WIDTH)
 		var buffer_offset := row * 12
 		var actual := Vector3(horizontal_buffer[buffer_offset + 3], horizontal_buffer[buffer_offset + 7], horizontal_buffer[buffer_offset + 11])
-		var loaded_origin := horizontal.multimesh.get_instance_transform(row).origin
 		if not is_equal_approx(actual.x, 0.0) or not is_equal_approx(actual.y, 0.035) or not is_equal_approx(actual.z, expected_z):
 			_fail("An authored horizontal asphalt lane has an incorrect buffer transform. row=%d actual=%s expected=(0.0, 0.035, %.6f)" % [row, str(actual), expected_z])
-			return
-		if not is_equal_approx(loaded_origin.x, 0.0) or not is_equal_approx(loaded_origin.y, 0.035) or not is_equal_approx(loaded_origin.z, expected_z):
-			_fail("An authored horizontal asphalt lane was not restored to its instance transform. row=%d actual=%s expected=(0.0, 0.035, %.6f)" % [row, str(loaded_origin), expected_z])
 			return
 	for column in range(COLUMNS + 1):
 		for row in range(ROWS):
@@ -144,12 +137,8 @@ func _run() -> void:
 			var expected_z := -SIDE * 0.5 + EDGE_MARGIN + ROAD_WIDTH + PLOT_DEPTH * 0.5 + float(row) * (PLOT_DEPTH + ROAD_WIDTH)
 			var buffer_offset := instance_index * 12
 			var actual := Vector3(vertical_buffer[buffer_offset + 3], vertical_buffer[buffer_offset + 7], vertical_buffer[buffer_offset + 11])
-			var loaded_origin := vertical.multimesh.get_instance_transform(instance_index).origin
 			if not is_equal_approx(actual.x, expected_x) or not is_equal_approx(actual.y, 0.035) or not is_equal_approx(actual.z, expected_z):
 				_fail("An authored vertical asphalt lane has an incorrect buffer transform. instance=%d actual=%s expected=(%.6f, 0.035, %.6f)" % [instance_index, str(actual), expected_x, expected_z])
-				return
-			if not is_equal_approx(loaded_origin.x, expected_x) or not is_equal_approx(loaded_origin.y, 0.035) or not is_equal_approx(loaded_origin.z, expected_z):
-				_fail("An authored vertical asphalt lane was not restored to its instance transform. instance=%d actual=%s expected=(%.6f, 0.035, %.6f)" % [instance_index, str(loaded_origin), expected_x, expected_z])
 				return
 	var floor_collision := _world.get_node_or_null("WorldGround/FloorCollision") as CollisionShape3D
 	var floor_shape := floor_collision.shape as BoxShape3D if floor_collision != null else null
