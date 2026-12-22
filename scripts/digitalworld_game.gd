@@ -975,6 +975,10 @@ func _open_construction_worksite() -> void:
 	construction_worksite_overlay.layer = 50
 	add_child(construction_worksite_overlay)
 	construction_worksite_overlay.add_child(page)
+	if is_instance_valid(local_world_tool):
+		local_world_tool.set_process_input(false)
+		local_world_tool.set_physics_process(false)
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	if page.has_signal("back_requested"):
 		page.connect("back_requested", _close_construction_worksite)
 	page.set_meta("opened_from_world", true)
@@ -984,6 +988,11 @@ func _close_construction_worksite() -> void:
 	if is_instance_valid(construction_worksite_overlay):
 		construction_worksite_overlay.queue_free()
 	construction_worksite_overlay = null
+	if is_instance_valid(local_world_tool):
+		local_world_tool.set_process_input(true)
+		local_world_tool.set_physics_process(true)
+		if not OS.has_feature("mobile"):
+			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
 func _open_worker_model_factory() -> void:
