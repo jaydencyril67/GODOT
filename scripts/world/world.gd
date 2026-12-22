@@ -193,11 +193,11 @@ func _build_controls() -> void:
 	var construction_worksite_button := Button.new()
 	construction_worksite_button.name = "OpenConstructionWorksite"
 	construction_worksite_button.text = "CONSTRUCTION WORKSITE"
-	construction_worksite_button.anchor_left = 1.0
-	construction_worksite_button.anchor_right = 1.0
-	construction_worksite_button.offset_left = -250.0
+	construction_worksite_button.anchor_left = 0.0
+	construction_worksite_button.anchor_right = 0.0
+	construction_worksite_button.offset_left = 120.0
 	construction_worksite_button.offset_top = 18.0
-	construction_worksite_button.offset_right = -18.0
+	construction_worksite_button.offset_right = 352.0
 	construction_worksite_button.offset_bottom = 60.0
 	_style_button(construction_worksite_button)
 	construction_worksite_button.pressed.connect(func() -> void:
