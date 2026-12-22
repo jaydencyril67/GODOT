@@ -108,8 +108,14 @@ func _run_smoke_test() -> void:
 		return
 	var phone_run_button := _world.find_child("RunButton", true, false) as Button
 	var phone_jump_button := _world.find_child("JumpButton", true, false) as Button
-	if phone_run_button == null or phone_jump_button == null or phone_device.position.x < phone_run_button.position.x + phone_run_button.size.x or phone_jump_button.position.x + phone_jump_button.size.x > phone_run_button.position.x:
-		_fail("World movement buttons overlap the moved phone handset or each other.")
+	if phone_run_button == null or phone_jump_button == null:
+		_fail("World movement buttons are missing after phone setup.")
+		return
+	var phone_rect := phone_device.get_global_rect()
+	var run_rect := phone_run_button.get_global_rect()
+	var jump_rect := phone_jump_button.get_global_rect()
+	if phone_rect.position.x < run_rect.end.x or jump_rect.end.x > run_rect.position.x:
+		_fail("World controls overlap: viewport=%s phone=%s run=%s jump=%s" % [str(root.size), str(phone_rect), str(run_rect), str(jump_rect)])
 		return
 	phone_button.emit_signal("pressed")
 	if not phone_device.visible or not phone_screen.visible:
