@@ -329,7 +329,6 @@ RULES: dict[str, tuple[str, ...]] = {
         "scripts/world/world_phone.gd",
         "scripts/core/digital_world_cache.gd",
         "scripts/world/company_campus.gd",
-        "scenes/campus_land_plots.tscn",
         "scripts/world/campus_building_placement_manager.gd",
         "scripts/world/campus_joystick.gd",
         "scripts/world/digitalworld_landing_campus.gd",
