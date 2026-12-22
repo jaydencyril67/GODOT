@@ -115,21 +115,30 @@ func _run() -> void:
 		if bounds.size == Vector3.ZERO or bounds.position.x > -SIDE * 0.5 or bounds.position.z > -SIDE * 0.5 or bounds_end.x < SIDE * 0.5 or bounds_end.z < SIDE * 0.5 or bounds.position.y > 0.035 or bounds_end.y < 0.035:
 			_fail("An asphalt MultiMesh visibility bound does not enclose the complete World road network.")
 			return
-	# Verify the actual 41 instance transforms, not merely the instance counts.
+	# Validate the serialized 3D buffers directly. MultiMesh.buffer is the
+	# bulk data used for rendering; get_instance_transform() reads a separate
+	# CPU-side cache that is not refreshed by assigning the bulk buffer.
+	var horizontal_buffer: PackedFloat32Array = horizontal.multimesh.buffer
+	var vertical_buffer: PackedFloat32Array = vertical.multimesh.buffer
+	if horizontal.multimesh.transform_format != MultiMesh.TRANSFORM_3D or vertical.multimesh.transform_format != MultiMesh.TRANSFORM_3D or horizontal_buffer.size() != (ROWS + 1) * 12 or vertical_buffer.size() != (COLUMNS + 1) * ROWS * 12:
+		_fail("The authored asphalt MultiMesh buffers do not contain 12 floats per 3D road instance.")
+		return
 	for row in range(ROWS + 1):
 		var expected_z := -SIDE * 0.5 + EDGE_MARGIN + ROAD_WIDTH * 0.5 + float(row) * (PLOT_DEPTH + ROAD_WIDTH)
-		var actual := horizontal.multimesh.get_instance_transform(row).origin
+		var buffer_offset := row * 12
+		var actual := Vector3(horizontal_buffer[buffer_offset + 3], horizontal_buffer[buffer_offset + 7], horizontal_buffer[buffer_offset + 11])
 		if not is_equal_approx(actual.x, 0.0) or not is_equal_approx(actual.y, 0.035) or not is_equal_approx(actual.z, expected_z):
-			_fail("An authored horizontal asphalt lane has an incorrect world transform. row=%d actual=%s expected=(0.0, 0.035, %.6f) format=%d count=%d buffer_size=%d buffer=%s" % [row, str(actual), expected_z, horizontal.multimesh.transform_format, horizontal.multimesh.instance_count, horizontal.multimesh.buffer.size(), str(horizontal.multimesh.buffer.slice(0, 12))])
+			_fail("An authored horizontal asphalt lane has an incorrect buffer transform. row=%d actual=%s expected=(0.0, 0.035, %.6f)" % [row, str(actual), expected_z])
 			return
 	for column in range(COLUMNS + 1):
 		for row in range(ROWS):
 			var instance_index := column * ROWS + row
 			var expected_x := -SIDE * 0.5 + EDGE_MARGIN + ROAD_WIDTH * 0.5 + float(column) * (PLOT_WIDTH + ROAD_WIDTH)
 			var expected_z := -SIDE * 0.5 + EDGE_MARGIN + ROAD_WIDTH + PLOT_DEPTH * 0.5 + float(row) * (PLOT_DEPTH + ROAD_WIDTH)
-			var actual := vertical.multimesh.get_instance_transform(instance_index).origin
+			var buffer_offset := instance_index * 12
+			var actual := Vector3(vertical_buffer[buffer_offset + 3], vertical_buffer[buffer_offset + 7], vertical_buffer[buffer_offset + 11])
 			if not is_equal_approx(actual.x, expected_x) or not is_equal_approx(actual.y, 0.035) or not is_equal_approx(actual.z, expected_z):
-				_fail("An authored vertical asphalt lane has an incorrect world transform.")
+				_fail("An authored vertical asphalt lane has an incorrect buffer transform. instance=%d actual=%s expected=(%.6f, 0.035, %.6f)" % [instance_index, str(actual), expected_x, expected_z])
 				return
 	var floor_collision := _world.get_node_or_null("WorldGround/FloorCollision") as CollisionShape3D
 	var floor_shape := floor_collision.shape as BoxShape3D if floor_collision != null else null
