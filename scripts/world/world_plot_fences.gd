@@ -219,11 +219,11 @@ func _register_post(chunk_id: int, position: Vector3, diameter: float) -> void:
 	if _post_records.has(key):
 		var existing: Dictionary = _post_records[key]
 		existing["diameter"] = maxf(float(existing["diameter"]), diameter)
-		return
-	_post_records[key] = {
-		"position": position,
-		"diameter": diameter
-	}
+	else:
+		_post_records[key] = {
+			"position": position,
+			"diameter": diameter
+		}
 	var chunk_records: Dictionary = _post_records_by_chunk[chunk_id]
 	if chunk_records.has(key):
 		var chunk_existing: Dictionary = chunk_records[key]
