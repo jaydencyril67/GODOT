@@ -31,8 +31,8 @@ func _run_test() -> void:
 	if scroll == null or cards == null:
 		_fail("The single horizontal card strip is missing.")
 		return
-	if cards.get_child_count() != 12:
-		_fail("The single strip must contain exactly twelve dummy cards.")
+	if cards.get_child_count() != 6:
+		_fail("The single strip must contain exactly six dummy cards.")
 		return
 	for index in range(cards.get_child_count()):
 		var card := cards.get_child(index) as Button
@@ -42,7 +42,7 @@ func _run_test() -> void:
 		if card.text != "WORKSITE %02d" % (index + 1):
 			_fail("Worksite cards must remain in numerical order from 01 to 12.")
 			return
-		if card.custom_minimum_size.x < 200.0 or card.size.y < 500.0:
+		if absf(card.custom_minimum_size.x - 207.06) > 0.01 or card.size.y < 500.0:
 			_fail("Cards must be slightly wider and stretch across the landscape screen height.")
 			return
 		var glass_style := card.get_theme_stylebox("normal") as StyleBoxFlat
@@ -59,9 +59,20 @@ func _run_test() -> void:
 	if scroll.get_h_scroll_bar().max_value <= scroll.get_h_scroll_bar().page:
 		_fail("All twelve cards must overflow the visible width and be scrollable.")
 		return
-	scroll.scroll_horizontal = 160
-	if scroll.scroll_horizontal != 160:
-		_fail("The single card strip did not respond to horizontal scrolling.")
+	var scrollbar := scroll.get_h_scroll_bar()
+	if scrollbar.modulate.a != 0.0:
+		_fail("The horizontal scrollbar must be completely invisible.")
+		return
+	var controller := page
+	controller.set("_target_scroll", 160.0)
+	await create_timer(0.5).timeout
+	if scroll.scroll_horizontal <= 0 or scroll.scroll_horizontal > 160:
+		_fail("Smooth horizontal scrolling did not advance toward its target.")
+		return
+	controller.set("_target_scroll", 0.0)
+	await create_timer(0.5).timeout
+	if scroll.scroll_horizontal >= 160:
+		_fail("Smooth horizontal scrolling did not return toward its target.")
 		return
 
 	var background := page.get_node_or_null("DarkBackground") as ColorRect
