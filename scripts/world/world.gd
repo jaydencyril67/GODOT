@@ -45,6 +45,7 @@ var look_touch_index := -1
 var last_look_position := Vector2.ZERO
 var world_debug_panel: PanelContainer
 var world_debug_label: Label
+var world_debug_copy_button: Button
 var _world_debug_refresh_timer := 0.0
 
 
@@ -264,12 +265,12 @@ func _build_world_debug_panel(parent: Control) -> void:
 	world_debug_panel.anchor_right = 1.0
 	world_debug_panel.anchor_top = 0.0
 	world_debug_panel.anchor_bottom = 0.0
-	world_debug_panel.offset_left = -278.0
+	world_debug_panel.offset_left = -310.0
 	world_debug_panel.offset_top = 12.0
 	world_debug_panel.offset_right = -12.0
-	world_debug_panel.offset_bottom = 198.0
-	world_debug_panel.custom_minimum_size = Vector2(266.0, 0.0)
-	world_debug_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	world_debug_panel.offset_bottom = 270.0
+	world_debug_panel.custom_minimum_size = Vector2(298.0, 0.0)
+	world_debug_panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	world_debug_panel.z_index = 100
 	var panel_style := StyleBoxFlat.new()
 	panel_style.bg_color = Color(0.015, 0.022, 0.028, 0.88)
@@ -302,6 +303,16 @@ func _build_world_debug_panel(parent: Control) -> void:
 	world_debug_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	world_debug_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	content.add_child(world_debug_label)
+
+	world_debug_copy_button = Button.new()
+	world_debug_copy_button.name = "WorldDebugCopyLogButton"
+	world_debug_copy_button.text = "COPY LOG"
+	world_debug_copy_button.custom_minimum_size = Vector2(104.0, 28.0)
+	world_debug_copy_button.mouse_filter = Control.MOUSE_FILTER_STOP
+	_style_button(world_debug_copy_button)
+	world_debug_copy_button.add_theme_font_size_override("font_size", 10)
+	world_debug_copy_button.pressed.connect(_copy_world_debug_log)
+	content.add_child(world_debug_copy_button)
 	_refresh_world_debug_panel()
 
 
@@ -363,6 +374,76 @@ func _refresh_world_debug_panel() -> void:
 		roundi(viewport_size.y)
 	]
 	world_debug_label.text = debug_text
+
+
+func _copy_world_debug_log() -> void:
+	var report := _build_world_debug_log()
+	DisplayServer.clipboard_set(report)
+	if is_instance_valid(world_debug_copy_button):
+		world_debug_copy_button.text = "COPIED"
+
+
+func _build_world_debug_log() -> String:
+	var report := PackedStringArray()
+	report.append("WORLD RUNTIME DIAGNOSTIC LOG")
+	report.append("Captured: %s" % Time.get_datetime_string_from_system())
+	report.append("Scene: %s" % get_tree().current_scene.scene_file_path if get_tree().current_scene != null else "Scene: World (runtime instance)")
+	report.append("")
+	report.append("[WORLD PHONE]")
+	var phone := get_node_or_null("WorldPhone")
+	if not is_instance_valid(phone):
+		report.append("Controller: MISSING")
+	else:
+		report.append("Controller: %s | visible=%s | process=%s" % [phone.get_class(), str(phone.is_visible_in_tree()), str(phone.process_mode)])
+		report.append("Setup: %s" % ("READY" if bool(phone.get("_setup_started")) else "NOT STARTED"))
+		var phone_buttons: Variant = phone.get("phone_control_buttons")
+		if phone_buttons is Array:
+			report.append("Control buttons: %d" % phone_buttons.size())
+			for item in phone_buttons:
+				if is_instance_valid(item):
+					report.append("  - %s | visible=%s | disabled=%s" % [item.name, str(item.is_visible_in_tree()), str(item.disabled) if item is Button else "n/a"])
+		var device: Variant = phone.get("phone_device")
+		report.append("Handset: %s" % ("NOT CREATED" if not is_instance_valid(device) else ("VISIBLE/OPEN" if device.is_visible_in_tree() else "HIDDEN/CLOSED")))
+		var screen: Variant = phone.get("phone_screen_ui")
+		report.append("Screen: %s" % ("NOT CREATED" if not is_instance_valid(screen) else ("VISIBLE" if screen.is_visible_in_tree() else "HIDDEN")))
+		var model: Variant = phone.get("phone_model")
+		report.append("3D handset model: %s" % ("CREATED" if is_instance_valid(model) else "NOT CREATED"))
+		var phone_viewport: Variant = phone.get("phone_model_viewport")
+		if is_instance_valid(phone_viewport) and phone_viewport is SubViewport:
+			report.append("Model viewport: %s | size=%s" % [phone_viewport.get_class(), str(phone_viewport.size)])
+	report.append("")
+	report.append("[WORLD FENCE]")
+	var fence := get_node_or_null("WorldPlotFenceGeometry")
+	if not is_instance_valid(fence):
+		report.append("Fence root: MISSING")
+	else:
+		report.append("Fence root: %s | visible=%s | children=%d" % [fence.get_class(), str(fence.is_visible_in_tree()), fence.get_child_count()])
+		var batches := _collect_fence_diagnostic_log(fence)
+		if batches.is_empty():
+			report.append("Render batches: NONE")
+		else:
+			report.append("Render batches: %d" % batches.size())
+			for batch_line in batches:
+				report.append(batch_line)
+	report.append("")
+	report.append("[VIEW]")
+	report.append("Camera current: %s" % str(is_instance_valid(camera) and camera.is_current()))
+	report.append("Viewport: %s" % str(get_viewport().get_visible_rect().size))
+	return "\n".join(report)
+
+
+func _collect_fence_diagnostic_log(node: Node) -> PackedStringArray:
+	var lines := PackedStringArray()
+	for child in node.get_children():
+		if child is MultiMeshInstance3D:
+			var batch := child as MultiMeshInstance3D
+			var count := batch.multimesh.instance_count if is_instance_valid(batch.multimesh) else 0
+			var mesh_info := "no mesh"
+			if is_instance_valid(batch.multimesh) and is_instance_valid(batch.multimesh.mesh):
+				mesh_info = "%s, surfaces=%d" % [batch.multimesh.mesh.get_class(), batch.multimesh.mesh.get_surface_count()]
+			lines.append("- %s | instances=%d | visible=%s | shadows=%s | mesh=%s" % [batch.get_path(), count, str(batch.is_visible_in_tree()), str(batch.cast_shadow), mesh_info])
+		lines.append_array(_collect_fence_diagnostic_log(child))
+	return lines
 
 
 func _collect_fence_debug_status(
