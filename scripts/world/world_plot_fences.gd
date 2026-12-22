@@ -2,7 +2,7 @@ extends Node3D
 ## Shared, mobile-friendly timber fencing for all authored World plots.
 ## The complete 30-plot fence network is rendered in two MultiMesh batches.
 
-const WoodMaterial: StandardMaterial3D = preload("res://scenes/world/world_plot_wood_material.tres")
+const WOOD_MATERIAL: StandardMaterial3D = preload("res://scenes/world/world_plot_wood_material.tres")
 
 const EXPECTED_PLOT_COUNT := 30
 const OPENING_CLEAR_WIDTH := 8.0
@@ -35,7 +35,10 @@ func _build_fence_network() -> void:
 	if bool(get_meta("fence_network_built", false)):
 		return
 	var world := get_parent() as Node3D
-	var plots := world.get_node_or_null("WorldPlots") as Node3D if is_instance_valid(world) else null
+	if not is_instance_valid(world):
+		push_error("[WorldPlotFences] The fence network must be a child of the World scene.")
+		return
+	var plots := world.get_node_or_null("WorldPlots") as Node3D
 	if not is_instance_valid(plots) or plots.get_child_count() != EXPECTED_PLOT_COUNT:
 		push_error("[WorldPlotFences] Expected the authored 30-plot WorldPlots scene.")
 		return
@@ -188,7 +191,7 @@ func _register_post(position: Vector3, diameter: float) -> void:
 func _create_panel_mesh() -> ArrayMesh:
 	var surface := SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
-	surface.set_material(WoodMaterial)
+	surface.set_material(WOOD_MATERIAL)
 	var unit_box := BoxMesh.new()
 	unit_box.size = Vector3.ONE
 
@@ -224,7 +227,7 @@ func _add_batched_panels(panel_mesh: ArrayMesh) -> void:
 	var panels := MultiMeshInstance3D.new()
 	panels.name = "FencePanels"
 	panels.multimesh = multimesh
-	panels.material_override = WoodMaterial
+	panels.material_override = WOOD_MATERIAL
 	panels.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	panels.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	panels.extra_cull_margin = 8.0
@@ -258,7 +261,7 @@ func _add_batched_posts() -> void:
 	var posts := MultiMeshInstance3D.new()
 	posts.name = "FencePosts"
 	posts.multimesh = multimesh
-	posts.material_override = WoodMaterial
+	posts.material_override = WOOD_MATERIAL
 	posts.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	posts.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	posts.extra_cull_margin = 8.0
