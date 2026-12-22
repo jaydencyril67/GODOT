@@ -18,7 +18,6 @@ const WorldInteractionManagerScript = preload("res://scripts/world/world_interac
 const CampusBuildingPlacementManagerScript = preload("res://scripts/world/campus_building_placement_manager.gd")
 const OwnedPlotGateConstructionManagerScript = preload("res://scripts/world/owned_plot_gate_construction_manager.gd")
 const AuthoredSceneLoader = preload("res://scripts/core/authored_scene_loader.gd")
-const CAMPUS_LAND_PLOTS_SCENE_PATH := "res://scenes/campus_land_plots.tscn"
 const CampusBuildingConstructionManagerScript = preload("res://scripts/world/campus_building_construction_manager.gd")
 const CampusEnvironmentProfile = preload("res://scripts/world/campus_environment_profile.gd")
 
