@@ -115,6 +115,7 @@ size_flags_vertical = 3
 horizontal_scroll_mode = 1
 vertical_scroll_mode = 0
 follow_focus = false
+modulate = Color(1, 1, 1, 0)
 
 [node name="WorksiteCards" type="HBoxContainer" parent="ContentMargin/PageLayout/WorksiteScroll"]
 layout_mode = 2
@@ -122,7 +123,7 @@ size_flags_vertical = 3
 theme_override_constants/separation = 18
 
 [node name="WorksiteCard01" type="Button" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards"]
-custom_minimum_size = Vector2(204, 0)
+custom_minimum_size = Vector2(207.06, 0)
 layout_mode = 2
 size_flags_vertical = 3
 text = "WORKSITE 01"
@@ -135,7 +136,7 @@ theme_override_styles/pressed = SubResource("GlassPressed")
 theme_override_styles/focus = SubResource("GlassHover")
 
 [node name="WorksiteCard02" type="Button" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards"]
-custom_minimum_size = Vector2(204, 0)
+custom_minimum_size = Vector2(207.06, 0)
 layout_mode = 2
 size_flags_vertical = 3
 text = "WORKSITE 02"
@@ -148,7 +149,7 @@ theme_override_styles/pressed = SubResource("GlassPressed")
 theme_override_styles/focus = SubResource("GlassHover")
 
 [node name="WorksiteCard03" type="Button" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards"]
-custom_minimum_size = Vector2(204, 0)
+custom_minimum_size = Vector2(207.06, 0)
 layout_mode = 2
 size_flags_vertical = 3
 text = "WORKSITE 03"
@@ -161,7 +162,7 @@ theme_override_styles/pressed = SubResource("GlassPressed")
 theme_override_styles/focus = SubResource("GlassHover")
 
 [node name="WorksiteCard04" type="Button" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards"]
-custom_minimum_size = Vector2(204, 0)
+custom_minimum_size = Vector2(207.06, 0)
 layout_mode = 2
 size_flags_vertical = 3
 text = "WORKSITE 04"
@@ -174,7 +175,7 @@ theme_override_styles/pressed = SubResource("GlassPressed")
 theme_override_styles/focus = SubResource("GlassHover")
 
 [node name="WorksiteCard05" type="Button" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards"]
-custom_minimum_size = Vector2(204, 0)
+custom_minimum_size = Vector2(207.06, 0)
 layout_mode = 2
 size_flags_vertical = 3
 text = "WORKSITE 05"
@@ -187,7 +188,7 @@ theme_override_styles/pressed = SubResource("GlassPressed")
 theme_override_styles/focus = SubResource("GlassHover")
 
 [node name="WorksiteCard06" type="Button" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards"]
-custom_minimum_size = Vector2(204, 0)
+custom_minimum_size = Vector2(207.06, 0)
 layout_mode = 2
 size_flags_vertical = 3
 text = "WORKSITE 06"
@@ -199,80 +200,3 @@ theme_override_styles/hover = SubResource("GlassHover")
 theme_override_styles/pressed = SubResource("GlassPressed")
 theme_override_styles/focus = SubResource("GlassHover")
 
-[node name="WorksiteCard07" type="Button" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards"]
-custom_minimum_size = Vector2(204, 0)
-layout_mode = 2
-size_flags_vertical = 3
-text = "WORKSITE 07"
-theme_override_colors/font_color = Color(1, 1, 1, 1)
-theme_override_colors/font_hover_color = Color(1, 1, 1, 1)
-theme_override_font_sizes/font_size = 17
-theme_override_styles/normal = SubResource("GlassNormal")
-theme_override_styles/hover = SubResource("GlassHover")
-theme_override_styles/pressed = SubResource("GlassPressed")
-theme_override_styles/focus = SubResource("GlassHover")
-
-[node name="WorksiteCard08" type="Button" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards"]
-custom_minimum_size = Vector2(204, 0)
-layout_mode = 2
-size_flags_vertical = 3
-text = "WORKSITE 08"
-theme_override_colors/font_color = Color(1, 1, 1, 1)
-theme_override_colors/font_hover_color = Color(1, 1, 1, 1)
-theme_override_font_sizes/font_size = 17
-theme_override_styles/normal = SubResource("GlassNormal")
-theme_override_styles/hover = SubResource("GlassHover")
-theme_override_styles/pressed = SubResource("GlassPressed")
-theme_override_styles/focus = SubResource("GlassHover")
-
-[node name="WorksiteCard09" type="Button" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards"]
-custom_minimum_size = Vector2(204, 0)
-layout_mode = 2
-size_flags_vertical = 3
-text = "WORKSITE 09"
-theme_override_colors/font_color = Color(1, 1, 1, 1)
-theme_override_colors/font_hover_color = Color(1, 1, 1, 1)
-theme_override_font_sizes/font_size = 17
-theme_override_styles/normal = SubResource("GlassNormal")
-theme_override_styles/hover = SubResource("GlassHover")
-theme_override_styles/pressed = SubResource("GlassPressed")
-theme_override_styles/focus = SubResource("GlassHover")
-
-[node name="WorksiteCard10" type="Button" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards"]
-custom_minimum_size = Vector2(204, 0)
-layout_mode = 2
-size_flags_vertical = 3
-text = "WORKSITE 10"
-theme_override_colors/font_color = Color(1, 1, 1, 1)
-theme_override_colors/font_hover_color = Color(1, 1, 1, 1)
-theme_override_font_sizes/font_size = 17
-theme_override_styles/normal = SubResource("GlassNormal")
-theme_override_styles/hover = SubResource("GlassHover")
-theme_override_styles/pressed = SubResource("GlassPressed")
-theme_override_styles/focus = SubResource("GlassHover")
-
-[node name="WorksiteCard11" type="Button" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards"]
-custom_minimum_size = Vector2(204, 0)
-layout_mode = 2
-size_flags_vertical = 3
-text = "WORKSITE 11"
-theme_override_colors/font_color = Color(1, 1, 1, 1)
-theme_override_colors/font_hover_color = Color(1, 1, 1, 1)
-theme_override_font_sizes/font_size = 17
-theme_override_styles/normal = SubResource("GlassNormal")
-theme_override_styles/hover = SubResource("GlassHover")
-theme_override_styles/pressed = SubResource("GlassPressed")
-theme_override_styles/focus = SubResource("GlassHover")
-
-[node name="WorksiteCard12" type="Button" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards"]
-custom_minimum_size = Vector2(204, 0)
-layout_mode = 2
-size_flags_vertical = 3
-text = "WORKSITE 12"
-theme_override_colors/font_color = Color(1, 1, 1, 1)
-theme_override_colors/font_hover_color = Color(1, 1, 1, 1)
-theme_override_font_sizes/font_size = 17
-theme_override_styles/normal = SubResource("GlassNormal")
-theme_override_styles/hover = SubResource("GlassHover")
-theme_override_styles/pressed = SubResource("GlassPressed")
-theme_override_styles/focus = SubResource("GlassHover")
