@@ -122,6 +122,19 @@ func _run_smoke_test() -> void:
 	if not diagnostic_log.contains("[WORLD PHONE]") or not diagnostic_log.contains("[WORLD FENCE]") or not diagnostic_log.contains("Render batches: 4"):
 		_fail("The copyable World diagnostic log is missing the phone or fence details: " + diagnostic_log)
 		return
+	for required_diagnostic in [
+		"[ACTIVE SCENE]",
+		"[WORLD RESOURCE ON DISK]",
+		"PackedScene serialized node count:",
+		"serialized node=WorldPhone",
+		"serialized node=WorldPlotFenceGeometry",
+		"[ACTIVE TREE SEARCH]",
+		"Direct child lookup: FOUND",
+		"Recursive lookup: FOUND"
+	]:
+		if not diagnostic_log.contains(required_diagnostic):
+			_fail("The expanded World diagnostic log is missing required scene-trace detail '%s': %s" % [required_diagnostic, diagnostic_log])
+			return
 	if phone_device.visible or phone_screen.visible or not bool(phone_device.get_meta("screen_powered", false)) or not phone_home.visible or phone_screen.get_meta("active_app") != "home":
 		_fail("The moved World phone must start closed with its powered home screen ready.")
 		return
