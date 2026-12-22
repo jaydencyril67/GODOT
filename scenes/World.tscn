@@ -38,8 +38,8 @@ environment = SubResource("WorldEnvironmentResource")
 
 [node name="Sunlight" type="DirectionalLight3D" parent="."]
 rotation_degrees = Vector3(-45, -30, 0)
-light_energy = 0.0
-light_indirect_energy = 0.0
+light_energy = 1.0
+light_indirect_energy = 1.0
 light_angular_distance = 0.5
 shadow_enabled = false
 shadow_opacity = 0.0
