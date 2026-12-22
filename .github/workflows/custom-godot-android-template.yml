@@ -29,6 +29,13 @@ jobs:
           submodules: true
           fetch-depth: 1
 
+      - name: Keep Godot source out of the game project resource scan
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Godot otherwise scans the nested engine repository as game content.
+          : > godot-source/.gdignore
+
       - name: Set up Java 17 for Android Gradle
         uses: actions/setup-java@v4
         with:
