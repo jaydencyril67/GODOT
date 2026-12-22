@@ -20,9 +20,16 @@ const RAIL_HEIGHT := 0.11
 const RAIL_DEPTH := 0.13
 const TOP_CAP_HEIGHT := 0.14
 const TOP_CAP_DEPTH := 0.13
+const RENDER_CHUNK_COLUMNS := 2
+const RENDER_CHUNK_ROWS := 2
+const FENCE_VISIBILITY_END := 260.0
+const FENCE_VISIBILITY_END_MARGIN := 12.0
 
 var _panel_transforms: Array[Transform3D] = []
+var _panel_transforms_by_chunk: Dictionary = {}
 var _post_records: Dictionary = {}
+var _post_records_by_chunk: Dictionary = {}
+var _chunk_plot_positions: Dictionary = {}
 var _collision_records: Array[Dictionary] = []
 var _opening_records: Array[Dictionary] = []
 
@@ -43,11 +50,20 @@ func _build_fence_network() -> void:
 		push_error("[WorldPlotFences] Expected the authored 30-plot WorldPlots scene.")
 		return
 
-	for plot in plots.get_children():
-		if not plot is Node3D:
+	for plot_index in range(plots.get_child_count()):
+		var plot := plots.get_child(plot_index) as Node3D
+		if not is_instance_valid(plot):
 			push_error("[WorldPlotFences] A World plot is not a Node3D.")
 			return
-		_build_plot_fence(plot as Node3D)
+		var chunk_id := _get_render_chunk_id(plot_index)
+		if not _panel_transforms_by_chunk.has(chunk_id):
+			_panel_transforms_by_chunk[chunk_id] = []
+			_post_records_by_chunk[chunk_id] = {}
+			_chunk_plot_positions[chunk_id] = []
+		var chunk_positions: Array = _chunk_plot_positions[chunk_id]
+		chunk_positions.append(global_transform.affine_inverse() * plot.global_position)
+		_chunk_plot_positions[chunk_id] = chunk_positions
+		_build_plot_fence(plot, chunk_id)
 
 	var panel_mesh := _create_panel_mesh()
 	if panel_mesh == null or _panel_transforms.is_empty() or _post_records.is_empty():
@@ -66,12 +82,27 @@ func _build_fence_network() -> void:
 	set_meta("fence_panel_count", _panel_transforms.size())
 	set_meta("fence_post_count", _post_records.size())
 	set_meta("fence_collision_segment_count", _collision_records.size())
-	set_meta("fence_render_batch_count", 2)
+	set_meta("fence_render_chunk_count", _panel_transforms_by_chunk.size())
+	set_meta("fence_render_batch_count", _panel_transforms_by_chunk.size() * 2)
+	set_meta("fence_render_chunking_strategy", "two_by_two_plot_clusters")
+	set_meta("fence_visibility_distance_metres", FENCE_VISIBILITY_END)
+	set_meta("fence_frustum_culling_enabled", true)
+	set_meta("fence_distance_culling_enabled", true)
+	set_meta("fence_occlusion_culling_eligible", true)
+	set_meta("fence_shadow_rendering_disabled", true)
 	set_meta("wood_material_path", "res://scenes/world/world_plot_wood_material.tres")
 	set_meta("wood_color_texture_path", "res://Textures/Wood/WoodFloor034_1K-JPG_Color.jpg")
 
 
-func _build_plot_fence(plot: Node3D) -> void:
+func _get_render_chunk_id(plot_index: int) -> int:
+	var plot_row := floori(float(plot_index) / 6.0)
+	var plot_column := plot_index % 6
+	var chunk_row := floori(float(plot_row) / float(RENDER_CHUNK_ROWS))
+	var chunk_column := floori(float(plot_column) / float(RENDER_CHUNK_COLUMNS))
+	return chunk_row * 3 + chunk_column
+
+
+func _build_plot_fence(plot: Node3D, chunk_id: int) -> void:
 	var plot_id := str(plot.get_meta("plot_id", plot.name))
 	var centre := plot.global_position
 	var plot_basis := plot.global_transform.basis
@@ -80,14 +111,15 @@ func _build_plot_fence(plot: Node3D) -> void:
 	var half_width := plot_basis.x.length() * 0.5
 	var half_depth := plot_basis.z.length() * 0.5
 
-	_add_plot_edge(plot_id, "north", centre - z_axis * half_depth, -z_axis, half_width * 2.0, true)
-	_add_plot_edge(plot_id, "south", centre + z_axis * half_depth, z_axis, half_width * 2.0, true)
-	_add_plot_edge(plot_id, "east", centre + x_axis * half_width, x_axis, half_depth * 2.0, false)
-	_add_plot_edge(plot_id, "west", centre - x_axis * half_width, -x_axis, half_depth * 2.0, false)
+	_add_plot_edge(plot_id, chunk_id, "north", centre - z_axis * half_depth, -z_axis, half_width * 2.0, true)
+	_add_plot_edge(plot_id, chunk_id, "south", centre + z_axis * half_depth, z_axis, half_width * 2.0, true)
+	_add_plot_edge(plot_id, chunk_id, "east", centre + x_axis * half_width, x_axis, half_depth * 2.0, false)
+	_add_plot_edge(plot_id, chunk_id, "west", centre - x_axis * half_width, -x_axis, half_depth * 2.0, false)
 
 
 func _add_plot_edge(
 	plot_id: String,
+	chunk_id: int,
 	edge_name: String,
 	edge_centre: Vector3,
 	outward: Vector3,
@@ -99,15 +131,15 @@ func _add_plot_edge(
 	var edge_end := edge_centre + direction * edge_length * 0.5
 
 	if not has_gate_opening:
-		_add_fence_span(plot_id, edge_name, edge_start, edge_end, direction, outward, false, false)
+		_add_fence_span(plot_id, chunk_id, edge_name, edge_start, edge_end, direction, outward, false, false)
 		return
 
 	var jamb_centre_offset := OPENING_CLEAR_WIDTH * 0.5 + GATE_POST_DIAMETER * 0.5
 	var left_jamb := edge_centre - direction * jamb_centre_offset
 	var right_jamb := edge_centre + direction * jamb_centre_offset
 
-	_add_fence_span(plot_id, edge_name, edge_start, left_jamb, direction, outward, false, true)
-	_add_fence_span(plot_id, edge_name, right_jamb, edge_end, direction, outward, true, false)
+	_add_fence_span(plot_id, chunk_id, edge_name, edge_start, left_jamb, direction, outward, false, true)
+	_add_fence_span(plot_id, chunk_id, edge_name, right_jamb, edge_end, direction, outward, true, false)
 
 	_opening_records.append({
 		"plot_id": plot_id,
@@ -120,6 +152,7 @@ func _add_plot_edge(
 
 func _add_fence_span(
 	plot_id: String,
+	chunk_id: int,
 	edge_name: String,
 	span_start: Vector3,
 	span_end: Vector3,
@@ -140,7 +173,7 @@ func _add_fence_span(
 		var is_gate_post := (post_index == 0 and gate_at_start) or (post_index == bay_count and gate_at_end)
 		var post_diameter := GATE_POST_DIAMETER if is_gate_post else POST_DIAMETER
 		post_diameters.append(post_diameter)
-		_register_post(post_position, post_diameter)
+		_register_post(chunk_id, post_position, post_diameter)
 
 	for bay_index in range(bay_count):
 		var start_position := span_start + direction * bay_length * float(bay_index)
@@ -154,7 +187,11 @@ func _add_fence_span(
 		var world_basis := Basis(direction, Vector3.UP, outward).orthonormalized()
 		world_basis = world_basis.scaled(Vector3(panel_length / MAX_PANEL_LENGTH, 1.0, 1.0))
 		var world_transform := Transform3D(world_basis, panel_centre)
-		_panel_transforms.append(global_transform.affine_inverse() * world_transform)
+		var root_local_transform := global_transform.affine_inverse() * world_transform
+		_panel_transforms.append(root_local_transform)
+		var chunk_transforms: Array = _panel_transforms_by_chunk[chunk_id]
+		chunk_transforms.append(root_local_transform)
+		_panel_transforms_by_chunk[chunk_id] = chunk_transforms
 
 	var collision_start_diameter := GATE_POST_DIAMETER if gate_at_start else POST_DIAMETER
 	var collision_end_diameter := GATE_POST_DIAMETER if gate_at_end else POST_DIAMETER
@@ -173,7 +210,7 @@ func _add_fence_span(
 	})
 
 
-func _register_post(position: Vector3, diameter: float) -> void:
+func _register_post(chunk_id: int, position: Vector3, diameter: float) -> void:
 	var key := "%d:%d:%d" % [
 		roundi(position.x * 1000.0),
 		roundi(position.y * 1000.0),
@@ -187,6 +224,13 @@ func _register_post(position: Vector3, diameter: float) -> void:
 		"position": position,
 		"diameter": diameter
 	}
+	var chunk_records: Dictionary = _post_records_by_chunk[chunk_id]
+	if chunk_records.has(key):
+		var chunk_existing: Dictionary = chunk_records[key]
+		chunk_existing["diameter"] = maxf(float(chunk_existing["diameter"]), diameter)
+	else:
+		chunk_records[key] = {"position": position, "diameter": diameter}
+	_post_records_by_chunk[chunk_id] = chunk_records
 
 
 func _create_panel_mesh() -> ArrayMesh:
@@ -217,22 +261,23 @@ func _append_box(surface: SurfaceTool, unit_box: BoxMesh, box_size: Vector3, cen
 
 
 func _add_batched_panels(panel_mesh: ArrayMesh) -> void:
-	var multimesh := MultiMesh.new()
-	multimesh.transform_format = MultiMesh.TRANSFORM_3D
-	multimesh.mesh = panel_mesh
-	multimesh.instance_count = _panel_transforms.size()
-	for index in range(_panel_transforms.size()):
-		multimesh.set_instance_transform(index, _panel_transforms[index])
-	multimesh.custom_aabb = AABB(Vector3(-360.0, -0.1, -360.0), Vector3(720.0, FENCE_HEIGHT + 0.3, 720.0))
-
-	var panels := MultiMeshInstance3D.new()
-	panels.name = "FencePanels"
-	panels.multimesh = multimesh
-	panels.material_override = WOOD_MATERIAL
-	panels.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-	panels.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-	panels.extra_cull_margin = 8.0
-	add_child(panels)
+	var panels_root := Node3D.new()
+	panels_root.name = "FencePanels"
+	add_child(panels_root)
+	var chunk_ids: Array = _panel_transforms_by_chunk.keys()
+	chunk_ids.sort()
+	for chunk_id_value in chunk_ids:
+		var chunk_id := int(chunk_id_value)
+		var chunk_transforms: Array = _panel_transforms_by_chunk[chunk_id]
+		var chunk_centre := _get_chunk_centre(chunk_id)
+		_add_chunk_multimesh(
+			panels_root,
+			"Chunk_%02d" % (chunk_id + 1),
+			panel_mesh,
+			chunk_transforms,
+			chunk_centre,
+			"panels"
+		)
 
 
 func _add_batched_posts() -> void:
@@ -243,30 +288,89 @@ func _add_batched_posts() -> void:
 	post_mesh.radial_segments = 12
 	post_mesh.rings = 1
 	post_mesh.resource_name = "World_Timber_Fence_Round_Post"
+	var posts_root := Node3D.new()
+	posts_root.name = "FencePosts"
+	add_child(posts_root)
+	var chunk_ids: Array = _post_records_by_chunk.keys()
+	chunk_ids.sort()
+	for chunk_id_value in chunk_ids:
+		var chunk_id := int(chunk_id_value)
+		var transforms: Array = []
+		var chunk_records: Dictionary = _post_records_by_chunk[chunk_id]
+		for record_value in chunk_records.values():
+			var record: Dictionary = record_value
+			var position: Vector3 = record["position"]
+			var diameter := float(record["diameter"])
+			var world_basis := Basis.IDENTITY.scaled(Vector3(diameter, FENCE_HEIGHT, diameter))
+			var world_transform := Transform3D(world_basis, position + Vector3.UP * (FENCE_HEIGHT * 0.5))
+			transforms.append(global_transform.affine_inverse() * world_transform)
+		_add_chunk_multimesh(
+			posts_root,
+			"Chunk_%02d" % (chunk_id + 1),
+			post_mesh,
+			transforms,
+			_get_chunk_centre(chunk_id),
+			"posts"
+		)
 
+
+func _get_chunk_centre(chunk_id: int) -> Vector3:
+	var positions: Array = _chunk_plot_positions[chunk_id]
+	var centre := Vector3.ZERO
+	for position_value in positions:
+		centre += position_value as Vector3
+	return centre / maxf(float(positions.size()), 1.0)
+
+
+func _add_chunk_multimesh(
+	parent: Node3D,
+	node_name: String,
+	mesh: Mesh,
+	transforms: Array,
+	chunk_centre: Vector3,
+	component_name: String
+) -> void:
 	var multimesh := MultiMesh.new()
 	multimesh.transform_format = MultiMesh.TRANSFORM_3D
-	multimesh.mesh = post_mesh
-	multimesh.instance_count = _post_records.size()
-	var index := 0
-	for record_value in _post_records.values():
-		var record: Dictionary = record_value
-		var position: Vector3 = record["position"]
-		var diameter := float(record["diameter"])
-		var world_basis := Basis.IDENTITY.scaled(Vector3(diameter, FENCE_HEIGHT, diameter))
-		var world_transform := Transform3D(world_basis, position + Vector3.UP * (FENCE_HEIGHT * 0.5))
-		multimesh.set_instance_transform(index, global_transform.affine_inverse() * world_transform)
-		index += 1
-	multimesh.custom_aabb = AABB(Vector3(-360.0, -0.1, -360.0), Vector3(720.0, FENCE_HEIGHT + 0.3, 720.0))
+	multimesh.mesh = mesh
+	multimesh.instance_count = transforms.size()
+	var mesh_bounds := mesh.get_aabb()
+	var chunk_bounds := AABB()
+	var has_bounds := false
+	var chunk_inverse := Transform3D(Basis.IDENTITY, chunk_centre).affine_inverse()
+	for index in range(transforms.size()):
+		var root_local_transform: Transform3D = transforms[index]
+		var chunk_local_transform := chunk_inverse * root_local_transform
+		multimesh.set_instance_transform(index, chunk_local_transform)
+		var instance_bounds := mesh_bounds * chunk_local_transform
+		if has_bounds:
+			chunk_bounds = chunk_bounds.merge(instance_bounds)
+		else:
+			chunk_bounds = instance_bounds
+			has_bounds = true
+	if has_bounds:
+		multimesh.custom_aabb = chunk_bounds.grow(1.0)
 
-	var posts := MultiMeshInstance3D.new()
-	posts.name = "FencePosts"
-	posts.multimesh = multimesh
-	posts.material_override = WOOD_MATERIAL
-	posts.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-	posts.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-	posts.extra_cull_margin = 8.0
-	add_child(posts)
+	var instance := MultiMeshInstance3D.new()
+	instance.name = node_name
+	instance.position = chunk_centre
+	instance.multimesh = multimesh
+	instance.material_override = WOOD_MATERIAL
+	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	instance.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	instance.visibility_range_begin = 0.0
+	instance.visibility_range_end = FENCE_VISIBILITY_END
+	instance.visibility_range_end_margin = FENCE_VISIBILITY_END_MARGIN
+	instance.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
+	instance.ignore_occlusion_culling = false
+	instance.set_meta("render_chunk", true)
+	instance.set_meta("fence_component", component_name)
+	instance.set_meta("visibility_range_end_metres", FENCE_VISIBILITY_END)
+	instance.set_meta("frustum_culling_enabled", true)
+	instance.set_meta("distance_culling_enabled", true)
+	instance.set_meta("occlusion_culling_eligible", true)
+	instance.set_meta("shadow_rendering_disabled", true)
+	parent.add_child(instance)
 
 
 func _add_fence_collisions() -> void:
