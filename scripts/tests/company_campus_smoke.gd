@@ -1,5 +1,7 @@
 extends SceneTree
 
+const WorldPhoneScript = preload("res://scripts/world/world_phone.gd")
+
 const FenceConstructionManagerScript = preload("res://scripts/world/fence_construction_manager.gd")
 const FenceMaterialLibraryScript = preload("res://scripts/world/fence_material_library.gd")
 const GateAssetsScript = preload("res://scripts/world/owned_plot_gate_assets.gd")
@@ -1483,6 +1485,19 @@ func _run_test_body() -> void:
 		_fail("The campus overlay must not display a return-to-menu button.")
 		return
 
+
+	if campus.find_child("PhoneButton", true, false) != null or campus.find_child("PhoneDevice", true, false) != null:
+		_fail("The Campus must no longer own or construct the phone; it now belongs to World.")
+		return
+	var phone_host_overlay := campus.find_child("CampusOverlay", true, false) as Control
+	if phone_host_overlay == null:
+		_fail("The Campus UI host for the test-only moved phone component is missing.")
+		return
+	var phone_controller := WorldPhoneScript.new()
+	phone_controller.name = "WorldPhoneController_Test"
+	campus.add_child(phone_controller)
+	await phone_controller.setup(phone_host_overlay, campus)
+
 	var phone_button := campus.find_child("PhoneButton", true, false) as Button
 	var first_action_button := campus.find_child("PhoneActionButton1", true, false) as Button
 	var second_action_button := campus.find_child("PhoneActionButton2", true, false) as Button
@@ -1578,10 +1593,10 @@ func _run_test_body() -> void:
 		_fail("The campus phone must arrange the full app collection in a three-column grid.")
 		return
 	var app_route_requests: Array[String] = []
-	campus.worksite_launch_requested.connect(func(worksite_id: String): app_route_requests.append("worksite:" + worksite_id))
-	campus.research_launch_requested.connect(func(research_id: String): app_route_requests.append("research:" + research_id))
-	campus.project_launch_requested.connect(func(): app_route_requests.append("project"))
-	campus.staff_launch_requested.connect(func(staff_screen_id: String): app_route_requests.append("staffs:" + staff_screen_id))
+	phone_controller.worksite_launch_requested.connect(func(worksite_id: String): app_route_requests.append("worksite:" + worksite_id))
+	phone_controller.research_launch_requested.connect(func(research_id: String): app_route_requests.append("research:" + research_id))
+	phone_controller.project_launch_requested.connect(func(): app_route_requests.append("project"))
+	phone_controller.staff_launch_requested.connect(func(staff_screen_id: String): app_route_requests.append("staffs:" + staff_screen_id))
 
 	var phone_viewport_ratio := float(phone_viewport.size.x) / maxf(float(phone_viewport.size.y), 1.0)
 	if not phone_viewport.transparent_bg or phone_viewport_ratio < 0.49 or phone_viewport_ratio > 0.51:
@@ -1734,6 +1749,7 @@ func _run_test_body() -> void:
 	if not bool(campus.call("set_land_parcel_access", "LAND-07", true, "rented")):
 		_fail("The parcel access API rejected a valid rental access update.")
 		return
+	phone_controller.call("_refresh_explore_section_buttons")
 	var seventh_section := sections.get_node_or_null("Section_07") as Node3D
 	var seventh_explore_button := campus.find_child("ExploreSectionButton_07", true, false) as Button
 	var seventh_entrance_sides: Array = seventh_section.get_meta("entrance_sides", [])
