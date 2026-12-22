@@ -61,6 +61,13 @@ jobs:
             "build-tools;35.0.0" \
             "ndk;29.0.14206865"
 
+      - name: Start Android Debug Bridge daemon
+        shell: bash
+        run: |
+          set -euo pipefail
+          adb start-server
+          adb devices
+
       - name: Install the matching Godot 4.8.0 command-line editor
         uses: chickensoft-games/setup-godot@v2
         with:
@@ -211,8 +218,14 @@ jobs:
           }
           test -s bin/android_debug.apk
           test -s bin/android_source.zip
-          unzip -Z1 bin/android_source.zip | grep -q 'libgodot_android\.so$' || {
-            echo "::error::The custom Gradle template does not contain libgodot_android.so."
+          aar_entry="$(unzip -Z1 bin/android_source.zip | grep 'godot-lib.template_debug\\.aar$' | head -n 1)"
+          if [[ -z "$aar_entry" ]]; then
+            echo "::error::The custom Gradle template does not contain its debug AAR."
+            exit 1
+          fi
+          unzip -p bin/android_source.zip "$aar_entry" > "$RUNNER_TEMP/custom-godot-template.aar"
+          unzip -Z1 "$RUNNER_TEMP/custom-godot-template.aar" | grep -q 'jni/arm64-v8a/libgodot_android\\.so$' || {
+            echo "::error::The custom debug AAR does not contain the ARM64 Godot runtime."
             exit 1
           }
           unzip -t bin/android_source.zip
