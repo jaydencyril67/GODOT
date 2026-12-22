@@ -93,6 +93,9 @@ func _run() -> void:
 	if roads == null:
 		_fail("The authored asphalt road scene is missing.")
 		return
+	if not roads.get_meta("authored_multimesh_transforms_restored", false):
+		_fail("The authored asphalt road loader did not finish restoring its MultiMesh instance transforms.")
+		return
 	var horizontal := roads.get_node_or_null("HorizontalRoads") as MultiMeshInstance3D
 	var vertical := roads.get_node_or_null("VerticalRoads") as MultiMeshInstance3D
 	if horizontal == null or vertical == null or horizontal.multimesh == null or vertical.multimesh == null:
