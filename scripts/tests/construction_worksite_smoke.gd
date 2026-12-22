@@ -11,13 +11,17 @@ func _run_test() -> void:
 	if packed_scene == null:
 		_fail("Construction Worksite scene could not be loaded.")
 		return
-	var page := packed_scene.instantiate() as Control
+	var worksite_layer := packed_scene.instantiate() as CanvasLayer
+	if worksite_layer == null:
+		_fail("Construction Worksite scene root is not its authored CanvasLayer.")
+		return
+	var page := worksite_layer.get_node_or_null("ConstructionWorksite") as Control
 	if page == null:
-		_fail("Construction Worksite root is not a Control.")
+		_fail("Construction Worksite authored Control page is missing.")
 		return
 
 	root.size = Vector2i(1280, 720)
-	root.add_child(page)
+	root.add_child(worksite_layer)
 	await process_frame
 	await process_frame
 
@@ -68,6 +72,18 @@ func _run_test() -> void:
 		button.pressed.emit()
 	if received != ["FENCE", "GATE", "GROUND", "BUILDING"]:
 		_fail("Each Open Worksite button must emit its matching worksite category.")
+		return
+
+	var scene_source := FileAccess.get_file_as_string(SCENE_PATH)
+	var controller_source := FileAccess.get_file_as_string("res://scripts/construction_worksite.gd")
+	if not scene_source.contains('[node name="ConstructionWorksiteOverlay" type="CanvasLayer"]') or not scene_source.contains('[node name="ConstructionWorksite" type="Control" parent="."]'):
+		_fail("Construction Worksite must be a fully authored CanvasLayer scene with its page Control in the TSCN.")
+		return
+	if controller_source.contains(".new()") or controller_source.contains("add_child(") or controller_source.contains("instantiate("):
+		_fail("Construction Worksite controller must not generate UI nodes at runtime.")
+		return
+	if scene_source.count('[node name=') < 35:
+		_fail("Construction Worksite cards, labels and buttons must remain authored in its TSCN.")
 		return
 
 	var background := page.get_node_or_null("DarkBackground") as ColorRect
