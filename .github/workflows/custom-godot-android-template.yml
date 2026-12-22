@@ -12,7 +12,7 @@ concurrency:
 
 jobs:
   build-custom-arm64-template:
-    if: \${{ github.event_name == 'workflow_dispatch' }}
+    if: ${{ github.event_name == 'workflow_dispatch' }}
     name: Build and test custom Godot 4.8 ARM64 template
     runs-on: ubuntu-24.04
     timeout-minutes: 240
@@ -49,7 +49,7 @@ jobs:
           set -euo pipefail
           set +o pipefail
           yes | sdkmanager --licenses
-          status=\${PIPESTATUS[1]}
+          status=${PIPESTATUS[1]}
           set -o pipefail
           if [[ "$status" -ne 0 ]]; then
             echo "::error::Android SDK license acceptance failed."
@@ -120,7 +120,7 @@ jobs:
           sed -i '/^theme\/custom=/d' project.godot
           set +e
           godot --headless --editor --path . --import --quit 2>&1 | tee build/logs/project-import.log
-          import_status=\${PIPESTATUS[0]}
+          import_status=${PIPESTATUS[0]}
           set -e
           if [[ "$import_status" -ne 0 ]] || grep -Eiq '(^|[[:space:]])(ERROR:|SCRIPT ERROR:|Parse Error:|Failed to load|Failed loading|Error importing)' build/logs/project-import.log; then
             echo "::error::Godot resource import failed."
@@ -131,7 +131,7 @@ jobs:
           trap - EXIT
           set +e
           godot --headless --editor --path . --quit 2>&1 | tee build/logs/project-parse.log
-          parse_status=\${PIPESTATUS[0]}
+          parse_status=${PIPESTATUS[0]}
           set -e
           if [[ "$parse_status" -ne 0 ]] || grep -Eiq '(^|[[:space:]])(ERROR:|SCRIPT ERROR:|Parse Error:|Failed to load|Failed loading)' build/logs/project-parse.log; then
             echo "::error::Godot reported errors after restoring the original project settings."
@@ -156,7 +156,7 @@ jobs:
             local log_path="$3"
             set +e
             godot --headless --path . --script "$script_path" 2>&1 | tee "$log_path"
-            local status=\${PIPESTATUS[0]}
+            local status=${PIPESTATUS[0]}
             set -e
             if [[ "$status" -ne 0 ]] || ! grep -Fq "$pass_marker" "$log_path"; then
               echo "::error::Smoke test failed: $script_path"
@@ -186,7 +186,7 @@ jobs:
         working-directory: godot-source
         shell: bash
         env:
-          BUILD_PROFILE: \${{ github.workspace }}/build_profiles/digitalworld_android_arm64.gdbuild
+          BUILD_PROFILE: ${{ github.workspace }}/build_profiles/digitalworld_android_arm64.gdbuild
         run: |
           set -euo pipefail
           mkdir -p "$GITHUB_WORKSPACE/build/logs"
@@ -198,7 +198,7 @@ jobs:
             generate_android_binaries=yes \
             build_profile="$BUILD_PROFILE" \
             -j2 2>&1 | tee "$GITHUB_WORKSPACE/build/logs/custom-engine-scons.log"
-          build_status=\${PIPESTATUS[0]}
+          build_status=${PIPESTATUS[0]}
           set -e
           if [[ "$build_status" -ne 0 ]]; then
             echo "::error::Custom Godot Android template compilation failed."
@@ -246,7 +246,7 @@ jobs:
           set +e
           godot --headless --path . --install-android-build-template \
             --export-debug "Android" build/DigitalWorldHQ-custom-engine-debug.apk 2>&1 | tee "$log"
-          export_status=\${PIPESTATUS[0]}
+          export_status=${PIPESTATUS[0]}
           set -e
           python3 .github/scripts/validate_android_export_log.py \
             --log "$log" \
@@ -337,7 +337,7 @@ jobs:
       - name: Upload experimental APK and custom templates (no release publishing)
         uses: actions/upload-artifact@v4
         with:
-          name: digitalworld-hq-custom-arm64-engine-test-\${{ github.run_number }}
+          name: digitalworld-hq-custom-arm64-engine-test-${{ github.run_number }}
           path: |
             build/DigitalWorldHQ-custom-engine-debug.apk
             build/DigitalWorldHQ-custom-engine-debug.apk.sha256
@@ -352,7 +352,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: digitalworld-hq-custom-arm64-engine-logs-\${{ github.run_number }}
+          name: digitalworld-hq-custom-arm64-engine-logs-${{ github.run_number }}
           path: build/logs/
           if-no-files-found: ignore
           retention-days: 7
