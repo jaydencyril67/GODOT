@@ -389,6 +389,14 @@ func _copy_world_debug_log() -> void:
 		world_debug_copy_button.text = "COPIED"
 
 
+func _diagnostic_visibility(node: Node) -> String:
+	if node is CanvasItem:
+		return str((node as CanvasItem).is_visible_in_tree())
+	if node is Node3D:
+		return str((node as Node3D).is_visible_in_tree())
+	return "N/A (non-visual node)"
+
+
 func _build_world_debug_log() -> String:
 	var report := PackedStringArray()
 	var tree := get_tree()
@@ -404,7 +412,7 @@ func _build_world_debug_log() -> String:
 	report.append("World inside tree: %s | visible=%s | process_mode=%s" % [str(is_inside_tree()), str(is_visible_in_tree()), str(process_mode)])
 	report.append("World direct children: %d" % get_child_count())
 	for child in get_children():
-		report.append("  - %s <%s> visible=%s scene=%s" % [child.name, child.get_class(), str(child.is_visible_in_tree()), child.scene_file_path])
+		report.append("  - %s <%s> visible=%s scene=%s" % [child.name, child.get_class(), _diagnostic_visibility(child), child.scene_file_path])
 	report.append("")
 	report.append("[WORLD PHONE]")
 	var phone_direct := get_node_or_null("WorldPhone")
@@ -412,7 +420,7 @@ func _build_world_debug_log() -> String:
 	report.append("Direct child lookup: %s" % ("FOUND" if is_instance_valid(phone_direct) else "MISSING"))
 	report.append("Recursive lookup: %s" % ("FOUND at %s" % phone.get_path() if is_instance_valid(phone) else "MISSING"))
 	if is_instance_valid(phone):
-		report.append("Controller: %s | visible=%s | process=%s" % [phone.get_class(), str(phone.is_visible_in_tree()), str(phone.process_mode)])
+		report.append("Controller: %s | visible=%s | process=%s" % [phone.get_class(), _diagnostic_visibility(phone), str(phone.process_mode)])
 		var phone_script: Variant = phone.get_script()
 		report.append("Attached script: %s" % (phone_script.resource_path if phone_script is Script else "NONE"))
 		report.append("Setup: %s" % ("READY" if bool(phone.get("_setup_started")) else "NOT STARTED"))
@@ -421,12 +429,12 @@ func _build_world_debug_log() -> String:
 			report.append("Control buttons: %d" % phone_buttons.size())
 			for item in phone_buttons:
 				if is_instance_valid(item):
-					report.append("  - %s | visible=%s | disabled=%s" % [item.get_path(), str(item.is_visible_in_tree()), str(item.disabled) if item is Button else "n/a"])
+					report.append("  - %s | visible=%s | disabled=%s" % [item.get_path(), _diagnostic_visibility(item), str(item.disabled) if item is Button else "n/a"])
 		for field in ["phone_device", "phone_viewport", "phone_model", "phone_screen_ui"]:
 			var value: Variant = phone.get(field)
 			var value_description := "NULL / NOT CREATED"
 			if is_instance_valid(value):
-				value_description = "%s at %s visible=%s" % [value.get_class(), value.get_path(), str(value.is_visible_in_tree())]
+				value_description = "%s at %s visible=%s" % [value.get_class(), value.get_path(), _diagnostic_visibility(value)]
 			report.append("%s: %s" % [field, value_description])
 	else:
 		report.append("Controller is not present under this World node.")
@@ -468,7 +476,7 @@ func _build_world_debug_log() -> String:
 		if candidate.name in ["World", "WorldPhone", "WorldPlotFenceGeometry"]:
 			match_count += 1
 			var candidate_script: Variant = candidate.get_script()
-			report.append("  - %s <%s> visible=%s scene=%s script=%s" % [candidate.get_path(), candidate.get_class(), str(candidate.is_visible_in_tree()), candidate.scene_file_path, candidate_script.resource_path if candidate_script is Script else "NONE"])
+			report.append("  - %s <%s> visible=%s scene=%s script=%s" % [candidate.get_path(), candidate.get_class(), _diagnostic_visibility(candidate), candidate.scene_file_path, candidate_script.resource_path if candidate_script is Script else "NONE"])
 	report.append("Named World/Phone/Fence nodes found in active tree: %d" % match_count)
 	report.append("")
 	report.append("[VIEW]")
