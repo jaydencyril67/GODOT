@@ -40,7 +40,7 @@ func _run_test() -> void:
 			_fail("Every dummy card must be a Button.")
 			return
 		if card.text != "WORKSITE %02d" % (index + 1):
-			_fail("Worksite cards must remain in numerical order from 01 to 12.")
+			_fail("Worksite cards must remain in numerical order from 01 to 06.")
 			return
 		if absf(card.custom_minimum_size.x - 207.06) > 0.01 or card.size.y < 500.0:
 			_fail("Cards must be slightly wider and stretch across the landscape screen height.")
@@ -57,7 +57,7 @@ func _run_test() -> void:
 		_fail("The card strip must not scroll vertically.")
 		return
 	if scroll.get_h_scroll_bar().max_value <= scroll.get_h_scroll_bar().page:
-		_fail("All twelve cards must overflow the visible width and be scrollable.")
+		_fail("The six cards must overflow the visible width and be scrollable.")
 		return
 	var scrollbar := scroll.get_h_scroll_bar()
 	if scrollbar.modulate.a != 0.0:
