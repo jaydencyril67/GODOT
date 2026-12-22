@@ -495,6 +495,13 @@ func _hydrate_career_from_response(response: Dictionary) -> void:
 			career["company_name"] = str(row.get("company_name", career.get("company_name", "")))
 			career["logo_id"] = int(row.get("insignia_id", career.get("logo_id", 1)))
 			career["career_id"] = str(row.get("id", ""))
+			var retired_campus_state_found := career.has("fence_level") or career.has("pending_fence_upgrade") or career.has("fence_section_index") or career.has("pending_ground_upgrade")
+			var saved_parcels_for_cleanup: Variant = career.get("land_parcels", [])
+			if saved_parcels_for_cleanup is Array:
+				for saved_parcel_value in saved_parcels_for_cleanup:
+					if saved_parcel_value is Dictionary and saved_parcel_value.has("ground_type"):
+						retired_campus_state_found = true
+						break
 			_normalize_land_parcel_state()
 			var gate_ids_migrated := _normalize_owned_plot_gate_design_ids()
 			_normalize_phone_identity()
@@ -504,7 +511,7 @@ func _hydrate_career_from_response(response: Dictionary) -> void:
 			last_saved_game_day = floori(game_date_unix / 86400.0)
 			if not str(career.get("company_name", "")).is_empty():
 				_ensure_staff_data()
-			if gate_ids_migrated:
+			if gate_ids_migrated or retired_campus_state_found:
 				_save_career()
 
 
@@ -557,27 +564,27 @@ func _normalize_land_parcel_state() -> void:
 		var old_active_number := clampi(int(old_active_id.get_slice("-", 1)), 1, 16)
 		career["active_land_parcel_id"] = "LAND-%02d" % (old_active_number * 2 - 1)
 
-				var old_gate_value: Variant = career.get("owned_plot_gates", {})
+		var old_gate_value: Variant = career.get("owned_plot_gates", {})
 		if old_gate_value is Dictionary:
 			var old_gate_map: Dictionary = old_gate_value
 			var migrated_gate_map: Dictionary = {}
 			for old_key in old_gate_map.keys():
-				var old_number := clampi(int(str(old_key).get_slice("-", 1)), 1, 16)
-				migrated_gate_map["LAND-%02d" % (old_number * 2 - 1)] = old_gate_map[old_key]
-				migrated_gate_map["LAND-%02d" % (old_number * 2)] = old_gate_map[old_key]
+				var old_gate_number := clampi(int(str(old_key).get_slice("-", 1)), 1, 16)
+				migrated_gate_map["LAND-%02d" % (old_gate_number * 2 - 1)] = old_gate_map[old_key]
+				migrated_gate_map["LAND-%02d" % (old_gate_number * 2)] = old_gate_map[old_key]
 			career["owned_plot_gates"] = migrated_gate_map
 
 		var pending_owned_value: Variant = career.get("pending_owned_plot_gate", {})
 		if pending_owned_value is Dictionary and not pending_owned_value.is_empty():
 			var pending_owned: Dictionary = pending_owned_value.duplicate(true)
 			var old_plot_id := str(pending_owned.get("plot_id", "LAND-01"))
-			var old_number := clampi(int(old_plot_id.get_slice("-", 1)), 1, 16)
-			var migrated_plot_id := "LAND-%02d" % (old_number * 2 - 1)
+			var old_plot_number := clampi(int(old_plot_id.get_slice("-", 1)), 1, 16)
+			var migrated_plot_id := "LAND-%02d" % (old_plot_number * 2 - 1)
 			pending_owned["plot_id"] = migrated_plot_id
 			pending_owned["entrance_count"] = OwnedPlotGateConstructionManagerScript.get_plot_entrance_count(migrated_plot_id)
 			career["pending_owned_plot_gate"] = pending_owned
 
-		var normalized_parcels: Array[Dictionary] = []
+	var normalized_parcels: Array[Dictionary] = []
 	for section_index in range(32):
 		var parcel_id := "LAND-%02d" % (section_index + 1)
 		var parcel_value: Variant = parcels_by_id.get(parcel_id, {})
@@ -596,6 +603,7 @@ func _normalize_land_parcel_state() -> void:
 		parcel["access_granted"] = access_granted
 		parcel["access_status"] = "accessible" if access_granted else "locked"
 		parcel["tenure_status"] = tenure_status if access_granted else "not_acquired"
+		parcel.erase("ground_type")
 		normalized_parcels.append(parcel)
 
 	var first_accessible_id := ""
@@ -615,17 +623,16 @@ func _normalize_land_parcel_state() -> void:
 		if str(parcel.get("id", "")) == active_id and bool(parcel.get("access_granted", false)):
 			active_is_accessible = true
 			break
+
 	career["land_parcels"] = normalized_parcels
-	# Remove every legacy Campus fence and ground-upgrade field from saved careers.
+	career["active_land_parcel_id"] = active_id if active_is_accessible else first_accessible_id
 	career.erase("fence_level")
 	career.erase("pending_fence_upgrade")
 	career.erase("fence_section_index")
 	career.erase("pending_ground_upgrade")
-	for parcel in normalized_parcels:
-		parcel.erase("ground_type")
-	career["active_land_parcel_id"] = active_id if active_is_accessible else first_accessible_id
 	career.erase("owned_security_buildings")
 	career.erase("pending_security_building")
+
 
 func _normalize_owned_plot_gate_design_ids() -> bool:
 	# Convert existing saved purchase IDs once. Runtime/catalogue identity is
