@@ -241,57 +241,17 @@ func update_career_hud(
 		career_clock_paused = clock_paused
 		if is_instance_valid(career_clock_button):
 			career_clock_button.text = "▶  PLAY" if career_clock_paused else "Ⅱ  PAUSE"
-		if is_instance_valid(fence_construction_manager):
-			fence_construction_manager.call("set_clock_paused", career_clock_paused)
 		if is_instance_valid(owned_plot_gate_construction_manager):
 			owned_plot_gate_construction_manager.call("set_clock_paused", career_clock_paused)
-		if is_instance_valid(ground_construction_manager):
-			ground_construction_manager.call("set_clock_paused", career_clock_paused)
 
 
-func configure_fence_upgrade_state(installed_level: int, pending_upgrade: Dictionary, game_date_unix: float, active_section_index: int = -1) -> void:
-	configured_fence_level = clampi(installed_level, 1, 4)
-	configured_pending_fence_upgrade = pending_upgrade.duplicate(true)
-	if configured_pending_fence_upgrade.has("section_index"):
-		configured_fence_section_index = clampi(int(configured_pending_fence_upgrade.get("section_index", configured_fence_section_index)), 0, LAND_PARCEL_COUNT - 1)
-	elif active_section_index >= 0:
-		configured_fence_section_index = clampi(active_section_index, 0, LAND_PARCEL_COUNT - 1)
-	configured_game_date_unix = game_date_unix
-	if is_instance_valid(fence_construction_manager):
-		fence_construction_manager.call("configure_state", configured_fence_level, configured_pending_fence_upgrade, configured_game_date_unix, configured_fence_section_index)
-
-
-func update_fence_construction_clock(game_date_unix: float) -> void:
-	configured_game_date_unix = game_date_unix
-	if is_instance_valid(fence_construction_manager):
-		fence_construction_manager.call("update_game_date", game_date_unix)
 
 
 func get_active_land_parcel_id() -> String:
 	return active_land_parcel_id
 
 
-func configure_ground_upgrade_state(parcel_values: Array, pending_ground: Dictionary, game_date_unix: float) -> void:
-	land_parcels.clear()
-	for parcel_value in parcel_values:
-		if parcel_value is Dictionary:
-			land_parcels.append(parcel_value.duplicate(true))
-	_ensure_default_land_parcels()
-	configured_pending_ground_upgrade = pending_ground.duplicate(true)
-	configured_game_date_unix = game_date_unix
-	if is_instance_valid(ground_construction_manager):
-		ground_construction_manager.call("configure_state", land_parcels, configured_pending_ground_upgrade, configured_game_date_unix)
-		ground_construction_manager.call("set_clock_paused", configured_game_clock_paused)
 
-
-func update_ground_construction_clock(game_date_unix: float) -> void:
-	configured_game_date_unix = game_date_unix
-	if is_instance_valid(ground_construction_manager):
-		ground_construction_manager.call("update_game_date", game_date_unix)
-
-
-func get_plot_grass_material() -> StandardMaterial3D:
-	return _plot_grass_material
 
 
 func configure_owned_plot_gate_state(installed_gates: Dictionary, pending_gate: Dictionary, game_date_unix: float) -> void:
@@ -1435,61 +1395,10 @@ func _build_environment_batched() -> void:
 
 
 func _build_terrain_batched() -> void:
-	# Campus ground geometry and collision are authored resources. Only the
-	# career-dependent material and rendering metadata are assigned at runtime.
-	var ground_base := AuthoredSceneLoader.instantiate_scene(
-		CAMPUS_GROUND_BASE_SCENE_PATH,
-		"Campus Ground Base"
-	) as Node3D
-	if not is_instance_valid(ground_base):
-		push_error("[Company Campus] The authored campus ground base could not be loaded.")
-		return
-	ground_base.name = "Campus_Ground_Base"
-	add_child(ground_base)
-	var terrain := ground_base.get_node_or_null("Terrain") as MeshInstance3D
-	if not is_instance_valid(terrain):
-		push_error("[Company Campus] The authored campus ground base is missing Terrain.")
-		return
-	terrain.set_meta("ground_layout", "asphalt_grey_non_plot_with_grass_inside_32_plots")
-	terrain.set_meta("grass_layout", "grass_inside_plot_footprints_only")
-
-	# Shared ground is a dark, slightly textured asphalt grey rather than pure black.
-	# The actual road corridors are a little lighter, with centre-line markings.
-	_asphalt_texture = _create_asphalt_texture()
-	var base_ground_material := StandardMaterial3D.new()
-	base_ground_material.albedo_color = Color.WHITE
-	base_ground_material.albedo_texture = _asphalt_texture
-	base_ground_material.uv1_scale = Vector3(
-		CAMPUS_WIDTH / ASPHALT_TEXTURE_REPEAT_METRES,
-		CAMPUS_DEPTH / ASPHALT_TEXTURE_REPEAT_METRES,
-		1.0
-	)
-	base_ground_material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	base_ground_material.roughness = 0.99
-	base_ground_material.metallic = 0.0
-	base_ground_material.metallic_specular = 0.10
-	base_ground_material.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
-	terrain.material_override = base_ground_material
-	terrain.set_meta("ground_surface_style", "dense_tileable_bitumen_mineral_aggregate")
-	terrain.set_meta("ground_base_color", "#101214")
-	terrain.set_meta("ground_texture_repeat_metres", ASPHALT_TEXTURE_REPEAT_METRES)
-	terrain.set_meta("ground_render_strategy", "single_plane_shared_256px_mipmapped_texture")
-	terrain.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	terrain.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-
-	_plot_grass_material = StandardMaterial3D.new()
-	_plot_grass_material.albedo_texture = await _create_grass_texture_batched(0.0, 18.0)
-	_plot_grass_material.roughness = 1.0
-	# Match the former whole-campus texture density on each individual plot.
-	_plot_grass_material.uv1_scale = Vector3(
-		42.0 * SECTION_HALF_WIDTH * 2.0 / CAMPUS_WIDTH,
-		32.0 * SECTION_HALF_DEPTH * 2.0 / CAMPUS_DEPTH,
-		1.0
-	)
-	_plot_grass_material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	setup_progress.emit("Generating campus grounds and landscaping", 18.0)
+	# Campus no longer creates its own terrain, plot grass, or asphalt.
+	# Those environment systems are owned by the World scene.
+	setup_progress.emit("Preparing campus plots", 72.0)
 	await get_tree().process_frame
-	await _add_grass_instances_batched(18.0, 65.0)
 	await _build_campus_trees_batched(65.0, 72.0)
 	await _build_campus_sections_batched(72.0, 100.0)
 
@@ -1573,6 +1482,7 @@ func _build_campus_sections_batched(progress_start: float, progress_end: float) 
 	if not is_instance_valid(section_root):
 		push_error("[Company Campus] The authored campus land-plots scene could not be loaded.")
 		return
+	section_root.name = "Campus_Sections"
 	section_root.set_meta("section_count", LAND_PARCEL_COUNT)
 	section_root.set_meta("layout", "eight_columns_four_rows")
 	section_root.set_meta("grid_columns", CAMPUS_GRID_COLUMNS)
@@ -1581,72 +1491,14 @@ func _build_campus_sections_batched(progress_start: float, progress_end: float) 
 	section_root.set_meta("plot_size_metres", Vector2(SECTION_HALF_WIDTH * 2.0, SECTION_HALF_DEPTH * 2.0))
 	add_child(section_root)
 
-	_build_asphalt_road_network()
-
-	var fence_root := AuthoredSceneLoader.instantiate_scene(
-		"res://scenes/campus_fence.tscn",
-		"Campus Fence"
-	) as Node3D
-	if not is_instance_valid(fence_root):
-		push_error("[Company Campus] The authored Campus Fence scene could not be loaded.")
-		return
-	fence_root.name = "Campus_Wooden_Fences"
-	fence_root.set_meta("wooden_fence", true)
-	fence_root.set_meta("fence_upgrade_system_configured", true)
-	fence_root.set_meta("current_fence_level", configured_fence_level)
-	fence_root.set_meta("fence_level_names", FENCE_UPGRADE_TIER_NAMES.duplicate(true))
-	fence_root.set_meta("fence_upgrade_full_costs", FENCE_UPGRADE_FULL_COSTS.duplicate(true))
-	fence_root.set_meta("fence_upgrade_currency", "USD")
-	fence_root.set_meta("gate_opening_width_metres", SECTION_GATE_WIDTH)
-	fence_root.set_meta("plot_count", LAND_PARCEL_COUNT)
-	fence_root.set_meta("active_construction_section_index", configured_fence_section_index)
-	add_child(fence_root)
-
-	var gates_root := fence_root.get_node_or_null("Property_Gates") as Node3D
-	if not is_instance_valid(gates_root):
-		push_error("[Company Campus] The authored Campus Fence scene is missing Property_Gates.")
-		return
-	gates_root.set_meta("gate_system", "individual_plot_internal_perimeter_entrances")
-	var post_material := FenceMaterialLibraryScript.create_material(1, "posts")
-	var picket_material := FenceMaterialLibraryScript.create_material(1, "pickets")
-	fence_root.set_meta("fence_material_pipeline", "shared_tileable_128px_mipmapped_textures_with_per_instance_palette")
-	fence_root.set_meta("fence_material_texture_resolution", FenceMaterialLibraryScript.get_texture_resolution())
-	fence_root.set_meta("fence_material_texture_profile_count", 4)
-	fence_root.set_meta("fence_materials_cast_shadows", false)
-	var post_mesh := BoxMesh.new()
-	post_mesh.size = Vector3.ONE
-	var picket_mesh := BoxMesh.new()
-	picket_mesh.size = Vector3(0.16, CAMPUS_FENCE_HEIGHT_METRES, 0.10)
-	var post_transforms: Array[Transform3D] = []
-	var picket_transforms: Array[Transform3D] = []
-	var plot_post_transforms: Array = []
-	var plot_picket_transforms: Array = []
-	for plot_index in range(LAND_PARCEL_COUNT):
-		plot_post_transforms.append([])
-		plot_picket_transforms.append([])
-	var fence_segment_data: Array[Dictionary] = []
-
-	var fence_collisions := fence_root.get_node_or_null("Fence_Collisions") as StaticBody3D
-	if not is_instance_valid(fence_collisions):
-		push_error("[Company Campus] The authored Campus Fence scene is missing Fence_Collisions.")
-		return
-	fence_collisions.collision_layer = 1
-	fence_collisions.collision_mask = 1
-	fence_collisions.set_meta("blocks_player", true)
-	fence_collisions.set_meta("collision_layer", 1)
-
-	var locked_gate_count := 0
-	var segment_index := 0
 	for section_index in range(LAND_PARCEL_COUNT):
 		var row_index := floori(float(section_index) / float(CAMPUS_GRID_COLUMNS))
 		var column_index := section_index % CAMPUS_GRID_COLUMNS
-		var center := Vector3(SECTION_COLUMN_CENTERS[column_index], 0.0, SECTION_ROW_CENTERS[row_index])
 		var section := section_root.get_node_or_null("Section_%02d" % (section_index + 1)) as Node3D
 		if not is_instance_valid(section):
 			push_error("[Company Campus] The authored campus land-plots scene is missing Section_%02d." % (section_index + 1))
 			return
 		var parcel_id := "LAND-%02d" % (section_index + 1)
-		var parcel_accessible := _is_section_accessible(section_index)
 		var parcel_tenure := "starter_access" if section_index == 0 else "not_acquired"
 		for parcel in land_parcels:
 			if str(parcel.get("id", "")) == parcel_id:
@@ -1662,183 +1514,13 @@ func _build_campus_sections_batched(progress_start: float, progress_end: float) 
 		section.set_meta("grid_row", row_index)
 		section.set_meta("grid_column", column_index)
 		section.set_meta("entrance_sides", internal_sides.duplicate())
-		section.set_meta("access_granted", parcel_accessible)
-		section.set_meta("access_status", "accessible" if parcel_accessible else "locked")
+		section.set_meta("access_granted", _is_section_accessible(section_index))
+		section.set_meta("access_status", "accessible" if _is_section_accessible(section_index) else "locked")
 		section.set_meta("tenure_status", parcel_tenure)
 		section.set_meta("section_bounds_local", Vector4(-SECTION_HALF_WIDTH, -SECTION_HALF_DEPTH, SECTION_HALF_WIDTH, SECTION_HALF_DEPTH))
-		_configure_plot_ground_surface(section)
-
-		var side_specs: Array[Dictionary] = [
-			{"side": "south", "start": center + Vector3(SECTION_HALF_WIDTH, 0.0, -SECTION_HALF_DEPTH), "direction": Vector3.LEFT, "length": SECTION_HALF_WIDTH * 2.0},
-			{"side": "east", "start": center + Vector3(SECTION_HALF_WIDTH, 0.0, -SECTION_HALF_DEPTH), "direction": Vector3(0.0, 0.0, 1.0), "length": SECTION_HALF_DEPTH * 2.0},
-			{"side": "north", "start": center + Vector3(-SECTION_HALF_WIDTH, 0.0, SECTION_HALF_DEPTH), "direction": Vector3.RIGHT, "length": SECTION_HALF_WIDTH * 2.0},
-			{"side": "west", "start": center + Vector3(-SECTION_HALF_WIDTH, 0.0, -SECTION_HALF_DEPTH), "direction": Vector3(0.0, 0.0, 1.0), "length": SECTION_HALF_DEPTH * 2.0},
-		]
-		for side_spec in side_specs:
-			var side_name := str(side_spec["side"])
-			var side_start: Vector3 = side_spec["start"]
-			var side_direction: Vector3 = side_spec["direction"]
-			var side_length := float(side_spec["length"])
-			var has_entrance := internal_sides.has(side_name)
-			var post_start := post_transforms.size()
-			var picket_start := picket_transforms.size()
-			var post_plot_start: int = plot_post_transforms[section_index].size()
-			var picket_plot_start: int = plot_picket_transforms[section_index].size()
-			var collision_start := fence_collisions.get_child_count()
-			var edge_frame: Dictionary = FenceGeometryScript.get_edge_frame(side_start, side_direction, side_length, center)
-			side_start = edge_frame["start"]
-			side_direction = edge_frame["direction"]
-			var edge_basis: Basis = edge_frame["basis"]
-			var outward_normal: Vector3 = edge_frame["outward_normal"]
-			var side_progress_span := (progress_end - progress_start) * 0.55 / float(LAND_PARCEL_COUNT * 4)
-			var side_progress_base := progress_start + float(segment_index) * side_progress_span
-			await _append_fence_side_batched(
-				post_transforms,
-				picket_transforms,
-				fence_collisions,
-				side_start,
-				side_direction,
-				side_length,
-				center,
-				side_progress_base,
-				side_progress_base + side_progress_span,
-				has_entrance
-			)
-			for transform_index in range(post_start, post_transforms.size()):
-				plot_post_transforms[section_index].append(post_transforms[transform_index])
-			for transform_index in range(picket_start, picket_transforms.size()):
-				plot_picket_transforms[section_index].append(picket_transforms[transform_index])
-			fence_segment_data.append({
-				"segment_index": segment_index,
-				"section_index": section_index,
-				"section_id": parcel_id,
-				"side": side_name,
-				"start": side_start,
-				"direction": side_direction,
-				"length": side_length,
-				"plot_center": center,
-				"outward_normal": outward_normal,
-				"edge_basis": edge_basis,
-				"has_entrance": has_entrance,
-				"gate_width": SECTION_GATE_WIDTH,
-				"post_start": post_start,
-				"post_count": post_transforms.size() - post_start,
-				"post_plot_start": post_plot_start,
-				"picket_start": picket_start,
-				"picket_count": picket_transforms.size() - picket_start,
-				"picket_plot_start": picket_plot_start,
-				"collision_start": collision_start,
-				"collision_count": fence_collisions.get_child_count() - collision_start
-			})
-			segment_index += 1
-
-		# LAND-01 uses its own operable wooden gates. Do not also create
-		# inert Property_Gates barriers for the same three entrances.
-		if section_index != 0:
-			for side in internal_sides:
-				_build_locked_property_gate(gates_root, center, section_index, side, parcel_accessible)
-			if not parcel_accessible:
-				locked_gate_count += internal_sides.size()
 		await get_tree().process_frame
 
-	var posts: MultiMeshInstance3D = await _add_fence_multimesh_batched(fence_root, "Fence_Posts", post_mesh, post_material, post_transforms, progress_start + (progress_end - progress_start) * 0.55, progress_start + (progress_end - progress_start) * 0.68, 1, "posts")
-	var pickets: MultiMeshInstance3D = await _add_fence_multimesh_batched(fence_root, "Fence_Vertical_Pickets", picket_mesh, picket_material, picket_transforms, progress_start + (progress_end - progress_start) * 0.80, progress_start + (progress_end - progress_start) * 0.99, 1, "pickets")
-	posts.set_meta("fence_component", "structural_posts")
-	pickets.set_meta("fence_component", "vertical_pickets")
-	# These whole-campus buffers remain available to the construction controller,
-	# but are excluded from the player camera. Per-plot copies below receive the
-	# same live transform changes while allowing real frustum/distance culling.
-	posts.layers = 2
-	pickets.layers = 2
-	var fence_visual_chunks := fence_root.get_node_or_null("Fence_Visual_Chunks") as Node3D
-	if not is_instance_valid(fence_visual_chunks):
-		push_error("[Company Campus] The authored Campus Fence scene is missing Fence_Visual_Chunks.")
-		return
-	fence_visual_chunks.set_meta("chunk_count", LAND_PARCEL_COUNT)
-	fence_visual_chunks.set_meta("chunking_strategy", "one_plot_local_multimesh_pair")
-	fence_visual_chunks.set_meta("visibility_range_end_metres", FENCE_CHUNK_VISIBILITY_END)
-	for plot_index in range(LAND_PARCEL_COUNT):
-		var plot_center := Vector3(
-			SECTION_COLUMN_CENTERS[plot_index % CAMPUS_GRID_COLUMNS],
-			0.0,
-			SECTION_ROW_CENTERS[floori(float(plot_index) / float(CAMPUS_GRID_COLUMNS))]
-		)
-		_add_fence_plot_visual_chunk(
-			fence_visual_chunks,
-			"Plot_%02d_Posts" % (plot_index + 1),
-			post_mesh,
-			post_material,
-			plot_post_transforms[plot_index],
-			plot_center,
-			plot_index,
-			"posts"
-		)
-		_add_fence_plot_visual_chunk(
-			fence_visual_chunks,
-			"Plot_%02d_Pickets" % (plot_index + 1),
-			picket_mesh,
-			picket_material,
-			plot_picket_transforms[plot_index],
-			plot_center,
-			plot_index,
-			"pickets"
-		)
-	fence_root.set_meta("fence_visual_chunk_count", LAND_PARCEL_COUNT)
-	fence_root.set_meta("fence_style", "vertical_post_picket_only")
-	fence_root.set_meta("fence_height_metres", CAMPUS_FENCE_HEIGHT_METRES)
-	fence_root.set_meta("post_count", post_transforms.size())
-	fence_root.set_meta("horizontal_rail_count", 0)
-	fence_root.set_meta("horizontal_rails_removed", true)
-	fence_root.set_meta("picket_count", picket_transforms.size())
-	fence_root.set_meta("collision_segment_count", fence_collisions.get_child_count())
-	fence_root.set_meta("locked_gate_count", locked_gate_count)
-	fence_root.set_meta("construction_segments", fence_segment_data)
-	fence_root.set_meta("construction_segment_count", fence_segment_data.size())
-	_refresh_property_gate_counts(gates_root)
-
-	fence_construction_manager = AuthoredSceneLoader.instantiate_scene(
-		"res://scenes/fence_construction_worksite.tscn",
-		"Fence Construction Worksite"
-	) as Node
-	if not is_instance_valid(fence_construction_manager):
-		push_error("[Company Campus] The authored Fence Construction Worksite could not be loaded.")
-		return
-	fence_construction_manager.name = "Fence_Construction_Manager"
-	add_child(fence_construction_manager)
-	fence_construction_manager.call(
-		"initialize",
-		fence_root,
-		configured_fence_level,
-		configured_pending_fence_upgrade,
-		configured_game_date_unix,
-		configured_fence_section_index
-	)
-	fence_construction_manager.call("set_clock_paused", configured_game_clock_paused)
-	_build_idle_construction_machinery()
-
-	ground_construction_manager = AuthoredSceneLoader.instantiate_scene(
-		GROUND_CONSTRUCTION_WORKSITE_SCENE_PATH,
-		"Ground Construction Worksite"
-	) as Node3D
-	if not is_instance_valid(ground_construction_manager):
-		push_error("[Company Campus] The authored Ground Construction Worksite could not be loaded.")
-		return
-	ground_construction_manager.name = "Ground_Construction_Manager"
-	add_child(ground_construction_manager)
-	ground_construction_manager.call(
-		"initialize",
-		section_root,
-		get_node_or_null("Campus_Construction_Machinery"),
-		_plot_grass_material,
-		land_parcels,
-		configured_pending_ground_upgrade,
-		configured_game_date_unix
-	)
-	ground_construction_manager.call("set_clock_paused", configured_game_clock_paused)
-	_synchronize_plot_grass_chunks_with_ground_surfaces()
-
-	# The owned-plot manager creates interactive Wooden defaults on accessible
-	# plots; Property_Gates supplies matching locked Wooden barriers.
+	# Keep the separate owned-plot gate workflow; it is not the retired wooden fence.
 	owned_plot_gate_construction_manager = OwnedPlotGateConstructionManagerScript.new()
 	owned_plot_gate_construction_manager.name = "Owned_Plot_Gate_Construction_Manager"
 	add_child(owned_plot_gate_construction_manager)
@@ -1850,7 +1532,7 @@ func _build_campus_sections_batched(progress_start: float, progress_end: float) 
 		_get_accessible_plot_ids_for_gate_manager()
 	)
 	owned_plot_gate_construction_manager.call("set_clock_paused", configured_game_clock_paused)
-
+	setup_progress.emit("Campus plots ready", progress_end)
 
 
 func _build_idle_construction_machinery() -> void:

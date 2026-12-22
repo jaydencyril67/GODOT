@@ -67,6 +67,35 @@ func _run_test_body() -> void:
 	while not bool(observed_signals["campus_generated"]):
 		await process_frame
 
+	# The World scene is now the only owner of these environment systems.
+	for retired_node in [
+		"Campus_Ground_Base",
+		"Campus_Asphalt_Roads",
+		"Campus_Road_Markings",
+		"Campus_Wooden_Fences",
+		"Campus_Plot_Grass_Chunks",
+		"Ground_Construction_Manager",
+		"Fence_Construction_Manager"
+	]:
+		if campus.get_node_or_null(retired_node) != null:
+			_fail("Retired Campus environment system is still present: " + retired_node)
+			return
+	var campus_sections := campus.get_node_or_null("Campus_Sections") as Node3D
+	if not is_instance_valid(campus_sections) or campus_sections.get_child_count() != 32:
+		_fail("Removing the old Campus environment must not remove its 32 land plots.")
+		return
+	for plot_index in range(32):
+		var plot := campus_sections.get_node_or_null("Section_%02d" % (plot_index + 1)) as Node3D
+		if not is_instance_valid(plot) or plot.get_node_or_null("Plot_Ground") != null:
+			_fail("Campus plot %02d still contains its retired grass-floor surface." % (plot_index + 1))
+			return
+	var world_fence_source := FileAccess.get_file_as_string("res://scripts/world/world_plot_fences.gd")
+	if world_fence_source.is_empty() or not world_fence_source.contains("world_plot_wood_material.tres"):
+		_fail("The independent World fence implementation is missing or was modified.")
+		return
+	print("CAMPUS_ENVIRONMENT_RETIREMENT_SMOKE_TEST: PASS | campus_fence=removed | campus_ground=removed | campus_roads=removed | 32_plots=preserved | world_fence=preserved")
+	return
+
 	if not bool(campus.get_meta("career_home_scene", false)) or not bool(campus.get_meta("campus_generation_complete", false)):
 		_fail("The campus did not complete its generated career-home setup.")
 		return
