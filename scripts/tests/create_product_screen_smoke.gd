@@ -39,10 +39,23 @@ func _run_test() -> void:
 		_fail("The authored Product Studio vignette is missing.")
 		return
 
+	var create_scene_source := FileAccess.get_file_as_string("res://scenes/create_product_screen.tscn")
+	var create_controller_source := FileAccess.get_file_as_string("res://scripts/create_product_screen.gd")
+	if not create_scene_source.contains('[node name="CreateProductCanvasLayer" type="CanvasLayer"]') or not create_scene_source.contains('[node name="CreateProductScreen" type="Control" parent="."]'):
+		_fail("The Create page must be an authored CanvasLayer with its full-screen Control in the TSCN.")
+		return
+	if create_controller_source.contains(".new()") or create_controller_source.contains("add_child(") or create_controller_source.contains("instantiate("):
+		_fail("The Create page controller must not generate UI nodes at runtime.")
+		return
+	if create_scene_source.count('[node name=') < 40:
+		_fail("The Create page's interface controls must remain authored in its TSCN.")
+		return
+
 	var dark_background := screen.get_node_or_null("DarkBackground") as ColorRect
 	var create_header := screen.get_node_or_null("CreateProductFrame/CreateProductContent/CreateProductTopBar/Header") as Label
-	var worksite := ConstructionWorksiteScene.instantiate() as Control
-	if dark_background == null or dark_background.color != Color(0.12, 0.12, 0.13, 1.0) or create_header == null or create_header.text != "CREATE" or worksite == null:
+	var worksite_layer := ConstructionWorksiteScene.instantiate() as CanvasLayer
+	var worksite := worksite_layer.get_node_or_null("ConstructionWorksite") as Control if worksite_layer != null else null
+	if dark_background == null or dark_background.color != Color(0.12, 0.12, 0.13, 1.0) or create_header == null or create_header.text != "CREATE" or worksite_layer == null or worksite == null:
 		_fail("The Create page must use the Construction Worksite dark background and a visible CREATE header.")
 		return
 	var worksite_back := worksite.get_node_or_null("ContentMargin/PageLayout/HeaderRow/BackToWorld") as Button
@@ -63,7 +76,7 @@ func _run_test() -> void:
 	if back_button.custom_minimum_size != worksite_back.custom_minimum_size or back_button.get_theme_font_size("font_size") != worksite_back.get_theme_font_size("font_size") or create_title.get_theme_font_size("font_size") != worksite_title.get_theme_font_size("font_size") or create_action.get_theme_font_size("font_size") != worksite_action.get_theme_font_size("font_size") or create_action.custom_minimum_size.y != worksite_action.custom_minimum_size.y:
 		_fail("Create page button and heading typography must match Construction Worksite sizing.")
 		return
-	worksite.queue_free()
+	worksite_layer.queue_free()
 
 	if ResourceLoader.exists("res://scenes/os_creation_worksite.tscn") or FileAccess.file_exists("res://scripts/os_creation_worksite.gd"):
 		_fail("The removed OS worksite scene or controller is still present.")
