@@ -148,7 +148,6 @@ RULES: dict[str, tuple[str, ...]] = {
     "ground-construction-smoke": (
         "scripts/world/ground_construction_manager.gd",
         "scripts/world/ground_surface_library.gd",
-        "scenes/campus_land_plots.tscn",
         "scripts/realistic_human_character.gd",
         "scripts/world/fence_worker_actor.gd",
         "scripts/world/worker_human_motion_layer.gd",
