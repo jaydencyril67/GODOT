@@ -110,6 +110,7 @@ var company_campus: Node3D
 var campus_phone_return_active := false
 var world_globe: Node3D
 var local_world_tool: Node3D
+var construction_worksite_overlay: CanvasLayer
 var battery_creation_worksite: Control
 var research_allocation_dashboard: Control
 var project_dashboard: Control
@@ -959,6 +960,32 @@ func _open_world() -> void:
 	_open_local_world_tool(WORLD_SCENE_PATH, "world", "World", "World")
 
 
+func _open_construction_worksite() -> void:
+	if is_instance_valid(construction_worksite_overlay):
+		return
+	var packed_scene := _load_feature_scene("res://scenes/construction_worksite.tscn", "Construction Worksite")
+	if packed_scene == null:
+		return
+	var page := packed_scene.instantiate() as Control
+	if not is_instance_valid(page):
+		push_error("[DigitalWorld] Construction Worksite could not be instantiated.")
+		return
+	construction_worksite_overlay = CanvasLayer.new()
+	construction_worksite_overlay.name = "ConstructionWorksiteOverlay"
+	construction_worksite_overlay.layer = 50
+	add_child(construction_worksite_overlay)
+	construction_worksite_overlay.add_child(page)
+	if page.has_signal("back_requested"):
+		page.connect("back_requested", _close_construction_worksite)
+	page.set_meta("opened_from_world", true)
+
+
+func _close_construction_worksite() -> void:
+	if is_instance_valid(construction_worksite_overlay):
+		construction_worksite_overlay.queue_free()
+	construction_worksite_overlay = null
+
+
 func _open_worker_model_factory() -> void:
 	_open_local_world_tool(WORKER_MODEL_FACTORY_SCENE_PATH, "worker_model_factory", "Worker_Model_Factory", "Worker Model Factory")
 
@@ -988,6 +1015,10 @@ func _open_local_world_tool(scene_path: String, screen_id: String, node_name: St
 		_show_menu()
 		return
 	local_world_tool.name = node_name
+	if screen_id == "world" and local_world_tool.has_signal("construction_worksite_requested"):
+		var worksite_callback := Callable(self, "_open_construction_worksite")
+		if not local_world_tool.is_connected("construction_worksite_requested", worksite_callback):
+			local_world_tool.connect("construction_worksite_requested", worksite_callback)
 	var back_callback := Callable(self, "_show_menu")
 	if not local_world_tool.is_connected("back_requested", back_callback):
 		local_world_tool.connect("back_requested", back_callback)
