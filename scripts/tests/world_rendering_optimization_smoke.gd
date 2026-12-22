@@ -136,8 +136,8 @@ func _run() -> void:
 				return
 		total_panel_instances += panel_chunk.multimesh.instance_count
 		total_post_instances += post_chunk.multimesh.instance_count
-	if total_panel_instances < 1000 or total_post_instances < 1000:
-		_fail("The timber geometry is not preserved across the nine independent plot-cluster batches.")
+	if total_panel_instances != int(fences.get_meta("fence_panel_count", -1)) or total_post_instances != int(fences.get_meta("fence_post_count", -1)) or total_panel_instances < 1000 or total_post_instances < 1000:
+		_fail("The nine plot-cluster batches must preserve every original timber panel and post.")
 		return
 	if fence_body.get_child_count() != 180:
 		_fail("The 30 World plots must have six static collision spans each.")
