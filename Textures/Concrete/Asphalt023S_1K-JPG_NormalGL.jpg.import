@@ -3,15 +3,15 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://co8jtd04vfn3x"
-path="res://.godot/imported/Asphalt023S_1K-JPG_NormalGL.jpg-03c38221bb40213d7804165cf92be294.ctex"
+path="res://.godot/imported/Asphalt023S_1K-JPG_NormalGL.jpg-6f30f983c3a1cba396746290818ba231.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://Textures/Asphalt/Asphalt023S_1K-JPG_NormalGL.jpg"
-dest_files=["res://.godot/imported/Asphalt023S_1K-JPG_NormalGL.jpg-03c38221bb40213d7804165cf92be294.ctex"]
+source_file="res://Textures/Concrete/Asphalt023S_1K-JPG_NormalGL.jpg"
+dest_files=["res://.godot/imported/Asphalt023S_1K-JPG_NormalGL.jpg-6f30f983c3a1cba396746290818ba231.ctex"]
 
 [params]
 
