@@ -4067,7 +4067,7 @@ func _show_create_scene() -> void:
 		push_error("The authored Product Studio scene is missing its CreateProductScreen root.")
 		return
 
-	var back_callback := Callable(self, "_return_to_world_from_create") if is_instance_valid(local_world_tool) and current_screen == "world" else Callable(self, "_return_to_home")
+	var back_callback := Callable(self, "_return_to_world_from_create") if is_instance_valid(local_world_tool) and local_world_tool.name == "World" else Callable(self, "_return_to_home")
 	product_studio.back_requested.connect(back_callback)
 	product_studio.category_requested.connect(_on_create_category_pressed)
 	root.modulate.a = 0.0
