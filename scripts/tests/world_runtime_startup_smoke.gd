@@ -52,6 +52,16 @@ func _run_smoke_test() -> void:
 	if sky.environment.ambient_light_source != Environment.AMBIENT_SOURCE_SKY:
 		_fail("World ambient lighting is not sourced from the HDRI sky.")
 		return
+	if sky.environment.ambient_light_energy < 1.0:
+		_fail("World daylight ambient fill is too weak for a clear daytime scene.")
+		return
+	if sky.environment.reflected_light_source != Environment.REFLECTION_SOURCE_DISABLED:
+		_fail("World must not use real-time environment reflections.")
+		return
+	var sunlight := _world.get_node_or_null("Sunlight") as DirectionalLight3D
+	if sunlight == null or sunlight.light_energy > 0.001 or sunlight.light_indirect_energy > 0.001 or sunlight.shadow_enabled:
+		_fail("World sun must remain present without direct lighting, indirect shine or real-time shadows.")
+		return
 	if sky.environment.sky.radiance_size != Sky.RADIANCE_SIZE_128 or sky.environment.sky.process_mode != Sky.PROCESS_MODE_INCREMENTAL:
 		_fail("World HDRI radiance settings are not using the mobile-friendly incremental 128px configuration.")
 		return
