@@ -1,4 +1,4 @@
-[gd_scene load_steps=14 format=3]
+[gd_scene load_steps=10 format=3]
 
 [ext_resource type="ArrayMesh" path="res://assets/world/fence/fence_post_bevelled.obj" id="1_post_mesh"]
 [ext_resource type="ArrayMesh" path="res://assets/world/fence/fence_rail_bevelled.obj" id="2_rail_mesh"]
@@ -12,11 +12,6 @@ roughness = 0.82
 
 # Static imported meshes have bevelled edges and shaped profiles. They remain
 # untextured; the shared neutral-grey override is applied to all four batches.
-[sub_resource type="Resource" id="FenceMeshReferences"]
-post = ExtResource("1_post_mesh")
-rail = ExtResource("2_rail_mesh")
-picket = ExtResource("3_picket_mesh")
-decorative_board = ExtResource("4_feature_mesh")
 
 [sub_resource type="MultiMesh" id="PostsMultiMesh"]
 transform_format = 1
