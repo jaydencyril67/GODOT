@@ -9,6 +9,11 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: building-worksite-regression-${{ github.ref }}
+  # Keep regression runs from being cancelled or stampeding the runner pool on rapid main pushes.
+  cancel-in-progress: false
+
 jobs:
   building-runtime-facade-alignment:
     name: Building Runtime facade pier and window alignment regression
