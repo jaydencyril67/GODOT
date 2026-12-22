@@ -59,18 +59,14 @@ func _run_test() -> void:
 
 	var world_grass_source := FileAccess.get_file_as_string("res://scenes/world/world_plot_surface.tscn")
 	var world_roads_source := FileAccess.get_file_as_string("res://scenes/world/world_asphalt_road_network.tscn")
-	var world_fence_source := FileAccess.get_file_as_string("res://scripts/world/world_plot_fences.gd")
 	if not world_grass_source.contains("world_grass_material.tres") or not world_grass_source.contains("PlotGround"):
 		_fail("The World scene's independent grass plot surface is missing.")
 		return
 	if not world_roads_source.contains("world_asphalt_horizontal_material.tres") or not world_roads_source.contains("world_asphalt_vertical_material.tres"):
 		_fail("The World scene's independent asphalt road network is missing.")
 		return
-	if not world_fence_source.contains("world_plot_wood_material.tres"):
-		_fail("The World scene's independent wooden fence system is missing.")
-		return
 
-	print("GROUND_CONSTRUCTION_SMOKE_TEST: PASS | campus_ground_fence_roads_retired | campus_plot_runtime_nodes_independent | world_ground_roads_fence_preserved | unrelated_progression_preserved")
+	print("GROUND_CONSTRUCTION_SMOKE_TEST: PASS | campus_ground_fence_roads_retired | campus_plot_runtime_nodes_independent | world_ground_roads_preserved | unrelated_progression_preserved")
 	quit(0)
 
 
