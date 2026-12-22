@@ -94,27 +94,36 @@ func _run() -> void:
 		return
 	var fence_geometry := _world.get_node_or_null("WorldPlotFenceGeometry") as Node3D
 	if fence_geometry == null or not bool(fence_geometry.get_meta("geometry_only", false)) or int(fence_geometry.get_meta("plot_count", 0)) != 30:
-		_fail("The authored geometry-only fence scene must be present around all 30 World plots.")
+		_fail("The Tencent geometry-only fence must be installed around all 30 World plots.")
 		return
-	for batch_name in ["FencePosts", "HorizontalRails", "VerticalPickets", "DecorativeBoards"]:
-		var batch := fence_geometry.get_node_or_null(batch_name) as MultiMeshInstance3D
-		if batch == null or batch.multimesh == null or batch.multimesh.instance_count <= 0:
-			_fail("An authored static fence geometry batch is missing or empty: " + batch_name)
-			return
-		var fence_mesh := batch.multimesh.mesh as ArrayMesh
-		if fence_mesh == null or fence_mesh.get_surface_count() != 1 or fence_mesh.surface_get_array_len(0) < 24:
-			_fail("A fence batch is not using its authored bevelled static mesh: " + batch_name)
-			return
-		if batch.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or batch.gi_mode != GeometryInstance3D.GI_MODE_DISABLED:
-			_fail("A fence geometry batch lost its low-overhead render settings: " + batch_name)
-		var geometry_material := batch.material_override as StandardMaterial3D
-		if geometry_material == null or geometry_material.albedo_texture != null or geometry_material.albedo_color != Color(0.68, 0.70, 0.72, 1.0):
-			_fail("Fence geometry must remain untextured neutral-grey geometry: " + batch_name)
-			return
-	if int(fence_geometry.get_meta("render_batch_count", 0)) != 4:
-		_fail("The authored fence must remain grouped into four static render batches.")
+	var batch := fence_geometry.get_node_or_null("TencentFence_MultiMesh") as MultiMeshInstance3D
+	if batch == null or batch.multimesh == null or batch.multimesh.instance_count < 2000:
+		_fail("The optimized Tencent fence must use one shared MultiMesh batch covering every plot perimeter.")
 		return
-
+	var fence_mesh := batch.multimesh.mesh as ArrayMesh
+	if fence_mesh == null or fence_mesh.get_surface_count() != 1:
+		_fail("The Tencent fence batch must use the single optimized source mesh.")
+		return
+	var fence_arrays := fence_mesh.surface_get_arrays(0)
+	var fence_vertices: PackedVector3Array = fence_arrays[Mesh.ARRAY_VERTEX]
+	var fence_indices: PackedInt32Array = fence_arrays[Mesh.ARRAY_INDEX]
+	if fence_vertices.size() >= 3000 or fence_indices.size() / 3 >= 10000:
+		_fail("The Tencent fence mesh was not reduced to its mobile geometry budget.")
+		return
+	if batch.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or batch.gi_mode != GeometryInstance3D.GI_MODE_DISABLED:
+		_fail("The Tencent fence lost its low-overhead render settings.")
+		return
+	var geometry_material := batch.material_override as StandardMaterial3D
+	if geometry_material == null or geometry_material.albedo_texture != null or geometry_material.albedo_color != Color(0.68, 0.70, 0.72, 1.0):
+		_fail("Tencent fence geometry must remain untextured neutral-grey geometry.")
+		return
+	if int(fence_geometry.get_meta("render_batch_count", 0)) != 1 or int(fence_geometry.get_meta("instance_count", 0)) != batch.multimesh.instance_count:
+		_fail("The Tencent fence must remain one complete static render batch.")
+		return
+	if int(fence_geometry.get_meta("triangle_count", 0)) != fence_indices.size() / 3:
+		_fail("The Tencent fence triangle diagnostics do not match the installed mesh.")
+		return
+	
 	var roads := _world.get_node_or_null("World_Asphalt_Road_Network") as Node3D
 	if roads == null:
 		_fail("The authored asphalt road scene is missing.")
@@ -196,7 +205,7 @@ func _run() -> void:
 			_fail("An unrequested World ground or fence node remains: " + node_name)
 			return
 
-	print("WORLD_RENDERING_OPTIMIZATION_SMOKE_TEST: PASS (30 authored plots, 30 geometry-only timber fences, four batched fence meshes, nine local 2x2 plot clusters, 18 MultiMesh render batches, 260 m distance and camera-frustum culling, static collision spans)")
+	print("WORLD_RENDERING_OPTIMIZATION_SMOKE_TEST: PASS (30 authored plots, optimized Tencent geometry-only fence, one shared MultiMesh batch and generated mesh LODs)")
 	_finish(0)
 
 
