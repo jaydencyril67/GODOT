@@ -381,9 +381,9 @@ func _ready() -> void:
 	set_meta("movement_grass_follow_enabled", false)
 	set_meta("camera_perspective", "first_person_eye_only")
 	set_meta("rendering_visibility_model", "camera_frustum_plus_spatial_multimesh_chunks")
-	set_meta("rendering_grass_chunk_count", LAND_PARCEL_COUNT)
+	set_meta("rendering_grass_chunk_count", 0)
 	set_meta("rendering_tree_chunk_count", 4)
-	set_meta("rendering_fence_chunk_count", LAND_PARCEL_COUNT)
+	set_meta("rendering_fence_chunk_count", 0)
 	set_meta("rendering_camera_far_metres", CAMPUS_CAMERA_FAR)
 	set_meta("rendering_fog_start_metres", CAMPUS_FOG_START)
 	set_meta("rendering_fog_end_metres", CAMPUS_FOG_END)
@@ -400,10 +400,6 @@ func _ready() -> void:
 	await get_tree().process_frame
 	setup_progress.emit("Generating campus grounds and landscaping", 0.0)
 	await _build_terrain_batched()
-	# Grass detail chunks are created during terrain generation, after the
-	# ground manager has applied saved surface types. Apply final visibility
-	# only now, when both the ground metadata and chunk nodes exist.
-	_synchronize_plot_grass_chunks_with_ground_surfaces()
 
 	await get_tree().process_frame
 	setup_progress.emit("Setting up first-person campus controls", 0.0)
@@ -413,10 +409,6 @@ func _ready() -> void:
 	setup_progress.emit("Setting up first-person campus controls", 35.0)
 	await get_tree().process_frame
 	await _build_overlay_batched()
-	# Final reconciliation runs after every ground, construction, and landscaping
-	# system has finished initializing, so no startup manager can leave a stale
-	# grass-detail visibility state behind before the campus is announced ready.
-	_synchronize_plot_grass_chunks_with_ground_surfaces()
 	setup_progress.emit("Setting up first-person campus controls", 100.0)
 	set_meta("campus_generation_complete", true)
 	if not _configured_building_projects.is_empty():
@@ -1473,7 +1465,7 @@ func _build_campus_trees_batched(progress_start: float, progress_end: float) -> 
 		edge_transforms.append([])
 		edge_foliage_colors.append([])
 
-	# Keep all perimeter tree trunks outside the fenced plot footprints. The
+	# Keep all perimeter tree trunks outside the land-plot footprints. The
 	# six-metre border strip remains green without placing blockers in plots or roads.
 	var perimeter_tree_z_positions := [-260.0, -220.0, -185.0, -110.0, -75.0, -35.0, 35.0, 75.0, 110.0, 185.0, 260.0]
 	for z in perimeter_tree_z_positions:
