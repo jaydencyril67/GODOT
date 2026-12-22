@@ -235,7 +235,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          template_version="4.8.0.stable"
+          # Match the official editor's GODOT_VERSION_FULL_CONFIG reported by --version.
+          template_version="4.8.stable.official"
           template_dir="$HOME/.local/share/godot/export_templates/$template_version"
           mkdir -p "$template_dir"
           cp godot-source/bin/android_debug.apk "$template_dir/android_debug.apk"
