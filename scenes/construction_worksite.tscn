@@ -193,7 +193,10 @@ content_margin_top = 16.0
 content_margin_right = 18.0
 content_margin_bottom = 16.0
 
-[node name="ConstructionWorksite" type="Control"]
+[node name="ConstructionWorksiteOverlay" type="CanvasLayer"]
+layer = 50
+
+[node name="ConstructionWorksite" type="Control" parent="."]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -579,7 +582,7 @@ theme_override_styles/hover = SubResource("PrimaryHover")
 theme_override_styles/pressed = SubResource("PrimaryPressed")
 theme_override_styles/focus = SubResource("PrimaryNormal")
 
-[connection signal="pressed" from="ContentMargin/PageLayout/HeaderRow/BackToWorld" to="." method="_on_back_button_pressed"]
+[connection signal="pressed" from="ContentMargin/PageLayout/HeaderRow/BackToWorld" to="ConstructionWorksite" method="_on_back_button_pressed"]
 [connection signal="pressed" from="ContentMargin/PageLayout/WorksiteGrid/FenceCard/CardContent/OpenWorksiteButton" to="." method="_on_fence_pressed"]
 [connection signal="pressed" from="ContentMargin/PageLayout/WorksiteGrid/GateCard/CardContent/OpenWorksiteButton" to="." method="_on_gate_pressed"]
 [connection signal="pressed" from="ContentMargin/PageLayout/WorksiteGrid/GroundCard/CardContent/OpenWorksiteButton" to="." method="_on_ground_pressed"]
