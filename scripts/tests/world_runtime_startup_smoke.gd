@@ -122,16 +122,17 @@ func _run_smoke_test() -> void:
 	if duplicate_worksite_button != null:
 		_fail("World must not show a duplicate top-level Construction Worksite button; access is through the phone.")
 		return
-	if not phone_controller.has_signal("worksite_launch_requested") or not _world.has_signal("construction_worksite_requested"):
-		_fail("The phone worksite launcher is not connected to the World navigation signal.")
+	var project_icon := _world.find_child("ProjectAppIcon", true, false) as Button
+	if project_icon == null or not phone_controller.has_signal("project_launch_requested"):
+		_fail("The World phone Project app or its Create-page navigation signal is missing.")
 		return
-	var worksite_requested := [false]
-	_world.construction_worksite_requested.connect(func() -> void:
-		worksite_requested[0] = true
+	var project_requested := [false]
+	phone_controller.project_launch_requested.connect(func() -> void:
+		project_requested[0] = true
 	)
-	phone_controller.worksite_launch_requested.emit("BUILDING")
-	if not worksite_requested[0]:
-		_fail("The phone worksite launcher did not request Construction Worksite navigation.")
+	project_icon.pressed.emit()
+	if not project_requested[0]:
+		_fail("The phone Project app must request the parent Create page.")
 		return
 	phone_button.emit_signal("pressed")
 	if not phone_device.visible or not phone_screen.visible:
