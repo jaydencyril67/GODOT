@@ -122,12 +122,55 @@ func _run_smoke_test() -> void:
 	if not diagnostic_log.contains("[WORLD PHONE]") or not diagnostic_log.contains("[WORLD FENCE]") or not diagnostic_log.contains("Render batches: 4"):
 		_fail("The copyable World diagnostic log is missing the phone or fence details: " + diagnostic_log)
 		return
+
+	var mesh_diagnostics := _world.call("_collect_fence_mesh_resource_diagnostics") as PackedStringArray
+	if mesh_diagnostics.size() < 4:
+		_fail("The four authored fence mesh resources were not individually inspected.")
+		return
+	for expected_mesh in [
+		"fence_post_bevelled.obj",
+		"fence_rail_bevelled.obj",
+		"fence_picket_bevelled.obj",
+		"fence_decorative_board.obj"
+	]:
+		var mesh_report := ""
+		for mesh_line in mesh_diagnostics:
+			if mesh_line.contains(expected_mesh):
+				mesh_report = mesh_line
+				break
+		if mesh_report.is_empty():
+			_fail("Fence mesh diagnostics omitted resource: " + expected_mesh)
+			return
+	for resource_path in [
+		"res://assets/world/fence/fence_post_bevelled.obj",
+		"res://assets/world/fence/fence_rail_bevelled.obj",
+		"res://assets/world/fence/fence_picket_bevelled.obj",
+		"res://assets/world/fence/fence_decorative_board.obj"
+	]:
+		var mesh_resource := ResourceLoader.load(resource_path, "ArrayMesh", ResourceLoader.CACHE_MODE_REUSE) as ArrayMesh
+		if mesh_resource == null or mesh_resource.get_surface_count() == 0:
+			_fail("An authored fence mesh failed to load or has no surfaces: " + resource_path)
+			return
+		var vertex_total := 0
+		for surface_index in range(mesh_resource.get_surface_count()):
+			vertex_total += mesh_resource.surface_get_array_len(surface_index)
+		if vertex_total == 0:
+			_fail("An authored fence mesh has no vertices: " + resource_path)
+			return
+
 	for required_diagnostic in [
 		"[ACTIVE SCENE]",
 		"[WORLD RESOURCE ON DISK]",
 		"PackedScene serialized node count:",
 		"serialized node=WorldPhone",
 		"serialized node=WorldPlotFenceGeometry",
+		"[FENCE MESH RESOURCE VALIDATION]",
+		"fence_post_bevelled.obj",
+		"fence_rail_bevelled.obj",
+		"fence_picket_bevelled.obj",
+		"fence_decorative_board.obj",
+		"Surface count:",
+		"Total vertices:",
 		"[ACTIVE TREE SEARCH]",
 		"Direct child lookup: FOUND",
 		"Recursive lookup: FOUND"
