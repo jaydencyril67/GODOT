@@ -1,6 +1,7 @@
 extends SceneTree
 
 const ProductStudioScene: PackedScene = preload("res://scenes/create_product_screen.tscn")
+const ConstructionWorksiteScene: PackedScene = preload("res://scenes/construction_worksite.tscn")
 
 const EXPECTED_CATEGORIES := [
 	{"node": "PhoneCategoryCard", "button": "ExplorePhoneButton", "category": "PHONE"},
@@ -37,6 +38,32 @@ func _run_test() -> void:
 	if screen.get_node_or_null("CreateProductVignette") == null:
 		_fail("The authored Product Studio vignette is missing.")
 		return
+
+	var dark_background := screen.get_node_or_null("DarkBackground") as ColorRect
+	var create_header := screen.get_node_or_null("CreateProductFrame/CreateProductContent/CreateProductTopBar/Header") as Label
+	var worksite := ConstructionWorksiteScene.instantiate() as Control
+	if dark_background == null or dark_background.color != Color(0.12, 0.12, 0.13, 1.0) or create_header == null or create_header.text != "CREATE" or worksite == null:
+		_fail("The Create page must use the Construction Worksite dark background and a visible CREATE header.")
+		return
+	var worksite_back := worksite.get_node_or_null("ContentMargin/PageLayout/HeaderRow/BackToWorld") as Button
+	var worksite_card := worksite.get_node_or_null("ContentMargin/PageLayout/WorksiteGrid/FenceCard") as PanelContainer
+	var worksite_title := worksite.get_node_or_null("ContentMargin/PageLayout/WorksiteGrid/FenceCard/CardContent/CardTitle") as Label
+	var worksite_action := worksite.get_node_or_null("ContentMargin/PageLayout/WorksiteGrid/FenceCard/CardContent/OpenWorksiteButton") as Button
+	var create_card := grid.get_node_or_null("PhoneCategoryCard") as PanelContainer
+	var create_title := product_studio.find_child("PhoneTitle", true, false) as Label
+	var create_action := product_studio.find_child("ExplorePhoneButton", true, false) as Button
+	if worksite_back == null or worksite_card == null or worksite_title == null or worksite_action == null or create_card == null or create_title == null or create_action == null:
+		_fail("The Create and Construction Worksite style reference controls are incomplete.")
+		return
+	var create_card_style := create_card.get_theme_stylebox("panel") as StyleBoxFlat
+	var worksite_card_style := worksite_card.get_theme_stylebox("panel") as StyleBoxFlat
+	if create_card_style == null or worksite_card_style == null or create_card_style.bg_color != worksite_card_style.bg_color or create_card_style.border_color != worksite_card_style.border_color or create_card_style.get_corner_radius(CORNER_TOP_LEFT) != worksite_card_style.get_corner_radius(CORNER_TOP_LEFT):
+		_fail("Create category cards must match the Construction Worksite card surface, border and corner styling.")
+		return
+	if back_button.custom_minimum_size != worksite_back.custom_minimum_size or back_button.get_theme_font_size("font_size") != worksite_back.get_theme_font_size("font_size") or create_title.get_theme_font_size("font_size") != worksite_title.get_theme_font_size("font_size") or create_action.get_theme_font_size("font_size") != worksite_action.get_theme_font_size("font_size") or create_action.custom_minimum_size.y != worksite_action.custom_minimum_size.y:
+		_fail("Create page button and heading typography must match Construction Worksite sizing.")
+		return
+	worksite.queue_free()
 
 	if ResourceLoader.exists("res://scenes/os_creation_worksite.tscn") or FileAccess.file_exists("res://scripts/os_creation_worksite.gd"):
 		_fail("The removed OS worksite scene or controller is still present.")
