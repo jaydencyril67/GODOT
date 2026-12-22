@@ -275,6 +275,12 @@ RULES: dict[str, tuple[str, ...]] = {
     ),
     "world-grass-spawn-smoke": (
         "scenes/World.tscn",
+        "scripts/world/world_plot_fences.gd",
+        "scenes/world/world_plot_wood_material.tres",
+        "Textures/Wood/WoodFloor034_1K-JPG_Color.jpg",
+        "Textures/Wood/WoodFloor034_1K-JPG_NormalGL.jpg",
+        "Textures/Wood/WoodFloor034_1K-JPG_Roughness.jpg",
+        "Textures/Wood/WoodFloor034_1K-JPG_AmbientOcclusion.jpg",,
         "scenes/world/world_plots.tscn",
         "scenes/world/world_plot_surface.tscn",
         "scenes/world/world_asphalt_road_network.tscn",
@@ -294,6 +300,12 @@ RULES: dict[str, tuple[str, ...]] = {
     ),
     "world-rendering-optimization-smoke": (
         "scenes/World.tscn",
+        "scripts/world/world_plot_fences.gd",
+        "scenes/world/world_plot_wood_material.tres",
+        "Textures/Wood/WoodFloor034_1K-JPG_Color.jpg",
+        "Textures/Wood/WoodFloor034_1K-JPG_NormalGL.jpg",
+        "Textures/Wood/WoodFloor034_1K-JPG_Roughness.jpg",
+        "Textures/Wood/WoodFloor034_1K-JPG_AmbientOcclusion.jpg",,
         "scripts/world/world_phone.gd",
         "scenes/world/world_plots.tscn",
         "scenes/world/world_plot_surface.tscn",
@@ -695,6 +707,14 @@ def run_self_tests() -> None:
         ),
         (
             ["scripts/world/world.gd"],
+            {"world-grass-spawn-smoke", "world-rendering-optimization-smoke"},
+        ),
+        (
+            ["scripts/world/world_plot_fences.gd", "scenes/world/world_plot_wood_material.tres"],
+            {"world-grass-spawn-smoke", "world-rendering-optimization-smoke"},
+        ),
+        (
+            ["Textures/Wood/WoodFloor034_1K-JPG_Color.jpg"],
             {"world-grass-spawn-smoke", "world-rendering-optimization-smoke"},
         ),
         (

@@ -20,6 +20,12 @@ const ASPHALT_TEXTURES := [
 	"res://Textures/Asphalt/Asphalt026C_1K-JPG_Roughness.jpg",
 	"res://Textures/Asphalt/Asphalt026C_1K-JPG_AmbientOcclusion.jpg"
 ]
+const WOOD_TEXTURES := [
+	"res://Textures/Wood/WoodFloor034_1K-JPG_Color.jpg",
+	"res://Textures/Wood/WoodFloor034_1K-JPG_NormalGL.jpg",
+	"res://Textures/Wood/WoodFloor034_1K-JPG_Roughness.jpg",
+	"res://Textures/Wood/WoodFloor034_1K-JPG_AmbientOcclusion.jpg"
+]
 const REMOVED := [
 	"res://scenes/world_ground_rocky.tscn",
 	"res://scenes/world_ground_asphalt.tscn",
@@ -47,7 +53,7 @@ func _run() -> void:
 		if FileAccess.file_exists(path):
 			_fail("Legacy World ground resource still exists: " + path)
 			return
-	for path in GRASS_TEXTURES + ASPHALT_TEXTURES:
+	for path in GRASS_TEXTURES + ASPHALT_TEXTURES + WOOD_TEXTURES:
 		if not FileAccess.file_exists(path) or load(path) == null:
 			_fail("Ground PBR texture is missing or failed to import: " + path)
 			return
@@ -75,7 +81,7 @@ func _run() -> void:
 
 	for plot in plots.get_children():
 		if not plot is Node3D or plot.get_child_count() != 1:
-			_fail("A plot contains missing ground or unrequested fence/gate geometry.")
+			_fail("Each plot must keep its one authored grass surface; the shared timber system is batched at World level.")
 			return
 		if not is_equal_approx(plot.scale.x, PLOT_WIDTH) or not is_equal_approx(plot.scale.z, PLOT_DEPTH):
 			_fail("A World plot does not retain the enlarged 6 x 5 layout dimensions.")
@@ -89,6 +95,38 @@ func _run() -> void:
 			_fail("A plot is not using the existing AmbientCG grass color map.")
 			return
 
+	var fences := _world.get_node_or_null("WorldPlotFences") as Node3D
+	if fences == null or not bool(fences.get_meta("fence_network_built", false)) or int(fences.get_meta("plots_fenced", 0)) != 30 or int(fences.get_meta("gate_opening_count", 0)) != 60:
+		_fail("The World does not contain all 30 textured timber fences and 60 gate openings.")
+		return
+	var fence_panels := fences.get_node_or_null("FencePanels") as MultiMeshInstance3D
+	var fence_posts := fences.get_node_or_null("FencePosts") as MultiMeshInstance3D
+	var fence_body := fences.get_node_or_null("FenceCollision") as StaticBody3D
+	if fence_panels == null or fence_posts == null or fence_body == null or fence_panels.multimesh == null or fence_posts.multimesh == null:
+		_fail("The World fence system is missing a batched visual mesh or static collision body.")
+		return
+	if fence_panels.material_override == null or fence_panels.material_override != fence_posts.material_override:
+		_fail("All timber panels and posts must share one wood material resource.")
+		return
+	if fence_panels.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_ON or fence_posts.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_ON or fence_panels.gi_mode != GeometryInstance3D.GI_MODE_DISABLED or fence_posts.gi_mode != GeometryInstance3D.GI_MODE_DISABLED:
+		_fail("The timber fence lost its explicit batched shadow and mobile GI settings.")
+		return
+	if fence_panels.multimesh.instance_count < 1000 or fence_posts.multimesh.instance_count < 1000 or int(fences.get_meta("fence_render_batch_count", 0)) != 2:
+		_fail("The timber geometry is not combined into the expected two large MultiMesh batches.")
+		return
+	if fence_body.get_child_count() != 180:
+		_fail("The 30 World plots must have six static collision spans each.")
+		return
+	var timber_material := fence_panels.material_override as StandardMaterial3D
+	if timber_material == null or timber_material.albedo_texture == null or timber_material.albedo_texture.resource_path != WOOD_TEXTURES[0] or not timber_material.normal_enabled or timber_material.normal_texture == null or timber_material.normal_texture.resource_path != WOOD_TEXTURES[1] or timber_material.roughness_texture == null or timber_material.roughness_texture.resource_path != WOOD_TEXTURES[2] or not timber_material.ao_enabled or timber_material.ao_texture == null or timber_material.ao_texture.resource_path != WOOD_TEXTURES[3]:
+		_fail("The wood color, normal, roughness and ambient-occlusion maps are not all applied.")
+		return
+	for batch in [fence_panels, fence_posts]:
+		var bounds: AABB = batch.multimesh.custom_aabb
+		var bounds_end: Vector3 = bounds.position + bounds.size
+		if bounds.size == Vector3.ZERO or bounds.position.x > -SIDE * 0.5 or bounds.position.z > -SIDE * 0.5 or bounds_end.x < SIDE * 0.5 or bounds_end.z < SIDE * 0.5 or bounds.position.y > -0.1 or bounds_end.y < 2.2:
+			_fail("A timber MultiMesh culling bound does not enclose the complete World fence network.")
+			return
 	var roads := _world.get_node_or_null("World_Asphalt_Road_Network") as Node3D
 	if roads == null:
 		_fail("The authored asphalt road scene is missing.")
