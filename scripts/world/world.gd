@@ -267,7 +267,7 @@ func _build_world_debug_panel(parent: Control) -> void:
 	world_debug_panel.offset_left = -278.0
 	world_debug_panel.offset_top = 12.0
 	world_debug_panel.offset_right = -12.0
-	world_debug_panel.offset_bottom = 12.0
+	world_debug_panel.offset_bottom = 198.0
 	world_debug_panel.custom_minimum_size = Vector2(266.0, 0.0)
 	world_debug_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	world_debug_panel.z_index = 100
@@ -311,8 +311,8 @@ func _refresh_world_debug_panel() -> void:
 
 	var fence := get_node_or_null("WorldPlotFenceGeometry")
 	var fence_lines := PackedStringArray()
-	var fence_batch_total := 0
-	var fence_instance_total := 0
+	var fence_batch_total := [0]
+	var fence_instance_total := [0]
 	if is_instance_valid(fence):
 		_collect_fence_debug_status(fence, fence_lines, fence_batch_total, fence_instance_total)
 
@@ -355,8 +355,8 @@ func _refresh_world_debug_panel() -> void:
 		screen_status,
 		phone_model_status,
 		"VISIBLE" if is_instance_valid(fence) and fence.is_visible_in_tree() else "MISSING / HIDDEN",
-		fence_batch_total,
-		fence_instance_total,
+		fence_batch_total[0],
+		fence_instance_total[0],
 		"\n".join(fence_lines) if not fence_lines.is_empty() else "No MultiMesh batches found",
 		camera_status,
 		roundi(viewport_size.x),
@@ -368,15 +368,15 @@ func _refresh_world_debug_panel() -> void:
 func _collect_fence_debug_status(
 	node: Node,
 	lines: PackedStringArray,
-	batch_total: int,
-	instance_total: int
+	batch_total: Array,
+	instance_total: Array
 ) -> void:
 	for child in node.get_children():
 		if child is MultiMeshInstance3D:
 			var batch := child as MultiMeshInstance3D
-			batch_total += 1
+			batch_total[0] += 1
 			var count := batch.multimesh.instance_count if is_instance_valid(batch.multimesh) else 0
-			instance_total += count
+			instance_total[0] += count
 			lines.append("%s: %d %s" % [
 				batch.name,
 				count,
