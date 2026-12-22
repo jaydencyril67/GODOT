@@ -5,8 +5,11 @@ resource_name = "Untextured_Fence_Geometry_Grey"
 albedo_color = Color(0.68, 0.70, 0.72, 1)
 roughness = 0.82
 
-[sub_resource type="BoxMesh" id="PostMesh"]
-size = Vector3(1, 1, 1)
+[sub_resource type="CapsuleMesh" id="PostMesh"]
+radius = 0.5
+height = 1.0
+radial_segments = 12
+rings = 4
 
 [sub_resource type="BoxMesh" id="RailMesh"]
 size = Vector3(1, 1, 1)
