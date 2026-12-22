@@ -58,7 +58,7 @@ jobs:
           import re
           from pathlib import Path
 
-          releases = [json.loads(json.loads(line)) for line in Path("releases.jsonl").read_text().splitlines() if line.strip()]
+          releases = [json.loads(line) for line in Path("releases.jsonl").read_text().splitlines() if line.strip()]
           versions = []
           version_codes = []
 
