@@ -190,21 +190,6 @@ func _build_controls() -> void:
 	back.pressed.connect(_on_back_pressed)
 	root.add_child(back)
 
-	var construction_worksite_button := Button.new()
-	construction_worksite_button.name = "OpenConstructionWorksite"
-	construction_worksite_button.text = "CONSTRUCTION WORKSITE"
-	construction_worksite_button.anchor_left = 0.0
-	construction_worksite_button.anchor_right = 0.0
-	construction_worksite_button.offset_left = 120.0
-	construction_worksite_button.offset_top = 18.0
-	construction_worksite_button.offset_right = 352.0
-	construction_worksite_button.offset_bottom = 60.0
-	_style_button(construction_worksite_button)
-	construction_worksite_button.pressed.connect(func() -> void:
-		construction_worksite_requested.emit()
-	)
-	root.add_child(construction_worksite_button)
-
 	joystick = WorldJoystick.new()
 	joystick.name = "MovementJoystick"
 	joystick.anchor_left = 0.0
