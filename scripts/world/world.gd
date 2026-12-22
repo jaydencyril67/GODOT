@@ -221,14 +221,14 @@ func _build_controls() -> void:
 	jump_button = Button.new()
 	jump_button.name = "JumpButton"
 	jump_button.text = "JUMP"
-	jump_button.anchor_left = 1.0
+	jump_button.anchor_left = 0.5
 	jump_button.anchor_top = 1.0
-	jump_button.anchor_right = 1.0
+	jump_button.anchor_right = 0.5
 	jump_button.anchor_bottom = 1.0
-	jump_button.offset_left = -112.0
-	jump_button.offset_top = -158.0
-	jump_button.offset_right = -22.0
-	jump_button.offset_bottom = -108.0
+	jump_button.offset_left = -100.0
+	jump_button.offset_top = -102.0
+	jump_button.offset_right = -10.0
+	jump_button.offset_bottom = -52.0
 	_style_button(jump_button)
 	jump_button.pressed.connect(_request_jump)
 	root.add_child(jump_button)
@@ -237,17 +237,24 @@ func _build_controls() -> void:
 	run_button.name = "RunButton"
 	run_button.text = "RUN"
 	run_button.toggle_mode = true
-	run_button.anchor_left = 1.0
+	run_button.anchor_left = 0.5
 	run_button.anchor_top = 1.0
-	run_button.anchor_right = 1.0
+	run_button.anchor_right = 0.5
 	run_button.anchor_bottom = 1.0
-	run_button.offset_left = -112.0
-	run_button.offset_top = -96.0
-	run_button.offset_right = -22.0
-	run_button.offset_bottom = -46.0
+	run_button.offset_left = 0.0
+	run_button.offset_top = -102.0
+	run_button.offset_right = 90.0
+	run_button.offset_bottom = -52.0
 	_style_button(run_button)
 	run_button.toggled.connect(_on_run_toggled)
 	root.add_child(run_button)
+
+	var world_phone := get_node_or_null("WorldPhone")
+	if is_instance_valid(world_phone):
+		world_phone.worksite_launch_requested.connect(_on_world_phone_worksite_launch_requested)
+		world_phone.call_deferred("setup", root, self)
+	else:
+		push_error("[World] The authored WorldPhone component is missing.")
 
 
 func _ensure_movement_input_actions() -> void:
@@ -289,6 +296,29 @@ func _on_joystick_changed(value: Vector2) -> void:
 
 func _on_run_toggled(enabled: bool) -> void:
 	sprinting = enabled
+
+func set_running(enabled: bool) -> void:
+	sprinting = enabled
+	if is_instance_valid(run_button) and run_button.button_pressed != enabled:
+		run_button.set_pressed_no_signal(enabled)
+
+
+func _on_world_phone_worksite_launch_requested(_worksite_id: String) -> void:
+	construction_worksite_requested.emit()
+
+
+func transport_to_world_plot(plot_index: int) -> bool:
+	if not is_instance_valid(player) or plot_index < 0 or plot_index >= WORLD_PLOT_COUNT:
+		return false
+	var plots_root := get_node_or_null("WorldPlots") as Node3D
+	var plot := plots_root.get_node_or_null("Plot_%02d" % (plot_index + 1)) as Node3D if is_instance_valid(plots_root) else null
+	if not is_instance_valid(plot):
+		return false
+	player.velocity = Vector3.ZERO
+	player.global_position = plot.global_position
+	player.reset_physics_interpolation()
+	set_meta("last_explore_world_plot", plot_index + 1)
+	return true
 
 
 func _request_jump() -> void:
