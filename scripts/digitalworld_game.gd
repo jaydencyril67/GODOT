@@ -630,8 +630,6 @@ func _normalize_land_parcel_state() -> void:
 	career.erase("pending_fence_upgrade")
 	career.erase("fence_section_index")
 	career.erase("pending_ground_upgrade")
-	career.erase("owned_security_buildings")
-	career.erase("pending_security_building")
 
 
 func _normalize_owned_plot_gate_design_ids() -> bool:

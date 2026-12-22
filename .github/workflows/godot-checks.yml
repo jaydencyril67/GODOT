@@ -335,7 +335,7 @@ jobs:
   ground-construction-smoke:
     needs: test-selection
     if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'ground-construction-smoke') }}
-    name: Per-plot Ground surfaces and construction configuration
+    name: Campus ground retirement and World environment preservation
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
@@ -343,7 +343,7 @@ jobs:
       - name: Run reusable Godot smoke test
         uses: ./.github/actions/godot-smoke-test
         with:
-          test_name: Per-plot Ground surfaces, prices and machine schedule
+          test_name: Campus ground retirement and World environment preservation
           script_path: scripts/tests/ground_construction_smoke.gd
           pass_marker: "GROUND_CONSTRUCTION_SMOKE_TEST: PASS"
           log_name: ground-construction-smoke.log
