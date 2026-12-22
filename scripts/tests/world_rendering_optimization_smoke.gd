@@ -110,14 +110,18 @@ func _run() -> void:
 		return
 	var total_panel_instances := 0
 	var total_post_instances := 0
+	var shared_wood_material: Material
 	for chunk_index in range(9):
 		var panel_chunk := fence_panels.get_node_or_null("Chunk_%02d" % (chunk_index + 1)) as MultiMeshInstance3D
 		var post_chunk := fence_posts.get_node_or_null("Chunk_%02d" % (chunk_index + 1)) as MultiMeshInstance3D
 		if panel_chunk == null or post_chunk == null or panel_chunk.multimesh == null or post_chunk.multimesh == null:
 			_fail("A World fence render chunk is missing its panel or post MultiMesh.")
 			return
-		for batch in [panel_chunk, post_chunk]:
-			if batch.material_override != fence_panels.get_child(0).material_override or batch.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or batch.gi_mode != GeometryInstance3D.GI_MODE_DISABLED:
+		if chunk_index == 0:
+			shared_wood_material = panel_chunk.material_override
+		for batch_value in [panel_chunk, post_chunk]:
+			var batch := batch_value as MultiMeshInstance3D
+			if shared_wood_material == null or batch.material_override != shared_wood_material or batch.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or batch.gi_mode != GeometryInstance3D.GI_MODE_DISABLED:
 				_fail("Every timber chunk must share the wood material and keep real-time shadows/GI disabled.")
 				return
 			if not is_equal_approx(batch.visibility_range_begin, 0.0) or not is_equal_approx(batch.visibility_range_end, 260.0) or not is_equal_approx(batch.visibility_range_end_margin, 12.0) or batch.visibility_range_fade_mode != GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED:
