@@ -30,6 +30,8 @@ var _panel_transforms_by_chunk: Dictionary = {}
 var _post_records: Dictionary = {}
 var _post_records_by_chunk: Dictionary = {}
 var _chunk_plot_positions: Dictionary = {}
+var _chunk_plot_bounds: Dictionary = {}
+var _chunk_has_plot_bounds: Dictionary = {}
 var _collision_records: Array[Dictionary] = []
 var _opening_records: Array[Dictionary] = []
 
@@ -60,6 +62,8 @@ func _build_fence_network() -> void:
 			_panel_transforms_by_chunk[chunk_id] = []
 			_post_records_by_chunk[chunk_id] = {}
 			_chunk_plot_positions[chunk_id] = []
+			_chunk_plot_bounds[chunk_id] = AABB()
+			_chunk_has_plot_bounds[chunk_id] = false
 		var chunk_positions: Array = _chunk_plot_positions[chunk_id]
 		chunk_positions.append(global_transform.affine_inverse() * plot.global_position)
 		_chunk_plot_positions[chunk_id] = chunk_positions
@@ -104,6 +108,17 @@ func _get_render_chunk_id(plot_index: int) -> int:
 
 func _build_plot_fence(plot: Node3D, chunk_id: int) -> void:
 	var plot_id := str(plot.get_meta("plot_id", plot.name))
+	var local_plot_transform: Transform3D = global_transform.affine_inverse() * plot.global_transform
+	var local_plot_centre: Vector3 = local_plot_transform.origin
+	var half_width := local_plot_transform.basis.x.length() * 0.5
+	var half_depth := local_plot_transform.basis.z.length() * 0.5
+	var plot_extent := Vector3(half_width + 1.0, FENCE_HEIGHT * 0.5 + 0.1, half_depth + 1.0)
+	var plot_bounds := AABB(local_plot_centre - plot_extent, plot_extent * 2.0)
+	if bool(_chunk_has_plot_bounds[chunk_id]):
+		_chunk_plot_bounds[chunk_id] = (_chunk_plot_bounds[chunk_id] as AABB).merge(plot_bounds)
+	else:
+		_chunk_plot_bounds[chunk_id] = plot_bounds
+		_chunk_has_plot_bounds[chunk_id] = true
 	var centre := plot.global_position
 	var plot_basis := plot.global_transform.basis
 	var x_axis := plot_basis.x.normalized()
@@ -276,7 +291,8 @@ func _add_batched_panels(panel_mesh: ArrayMesh) -> void:
 			panel_mesh,
 			chunk_transforms,
 			chunk_centre,
-			"panels"
+			"panels",
+			chunk_id
 		)
 
 
@@ -310,7 +326,8 @@ func _add_batched_posts() -> void:
 			post_mesh,
 			transforms,
 			_get_chunk_centre(chunk_id),
-			"posts"
+			"posts",
+			chunk_id
 		)
 
 
@@ -329,28 +346,21 @@ func _add_chunk_multimesh(
 	mesh: Mesh,
 	transforms: Array,
 	chunk_centre: Vector3,
-	component_name: String
+	component_name: String,
+	chunk_id: int
 ) -> void:
 	var multimesh := MultiMesh.new()
 	multimesh.transform_format = MultiMesh.TRANSFORM_3D
 	multimesh.mesh = mesh
 	multimesh.instance_count = transforms.size()
-	var mesh_bounds := mesh.get_aabb()
-	var chunk_bounds := AABB()
-	var has_bounds := false
 	var chunk_inverse := Transform3D(Basis.IDENTITY, chunk_centre).affine_inverse()
 	for index in range(transforms.size()):
 		var root_local_transform: Transform3D = transforms[index]
 		var chunk_local_transform := chunk_inverse * root_local_transform
 		multimesh.set_instance_transform(index, chunk_local_transform)
-		var instance_bounds := mesh_bounds * chunk_local_transform
-		if has_bounds:
-			chunk_bounds = chunk_bounds.merge(instance_bounds)
-		else:
-			chunk_bounds = instance_bounds
-			has_bounds = true
-	if has_bounds:
-		multimesh.custom_aabb = chunk_bounds.grow(1.0)
+	var chunk_bounds: AABB = _chunk_plot_bounds[chunk_id]
+	chunk_bounds.position -= chunk_centre
+	multimesh.custom_aabb = chunk_bounds.grow(1.0)
 
 	var instance := MultiMeshInstance3D.new()
 	instance.name = node_name
