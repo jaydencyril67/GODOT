@@ -89,11 +89,10 @@ func _run_test_body() -> void:
 		if not is_instance_valid(plot) or plot.get_node_or_null("Plot_Ground") != null:
 			_fail("Campus plot %02d still contains its retired grass-floor surface." % (plot_index + 1))
 			return
-	var world_fence_source := FileAccess.get_file_as_string("res://scripts/world/world_plot_fences.gd")
-	if world_fence_source.is_empty() or not world_fence_source.contains("world_plot_wood_material.tres"):
-		_fail("The independent World fence implementation is missing or was modified.")
+	if FileAccess.file_exists("res://scripts/world/world_plot_fences.gd"):
+		_fail("The retired World timber fence script must not remain.")
 		return
-	print("CAMPUS_ENVIRONMENT_RETIREMENT_SMOKE_TEST: PASS | campus_fence=removed | campus_ground=removed | campus_roads=removed | 32_plots=preserved | world_fence=preserved")
+	print("CAMPUS_ENVIRONMENT_RETIREMENT_SMOKE_TEST: PASS | campus_fence=removed | campus_ground=removed | campus_roads=removed | 32_plots=preserved | world_fence=removed")
 	return
 
 	if not bool(campus.get_meta("career_home_scene", false)) or not bool(campus.get_meta("campus_generation_complete", false)):
