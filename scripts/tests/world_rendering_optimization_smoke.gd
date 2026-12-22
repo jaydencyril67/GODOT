@@ -132,7 +132,7 @@ func _run() -> void:
 				return
 			var bounds: AABB = batch.multimesh.custom_aabb
 			if bounds.size == Vector3.ZERO or bounds.size.x >= SIDE or bounds.size.z >= SIDE or bounds.position.y > -0.1 or bounds.position.y + bounds.size.y < 2.2:
-				_fail("A timber chunk has an empty or whole-world culling bound instead of a local plot-cluster bound.")
+				_fail("A timber chunk has an empty or whole-world culling bound instead of a local plot-cluster bound: %s %s" % [batch.name, str(bounds)])
 				return
 		total_panel_instances += panel_chunk.multimesh.instance_count
 		total_post_instances += post_chunk.multimesh.instance_count
