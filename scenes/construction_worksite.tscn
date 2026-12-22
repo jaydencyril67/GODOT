@@ -228,18 +228,18 @@ offset_bottom = -12.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="PageLayout" type="VBoxContainer" parent="ContentMargin"]
+[node name="PageLayout" type="VBoxContainer" parent="ConstructionWorksite/ContentMargin"]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
 theme_override_constants/separation = 10
 
-[node name="HeaderRow" type="HBoxContainer" parent="ContentMargin/PageLayout"]
+[node name="HeaderRow" type="HBoxContainer" parent="ConstructionWorksite/ContentMargin/PageLayout"]
 layout_mode = 2
 custom_minimum_size = Vector2(0, 40)
 size_flags_horizontal = 3
 
-[node name="Header" type="Label" parent="ContentMargin/PageLayout/HeaderRow"]
+[node name="Header" type="Label" parent="ConstructionWorksite/ContentMargin/PageLayout/HeaderRow"]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "CONSTRUCTION WORKSITE"
@@ -247,7 +247,7 @@ theme_override_colors/font_color = Color(0.949020, 0.929412, 0.894118, 1.0)
 theme_override_font_sizes/font_size = 23
 vertical_alignment = 1
 
-[node name="BackToWorld" type="Button" parent="ContentMargin/PageLayout/HeaderRow"]
+[node name="BackToWorld" type="Button" parent="ConstructionWorksite/ContentMargin/PageLayout/HeaderRow"]
 layout_mode = 2
 custom_minimum_size = Vector2(120, 54)
 focus_mode = 0
@@ -262,7 +262,7 @@ theme_override_styles/hover = SubResource("PrimaryHover")
 theme_override_styles/pressed = SubResource("PrimaryPressed")
 theme_override_styles/focus = SubResource("PrimaryNormal")
 
-[node name="WorksiteGrid" type="GridContainer" parent="ContentMargin/PageLayout"]
+[node name="WorksiteGrid" type="GridContainer" parent="ConstructionWorksite/ContentMargin/PageLayout"]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
@@ -270,38 +270,38 @@ columns = 2
 theme_override_constants/h_separation = 10
 theme_override_constants/v_separation = 10
 
-[node name="FenceCard" type="PanelContainer" parent="ContentMargin/PageLayout/WorksiteGrid"]
+[node name="FenceCard" type="PanelContainer" parent="ConstructionWorksite/ContentMargin/PageLayout/WorksiteGrid"]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
 custom_minimum_size = Vector2(0, 130)
 theme_override_styles/panel = SubResource("FenceCard")
 
-[node name="CardContent" type="VBoxContainer" parent="ContentMargin/PageLayout/WorksiteGrid/FenceCard"]
+[node name="CardContent" type="VBoxContainer" parent="ConstructionWorksite/ContentMargin/PageLayout/WorksiteGrid/FenceCard"]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
 theme_override_constants/separation = 7
 
-[node name="CardTopLine" type="HBoxContainer" parent="ContentMargin/PageLayout/WorksiteGrid/FenceCard/CardContent"]
+[node name="CardTopLine" type="HBoxContainer" parent="ConstructionWorksite/ContentMargin/PageLayout/WorksiteGrid/FenceCard/CardContent"]
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="CardIndex" type="Label" parent="ContentMargin/PageLayout/WorksiteGrid/FenceCard/CardContent/CardTopLine"]
+[node name="CardIndex" type="Label" parent="ConstructionWorksite/ContentMargin/PageLayout/WorksiteGrid/FenceCard/CardContent/CardTopLine"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 13
 theme_override_colors/font_color = Color(0.823529, 0.631373, 0.360784, 1.0)
 text = "01  /  CONSTRUCTION TYPE"
 
-[node name="CardMark" type="Label" parent="ContentMargin/PageLayout/WorksiteGrid/FenceCard/CardContent/CardTopLine"]
+[node name="CardMark" type="Label" parent="ConstructionWorksite/ContentMargin/PageLayout/WorksiteGrid/FenceCard/CardContent/CardTopLine"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 17
 theme_override_colors/font_color = Color(0.823529, 0.631373, 0.360784, 1.0)
 horizontal_alignment = 2
 text = "✦"
 
-[node name="CardTitle" type="Label" parent="ContentMargin/PageLayout/WorksiteGrid/FenceCard/CardContent"]
+[node name="CardTitle" type="Label" parent="ConstructionWorksite/ContentMargin/PageLayout/WorksiteGrid/FenceCard/CardContent"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 25
 theme_override_colors/font_color = Color(0.956863, 0.964706, 0.980392, 1.0)
@@ -312,19 +312,19 @@ theme_override_constants/shadow_offset_x = 1
 theme_override_constants/shadow_offset_y = 3
 text = "FENCE"
 
-[node name="CardDescriptor" type="Label" parent="ContentMargin/PageLayout/WorksiteGrid/FenceCard/CardContent"]
+[node name="CardDescriptor" type="Label" parent="ConstructionWorksite/ContentMargin/PageLayout/WorksiteGrid/FenceCard/CardContent"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 15
 theme_override_colors/font_color = Color(0.86, 0.94, 1.0, 1.0)
 text = "PERIMETER & BOUNDARIES"
 
-[node name="CardDivider" type="ColorRect" parent="ContentMargin/PageLayout/WorksiteGrid/FenceCard/CardContent"]
+[node name="CardDivider" type="ColorRect" parent="ConstructionWorksite/ContentMargin/PageLayout/WorksiteGrid/FenceCard/CardContent"]
 custom_minimum_size = Vector2(0, 1)
 layout_mode = 2
 mouse_filter = 2
 color = Color(0.58, 0.46, 0.29, 0.3)
 
-[node name="CardDescription" type="Label" parent="ContentMargin/PageLayout/WorksiteGrid/FenceCard/CardContent"]
+[node name="CardDescription" type="Label" parent="ConstructionWorksite/ContentMargin/PageLayout/WorksiteGrid/FenceCard/CardContent"]
 layout_mode = 2
 size_flags_vertical = 3
 theme_override_font_sizes/font_size = 15
@@ -332,7 +332,7 @@ theme_override_colors/font_color = Color(0.94, 0.97, 1.0, 0.96)
 autowrap_mode = 3
 text = "Plan and build the perimeter fence that protects and defines your property."
 
-[node name="OpenWorksiteButton" type="Button" parent="ContentMargin/PageLayout/WorksiteGrid/FenceCard/CardContent"]
+[node name="OpenWorksiteButton" type="Button" parent="ConstructionWorksite/ContentMargin/PageLayout/WorksiteGrid/FenceCard/CardContent"]
 layout_mode = 2
 custom_minimum_size = Vector2(0, 54)
 size_flags_horizontal = 3
@@ -348,38 +348,38 @@ theme_override_styles/hover = SubResource("PrimaryHover")
 theme_override_styles/pressed = SubResource("PrimaryPressed")
 theme_override_styles/focus = SubResource("PrimaryNormal")
 
-[node name="GateCard" type="PanelContainer" parent="ContentMargin/PageLayout/WorksiteGrid"]
+[node name="GateCard" type="PanelContainer" parent="ConstructionWorksite/ContentMargin/PageLayout/WorksiteGrid"]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
 custom_minimum_size = Vector2(0, 130)
 theme_override_styles/panel = SubResource("GateCard")
 
-[node name="CardContent" type="VBoxContainer" parent="ContentMargin/PageLayout/WorksiteGrid/GateCard"]
+[node name="CardContent" type="VBoxContainer" parent="ConstructionWorksite/ContentMargin/PageLayout/WorksiteGrid/GateCard"]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
 theme_override_constants/separation = 7
 
-[node name="CardTopLine" type="HBoxContainer" parent="ContentMargin/PageLayout/WorksiteGrid/GateCard/CardContent"]
+[node name="CardTopLine" type="HBoxContainer" parent="ConstructionWorksite/ContentMargin/PageLayout/WorksiteGrid/GateCard/CardContent"]
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="CardIndex" type="Label" parent="ContentMargin/PageLayout/WorksiteGrid/GateCard/CardContent/CardTopLine"]
+[node name="CardIndex" type="Label" parent="ConstructionWorksite/ContentMargin/PageLayout/WorksiteGrid/GateCard/CardContent/CardTopLine"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 13
 theme_override_colors/font_color = Color(0.823529, 0.631373, 0.360784, 1.0)
 text = "02  /  CONSTRUCTION TYPE"
 
-[node name="CardMark" type="Label" parent="ContentMargin/PageLayout/WorksiteGrid/GateCard/CardContent/CardTopLine"]
+[node name="CardMark" type="Label" parent="ConstructionWorksite/ContentMargin/PageLayout/WorksiteGrid/GateCard/CardContent/CardTopLine"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 17
 theme_override_colors/font_color = Color(0.823529, 0.631373, 0.360784, 1.0)
 horizontal_alignment = 2
 text = "✦"
 
-[node name="CardTitle" type="Label" parent="ContentMargin/PageLayout/WorksiteGrid/GateCard/CardContent"]
+[node name="CardTitle" type="Label" parent="ConstructionWorksite/ContentMargin/PageLayout/WorksiteGrid/GateCard/CardContent"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 25
 theme_override_colors/font_color = Color(0.956863, 0.964706, 0.980392, 1.0)
@@ -390,19 +390,19 @@ theme_override_constants/shadow_offset_x = 1
 theme_override_constants/shadow_offset_y = 3
 text = "GATE"
 
-[node name="CardDescriptor" type="Label" parent="ContentMargin/PageLayout/WorksiteGrid/GateCard/CardContent"]
+[node name="CardDescriptor" type="Label" parent="ConstructionWorksite/ContentMargin/PageLayout/WorksiteGrid/GateCard/CardContent"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 15
 theme_override_colors/font_color = Color(0.86, 0.94, 1.0, 1.0)
 text = "SECURE ACCESS"
 
-[node name="CardDivider" type="ColorRect" parent="ContentMargin/PageLayout/WorksiteGrid/GateCard/CardContent"]
+[node name="CardDivider" type="ColorRect" parent="ConstructionWorksite/ContentMargin/PageLayout/WorksiteGrid/GateCard/CardContent"]
 custom_minimum_size = Vector2(0, 1)
 layout_mode = 2
 mouse_filter = 2
 color = Color(0.58, 0.46, 0.29, 0.3)
 
-[node name="CardDescription" type="Label" parent="ContentMargin/PageLayout/WorksiteGrid/GateCard/CardContent"]
+[node name="CardDescription" type="Label" parent="ConstructionWorksite/ContentMargin/PageLayout/WorksiteGrid/GateCard/CardContent"]
 layout_mode = 2
 size_flags_vertical = 3
 theme_override_font_sizes/font_size = 15
@@ -410,7 +410,7 @@ theme_override_colors/font_color = Color(0.94, 0.97, 1.0, 0.96)
 autowrap_mode = 3
 text = "Design and install the entrance that controls access to your worksite."
 
-[node name="OpenWorksiteButton" type="Button" parent="ContentMargin/PageLayout/WorksiteGrid/GateCard/CardContent"]
+[node name="OpenWorksiteButton" type="Button" parent="ConstructionWorksite/ContentMargin/PageLayout/WorksiteGrid/GateCard/CardContent"]
 layout_mode = 2
 custom_minimum_size = Vector2(0, 54)
 size_flags_horizontal = 3
@@ -426,38 +426,38 @@ theme_override_styles/hover = SubResource("PrimaryHover")
 theme_override_styles/pressed = SubResource("PrimaryPressed")
 theme_override_styles/focus = SubResource("PrimaryNormal")
 
-[node name="GroundCard" type="PanelContainer" parent="ContentMargin/PageLayout/WorksiteGrid"]
+[node name="GroundCard" type="PanelContainer" parent="ConstructionWorksite/ContentMargin/PageLayout/WorksiteGrid"]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
 custom_minimum_size = Vector2(0, 130)
 theme_override_styles/panel = SubResource("GroundCard")
 
-[node name="CardContent" type="VBoxContainer" parent="ContentMargin/PageLayout/WorksiteGrid/GroundCard"]
+[node name="CardContent" type="VBoxContainer" parent="ConstructionWorksite/ContentMargin/PageLayout/WorksiteGrid/GroundCard"]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
 theme_override_constants/separation = 7
 
-[node name="CardTopLine" type="HBoxContainer" parent="ContentMargin/PageLayout/WorksiteGrid/GroundCard/CardContent"]
+[node name="CardTopLine" type="HBoxContainer" parent="ConstructionWorksite/ContentMargin/PageLayout/WorksiteGrid/GroundCard/CardContent"]
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="CardIndex" type="Label" parent="ContentMargin/PageLayout/WorksiteGrid/GroundCard/CardContent/CardTopLine"]
+[node name="CardIndex" type="Label" parent="ConstructionWorksite/ContentMargin/PageLayout/WorksiteGrid/GroundCard/CardContent/CardTopLine"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 13
 theme_override_colors/font_color = Color(0.823529, 0.631373, 0.360784, 1.0)
 text = "03  /  CONSTRUCTION TYPE"
 
-[node name="CardMark" type="Label" parent="ContentMargin/PageLayout/WorksiteGrid/GroundCard/CardContent/CardTopLine"]
+[node name="CardMark" type="Label" parent="ConstructionWorksite/ContentMargin/PageLayout/WorksiteGrid/GroundCard/CardContent/CardTopLine"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 17
 theme_override_colors/font_color = Color(0.823529, 0.631373, 0.360784, 1.0)
 horizontal_alignment = 2
 text = "✦"
 
-[node name="CardTitle" type="Label" parent="ContentMargin/PageLayout/WorksiteGrid/GroundCard/CardContent"]
+[node name="CardTitle" type="Label" parent="ConstructionWorksite/ContentMargin/PageLayout/WorksiteGrid/GroundCard/CardContent"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 25
 theme_override_colors/font_color = Color(0.956863, 0.964706, 0.980392, 1.0)
@@ -468,19 +468,19 @@ theme_override_constants/shadow_offset_x = 1
 theme_override_constants/shadow_offset_y = 3
 text = "GROUND"
 
-[node name="CardDescriptor" type="Label" parent="ContentMargin/PageLayout/WorksiteGrid/GroundCard/CardContent"]
+[node name="CardDescriptor" type="Label" parent="ConstructionWorksite/ContentMargin/PageLayout/WorksiteGrid/GroundCard/CardContent"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 15
 theme_override_colors/font_color = Color(0.86, 0.94, 1.0, 1.0)
 text = "SITE PREPARATION"
 
-[node name="CardDivider" type="ColorRect" parent="ContentMargin/PageLayout/WorksiteGrid/GroundCard/CardContent"]
+[node name="CardDivider" type="ColorRect" parent="ConstructionWorksite/ContentMargin/PageLayout/WorksiteGrid/GroundCard/CardContent"]
 custom_minimum_size = Vector2(0, 1)
 layout_mode = 2
 mouse_filter = 2
 color = Color(0.58, 0.46, 0.29, 0.3)
 
-[node name="CardDescription" type="Label" parent="ContentMargin/PageLayout/WorksiteGrid/GroundCard/CardContent"]
+[node name="CardDescription" type="Label" parent="ConstructionWorksite/ContentMargin/PageLayout/WorksiteGrid/GroundCard/CardContent"]
 layout_mode = 2
 size_flags_vertical = 3
 theme_override_font_sizes/font_size = 15
@@ -488,7 +488,7 @@ theme_override_colors/font_color = Color(0.94, 0.97, 1.0, 0.96)
 autowrap_mode = 3
 text = "Prepare, level and develop the land before construction begins."
 
-[node name="OpenWorksiteButton" type="Button" parent="ContentMargin/PageLayout/WorksiteGrid/GroundCard/CardContent"]
+[node name="OpenWorksiteButton" type="Button" parent="ConstructionWorksite/ContentMargin/PageLayout/WorksiteGrid/GroundCard/CardContent"]
 layout_mode = 2
 custom_minimum_size = Vector2(0, 54)
 size_flags_horizontal = 3
@@ -504,38 +504,38 @@ theme_override_styles/hover = SubResource("PrimaryHover")
 theme_override_styles/pressed = SubResource("PrimaryPressed")
 theme_override_styles/focus = SubResource("PrimaryNormal")
 
-[node name="BuildingCard" type="PanelContainer" parent="ContentMargin/PageLayout/WorksiteGrid"]
+[node name="BuildingCard" type="PanelContainer" parent="ConstructionWorksite/ContentMargin/PageLayout/WorksiteGrid"]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
 custom_minimum_size = Vector2(0, 130)
 theme_override_styles/panel = SubResource("BuildingCard")
 
-[node name="CardContent" type="VBoxContainer" parent="ContentMargin/PageLayout/WorksiteGrid/BuildingCard"]
+[node name="CardContent" type="VBoxContainer" parent="ConstructionWorksite/ContentMargin/PageLayout/WorksiteGrid/BuildingCard"]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
 theme_override_constants/separation = 7
 
-[node name="CardTopLine" type="HBoxContainer" parent="ContentMargin/PageLayout/WorksiteGrid/BuildingCard/CardContent"]
+[node name="CardTopLine" type="HBoxContainer" parent="ConstructionWorksite/ContentMargin/PageLayout/WorksiteGrid/BuildingCard/CardContent"]
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="CardIndex" type="Label" parent="ContentMargin/PageLayout/WorksiteGrid/BuildingCard/CardContent/CardTopLine"]
+[node name="CardIndex" type="Label" parent="ConstructionWorksite/ContentMargin/PageLayout/WorksiteGrid/BuildingCard/CardContent/CardTopLine"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 13
 theme_override_colors/font_color = Color(0.823529, 0.631373, 0.360784, 1.0)
 text = "04  /  CONSTRUCTION TYPE"
 
-[node name="CardMark" type="Label" parent="ContentMargin/PageLayout/WorksiteGrid/BuildingCard/CardContent/CardTopLine"]
+[node name="CardMark" type="Label" parent="ConstructionWorksite/ContentMargin/PageLayout/WorksiteGrid/BuildingCard/CardContent/CardTopLine"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 17
 theme_override_colors/font_color = Color(0.823529, 0.631373, 0.360784, 1.0)
 horizontal_alignment = 2
 text = "✦"
 
-[node name="CardTitle" type="Label" parent="ContentMargin/PageLayout/WorksiteGrid/BuildingCard/CardContent"]
+[node name="CardTitle" type="Label" parent="ConstructionWorksite/ContentMargin/PageLayout/WorksiteGrid/BuildingCard/CardContent"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 25
 theme_override_colors/font_color = Color(0.956863, 0.964706, 0.980392, 1.0)
@@ -546,19 +546,19 @@ theme_override_constants/shadow_offset_x = 1
 theme_override_constants/shadow_offset_y = 3
 text = "BUILDING"
 
-[node name="CardDescriptor" type="Label" parent="ContentMargin/PageLayout/WorksiteGrid/BuildingCard/CardContent"]
+[node name="CardDescriptor" type="Label" parent="ConstructionWorksite/ContentMargin/PageLayout/WorksiteGrid/BuildingCard/CardContent"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 15
 theme_override_colors/font_color = Color(0.86, 0.94, 1.0, 1.0)
 text = "STRUCTURAL DEVELOPMENT"
 
-[node name="CardDivider" type="ColorRect" parent="ContentMargin/PageLayout/WorksiteGrid/BuildingCard/CardContent"]
+[node name="CardDivider" type="ColorRect" parent="ConstructionWorksite/ContentMargin/PageLayout/WorksiteGrid/BuildingCard/CardContent"]
 custom_minimum_size = Vector2(0, 1)
 layout_mode = 2
 mouse_filter = 2
 color = Color(0.58, 0.46, 0.29, 0.3)
 
-[node name="CardDescription" type="Label" parent="ContentMargin/PageLayout/WorksiteGrid/BuildingCard/CardContent"]
+[node name="CardDescription" type="Label" parent="ConstructionWorksite/ContentMargin/PageLayout/WorksiteGrid/BuildingCard/CardContent"]
 layout_mode = 2
 size_flags_vertical = 3
 theme_override_font_sizes/font_size = 15
@@ -566,7 +566,7 @@ theme_override_colors/font_color = Color(0.94, 0.97, 1.0, 0.96)
 autowrap_mode = 3
 text = "Create and manage the buildings that bring your worksite to life."
 
-[node name="OpenWorksiteButton" type="Button" parent="ContentMargin/PageLayout/WorksiteGrid/BuildingCard/CardContent"]
+[node name="OpenWorksiteButton" type="Button" parent="ConstructionWorksite/ContentMargin/PageLayout/WorksiteGrid/BuildingCard/CardContent"]
 layout_mode = 2
 custom_minimum_size = Vector2(0, 54)
 size_flags_horizontal = 3
@@ -582,8 +582,8 @@ theme_override_styles/hover = SubResource("PrimaryHover")
 theme_override_styles/pressed = SubResource("PrimaryPressed")
 theme_override_styles/focus = SubResource("PrimaryNormal")
 
-[connection signal="pressed" from="ContentMargin/PageLayout/HeaderRow/BackToWorld" to="ConstructionWorksite" method="_on_back_button_pressed"]
-[connection signal="pressed" from="ContentMargin/PageLayout/WorksiteGrid/FenceCard/CardContent/OpenWorksiteButton" to="ConstructionWorksite" method="_on_fence_pressed"]
-[connection signal="pressed" from="ContentMargin/PageLayout/WorksiteGrid/GateCard/CardContent/OpenWorksiteButton" to="ConstructionWorksite" method="_on_gate_pressed"]
-[connection signal="pressed" from="ContentMargin/PageLayout/WorksiteGrid/GroundCard/CardContent/OpenWorksiteButton" to="ConstructionWorksite" method="_on_ground_pressed"]
-[connection signal="pressed" from="ContentMargin/PageLayout/WorksiteGrid/BuildingCard/CardContent/OpenWorksiteButton" to="ConstructionWorksite" method="_on_building_pressed"]
+[connection signal="pressed" from="ConstructionWorksite/ContentMargin/PageLayout/HeaderRow/BackToWorld" to="ConstructionWorksite" method="_on_back_button_pressed"]
+[connection signal="pressed" from="ConstructionWorksite/ContentMargin/PageLayout/WorksiteGrid/FenceCard/CardContent/OpenWorksiteButton" to="ConstructionWorksite" method="_on_fence_pressed"]
+[connection signal="pressed" from="ConstructionWorksite/ContentMargin/PageLayout/WorksiteGrid/GateCard/CardContent/OpenWorksiteButton" to="ConstructionWorksite" method="_on_gate_pressed"]
+[connection signal="pressed" from="ConstructionWorksite/ContentMargin/PageLayout/WorksiteGrid/GroundCard/CardContent/OpenWorksiteButton" to="ConstructionWorksite" method="_on_ground_pressed"]
+[connection signal="pressed" from="ConstructionWorksite/ContentMargin/PageLayout/WorksiteGrid/BuildingCard/CardContent/OpenWorksiteButton" to="ConstructionWorksite" method="_on_building_pressed"]
