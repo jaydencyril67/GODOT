@@ -2,8 +2,7 @@ extends Control
 
 signal back_requested
 
-@onready var upper_row: ScrollContainer = $ContentMargin/PageLayout/UpperRow
-@onready var lower_row: ScrollContainer = $ContentMargin/PageLayout/LowerRow
+@onready var worksite_scroll: ScrollContainer = $ContentMargin/PageLayout/WorksiteScroll
 @onready var back_button: Button = $ContentMargin/PageLayout/HeaderRow/BackToWorld
 
 func _ready() -> void:
@@ -16,14 +15,11 @@ func _input(event: InputEvent) -> void:
 		return
 
 	var drag := event as InputEventScreenDrag
-	if upper_row.get_global_rect().has_point(drag.position):
-		_scroll_from_drag(upper_row, drag.relative.x)
-		get_viewport().set_input_as_handled()
-	elif lower_row.get_global_rect().has_point(drag.position):
-		_scroll_from_drag(lower_row, drag.relative.x)
+	if worksite_scroll.get_global_rect().has_point(drag.position):
+		_scroll_from_drag(worksite_scroll, drag.relative.x)
 		get_viewport().set_input_as_handled()
 
-func _scroll_from_drag(row: ScrollContainer, drag_x: float) -> void:
-	var scroll_bar := row.get_h_scroll_bar()
+func _scroll_from_drag(scroll: ScrollContainer, drag_x: float) -> void:
+	var scroll_bar := scroll.get_h_scroll_bar()
 	var maximum := maxi(0, roundi(scroll_bar.max_value - scroll_bar.page))
-	row.scroll_horizontal = clampi(row.scroll_horizontal - roundi(drag_x), 0, maximum)
+	scroll.scroll_horizontal = clampi(scroll.scroll_horizontal - roundi(drag_x), 0, maximum)
