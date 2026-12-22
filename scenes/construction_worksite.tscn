@@ -113,8 +113,8 @@ custom_minimum_size = Vector2(0, 164)
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 0
-horizontal_scroll_mode = 0
-vertical_scroll_mode = 2
+horizontal_scroll_mode = 1
+vertical_scroll_mode = 0
 follow_focus = false
 
 [node name="UpperCards" type="HBoxContainer" parent="ContentMargin/PageLayout/UpperRow"]
@@ -194,8 +194,8 @@ custom_minimum_size = Vector2(0, 164)
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 0
-horizontal_scroll_mode = 0
-vertical_scroll_mode = 2
+horizontal_scroll_mode = 1
+vertical_scroll_mode = 0
 follow_focus = false
 
 [node name="LowerCards" type="HBoxContainer" parent="ContentMargin/PageLayout/LowerRow"]
