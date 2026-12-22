@@ -142,7 +142,7 @@ func _run() -> void:
 	if fence_body.get_child_count() != 180:
 		_fail("The 30 World plots must have six static collision spans each.")
 		return
-	var timber_material := fence_panels.material_override as StandardMaterial3D
+	var timber_material := shared_wood_material as StandardMaterial3D
 	if timber_material == null or timber_material.albedo_texture == null or timber_material.albedo_texture.resource_path != WOOD_TEXTURES[0] or not timber_material.normal_enabled or timber_material.normal_texture == null or timber_material.normal_texture.resource_path != WOOD_TEXTURES[1] or timber_material.roughness_texture == null or timber_material.roughness_texture.resource_path != WOOD_TEXTURES[2] or not timber_material.ao_enabled or timber_material.ao_texture == null or timber_material.ao_texture.resource_path != WOOD_TEXTURES[3]:
 		_fail("The wood color, normal, roughness and ambient-occlusion maps are not all applied.")
 		return
