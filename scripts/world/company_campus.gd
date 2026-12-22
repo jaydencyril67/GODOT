@@ -1335,13 +1335,10 @@ func _build_terrain_batched() -> void:
 
 
 func _build_campus_sections_batched(_progress_start: float, progress_end: float) -> void:
-	var section_root := AuthoredSceneLoader.instantiate_scene(
-		CAMPUS_LAND_PLOTS_SCENE_PATH,
-		"Campus Land Plots"
-	) as Node3D
-	if not is_instance_valid(section_root):
-		push_error("[Company Campus] The authored campus land-plots scene could not be loaded.")
-		return
+	# The retired authored Campus plot-shell scenes contained no geometry.
+	# Keep the remaining parcel metadata/runtime references without retaining
+	# those legacy scene assets; the replacement World owns its own map layout.
+	var section_root := Node3D.new()
 	section_root.name = "Campus_Sections"
 	section_root.set_meta("section_count", LAND_PARCEL_COUNT)
 	section_root.set_meta("layout", "eight_columns_four_rows")
@@ -1354,10 +1351,9 @@ func _build_campus_sections_batched(_progress_start: float, progress_end: float)
 	for section_index in range(LAND_PARCEL_COUNT):
 		var row_index := floori(float(section_index) / float(CAMPUS_GRID_COLUMNS))
 		var column_index := section_index % CAMPUS_GRID_COLUMNS
-		var section := section_root.get_node_or_null("Section_%02d" % (section_index + 1)) as Node3D
-		if not is_instance_valid(section):
-			push_error("[Company Campus] The authored campus land-plots scene is missing Section_%02d." % (section_index + 1))
-			return
+		var section := Node3D.new()
+		section.name = "Section_%02d" % (section_index + 1)
+		section_root.add_child(section)
 		var parcel_id := "LAND-%02d" % (section_index + 1)
 		var parcel_tenure := "starter_access" if section_index == 0 else "not_acquired"
 		for parcel in land_parcels:
