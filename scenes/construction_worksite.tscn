@@ -1,4 +1,4 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://scripts/construction_worksite.gd" id="1_script"]
 
@@ -43,6 +43,67 @@ corner_radius_top_left = 18
 corner_radius_top_right = 18
 corner_radius_bottom_right = 18
 corner_radius_bottom_left = 18
+
+
+[sub_resource type="StyleBoxFlat" id="FenceCard"]
+bg_color = Color(0.10, 0.17, 0.16, 1.0)
+border_color = Color(0.42, 0.76, 0.59, 0.95)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+corner_radius_top_left = 18
+corner_radius_top_right = 18
+corner_radius_bottom_right = 18
+corner_radius_bottom_left = 18
+shadow_color = Color(0.0, 0.0, 0.0, 0.34)
+shadow_size = 16
+shadow_offset = Vector2(0, 7)
+
+[sub_resource type="StyleBoxFlat" id="GateCard"]
+bg_color = Color(0.15, 0.16, 0.20, 1.0)
+border_color = Color(0.79, 0.69, 0.43, 0.95)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+corner_radius_top_left = 18
+corner_radius_top_right = 18
+corner_radius_bottom_right = 18
+corner_radius_bottom_left = 18
+shadow_color = Color(0.0, 0.0, 0.0, 0.34)
+shadow_size = 16
+shadow_offset = Vector2(0, 7)
+
+[sub_resource type="StyleBoxFlat" id="GroundCard"]
+bg_color = Color(0.19, 0.15, 0.11, 1.0)
+border_color = Color(0.72, 0.58, 0.38, 0.95)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+corner_radius_top_left = 18
+corner_radius_top_right = 18
+corner_radius_bottom_right = 18
+corner_radius_bottom_left = 18
+shadow_color = Color(0.0, 0.0, 0.0, 0.34)
+shadow_size = 16
+shadow_offset = Vector2(0, 7)
+
+[sub_resource type="StyleBoxFlat" id="BuildingCard"]
+bg_color = Color(0.10, 0.15, 0.21, 1.0)
+border_color = Color(0.48, 0.72, 0.91, 0.95)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+corner_radius_top_left = 18
+corner_radius_top_right = 18
+corner_radius_bottom_right = 18
+corner_radius_bottom_left = 18
+shadow_color = Color(0.0, 0.0, 0.0, 0.34)
+shadow_size = 16
+shadow_offset = Vector2(0, 7)
 
 [node name="ConstructionWorksite" type="Control"]
 layout_mode = 3
@@ -115,88 +176,1638 @@ size_flags_vertical = 3
 horizontal_scroll_mode = 1
 vertical_scroll_mode = 0
 follow_focus = false
-modulate = Color(1, 1, 1, 0)
 
 [node name="WorksiteCards" type="HBoxContainer" parent="ContentMargin/PageLayout/WorksiteScroll"]
 layout_mode = 2
 size_flags_vertical = 3
 theme_override_constants/separation = 18
 
+
+
 [node name="WorksiteCard01" type="Button" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards"]
 custom_minimum_size = Vector2(207.06, 0)
 layout_mode = 2
 size_flags_vertical = 3
-text = "WORKSITE 01"
+text = ""
 theme_override_colors/font_color = Color(1, 1, 1, 1)
-theme_override_colors/font_hover_color = Color(1, 1, 1, 1)
 theme_override_font_sizes/font_size = 17
-theme_override_styles/normal = SubResource("GlassNormal")
+theme_override_styles/normal = SubResource("FenceCard")
 theme_override_styles/hover = SubResource("GlassHover")
 theme_override_styles/pressed = SubResource("GlassPressed")
 theme_override_styles/focus = SubResource("GlassHover")
+
+[node name="CategoryLabel" type="Label" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards/WorksiteCard01"]
+layout_mode = 1
+anchor_left = 0.07
+anchor_top = 0.08
+anchor_right = 0.93
+anchor_bottom = 0.17
+theme_override_colors/font_color = Color(0.97, 0.98, 0.96, 1.0)
+theme_override_font_sizes/font_size = 22
+text = "FENCE"
+horizontal_alignment = 1
+vertical_alignment = 1
+mouse_filter = 2
+
+[node name="CategorySubtitle" type="Label" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards/WorksiteCard01"]
+layout_mode = 1
+anchor_left = 0.07
+anchor_top = 0.17
+anchor_right = 0.93
+anchor_bottom = 0.24
+theme_override_colors/font_color = Color(0.72, 0.79, 0.78, 1.0)
+theme_override_font_sizes/font_size = 10
+text = "TIMBER PERIMETER SYSTEM"
+horizontal_alignment = 1
+vertical_alignment = 1
+mouse_filter = 2
+
+[node name="Illustration" type="Control" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards/WorksiteCard01"]
+layout_mode = 1
+anchor_left = 0.07
+anchor_top = 0.29
+anchor_right = 0.93
+anchor_bottom = 0.77
+mouse_filter = 2
+
+[node name="FenceTopRail" type="ColorRect" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards/WorksiteCard01/Illustration"]
+layout_mode = 1
+anchor_left = 0.05
+anchor_top = 0.27
+anchor_right = 0.95
+anchor_bottom = 0.36
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+color = Color(0.70, 0.48, 0.27, 1.0)
+mouse_filter = 2
+
+[node name="FenceMiddleRail" type="ColorRect" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards/WorksiteCard01/Illustration"]
+layout_mode = 1
+anchor_left = 0.05
+anchor_top = 0.48
+anchor_right = 0.95
+anchor_bottom = 0.56
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+color = Color(0.56, 0.36, 0.20, 1.0)
+mouse_filter = 2
+
+[node name="FenceBottomRail" type="ColorRect" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards/WorksiteCard01/Illustration"]
+layout_mode = 1
+anchor_left = 0.05
+anchor_top = 0.69
+anchor_right = 0.95
+anchor_bottom = 0.76
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+color = Color(0.70, 0.48, 0.27, 1.0)
+mouse_filter = 2
+
+[node name="FencePost0" type="ColorRect" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards/WorksiteCard01/Illustration"]
+layout_mode = 1
+anchor_left = 0.07
+anchor_top = 0.13
+anchor_right = 0.14500000000000002
+anchor_bottom = 0.83
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+color = Color(0.78, 0.58, 0.34, 1.0)
+mouse_filter = 2
+
+[node name="FencePost1" type="ColorRect" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards/WorksiteCard01/Illustration"]
+layout_mode = 1
+anchor_left = 0.24000000000000002
+anchor_top = 0.13
+anchor_right = 0.315
+anchor_bottom = 0.83
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+color = Color(0.78, 0.58, 0.34, 1.0)
+mouse_filter = 2
+
+[node name="FencePost2" type="ColorRect" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards/WorksiteCard01/Illustration"]
+layout_mode = 1
+anchor_left = 0.41000000000000003
+anchor_top = 0.13
+anchor_right = 0.48500000000000004
+anchor_bottom = 0.83
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+color = Color(0.78, 0.58, 0.34, 1.0)
+mouse_filter = 2
+
+[node name="FencePost3" type="ColorRect" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards/WorksiteCard01/Illustration"]
+layout_mode = 1
+anchor_left = 0.5800000000000001
+anchor_top = 0.13
+anchor_right = 0.655
+anchor_bottom = 0.83
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+color = Color(0.78, 0.58, 0.34, 1.0)
+mouse_filter = 2
+
+[node name="FencePost4" type="ColorRect" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards/WorksiteCard01/Illustration"]
+layout_mode = 1
+anchor_left = 0.75
+anchor_top = 0.13
+anchor_right = 0.825
+anchor_bottom = 0.83
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+color = Color(0.78, 0.58, 0.34, 1.0)
+mouse_filter = 2
+
+[node name="FencePost5" type="ColorRect" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards/WorksiteCard01/Illustration"]
+layout_mode = 1
+anchor_left = 0.9200000000000002
+anchor_top = 0.13
+anchor_right = 0.9950000000000001
+anchor_bottom = 0.83
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+color = Color(0.78, 0.58, 0.34, 1.0)
+mouse_filter = 2
+
+[node name="FenceFooting0" type="ColorRect" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards/WorksiteCard01/Illustration"]
+layout_mode = 1
+anchor_left = 0.05800000000000001
+anchor_top = 0.82
+anchor_right = 0.157
+anchor_bottom = 0.91
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+color = Color(0.42, 0.45, 0.43, 1.0)
+mouse_filter = 2
+
+[node name="FenceFooting1" type="ColorRect" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards/WorksiteCard01/Illustration"]
+layout_mode = 1
+anchor_left = 0.228
+anchor_top = 0.82
+anchor_right = 0.327
+anchor_bottom = 0.91
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+color = Color(0.42, 0.45, 0.43, 1.0)
+mouse_filter = 2
+
+[node name="FenceFooting2" type="ColorRect" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards/WorksiteCard01/Illustration"]
+layout_mode = 1
+anchor_left = 0.398
+anchor_top = 0.82
+anchor_right = 0.497
+anchor_bottom = 0.91
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+color = Color(0.42, 0.45, 0.43, 1.0)
+mouse_filter = 2
+
+[node name="FenceFooting3" type="ColorRect" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards/WorksiteCard01/Illustration"]
+layout_mode = 1
+anchor_left = 0.5680000000000001
+anchor_top = 0.82
+anchor_right = 0.667
+anchor_bottom = 0.91
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+color = Color(0.42, 0.45, 0.43, 1.0)
+mouse_filter = 2
+
+[node name="FenceFooting4" type="ColorRect" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards/WorksiteCard01/Illustration"]
+layout_mode = 1
+anchor_left = 0.738
+anchor_top = 0.82
+anchor_right = 0.837
+anchor_bottom = 0.91
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+color = Color(0.42, 0.45, 0.43, 1.0)
+mouse_filter = 2
+
+[node name="FenceFooting5" type="ColorRect" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards/WorksiteCard01/Illustration"]
+layout_mode = 1
+anchor_left = 0.9080000000000001
+anchor_top = 0.82
+anchor_right = 1.0070000000000001
+anchor_bottom = 0.91
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+color = Color(0.42, 0.45, 0.43, 1.0)
+mouse_filter = 2
+
+[node name="AccentRule" type="ColorRect" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards/WorksiteCard01"]
+layout_mode = 1
+anchor_left = 0.12
+anchor_top = 0.83
+anchor_right = 0.88
+anchor_bottom = 0.835
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+color = Color(0.78, 0.84, 0.82, 0.42)
+mouse_filter = 2
+
+[node name="CardFooter" type="Label" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards/WorksiteCard01"]
+layout_mode = 1
+anchor_left = 0.07
+anchor_top = 0.87
+anchor_right = 0.93
+anchor_bottom = 0.94
+theme_override_colors/font_color = Color(0.72, 0.79, 0.78, 1.0)
+theme_override_font_sizes/font_size = 9
+text = "CONSTRUCTION  /  01"
+horizontal_alignment = 1
+vertical_alignment = 1
+mouse_filter = 2
 
 [node name="WorksiteCard02" type="Button" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards"]
 custom_minimum_size = Vector2(207.06, 0)
 layout_mode = 2
 size_flags_vertical = 3
-text = "WORKSITE 02"
+text = ""
 theme_override_colors/font_color = Color(1, 1, 1, 1)
-theme_override_colors/font_hover_color = Color(1, 1, 1, 1)
 theme_override_font_sizes/font_size = 17
-theme_override_styles/normal = SubResource("GlassNormal")
+theme_override_styles/normal = SubResource("GateCard")
 theme_override_styles/hover = SubResource("GlassHover")
 theme_override_styles/pressed = SubResource("GlassPressed")
 theme_override_styles/focus = SubResource("GlassHover")
+
+[node name="CategoryLabel" type="Label" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards/WorksiteCard02"]
+layout_mode = 1
+anchor_left = 0.07
+anchor_top = 0.08
+anchor_right = 0.93
+anchor_bottom = 0.17
+theme_override_colors/font_color = Color(0.97, 0.98, 0.96, 1.0)
+theme_override_font_sizes/font_size = 22
+text = "GATE"
+horizontal_alignment = 1
+vertical_alignment = 1
+mouse_filter = 2
+
+[node name="CategorySubtitle" type="Label" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards/WorksiteCard02"]
+layout_mode = 1
+anchor_left = 0.07
+anchor_top = 0.17
+anchor_right = 0.93
+anchor_bottom = 0.24
+theme_override_colors/font_color = Color(0.72, 0.79, 0.78, 1.0)
+theme_override_font_sizes/font_size = 10
+text = "SECURED ACCESS CONTROL"
+horizontal_alignment = 1
+vertical_alignment = 1
+mouse_filter = 2
+
+[node name="Illustration" type="Control" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards/WorksiteCard02"]
+layout_mode = 1
+anchor_left = 0.07
+anchor_top = 0.29
+anchor_right = 0.93
+anchor_bottom = 0.77
+mouse_filter = 2
+
+[node name="GateHeaderBeam" type="ColorRect" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards/WorksiteCard02/Illustration"]
+layout_mode = 1
+anchor_left = 0.04
+anchor_top = 0.12
+anchor_right = 0.96
+anchor_bottom = 0.21
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+color = Color(0.83, 0.72, 0.47, 1.0)
+mouse_filter = 2
+
+[node name="GateLeftPillar" type="ColorRect" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards/WorksiteCard02/Illustration"]
+layout_mode = 1
+anchor_left = 0.06
+anchor_top = 0.13
+anchor_right = 0.19
+anchor_bottom = 0.91
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+color = Color(0.65, 0.65, 0.61, 1.0)
+mouse_filter = 2
+
+[node name="GateRightPillar" type="ColorRect" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards/WorksiteCard02/Illustration"]
+layout_mode = 1
+anchor_left = 0.81
+anchor_top = 0.13
+anchor_right = 0.94
+anchor_bottom = 0.91
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+color = Color(0.65, 0.65, 0.61, 1.0)
+mouse_filter = 2
+
+[node name="GatePanel" type="ColorRect" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards/WorksiteCard02/Illustration"]
+layout_mode = 1
+anchor_left = 0.22
+anchor_top = 0.28
+anchor_right = 0.78
+anchor_bottom = 0.83
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+color = Color(0.30, 0.40, 0.43, 1.0)
+mouse_filter = 2
+
+[node name="GateSlat0" type="ColorRect" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards/WorksiteCard02/Illustration"]
+layout_mode = 1
+anchor_left = 0.25
+anchor_top = 0.31
+anchor_right = 0.28500000000000003
+anchor_bottom = 0.8
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+color = Color(0.74, 0.76, 0.72, 1.0)
+mouse_filter = 2
+
+[node name="GateSlat1" type="ColorRect" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards/WorksiteCard02/Illustration"]
+layout_mode = 1
+anchor_left = 0.328
+anchor_top = 0.31
+anchor_right = 0.363
+anchor_bottom = 0.8
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+color = Color(0.74, 0.76, 0.72, 1.0)
+mouse_filter = 2
+
+[node name="GateSlat2" type="ColorRect" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards/WorksiteCard02/Illustration"]
+layout_mode = 1
+anchor_left = 0.406
+anchor_top = 0.31
+anchor_right = 0.44100000000000006
+anchor_bottom = 0.8
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+color = Color(0.74, 0.76, 0.72, 1.0)
+mouse_filter = 2
+
+[node name="GateSlat3" type="ColorRect" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards/WorksiteCard02/Illustration"]
+layout_mode = 1
+anchor_left = 0.484
+anchor_top = 0.31
+anchor_right = 0.519
+anchor_bottom = 0.8
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+color = Color(0.74, 0.76, 0.72, 1.0)
+mouse_filter = 2
+
+[node name="GateSlat4" type="ColorRect" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards/WorksiteCard02/Illustration"]
+layout_mode = 1
+anchor_left = 0.562
+anchor_top = 0.31
+anchor_right = 0.5970000000000001
+anchor_bottom = 0.8
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+color = Color(0.74, 0.76, 0.72, 1.0)
+mouse_filter = 2
+
+[node name="GateSlat5" type="ColorRect" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards/WorksiteCard02/Illustration"]
+layout_mode = 1
+anchor_left = 0.64
+anchor_top = 0.31
+anchor_right = 0.675
+anchor_bottom = 0.8
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+color = Color(0.74, 0.76, 0.72, 1.0)
+mouse_filter = 2
+
+[node name="GateSlat6" type="ColorRect" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards/WorksiteCard02/Illustration"]
+layout_mode = 1
+anchor_left = 0.718
+anchor_top = 0.31
+anchor_right = 0.753
+anchor_bottom = 0.8
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+color = Color(0.74, 0.76, 0.72, 1.0)
+mouse_filter = 2
+
+[node name="GateHandle" type="ColorRect" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards/WorksiteCard02/Illustration"]
+layout_mode = 1
+anchor_left = 0.7
+anchor_top = 0.53
+anchor_right = 0.73
+anchor_bottom = 0.62
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+color = Color(0.91, 0.76, 0.39, 1.0)
+mouse_filter = 2
+
+[node name="AccentRule" type="ColorRect" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards/WorksiteCard02"]
+layout_mode = 1
+anchor_left = 0.12
+anchor_top = 0.83
+anchor_right = 0.88
+anchor_bottom = 0.835
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+color = Color(0.78, 0.84, 0.82, 0.42)
+mouse_filter = 2
+
+[node name="CardFooter" type="Label" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards/WorksiteCard02"]
+layout_mode = 1
+anchor_left = 0.07
+anchor_top = 0.87
+anchor_right = 0.93
+anchor_bottom = 0.94
+theme_override_colors/font_color = Color(0.72, 0.79, 0.78, 1.0)
+theme_override_font_sizes/font_size = 9
+text = "CONSTRUCTION  /  02"
+horizontal_alignment = 1
+vertical_alignment = 1
+mouse_filter = 2
 
 [node name="WorksiteCard03" type="Button" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards"]
 custom_minimum_size = Vector2(207.06, 0)
 layout_mode = 2
 size_flags_vertical = 3
-text = "WORKSITE 03"
+text = ""
 theme_override_colors/font_color = Color(1, 1, 1, 1)
-theme_override_colors/font_hover_color = Color(1, 1, 1, 1)
 theme_override_font_sizes/font_size = 17
-theme_override_styles/normal = SubResource("GlassNormal")
+theme_override_styles/normal = SubResource("GroundCard")
 theme_override_styles/hover = SubResource("GlassHover")
 theme_override_styles/pressed = SubResource("GlassPressed")
 theme_override_styles/focus = SubResource("GlassHover")
+
+[node name="CategoryLabel" type="Label" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards/WorksiteCard03"]
+layout_mode = 1
+anchor_left = 0.07
+anchor_top = 0.08
+anchor_right = 0.93
+anchor_bottom = 0.17
+theme_override_colors/font_color = Color(0.97, 0.98, 0.96, 1.0)
+theme_override_font_sizes/font_size = 22
+text = "GROUND"
+horizontal_alignment = 1
+vertical_alignment = 1
+mouse_filter = 2
+
+[node name="CategorySubtitle" type="Label" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards/WorksiteCard03"]
+layout_mode = 1
+anchor_left = 0.07
+anchor_top = 0.17
+anchor_right = 0.93
+anchor_bottom = 0.24
+theme_override_colors/font_color = Color(0.72, 0.79, 0.78, 1.0)
+theme_override_font_sizes/font_size = 10
+text = "SITE PREPARATION & TERRAIN"
+horizontal_alignment = 1
+vertical_alignment = 1
+mouse_filter = 2
+
+[node name="Illustration" type="Control" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards/WorksiteCard03"]
+layout_mode = 1
+anchor_left = 0.07
+anchor_top = 0.29
+anchor_right = 0.93
+anchor_bottom = 0.77
+mouse_filter = 2
+
+[node name="GroundGrassCap" type="ColorRect" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards/WorksiteCard03/Illustration"]
+layout_mode = 1
+anchor_left = 0.03
+anchor_top = 0.26
+anchor_right = 0.97
+anchor_bottom = 0.35
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+color = Color(0.38, 0.62, 0.34, 1.0)
+mouse_filter = 2
+
+[node name="GroundTopsoil" type="ColorRect" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards/WorksiteCard03/Illustration"]
+layout_mode = 1
+anchor_left = 0.03
+anchor_top = 0.35
+anchor_right = 0.97
+anchor_bottom = 0.54
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+color = Color(0.48, 0.31, 0.19, 1.0)
+mouse_filter = 2
+
+[node name="GroundSubsoil" type="ColorRect" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards/WorksiteCard03/Illustration"]
+layout_mode = 1
+anchor_left = 0.03
+anchor_top = 0.54
+anchor_right = 0.97
+anchor_bottom = 0.76
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+color = Color(0.38, 0.25, 0.17, 1.0)
+mouse_filter = 2
+
+[node name="GroundRockLayer" type="ColorRect" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards/WorksiteCard03/Illustration"]
+layout_mode = 1
+anchor_left = 0.03
+anchor_top = 0.76
+anchor_right = 0.97
+anchor_bottom = 0.9
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+color = Color(0.40, 0.43, 0.40, 1.0)
+mouse_filter = 2
+
+[node name="GrassBlade0" type="ColorRect" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards/WorksiteCard03/Illustration"]
+layout_mode = 1
+anchor_left = 0.05
+anchor_top = 0.22
+anchor_right = 0.068
+anchor_bottom = 0.27
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+color = Color(0.58, 0.78, 0.40, 1.0)
+mouse_filter = 2
+
+[node name="GrassBlade1" type="ColorRect" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards/WorksiteCard03/Illustration"]
+layout_mode = 1
+anchor_left = 0.128
+anchor_top = 0.195
+anchor_right = 0.146
+anchor_bottom = 0.27
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+color = Color(0.58, 0.78, 0.40, 1.0)
+mouse_filter = 2
+
+[node name="GrassBlade2" type="ColorRect" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards/WorksiteCard03/Illustration"]
+layout_mode = 1
+anchor_left = 0.20600000000000002
+anchor_top = 0.17
+anchor_right = 0.224
+anchor_bottom = 0.27
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+color = Color(0.58, 0.78, 0.40, 1.0)
+mouse_filter = 2
+
+[node name="GrassBlade3" type="ColorRect" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards/WorksiteCard03/Illustration"]
+layout_mode = 1
+anchor_left = 0.284
+anchor_top = 0.22
+anchor_right = 0.302
+anchor_bottom = 0.27
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+color = Color(0.58, 0.78, 0.40, 1.0)
+mouse_filter = 2
+
+[node name="GrassBlade4" type="ColorRect" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards/WorksiteCard03/Illustration"]
+layout_mode = 1
+anchor_left = 0.362
+anchor_top = 0.195
+anchor_right = 0.38
+anchor_bottom = 0.27
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+color = Color(0.58, 0.78, 0.40, 1.0)
+mouse_filter = 2
+
+[node name="GrassBlade5" type="ColorRect" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards/WorksiteCard03/Illustration"]
+layout_mode = 1
+anchor_left = 0.44
+anchor_top = 0.17
+anchor_right = 0.458
+anchor_bottom = 0.27
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+color = Color(0.58, 0.78, 0.40, 1.0)
+mouse_filter = 2
+
+[node name="GrassBlade6" type="ColorRect" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards/WorksiteCard03/Illustration"]
+layout_mode = 1
+anchor_left = 0.518
+anchor_top = 0.22
+anchor_right = 0.536
+anchor_bottom = 0.27
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+color = Color(0.58, 0.78, 0.40, 1.0)
+mouse_filter = 2
+
+[node name="GrassBlade7" type="ColorRect" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards/WorksiteCard03/Illustration"]
+layout_mode = 1
+anchor_left = 0.5960000000000001
+anchor_top = 0.195
+anchor_right = 0.6140000000000001
+anchor_bottom = 0.27
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+color = Color(0.58, 0.78, 0.40, 1.0)
+mouse_filter = 2
+
+[node name="GrassBlade8" type="ColorRect" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards/WorksiteCard03/Illustration"]
+layout_mode = 1
+anchor_left = 0.674
+anchor_top = 0.17
+anchor_right = 0.6920000000000001
+anchor_bottom = 0.27
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+color = Color(0.58, 0.78, 0.40, 1.0)
+mouse_filter = 2
+
+[node name="GrassBlade9" type="ColorRect" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards/WorksiteCard03/Illustration"]
+layout_mode = 1
+anchor_left = 0.752
+anchor_top = 0.22
+anchor_right = 0.77
+anchor_bottom = 0.27
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+color = Color(0.58, 0.78, 0.40, 1.0)
+mouse_filter = 2
+
+[node name="GrassBlade10" type="ColorRect" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards/WorksiteCard03/Illustration"]
+layout_mode = 1
+anchor_left = 0.8300000000000001
+anchor_top = 0.195
+anchor_right = 0.8480000000000001
+anchor_bottom = 0.27
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+color = Color(0.58, 0.78, 0.40, 1.0)
+mouse_filter = 2
+
+[node name="GrassBlade11" type="ColorRect" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards/WorksiteCard03/Illustration"]
+layout_mode = 1
+anchor_left = 0.908
+anchor_top = 0.17
+anchor_right = 0.926
+anchor_bottom = 0.27
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+color = Color(0.58, 0.78, 0.40, 1.0)
+mouse_filter = 2
+
+[node name="SoilStrata0" type="ColorRect" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards/WorksiteCard03/Illustration"]
+layout_mode = 1
+anchor_left = 0.1
+anchor_top = 0.4
+anchor_right = 0.18
+anchor_bottom = 0.415
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+color = Color(0.75, 0.52, 0.31, 0.8)
+mouse_filter = 2
+
+[node name="SoilStrata1" type="ColorRect" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards/WorksiteCard03/Illustration"]
+layout_mode = 1
+anchor_left = 0.23
+anchor_top = 0.48000000000000004
+anchor_right = 0.31
+anchor_bottom = 0.495
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+color = Color(0.75, 0.52, 0.31, 0.8)
+mouse_filter = 2
+
+[node name="SoilStrata2" type="ColorRect" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards/WorksiteCard03/Illustration"]
+layout_mode = 1
+anchor_left = 0.36
+anchor_top = 0.4
+anchor_right = 0.44
+anchor_bottom = 0.415
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+color = Color(0.75, 0.52, 0.31, 0.8)
+mouse_filter = 2
+
+[node name="SoilStrata3" type="ColorRect" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards/WorksiteCard03/Illustration"]
+layout_mode = 1
+anchor_left = 0.49
+anchor_top = 0.48000000000000004
+anchor_right = 0.57
+anchor_bottom = 0.495
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+color = Color(0.75, 0.52, 0.31, 0.8)
+mouse_filter = 2
+
+[node name="SoilStrata4" type="ColorRect" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards/WorksiteCard03/Illustration"]
+layout_mode = 1
+anchor_left = 0.62
+anchor_top = 0.4
+anchor_right = 0.7
+anchor_bottom = 0.415
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+color = Color(0.75, 0.52, 0.31, 0.8)
+mouse_filter = 2
+
+[node name="SoilStrata5" type="ColorRect" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards/WorksiteCard03/Illustration"]
+layout_mode = 1
+anchor_left = 0.75
+anchor_top = 0.48000000000000004
+anchor_right = 0.83
+anchor_bottom = 0.495
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+color = Color(0.75, 0.52, 0.31, 0.8)
+mouse_filter = 2
+
+[node name="SoilStrata6" type="ColorRect" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards/WorksiteCard03/Illustration"]
+layout_mode = 1
+anchor_left = 0.88
+anchor_top = 0.4
+anchor_right = 0.96
+anchor_bottom = 0.415
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+color = Color(0.75, 0.52, 0.31, 0.8)
+mouse_filter = 2
+
+[node name="AccentRule" type="ColorRect" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards/WorksiteCard03"]
+layout_mode = 1
+anchor_left = 0.12
+anchor_top = 0.83
+anchor_right = 0.88
+anchor_bottom = 0.835
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+color = Color(0.78, 0.84, 0.82, 0.42)
+mouse_filter = 2
+
+[node name="CardFooter" type="Label" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards/WorksiteCard03"]
+layout_mode = 1
+anchor_left = 0.07
+anchor_top = 0.87
+anchor_right = 0.93
+anchor_bottom = 0.94
+theme_override_colors/font_color = Color(0.72, 0.79, 0.78, 1.0)
+theme_override_font_sizes/font_size = 9
+text = "CONSTRUCTION  /  03"
+horizontal_alignment = 1
+vertical_alignment = 1
+mouse_filter = 2
 
 [node name="WorksiteCard04" type="Button" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards"]
 custom_minimum_size = Vector2(207.06, 0)
 layout_mode = 2
 size_flags_vertical = 3
-text = "WORKSITE 04"
+text = ""
 theme_override_colors/font_color = Color(1, 1, 1, 1)
-theme_override_colors/font_hover_color = Color(1, 1, 1, 1)
 theme_override_font_sizes/font_size = 17
-theme_override_styles/normal = SubResource("GlassNormal")
+theme_override_styles/normal = SubResource("BuildingCard")
 theme_override_styles/hover = SubResource("GlassHover")
 theme_override_styles/pressed = SubResource("GlassPressed")
 theme_override_styles/focus = SubResource("GlassHover")
+
+[node name="CategoryLabel" type="Label" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards/WorksiteCard04"]
+layout_mode = 1
+anchor_left = 0.07
+anchor_top = 0.08
+anchor_right = 0.93
+anchor_bottom = 0.17
+theme_override_colors/font_color = Color(0.97, 0.98, 0.96, 1.0)
+theme_override_font_sizes/font_size = 22
+text = "BUILDING"
+horizontal_alignment = 1
+vertical_alignment = 1
+mouse_filter = 2
+
+[node name="CategorySubtitle" type="Label" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards/WorksiteCard04"]
+layout_mode = 1
+anchor_left = 0.07
+anchor_top = 0.17
+anchor_right = 0.93
+anchor_bottom = 0.24
+theme_override_colors/font_color = Color(0.72, 0.79, 0.78, 1.0)
+theme_override_font_sizes/font_size = 10
+text = "STRUCTURAL DEVELOPMENT"
+horizontal_alignment = 1
+vertical_alignment = 1
+mouse_filter = 2
+
+[node name="Illustration" type="Control" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards/WorksiteCard04"]
+layout_mode = 1
+anchor_left = 0.07
+anchor_top = 0.29
+anchor_right = 0.93
+anchor_bottom = 0.77
+mouse_filter = 2
+
+[node name="BuildingShadow" type="ColorRect" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards/WorksiteCard04/Illustration"]
+layout_mode = 1
+anchor_left = 0.08
+anchor_top = 0.84
+anchor_right = 0.92
+anchor_bottom = 0.91
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+color = Color(0.04, 0.07, 0.10, 0.65)
+mouse_filter = 2
+
+[node name="BuildingTower" type="ColorRect" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards/WorksiteCard04/Illustration"]
+layout_mode = 1
+anchor_left = 0.28
+anchor_top = 0.1
+anchor_right = 0.72
+anchor_bottom = 0.86
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+color = Color(0.34, 0.46, 0.54, 1.0)
+mouse_filter = 2
+
+[node name="BuildingLeftWing" type="ColorRect" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards/WorksiteCard04/Illustration"]
+layout_mode = 1
+anchor_left = 0.12
+anchor_top = 0.4
+anchor_right = 0.29
+anchor_bottom = 0.86
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+color = Color(0.25, 0.37, 0.45, 1.0)
+mouse_filter = 2
+
+[node name="BuildingRightWing" type="ColorRect" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards/WorksiteCard04/Illustration"]
+layout_mode = 1
+anchor_left = 0.71
+anchor_top = 0.48
+anchor_right = 0.88
+anchor_bottom = 0.86
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+color = Color(0.25, 0.37, 0.45, 1.0)
+mouse_filter = 2
+
+[node name="BuildingRoofCap" type="ColorRect" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards/WorksiteCard04/Illustration"]
+layout_mode = 1
+anchor_left = 0.24
+anchor_top = 0.07
+anchor_right = 0.76
+anchor_bottom = 0.12
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+color = Color(0.72, 0.80, 0.83, 1.0)
+mouse_filter = 2
+
+[node name="TowerWindow0_0" type="ColorRect" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards/WorksiteCard04/Illustration"]
+layout_mode = 1
+anchor_left = 0.34
+anchor_top = 0.17
+anchor_right = 0.41500000000000004
+anchor_bottom = 0.222
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+color = Color(0.70, 0.83, 0.87, 1.0)
+mouse_filter = 2
+
+[node name="TowerWindow0_1" type="ColorRect" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards/WorksiteCard04/Illustration"]
+layout_mode = 1
+anchor_left = 0.485
+anchor_top = 0.17
+anchor_right = 0.5599999999999999
+anchor_bottom = 0.222
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+color = Color(0.70, 0.83, 0.87, 1.0)
+mouse_filter = 2
+
+[node name="TowerWindow0_2" type="ColorRect" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards/WorksiteCard04/Illustration"]
+layout_mode = 1
+anchor_left = 0.63
+anchor_top = 0.17
+anchor_right = 0.705
+anchor_bottom = 0.222
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+color = Color(0.70, 0.83, 0.87, 1.0)
+mouse_filter = 2
+
+[node name="TowerWindow1_0" type="ColorRect" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards/WorksiteCard04/Illustration"]
+layout_mode = 1
+anchor_left = 0.34
+anchor_top = 0.262
+anchor_right = 0.41500000000000004
+anchor_bottom = 0.314
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+color = Color(0.70, 0.83, 0.87, 1.0)
+mouse_filter = 2
+
+[node name="TowerWindow1_1" type="ColorRect" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards/WorksiteCard04/Illustration"]
+layout_mode = 1
+anchor_left = 0.485
+anchor_top = 0.262
+anchor_right = 0.5599999999999999
+anchor_bottom = 0.314
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+color = Color(0.70, 0.83, 0.87, 1.0)
+mouse_filter = 2
+
+[node name="TowerWindow1_2" type="ColorRect" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards/WorksiteCard04/Illustration"]
+layout_mode = 1
+anchor_left = 0.63
+anchor_top = 0.262
+anchor_right = 0.705
+anchor_bottom = 0.314
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+color = Color(0.70, 0.83, 0.87, 1.0)
+mouse_filter = 2
+
+[node name="TowerWindow2_0" type="ColorRect" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards/WorksiteCard04/Illustration"]
+layout_mode = 1
+anchor_left = 0.34
+anchor_top = 0.354
+anchor_right = 0.41500000000000004
+anchor_bottom = 0.40599999999999997
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+color = Color(0.70, 0.83, 0.87, 1.0)
+mouse_filter = 2
+
+[node name="TowerWindow2_1" type="ColorRect" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards/WorksiteCard04/Illustration"]
+layout_mode = 1
+anchor_left = 0.485
+anchor_top = 0.354
+anchor_right = 0.5599999999999999
+anchor_bottom = 0.40599999999999997
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+color = Color(0.70, 0.83, 0.87, 1.0)
+mouse_filter = 2
+
+[node name="TowerWindow2_2" type="ColorRect" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards/WorksiteCard04/Illustration"]
+layout_mode = 1
+anchor_left = 0.63
+anchor_top = 0.354
+anchor_right = 0.705
+anchor_bottom = 0.40599999999999997
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+color = Color(0.70, 0.83, 0.87, 1.0)
+mouse_filter = 2
+
+[node name="TowerWindow3_0" type="ColorRect" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards/WorksiteCard04/Illustration"]
+layout_mode = 1
+anchor_left = 0.34
+anchor_top = 0.44600000000000006
+anchor_right = 0.41500000000000004
+anchor_bottom = 0.49800000000000005
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+color = Color(0.70, 0.83, 0.87, 1.0)
+mouse_filter = 2
+
+[node name="TowerWindow3_1" type="ColorRect" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards/WorksiteCard04/Illustration"]
+layout_mode = 1
+anchor_left = 0.485
+anchor_top = 0.44600000000000006
+anchor_right = 0.5599999999999999
+anchor_bottom = 0.49800000000000005
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+color = Color(0.70, 0.83, 0.87, 1.0)
+mouse_filter = 2
+
+[node name="TowerWindow3_2" type="ColorRect" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards/WorksiteCard04/Illustration"]
+layout_mode = 1
+anchor_left = 0.63
+anchor_top = 0.44600000000000006
+anchor_right = 0.705
+anchor_bottom = 0.49800000000000005
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+color = Color(0.70, 0.83, 0.87, 1.0)
+mouse_filter = 2
+
+[node name="TowerWindow4_0" type="ColorRect" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards/WorksiteCard04/Illustration"]
+layout_mode = 1
+anchor_left = 0.34
+anchor_top = 0.538
+anchor_right = 0.41500000000000004
+anchor_bottom = 0.5900000000000001
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+color = Color(0.70, 0.83, 0.87, 1.0)
+mouse_filter = 2
+
+[node name="TowerWindow4_1" type="ColorRect" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards/WorksiteCard04/Illustration"]
+layout_mode = 1
+anchor_left = 0.485
+anchor_top = 0.538
+anchor_right = 0.5599999999999999
+anchor_bottom = 0.5900000000000001
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+color = Color(0.70, 0.83, 0.87, 1.0)
+mouse_filter = 2
+
+[node name="TowerWindow4_2" type="ColorRect" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards/WorksiteCard04/Illustration"]
+layout_mode = 1
+anchor_left = 0.63
+anchor_top = 0.538
+anchor_right = 0.705
+anchor_bottom = 0.5900000000000001
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+color = Color(0.70, 0.83, 0.87, 1.0)
+mouse_filter = 2
+
+[node name="TowerWindow5_0" type="ColorRect" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards/WorksiteCard04/Illustration"]
+layout_mode = 1
+anchor_left = 0.34
+anchor_top = 0.63
+anchor_right = 0.41500000000000004
+anchor_bottom = 0.682
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+color = Color(0.70, 0.83, 0.87, 1.0)
+mouse_filter = 2
+
+[node name="TowerWindow5_1" type="ColorRect" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards/WorksiteCard04/Illustration"]
+layout_mode = 1
+anchor_left = 0.485
+anchor_top = 0.63
+anchor_right = 0.5599999999999999
+anchor_bottom = 0.682
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+color = Color(0.70, 0.83, 0.87, 1.0)
+mouse_filter = 2
+
+[node name="TowerWindow5_2" type="ColorRect" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards/WorksiteCard04/Illustration"]
+layout_mode = 1
+anchor_left = 0.63
+anchor_top = 0.63
+anchor_right = 0.705
+anchor_bottom = 0.682
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+color = Color(0.70, 0.83, 0.87, 1.0)
+mouse_filter = 2
+
+[node name="TowerWindow6_0" type="ColorRect" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards/WorksiteCard04/Illustration"]
+layout_mode = 1
+anchor_left = 0.34
+anchor_top = 0.7220000000000001
+anchor_right = 0.41500000000000004
+anchor_bottom = 0.7740000000000001
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+color = Color(0.70, 0.83, 0.87, 1.0)
+mouse_filter = 2
+
+[node name="TowerWindow6_1" type="ColorRect" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards/WorksiteCard04/Illustration"]
+layout_mode = 1
+anchor_left = 0.485
+anchor_top = 0.7220000000000001
+anchor_right = 0.5599999999999999
+anchor_bottom = 0.7740000000000001
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+color = Color(0.70, 0.83, 0.87, 1.0)
+mouse_filter = 2
+
+[node name="TowerWindow6_2" type="ColorRect" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards/WorksiteCard04/Illustration"]
+layout_mode = 1
+anchor_left = 0.63
+anchor_top = 0.7220000000000001
+anchor_right = 0.705
+anchor_bottom = 0.7740000000000001
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+color = Color(0.70, 0.83, 0.87, 1.0)
+mouse_filter = 2
+
+[node name="LeftWingWindow0_0" type="ColorRect" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards/WorksiteCard04/Illustration"]
+layout_mode = 1
+anchor_left = 0.145
+anchor_top = 0.48
+anchor_right = 0.185
+anchor_bottom = 0.53
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+color = Color(0.67, 0.80, 0.84, 1.0)
+mouse_filter = 2
+
+[node name="LeftWingWindow0_1" type="ColorRect" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards/WorksiteCard04/Illustration"]
+layout_mode = 1
+anchor_left = 0.21999999999999997
+anchor_top = 0.48
+anchor_right = 0.25999999999999995
+anchor_bottom = 0.53
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+color = Color(0.67, 0.80, 0.84, 1.0)
+mouse_filter = 2
+
+[node name="LeftWingWindow1_0" type="ColorRect" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards/WorksiteCard04/Illustration"]
+layout_mode = 1
+anchor_left = 0.145
+anchor_top = 0.565
+anchor_right = 0.185
+anchor_bottom = 0.615
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+color = Color(0.67, 0.80, 0.84, 1.0)
+mouse_filter = 2
+
+[node name="LeftWingWindow1_1" type="ColorRect" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards/WorksiteCard04/Illustration"]
+layout_mode = 1
+anchor_left = 0.21999999999999997
+anchor_top = 0.565
+anchor_right = 0.25999999999999995
+anchor_bottom = 0.615
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+color = Color(0.67, 0.80, 0.84, 1.0)
+mouse_filter = 2
+
+[node name="LeftWingWindow2_0" type="ColorRect" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards/WorksiteCard04/Illustration"]
+layout_mode = 1
+anchor_left = 0.145
+anchor_top = 0.65
+anchor_right = 0.185
+anchor_bottom = 0.7000000000000001
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+color = Color(0.67, 0.80, 0.84, 1.0)
+mouse_filter = 2
+
+[node name="LeftWingWindow2_1" type="ColorRect" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards/WorksiteCard04/Illustration"]
+layout_mode = 1
+anchor_left = 0.21999999999999997
+anchor_top = 0.65
+anchor_right = 0.25999999999999995
+anchor_bottom = 0.7000000000000001
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+color = Color(0.67, 0.80, 0.84, 1.0)
+mouse_filter = 2
+
+[node name="LeftWingWindow3_0" type="ColorRect" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards/WorksiteCard04/Illustration"]
+layout_mode = 1
+anchor_left = 0.145
+anchor_top = 0.735
+anchor_right = 0.185
+anchor_bottom = 0.785
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+color = Color(0.67, 0.80, 0.84, 1.0)
+mouse_filter = 2
+
+[node name="LeftWingWindow3_1" type="ColorRect" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards/WorksiteCard04/Illustration"]
+layout_mode = 1
+anchor_left = 0.21999999999999997
+anchor_top = 0.735
+anchor_right = 0.25999999999999995
+anchor_bottom = 0.785
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+color = Color(0.67, 0.80, 0.84, 1.0)
+mouse_filter = 2
+
+[node name="RightWingWindow0_0" type="ColorRect" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards/WorksiteCard04/Illustration"]
+layout_mode = 1
+anchor_left = 0.74
+anchor_top = 0.55
+anchor_right = 0.78
+anchor_bottom = 0.5950000000000001
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+color = Color(0.67, 0.80, 0.84, 1.0)
+mouse_filter = 2
+
+[node name="RightWingWindow0_1" type="ColorRect" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards/WorksiteCard04/Illustration"]
+layout_mode = 1
+anchor_left = 0.815
+anchor_top = 0.55
+anchor_right = 0.855
+anchor_bottom = 0.5950000000000001
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+color = Color(0.67, 0.80, 0.84, 1.0)
+mouse_filter = 2
+
+[node name="RightWingWindow1_0" type="ColorRect" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards/WorksiteCard04/Illustration"]
+layout_mode = 1
+anchor_left = 0.74
+anchor_top = 0.6200000000000001
+anchor_right = 0.78
+anchor_bottom = 0.6650000000000001
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+color = Color(0.67, 0.80, 0.84, 1.0)
+mouse_filter = 2
+
+[node name="RightWingWindow1_1" type="ColorRect" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards/WorksiteCard04/Illustration"]
+layout_mode = 1
+anchor_left = 0.815
+anchor_top = 0.6200000000000001
+anchor_right = 0.855
+anchor_bottom = 0.6650000000000001
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+color = Color(0.67, 0.80, 0.84, 1.0)
+mouse_filter = 2
+
+[node name="RightWingWindow2_0" type="ColorRect" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards/WorksiteCard04/Illustration"]
+layout_mode = 1
+anchor_left = 0.74
+anchor_top = 0.6900000000000001
+anchor_right = 0.78
+anchor_bottom = 0.7350000000000001
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+color = Color(0.67, 0.80, 0.84, 1.0)
+mouse_filter = 2
+
+[node name="RightWingWindow2_1" type="ColorRect" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards/WorksiteCard04/Illustration"]
+layout_mode = 1
+anchor_left = 0.815
+anchor_top = 0.6900000000000001
+anchor_right = 0.855
+anchor_bottom = 0.7350000000000001
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+color = Color(0.67, 0.80, 0.84, 1.0)
+mouse_filter = 2
+
+[node name="RightWingWindow3_0" type="ColorRect" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards/WorksiteCard04/Illustration"]
+layout_mode = 1
+anchor_left = 0.74
+anchor_top = 0.76
+anchor_right = 0.78
+anchor_bottom = 0.805
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+color = Color(0.67, 0.80, 0.84, 1.0)
+mouse_filter = 2
+
+[node name="RightWingWindow3_1" type="ColorRect" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards/WorksiteCard04/Illustration"]
+layout_mode = 1
+anchor_left = 0.815
+anchor_top = 0.76
+anchor_right = 0.855
+anchor_bottom = 0.805
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+color = Color(0.67, 0.80, 0.84, 1.0)
+mouse_filter = 2
+
+[node name="AccentRule" type="ColorRect" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards/WorksiteCard04"]
+layout_mode = 1
+anchor_left = 0.12
+anchor_top = 0.83
+anchor_right = 0.88
+anchor_bottom = 0.835
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+color = Color(0.78, 0.84, 0.82, 0.42)
+mouse_filter = 2
+
+[node name="CardFooter" type="Label" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards/WorksiteCard04"]
+layout_mode = 1
+anchor_left = 0.07
+anchor_top = 0.87
+anchor_right = 0.93
+anchor_bottom = 0.94
+theme_override_colors/font_color = Color(0.72, 0.79, 0.78, 1.0)
+theme_override_font_sizes/font_size = 9
+text = "CONSTRUCTION  /  04"
+horizontal_alignment = 1
+vertical_alignment = 1
+mouse_filter = 2
 
 [node name="WorksiteCard05" type="Button" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards"]
 custom_minimum_size = Vector2(207.06, 0)
 layout_mode = 2
 size_flags_vertical = 3
-text = "WORKSITE 05"
+text = ""
 theme_override_colors/font_color = Color(1, 1, 1, 1)
-theme_override_colors/font_hover_color = Color(1, 1, 1, 1)
 theme_override_font_sizes/font_size = 17
 theme_override_styles/normal = SubResource("GlassNormal")
 theme_override_styles/hover = SubResource("GlassHover")
 theme_override_styles/pressed = SubResource("GlassPressed")
 theme_override_styles/focus = SubResource("GlassHover")
+
+[node name="CategoryLabel" type="Label" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards/WorksiteCard05"]
+layout_mode = 1
+anchor_left = 0.07
+anchor_top = 0.08
+anchor_right = 0.93
+anchor_bottom = 0.17
+theme_override_colors/font_color = Color(0.97, 0.98, 0.96, 1.0)
+theme_override_font_sizes/font_size = 22
+text = "WORKSITE 05"
+horizontal_alignment = 1
+vertical_alignment = 1
+mouse_filter = 2
+
+[node name="CategorySubtitle" type="Label" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards/WorksiteCard05"]
+layout_mode = 1
+anchor_left = 0.07
+anchor_top = 0.17
+anchor_right = 0.93
+anchor_bottom = 0.24
+theme_override_colors/font_color = Color(0.72, 0.79, 0.78, 1.0)
+theme_override_font_sizes/font_size = 10
+text = "AVAILABLE WORKSITE"
+horizontal_alignment = 1
+vertical_alignment = 1
+mouse_filter = 2
+
+[node name="Illustration" type="Control" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards/WorksiteCard05"]
+layout_mode = 1
+anchor_left = 0.07
+anchor_top = 0.29
+anchor_right = 0.93
+anchor_bottom = 0.77
+mouse_filter = 2
+
+[node name="AccentRule" type="ColorRect" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards/WorksiteCard05"]
+layout_mode = 1
+anchor_left = 0.12
+anchor_top = 0.83
+anchor_right = 0.88
+anchor_bottom = 0.835
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+color = Color(0.78, 0.84, 0.82, 0.42)
+mouse_filter = 2
+
+[node name="CardFooter" type="Label" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards/WorksiteCard05"]
+layout_mode = 1
+anchor_left = 0.07
+anchor_top = 0.87
+anchor_right = 0.93
+anchor_bottom = 0.94
+theme_override_colors/font_color = Color(0.72, 0.79, 0.78, 1.0)
+theme_override_font_sizes/font_size = 9
+text = "CONSTRUCTION  /  05"
+horizontal_alignment = 1
+vertical_alignment = 1
+mouse_filter = 2
 
 [node name="WorksiteCard06" type="Button" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards"]
 custom_minimum_size = Vector2(207.06, 0)
 layout_mode = 2
 size_flags_vertical = 3
-text = "WORKSITE 06"
+text = ""
 theme_override_colors/font_color = Color(1, 1, 1, 1)
-theme_override_colors/font_hover_color = Color(1, 1, 1, 1)
 theme_override_font_sizes/font_size = 17
 theme_override_styles/normal = SubResource("GlassNormal")
 theme_override_styles/hover = SubResource("GlassHover")
 theme_override_styles/pressed = SubResource("GlassPressed")
 theme_override_styles/focus = SubResource("GlassHover")
 
+[node name="CategoryLabel" type="Label" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards/WorksiteCard06"]
+layout_mode = 1
+anchor_left = 0.07
+anchor_top = 0.08
+anchor_right = 0.93
+anchor_bottom = 0.17
+theme_override_colors/font_color = Color(0.97, 0.98, 0.96, 1.0)
+theme_override_font_sizes/font_size = 22
+text = "WORKSITE 06"
+horizontal_alignment = 1
+vertical_alignment = 1
+mouse_filter = 2
+
+[node name="CategorySubtitle" type="Label" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards/WorksiteCard06"]
+layout_mode = 1
+anchor_left = 0.07
+anchor_top = 0.17
+anchor_right = 0.93
+anchor_bottom = 0.24
+theme_override_colors/font_color = Color(0.72, 0.79, 0.78, 1.0)
+theme_override_font_sizes/font_size = 10
+text = "AVAILABLE WORKSITE"
+horizontal_alignment = 1
+vertical_alignment = 1
+mouse_filter = 2
+
+[node name="Illustration" type="Control" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards/WorksiteCard06"]
+layout_mode = 1
+anchor_left = 0.07
+anchor_top = 0.29
+anchor_right = 0.93
+anchor_bottom = 0.77
+mouse_filter = 2
+
+[node name="AccentRule" type="ColorRect" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards/WorksiteCard06"]
+layout_mode = 1
+anchor_left = 0.12
+anchor_top = 0.83
+anchor_right = 0.88
+anchor_bottom = 0.835
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+color = Color(0.78, 0.84, 0.82, 0.42)
+mouse_filter = 2
+
+[node name="CardFooter" type="Label" parent="ContentMargin/PageLayout/WorksiteScroll/WorksiteCards/WorksiteCard06"]
+layout_mode = 1
+anchor_left = 0.07
+anchor_top = 0.87
+anchor_right = 0.93
+anchor_bottom = 0.94
+theme_override_colors/font_color = Color(0.72, 0.79, 0.78, 1.0)
+theme_override_font_sizes/font_size = 9
+text = "CONSTRUCTION  /  06"
+horizontal_alignment = 1
+vertical_alignment = 1
+mouse_filter = 2
