@@ -469,6 +469,10 @@ func _build_world_debug_log() -> String:
 	else:
 		report.append("PackedScene load: FAILED (load returned null)")
 	report.append("")
+	report.append("[FENCE MESH RESOURCE VALIDATION]")
+	for mesh_line in _collect_fence_mesh_resource_diagnostics():
+		report.append(mesh_line)
+	report.append("")
 	report.append("[ACTIVE TREE SEARCH]")
 	var matches := tree.root.find_children("*", "", true, false)
 	var match_count := 0
@@ -483,6 +487,44 @@ func _build_world_debug_log() -> String:
 	report.append("Camera current: %s" % str(is_instance_valid(camera) and camera.is_current()))
 	report.append("Viewport: %s" % str(get_viewport().get_visible_rect().size))
 	return "\n".join(report)
+
+
+func _collect_fence_mesh_resource_diagnostics() -> PackedStringArray:
+	var lines := PackedStringArray()
+	var mesh_resources := [
+		"res://assets/world/fence/fence_post_bevelled.obj",
+		"res://assets/world/fence/fence_rail_bevelled.obj",
+		"res://assets/world/fence/fence_picket_bevelled.obj",
+		"res://assets/world/fence/fence_decorative_board.obj"
+	]
+	for resource_path in mesh_resources:
+		lines.append("Resource: %s" % resource_path)
+		lines.append("  Exists: %s" % str(ResourceLoader.exists(resource_path)))
+		var resource := ResourceLoader.load(resource_path, "ArrayMesh", ResourceLoader.CACHE_MODE_REUSE)
+		if resource == null:
+			lines.append("  Load: FAILED (null resource)")
+			continue
+		if not resource is ArrayMesh:
+			lines.append("  Load: WRONG TYPE (%s)" % resource.get_class())
+			continue
+		var mesh := resource as ArrayMesh
+		lines.append("  Load: SUCCESS (%s)" % mesh.get_class())
+		lines.append("  Surface count: %d" % mesh.get_surface_count())
+		var total_vertices := 0
+		for surface_index in range(mesh.get_surface_count()):
+			var vertex_count := mesh.surface_get_array_len(surface_index)
+			total_vertices += vertex_count
+			lines.append("  Surface %d: vertices=%d primitive=%d" % [
+				surface_index,
+				vertex_count,
+				mesh.surface_get_primitive_type(surface_index)
+			])
+		lines.append("  Total vertices: %d" % total_vertices)
+		if mesh.get_surface_count() == 0 or total_vertices == 0:
+			lines.append("  Validation: FAILED (mesh has no renderable surface vertices)")
+		else:
+			lines.append("  Validation: PASS")
+	return lines
 
 
 func _collect_fence_diagnostic_log(node: Node) -> PackedStringArray:
