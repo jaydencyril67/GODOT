@@ -20,6 +20,7 @@ func _initialize() -> void:
 
 
 func _run_smoke_test() -> void:
+	root.size = Vector2i(1280, 720)
 	var packed := load(WORLD_SCENE) as PackedScene
 	if packed == null:
 		_fail("World.tscn did not load.")
@@ -114,8 +115,12 @@ func _run_smoke_test() -> void:
 	var phone_rect := phone_device.get_global_rect()
 	var run_rect := phone_run_button.get_global_rect()
 	var jump_rect := phone_jump_button.get_global_rect()
-	if phone_rect.position.x < run_rect.end.x or jump_rect.end.x > run_rect.position.x:
-		_fail("World controls overlap: viewport=%s phone=%s run=%s jump=%s" % [str(root.size), str(phone_rect), str(run_rect), str(jump_rect)])
+	var worksite_button := _world.find_child("OpenConstructionWorksite", true, false) as Button
+	if phone_rect.intersects(run_rect) or phone_rect.intersects(jump_rect) or jump_rect.intersects(run_rect):
+		_fail("World movement controls overlap: viewport=%s phone=%s run=%s jump=%s" % [str(root.size), str(phone_rect), str(run_rect), str(jump_rect)])
+		return
+	if worksite_button == null or worksite_button.get_global_rect().intersects(phone_screen.get_global_rect()):
+		_fail("World Construction Worksite button overlaps the moved phone screen.")
 		return
 	phone_button.emit_signal("pressed")
 	if not phone_device.visible or not phone_screen.visible:
