@@ -1,7 +1,15 @@
 extends Control
 
+signal back_requested
+
 @onready var upper_row: ScrollContainer = $ContentMargin/PageLayout/UpperRow
 @onready var lower_row: ScrollContainer = $ContentMargin/PageLayout/LowerRow
+@onready var back_button: Button = $ContentMargin/PageLayout/HeaderRow/BackToWorld
+
+func _ready() -> void:
+	back_button.pressed.connect(func() -> void:
+		back_requested.emit()
+	)
 
 func _input(event: InputEvent) -> void:
 	if not visible or not is_node_ready() or not event is InputEventScreenDrag:
