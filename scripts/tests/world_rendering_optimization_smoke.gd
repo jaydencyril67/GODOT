@@ -101,6 +101,10 @@ func _run() -> void:
 		if batch == null or batch.multimesh == null or batch.multimesh.instance_count <= 0:
 			_fail("An authored static fence geometry batch is missing or empty: " + batch_name)
 			return
+		var fence_mesh := batch.multimesh.mesh as ArrayMesh
+		if fence_mesh == null or fence_mesh.get_surface_count() != 1 or fence_mesh.surface_get_array_len(0) < 24:
+			_fail("A fence batch is not using its authored bevelled static mesh: " + batch_name)
+			return
 		if batch.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or batch.gi_mode != GeometryInstance3D.GI_MODE_DISABLED:
 			_fail("A fence geometry batch lost its low-overhead render settings: " + batch_name)
 		var geometry_material := batch.material_override as StandardMaterial3D
