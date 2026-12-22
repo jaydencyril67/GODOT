@@ -31,8 +31,8 @@ func _run_smoke_test() -> void:
 		return
 
 	root.add_child(_world)
-	await process_frame
-	await process_frame
+	for frame_index in range(32):
+		await process_frame
 
 	var sky := _world.get_node_or_null("WorldSky") as WorldEnvironment
 	if sky == null or sky.environment == null:
@@ -83,6 +83,42 @@ func _run_smoke_test() -> void:
 		if control == null or not control is Control or not (control as Control).is_visible_in_tree():
 			_fail("World startup control is missing or invisible: " + control_path)
 			return
+
+	var phone_controller := _world.get_node_or_null("WorldPhone")
+	var phone_button := _world.find_child("PhoneButton", true, false) as Button
+	var phone_device := _world.find_child("PhoneDevice", true, false) as SubViewportContainer
+	var phone_viewport := _world.find_child("CampusPhoneModelViewport", true, false) as SubViewport
+	var phone_model := _world.find_child("CampusPhoneHandsetModel", true, false) as Node3D
+	var phone_screen := _world.find_child("PhoneScreenUI", true, false) as Panel
+	var phone_home := _world.find_child("PhoneHomeScreen", true, false) as Control
+	var explore_icon := _world.find_child("ExploreAppIcon", true, false) as Button
+	if phone_controller == null or phone_button == null or phone_device == null or phone_viewport == null or phone_model == null or phone_screen == null or phone_home == null or explore_icon == null:
+		_fail("World did not load the moved Campus Phone component and its full handset UI.")
+		return
+	if phone_device.visible or phone_screen.visible or not bool(phone_device.get_meta("screen_powered", false)) or not phone_home.visible or phone_screen.get_meta("active_app") != "home":
+		_fail("The moved World phone must start closed with its powered home screen ready.")
+		return
+	var viewport_ratio := float(phone_viewport.size.x) / maxf(float(phone_viewport.size.y), 1.0)
+	if int(phone_screen.get_meta("home_app_count", 0)) != 10 or viewport_ratio < 0.49 or viewport_ratio > 0.51:
+		_fail("The moved World phone lost its ten apps or portrait handset viewport.")
+		return
+	var world_plot_buttons := _world.find_children("ExploreSectionButton_*", "Button", true, false)
+	if world_plot_buttons.size() != 30:
+		_fail("The World phone Explore app must list all thirty authored World plots.")
+		return
+	var phone_run_button := _world.find_child("RunButton", true, false) as Button
+	var phone_jump_button := _world.find_child("JumpButton", true, false) as Button
+	if phone_run_button == null or phone_jump_button == null or phone_device.position.x < phone_run_button.position.x + phone_run_button.size.x or phone_jump_button.position.x + phone_jump_button.size.x > phone_run_button.position.x:
+		_fail("World movement buttons overlap the moved phone handset or each other.")
+		return
+	phone_button.emit_signal("pressed")
+	if not phone_device.visible or not phone_screen.visible:
+		_fail("World phone launcher did not open the handset display.")
+		return
+	phone_button.emit_signal("pressed")
+	if phone_device.visible or phone_screen.visible:
+		_fail("World phone launcher did not close the handset display.")
+		return
 
 	var body := _world.get_node_or_null("WorldGround") as StaticBody3D
 	var collision := _world.get_node_or_null("WorldGround/FloorCollision") as CollisionShape3D
