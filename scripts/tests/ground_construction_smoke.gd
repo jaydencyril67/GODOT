@@ -1,15 +1,12 @@
 extends SceneTree
 
-const CampusLandPlotsScene: PackedScene = preload("res://scenes/campus_land_plots.tscn")
-
 func _initialize() -> void:
 	call_deferred("_run_test")
 
 
 func _run_test() -> void:
 	var campus_source := FileAccess.get_file_as_string("res://scripts/world/company_campus.gd")
-	var campus_plot_source := FileAccess.get_file_as_string("res://scenes/campus_land_plot.tscn")
-	var game_source := FileAccess.get_file_as_string("res://scripts/digitalworld_game.gd")
+		var game_source := FileAccess.get_file_as_string("res://scripts/digitalworld_game.gd")
 
 	for retired_token in [
 		"CAMPUS_GROUND_BASE_SCENE_PATH",
@@ -28,20 +25,12 @@ func _run_test() -> void:
 			_fail("Retired Campus environment code is still present: " + retired_token)
 			return
 
-	if campus_plot_source.contains("Plot_Ground") or campus_plot_source.contains("ground_plot_surface.tscn"):
-		_fail("The authored Campus land-plot scene still contains its retired grass floor.")
+	if campus_source.contains("res://scenes/campus_land_plots.tscn") or campus_source.contains("res://scenes/campus_land_plot.tscn"):
+		_fail("Campus still depends on a retired authored plot-shell scene.")
 		return
-
-	var campus_plots := CampusLandPlotsScene.instantiate() as Node3D
-	if not is_instance_valid(campus_plots) or campus_plots.get_child_count() != 32:
-		_fail("Retiring the old ground must not remove the 32 authored Campus plot shells.")
+	if not campus_source.contains("var section_root := Node3D.new()") or not campus_source.contains('section.name = "Section_%02d" % (section_index + 1)'):
+		_fail("Campus parcel metadata nodes are not created independently of retired scene assets.")
 		return
-	for plot_index in range(32):
-		var plot := campus_plots.get_node_or_null("Section_%02d" % (plot_index + 1)) as Node3D
-		if not is_instance_valid(plot) or plot.get_node_or_null("Plot_Ground") != null:
-			_fail("Campus plot %02d still contains its retired ground surface." % (plot_index + 1))
-			return
-	campus_plots.free()
 
 	for retired_field in [
 		'career.erase("fence_level")',
@@ -81,7 +70,7 @@ func _run_test() -> void:
 		_fail("The World scene's independent wooden fence system is missing.")
 		return
 
-	print("GROUND_CONSTRUCTION_SMOKE_TEST: PASS | campus_ground_fence_roads_retired | campus_plot_shells_preserved | world_ground_roads_fence_preserved | unrelated_progression_preserved")
+	print("GROUND_CONSTRUCTION_SMOKE_TEST: PASS | campus_ground_fence_roads_retired | campus_plot_runtime_nodes_independent | world_ground_roads_fence_preserved | unrelated_progression_preserved")
 	quit(0)
 
 
