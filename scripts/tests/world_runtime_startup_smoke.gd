@@ -59,8 +59,8 @@ func _run_smoke_test() -> void:
 		_fail("World must not use real-time environment reflections.")
 		return
 	var sunlight := _world.get_node_or_null("Sunlight") as DirectionalLight3D
-	if sunlight == null or sunlight.light_energy > 0.001 or sunlight.light_indirect_energy > 0.001 or sunlight.shadow_enabled:
-		_fail("World sun must remain present without direct lighting, indirect shine or real-time shadows.")
+	if sunlight == null or sunlight.light_energy < 0.8 or sunlight.light_indirect_energy < 0.5 or sunlight.shadow_enabled:
+		_fail("World must provide direct and indirect daytime sunlight while keeping real-time shadows disabled for mobile performance.")
 		return
 	if sky.environment.sky.radiance_size != Sky.RADIANCE_SIZE_128 or sky.environment.sky.process_mode != Sky.PROCESS_MODE_INCREMENTAL:
 		_fail("World HDRI radiance settings are not using the mobile-friendly incremental 128px configuration.")
