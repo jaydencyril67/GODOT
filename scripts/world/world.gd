@@ -265,11 +265,11 @@ func _build_world_debug_panel(parent: Control) -> void:
 	world_debug_panel.anchor_right = 1.0
 	world_debug_panel.anchor_top = 0.0
 	world_debug_panel.anchor_bottom = 0.0
-	world_debug_panel.offset_left = -310.0
+	world_debug_panel.offset_left = -350.0
 	world_debug_panel.offset_top = 12.0
 	world_debug_panel.offset_right = -12.0
-	world_debug_panel.offset_bottom = 270.0
-	world_debug_panel.custom_minimum_size = Vector2(298.0, 0.0)
+	world_debug_panel.offset_bottom = 390.0
+	world_debug_panel.custom_minimum_size = Vector2(338.0, 0.0)
 	world_debug_panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	world_debug_panel.z_index = 100
 	var panel_style := StyleBoxFlat.new()
@@ -320,14 +320,16 @@ func _refresh_world_debug_panel() -> void:
 	if not is_instance_valid(world_debug_label):
 		return
 
-	var fence := get_node_or_null("WorldPlotFenceGeometry")
+	var fence_direct := get_node_or_null("WorldPlotFenceGeometry")
+	var fence := find_child("WorldPlotFenceGeometry", true, false)
 	var fence_lines := PackedStringArray()
 	var fence_batch_total := [0]
 	var fence_instance_total := [0]
 	if is_instance_valid(fence):
 		_collect_fence_debug_status(fence, fence_lines, fence_batch_total, fence_instance_total)
 
-	var phone := get_node_or_null("WorldPhone")
+	var phone_direct := get_node_or_null("WorldPhone")
+	var phone := find_child("WorldPhone", true, false)
 	var phone_script := phone as Node
 	var phone_setup := "MISSING"
 	var phone_button_status := "MISSING"
@@ -359,13 +361,17 @@ func _refresh_world_debug_panel() -> void:
 
 	var viewport_size := get_viewport().get_visible_rect().size if is_inside_tree() else Vector2.ZERO
 	var camera_status := "CURRENT" if is_instance_valid(camera) and camera.is_current() else "NOT CURRENT"
-	var debug_text := "PHONE  %s\nButton: %s | Handset: %s\nScreen: %s | 3D model: %s\nFENCE  %s\nBatches: %d | Instances: %d\n%s\nCamera: %s | View: %dx%d" % [
+	var debug_text := "SCENE  %s\nWorld node: %s\nPHONE  %s (direct:%s)\nButton: %s | Handset: %s\nScreen: %s | 3D model: %s\nFENCE  %s (direct:%s)\nBatches: %d | Instances: %d\n%s\nCamera: %s | View: %dx%d" % [
+		get_tree().current_scene.scene_file_path if get_tree().current_scene != null else "no current scene",
+		str(get_path()),
 		phone_setup,
+		str(is_instance_valid(phone_direct)),
 		phone_button_status,
 		handset_status,
 		screen_status,
 		phone_model_status,
 		"VISIBLE" if is_instance_valid(fence) and fence.is_visible_in_tree() else "MISSING / HIDDEN",
+		str(is_instance_valid(fence_direct)),
 		fence_batch_total[0],
 		fence_instance_total[0],
 		"\n".join(fence_lines) if not fence_lines.is_empty() else "No MultiMesh batches found",
@@ -385,46 +391,82 @@ func _copy_world_debug_log() -> void:
 
 func _build_world_debug_log() -> String:
 	var report := PackedStringArray()
+	var tree := get_tree()
+	var current := tree.current_scene
 	report.append("WORLD RUNTIME DIAGNOSTIC LOG")
 	report.append("Captured: %s" % Time.get_datetime_string_from_system())
-	report.append("Scene: %s" % get_tree().current_scene.scene_file_path if get_tree().current_scene != null else "Scene: World (runtime instance)")
+	report.append("[ACTIVE SCENE]")
+	report.append("Current scene: %s" % (current.scene_file_path if is_instance_valid(current) else "NONE"))
+	report.append("Current scene root: %s" % (current.get_path() if is_instance_valid(current) else "NONE"))
+	report.append("World script node: %s | class=%s | scene_file_path=%s" % [get_path(), get_class(), scene_file_path])
+	report.append("World script: %s" % (get_script().resource_path if get_script() is Script else "NO SCRIPT"))
+	report.append("World parent: %s" % (str(get_parent().get_path()) if get_parent() != null else "NONE"))
+	report.append("World inside tree: %s | visible=%s | process_mode=%s" % [str(is_inside_tree()), str(is_visible_in_tree()), str(process_mode)])
+	report.append("World direct children: %d" % get_child_count())
+	for child in get_children():
+		report.append("  - %s <%s> visible=%s scene=%s" % [child.name, child.get_class(), str(child.is_visible_in_tree()), child.scene_file_path])
 	report.append("")
 	report.append("[WORLD PHONE]")
-	var phone := get_node_or_null("WorldPhone")
-	if not is_instance_valid(phone):
-		report.append("Controller: MISSING")
-	else:
+	var phone_direct := get_node_or_null("WorldPhone")
+	var phone := find_child("WorldPhone", true, false)
+	report.append("Direct child lookup: %s" % ("FOUND" if is_instance_valid(phone_direct) else "MISSING"))
+	report.append("Recursive lookup: %s" % ("FOUND at %s" % phone.get_path() if is_instance_valid(phone) else "MISSING"))
+	if is_instance_valid(phone):
 		report.append("Controller: %s | visible=%s | process=%s" % [phone.get_class(), str(phone.is_visible_in_tree()), str(phone.process_mode)])
+		var phone_script: Variant = phone.get_script()
+		report.append("Attached script: %s" % (phone_script.resource_path if phone_script is Script else "NONE"))
 		report.append("Setup: %s" % ("READY" if bool(phone.get("_setup_started")) else "NOT STARTED"))
 		var phone_buttons: Variant = phone.get("phone_control_buttons")
 		if phone_buttons is Array:
 			report.append("Control buttons: %d" % phone_buttons.size())
 			for item in phone_buttons:
 				if is_instance_valid(item):
-					report.append("  - %s | visible=%s | disabled=%s" % [item.name, str(item.is_visible_in_tree()), str(item.disabled) if item is Button else "n/a"])
-		var device: Variant = phone.get("phone_device")
-		report.append("Handset: %s" % ("NOT CREATED" if not is_instance_valid(device) else ("VISIBLE/OPEN" if device.is_visible_in_tree() else "HIDDEN/CLOSED")))
-		var screen: Variant = phone.get("phone_screen_ui")
-		report.append("Screen: %s" % ("NOT CREATED" if not is_instance_valid(screen) else ("VISIBLE" if screen.is_visible_in_tree() else "HIDDEN")))
-		var model: Variant = phone.get("phone_model")
-		report.append("3D handset model: %s" % ("CREATED" if is_instance_valid(model) else "NOT CREATED"))
-		var phone_viewport: Variant = phone.get("phone_viewport")
-		if is_instance_valid(phone_viewport) and phone_viewport is SubViewport:
-			report.append("Model viewport: %s | size=%s" % [phone_viewport.get_class(), str(phone_viewport.size)])
+					report.append("  - %s | visible=%s | disabled=%s" % [item.get_path(), str(item.is_visible_in_tree()), str(item.disabled) if item is Button else "n/a"])
+		for field in ["phone_device", "phone_viewport", "phone_model", "phone_screen_ui"]:
+			var value: Variant = phone.get(field)
+			report.append("%s: %s" % [field, "NULL / NOT CREATED" if not is_instance_valid(value) else "%s at %s visible=%s" % [value.get_class(), value.get_path(), str(value.is_visible_in_tree())])
+	else:
+		report.append("Controller is not present under this World node.")
+		report.append("Phone setup cannot run until the authored WorldPhone node is present.")
 	report.append("")
 	report.append("[WORLD FENCE]")
-	var fence := get_node_or_null("WorldPlotFenceGeometry")
-	if not is_instance_valid(fence):
-		report.append("Fence root: MISSING")
-	else:
+	var fence_direct := get_node_or_null("WorldPlotFenceGeometry")
+	var fence := find_child("WorldPlotFenceGeometry", true, false)
+	report.append("Direct child lookup: %s" % ("FOUND" if is_instance_valid(fence_direct) else "MISSING"))
+	report.append("Recursive lookup: %s" % ("FOUND at %s" % fence.get_path() if is_instance_valid(fence) else "MISSING"))
+	if is_instance_valid(fence):
 		report.append("Fence root: %s | visible=%s | children=%d" % [fence.get_class(), str(fence.is_visible_in_tree()), fence.get_child_count()])
 		var batches := _collect_fence_diagnostic_log(fence)
-		if batches.is_empty():
-			report.append("Render batches: NONE")
-		else:
-			report.append("Render batches: %d" % batches.size())
-			for batch_line in batches:
-				report.append(batch_line)
+		report.append("Render batches: %d" % batches.size())
+		for batch_line in batches:
+			report.append(batch_line)
+	else:
+		report.append("Fence root is not present under this World node.")
+	report.append("")
+	report.append("[WORLD RESOURCE ON DISK]")
+	var world_path := "res://scenes/World.tscn"
+	report.append("Resource exists: %s" % str(ResourceLoader.exists(world_path, "PackedScene")))
+	var packed := load(world_path) as PackedScene
+	if is_instance_valid(packed):
+		report.append("PackedScene load: SUCCESS")
+		var state := packed.get_state()
+		report.append("PackedScene serialized node count: %d" % state.get_node_count())
+		for index in range(state.get_node_count()):
+			var node_name := str(state.get_node_name(index))
+			if node_name in ["World", "WorldPhone", "WorldPlotFenceGeometry"]:
+				report.append("  - serialized node=%s path=%s type=%s" % [node_name, str(state.get_node_path(index)), str(state.get_node_type(index))])
+	else:
+		report.append("PackedScene load: FAILED (load returned null)")
+	report.append("")
+	report.append("[ACTIVE TREE SEARCH]")
+	var matches := tree.root.find_children("*", "", true, false)
+	var match_count := 0
+	for candidate in matches:
+		if candidate.name in ["World", "WorldPhone", "WorldPlotFenceGeometry"]:
+			match_count += 1
+			var candidate_script: Variant = candidate.get_script()
+			report.append("  - %s <%s> visible=%s scene=%s script=%s" % [candidate.get_path(), candidate.get_class(), str(candidate.is_visible_in_tree()), candidate.scene_file_path, candidate_script.resource_path if candidate_script is Script else "NONE"])
+	report.append("Named World/Phone/Fence nodes found in active tree: %d" % match_count)
 	report.append("")
 	report.append("[VIEW]")
 	report.append("Camera current: %s" % str(is_instance_valid(camera) and camera.is_current()))
