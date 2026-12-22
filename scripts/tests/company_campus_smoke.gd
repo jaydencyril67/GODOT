@@ -1139,8 +1139,17 @@ func _run_test_body() -> void:
 			return
 		for fence_chunk in [post_chunk, picket_chunk]:
 			wooden_chunk_count += 1
-			if fence_chunk.get_parent() != fence_visual_chunks or fence_chunk.multimesh == null or not is_equal_approx(fence_chunk.visibility_range_end, 205.0):
-				_fail("A plot fence render chunk is missing, misplaced, or does not use the intended view-distance limit.")
+			if fence_chunk.get_parent() != fence_visual_chunks or fence_chunk.multimesh == null:
+				_fail("A plot fence render chunk is missing, misplaced, or has no MultiMesh.")
+				return
+			if not is_equal_approx(fence_chunk.visibility_range_begin, 0.0) or not is_equal_approx(fence_chunk.visibility_range_end, 205.0) or not is_equal_approx(fence_chunk.visibility_range_end_margin, 12.0):
+				_fail("Every wooden fence chunk must use the explicit 205 m distance limit and 12 m culling margin.")
+				return
+			if fence_chunk.visibility_range_fade_mode != GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED or fence_chunk.ignore_occlusion_culling or fence_chunk.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or fence_chunk.gi_mode != GeometryInstance3D.GI_MODE_DISABLED:
+				_fail("Every wooden fence chunk must remain frustum/occlusion-cull eligible, avoid fade overdraw, and stay shadow/GI disabled.")
+				return
+			if not bool(fence_chunk.get_meta("distance_culling_enabled", false)) or not bool(fence_chunk.get_meta("frustum_culling_enabled", false)) or not bool(fence_chunk.get_meta("occlusion_culling_eligible", false)):
+				_fail("Every wooden fence chunk must advertise its per-chunk rendering optimization configuration.")
 				return
 		chunked_post_count += post_chunk.multimesh.instance_count
 		chunked_picket_count += picket_chunk.multimesh.instance_count
