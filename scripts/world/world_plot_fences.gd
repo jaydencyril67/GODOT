@@ -112,10 +112,13 @@ func _build_plot_fence(plot: Node3D, chunk_id: int) -> void:
 	var local_plot_centre: Vector3 = local_plot_transform.origin
 	var half_width := local_plot_transform.basis.x.length() * 0.5
 	var half_depth := local_plot_transform.basis.z.length() * 0.5
-	var plot_extent := Vector3(half_width + 1.0, FENCE_HEIGHT * 0.5 + 0.1, half_depth + 1.0)
-	var plot_bounds := AABB(local_plot_centre - plot_extent, plot_extent * 2.0)
+	var plot_bounds := AABB(
+		Vector3(local_plot_centre.x - half_width - 1.0, -0.1, local_plot_centre.z - half_depth - 1.0),
+		Vector3((half_width + 1.0) * 2.0, FENCE_HEIGHT + 0.2, (half_depth + 1.0) * 2.0)
+	)
 	if bool(_chunk_has_plot_bounds[chunk_id]):
-		_chunk_plot_bounds[chunk_id] = (_chunk_plot_bounds[chunk_id] as AABB).merge(plot_bounds)
+		var existing_bounds: AABB = _chunk_plot_bounds[chunk_id]
+		_chunk_plot_bounds[chunk_id] = existing_bounds.merge(plot_bounds)
 	else:
 		_chunk_plot_bounds[chunk_id] = plot_bounds
 		_chunk_has_plot_bounds[chunk_id] = true
