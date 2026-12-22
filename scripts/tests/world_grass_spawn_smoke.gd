@@ -22,12 +22,6 @@ const ASPHALT_COLOR := "res://Textures/Asphalt/Asphalt026C_1K-JPG_Color.jpg"
 const ASPHALT_NORMAL := "res://Textures/Asphalt/Asphalt026C_1K-JPG_NormalGL.jpg"
 const ASPHALT_ROUGHNESS := "res://Textures/Asphalt/Asphalt026C_1K-JPG_Roughness.jpg"
 const ASPHALT_AO := "res://Textures/Asphalt/Asphalt026C_1K-JPG_AmbientOcclusion.jpg"
-const WOOD_COLOR := "res://Textures/Wood/WoodFloor034_1K-JPG_Color.jpg"
-const WOOD_NORMAL := "res://Textures/Wood/WoodFloor034_1K-JPG_NormalGL.jpg"
-const WOOD_ROUGHNESS := "res://Textures/Wood/WoodFloor034_1K-JPG_Roughness.jpg"
-const WOOD_AO := "res://Textures/Wood/WoodFloor034_1K-JPG_AmbientOcclusion.jpg"
-const WOOD_MATERIAL := "res://scenes/world/world_plot_wood_material.tres"
-
 var _world: Node3D
 
 
@@ -99,115 +93,10 @@ func _run() -> void:
 			_fail("Plot position does not align with the connected street grid: " + plot_id)
 			return
 
-	var fences := _world.get_node_or_null("WorldPlotFences") as Node3D
-	if fences == null or not bool(fences.get_meta("fence_network_built", false)):
-		_fail("The shared World timber fence network did not finish building.")
+	if _world.get_node_or_null("WorldPlotFences") != null:
+		_fail("The retired World timber fence must not be present.")
 		return
-	if int(fences.get_meta("plots_fenced", 0)) != PLOT_COUNT or int(fences.get_meta("gate_opening_count", 0)) != PLOT_COUNT * 2:
-		_fail("Every World plot must have its own pair of gate openings.")
-		return
-	if not is_equal_approx(float(fences.get_meta("gate_opening_width_metres", 0.0)), 8.0) or not is_equal_approx(float(fences.get_meta("fence_height_metres", 0.0)), 2.28):
-		_fail("The wooden fence dimensions or clear gate width changed.")
-		return
-	var openings: Array = fences.get_meta("gate_openings", [])
-	if openings.size() != PLOT_COUNT * 2:
-		_fail("The fence network must expose two recorded openings for each of the 30 plots.")
-		return
-	var opening_counts: Dictionary = {}
-	for opening_value in openings:
-		var opening: Dictionary = opening_value
-		var opening_plot := str(opening.get("plot_id", ""))
-		var opening_edge := str(opening.get("edge", ""))
-		if opening_edge != "north" and opening_edge != "south":
-			_fail("Gate openings must be on the two opposing plot boundaries.")
-			return
-		if not is_equal_approx(float(opening.get("clear_width_metres", 0.0)), 8.0):
-			_fail("A gate opening is not the specified 8-metre clear width.")
-			return
-		opening_counts[opening_plot] = int(opening_counts.get(opening_plot, 0)) + 1
-	for index in range(PLOT_COUNT):
-		var expected_id := "WORLD-%02d" % (index + 1)
-		if int(opening_counts.get(expected_id, 0)) != 2:
-			_fail("The plot does not have exactly two gate openings: " + expected_id)
-			return
-	var fence_panels := fences.get_node_or_null("FencePanels") as Node3D
-	var fence_posts := fences.get_node_or_null("FencePosts") as Node3D
-	var fence_collision := fences.get_node_or_null("FenceCollision") as StaticBody3D
-	if fence_panels == null or fence_posts == null or fence_collision == null:
-		_fail("The chunked wooden panels, posts or fence collision body is missing.")
-		return
-	if fence_panels.get_child_count() != 9 or fence_posts.get_child_count() != 9 or int(fences.get_meta("fence_render_chunk_count", 0)) != 9 or int(fences.get_meta("fence_render_batch_count", 0)) != 18:
-		_fail("The World fence must retain nine local plot-cluster chunks and eighteen render batches.")
-		return
-	var shared_wood_material := load(WOOD_MATERIAL) as Material
-	var total_panel_instances := 0
-	var total_post_instances := 0
-	for chunk_index in range(9):
-		var panel_chunk := fence_panels.get_node_or_null("Chunk_%02d" % (chunk_index + 1)) as MultiMeshInstance3D
-		var post_chunk := fence_posts.get_node_or_null("Chunk_%02d" % (chunk_index + 1)) as MultiMeshInstance3D
-		if panel_chunk == null or post_chunk == null or panel_chunk.multimesh == null or post_chunk.multimesh == null:
-			_fail("A timber plot-cluster chunk is missing its panel or post MultiMesh.")
-			return
-		for batch_value in [panel_chunk, post_chunk]:
-			var batch := batch_value as MultiMeshInstance3D
-			if batch.material_override != shared_wood_material or batch.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or batch.gi_mode != GeometryInstance3D.GI_MODE_DISABLED:
-				_fail("Every World timber chunk must share the authored wood material and keep expensive shadows/GI disabled.")
-				return
-			if not is_equal_approx(batch.visibility_range_end, 260.0) or batch.visibility_range_fade_mode != GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED or batch.ignore_occlusion_culling:
-				_fail("Every World timber chunk must use distance culling and remain camera/occlusion-cull eligible.")
-				return
-			var chunk_bounds: AABB = batch.multimesh.custom_aabb
-			if chunk_bounds.size == Vector3.ZERO or chunk_bounds.size.x >= SIDE or chunk_bounds.size.z >= SIDE:
-				_fail("A timber render chunk has an empty or whole-world visibility bound.")
-				return
-		total_panel_instances += panel_chunk.multimesh.instance_count
-		total_post_instances += post_chunk.multimesh.instance_count
-	if total_panel_instances != int(fences.get_meta("fence_panel_count", -1)) or total_post_instances != int(fences.get_meta("fence_post_count", -1)) or total_panel_instances < 1000 or total_post_instances < 1000:
-		_fail("The chunked fence network did not preserve all timber panels and support posts.")
-		return
-	if fence_collision.get_child_count() != PLOT_COUNT * 6:
-		_fail("The World fence must preserve six collision spans per plot.")
-		return
-	var timber_material := load(WOOD_MATERIAL) as StandardMaterial3D
-	if timber_material == null or timber_material.albedo_texture == null or timber_material.albedo_texture.resource_path != WOOD_COLOR:
-		_fail("WoodFloor034 color texture is not assigned to the fence material.")
-		return
-	if not timber_material.normal_enabled or timber_material.normal_texture == null or timber_material.normal_texture.resource_path != WOOD_NORMAL:
-		_fail("WoodFloor034 normal map is not assigned to the fence material.")
-		return
-	if timber_material.roughness_texture == null or timber_material.roughness_texture.resource_path != WOOD_ROUGHNESS or not timber_material.ao_enabled or timber_material.ao_texture == null or timber_material.ao_texture.resource_path != WOOD_AO:
-		_fail("WoodFloor034 roughness and ambient-occlusion maps are not assigned to the fence material.")
-		return
-	var measured_openings: Dictionary = {}
-	for collision_value in fence_collision.get_children():
-		var fence_shape := collision_value as CollisionShape3D
-		if fence_shape == null or not (fence_shape.shape is BoxShape3D):
-			_fail("Every fence span must have a real BoxShape3D collision.")
-			return
-		var opening_side := str(fence_shape.get_meta("gate_opening_side", ""))
-		if opening_side == "":
-			continue
-		var group_key := str(fence_shape.get_meta("plot_id", "")) + ":" + str(fence_shape.get_meta("fence_edge", ""))
-		var group: Dictionary = measured_openings.get(group_key, {})
-		group[opening_side] = fence_shape
-		measured_openings[group_key] = group
-	if measured_openings.size() != PLOT_COUNT * 2:
-		_fail("The collision system does not preserve two distinct gate openings per plot.")
-		return
-	for group_key in measured_openings:
-		var group: Dictionary = measured_openings[group_key]
-		var before_shape := group.get("before") as CollisionShape3D
-		var after_shape := group.get("after") as CollisionShape3D
-		if before_shape == null or after_shape == null:
-			_fail("A gate opening is missing one of its two physical fence boundaries.")
-			return
-		var before_box := before_shape.shape as BoxShape3D
-		var after_box := after_shape.shape as BoxShape3D
-		var before_end := before_shape.global_position + before_shape.global_transform.basis.x.normalized() * before_box.size.x * 0.5
-		var after_start := after_shape.global_position - after_shape.global_transform.basis.x.normalized() * after_box.size.x * 0.5
-		if not is_equal_approx(before_end.distance_to(after_start), 8.0):
-			_fail("The physical collision spans do not leave an exact 8-metre clear opening: " + str(group_key))
-			return
+
 	var roads := _world.get_node_or_null("World_Asphalt_Road_Network") as Node3D
 	if roads == null:
 		_fail("The authored asphalt road scene is missing.")
@@ -257,7 +146,7 @@ func _run() -> void:
 		_fail("An old full-field grass or legacy ground node remains.")
 		return
 
-	print("WORLD_GRASS_SPAWN_SMOKE_TEST: PASS (30 authored rectangular grass plots, Grass002 PBR maps, 13 asphalt corridors, 41 authored road segments, 24-metre roads, four-sided perimeter roads, 50-hectare floor collision, 30 textured timber fences, 60 physically clear gate openings)")
+	print("WORLD_GRASS_SPAWN_SMOKE_TEST: PASS (30 authored rectangular grass plots, Grass002 PBR maps, 13 asphalt corridors, 41 authored road segments, 24-metre roads, four-sided perimeter roads, 50-hectare floor collision, World timber fence removed)")
 	_finish(0)
 
 
