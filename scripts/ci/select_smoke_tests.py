@@ -288,6 +288,7 @@ RULES: dict[str, tuple[str, ...]] = {
     ),
     "world-rendering-optimization-smoke": (
         "scenes/World.tscn",
+        "scripts/world/world_phone.gd",
         "scenes/world/world_plots.tscn",
         "scenes/world/world_plot_surface.tscn",
         "scenes/world/world_asphalt_road_network.tscn",
@@ -308,6 +309,7 @@ RULES: dict[str, tuple[str, ...]] = {
         "scripts/tests/world_runtime_startup_smoke.gd",
     ),
     "company-campus-smoke": (
+        "scripts/world/world_phone.gd",
         "scripts/core/digital_world_cache.gd",
         "scripts/world/company_campus.gd",
         "scenes/campus_land_plots.tscn",
