@@ -229,7 +229,7 @@ func _run() -> void:
 			_fail("An unrequested World ground or fence node remains: " + node_name)
 			return
 
-	print("WORLD_RENDERING_OPTIMIZATION_SMOKE_TEST: PASS (30 authored plots, Grass002 and Asphalt026C PBR, 30 textured timber fences, 60 gate openings, two MultiMesh render batches, explicit culling bounds and static collision spans)")
+	print("WORLD_RENDERING_OPTIMIZATION_SMOKE_TEST: PASS (30 authored plots, 30 textured timber fences, 60 gate openings, nine local 2x2 plot clusters, 18 MultiMesh render batches, 260 m distance and camera-frustum culling, static collision spans)")
 	_finish(0)
 
 
