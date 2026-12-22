@@ -97,16 +97,18 @@ func _run_test() -> void:
 	var controls := world.get_node_or_null("WorldControlsLayer/WorldControls") as Control
 	var duplicate_button := world.find_child("OpenConstructionWorksite", true, false)
 	var phone_controller := world.get_node_or_null("WorldPhone")
-	if controls == null or duplicate_button != null or phone_controller == null or not phone_controller.has_signal("worksite_launch_requested") or not world.has_signal("construction_worksite_requested"):
-		_fail("World must remove the duplicate top-level worksite button while retaining the phone worksite launcher.")
+	var project_icon := world.find_child("ProjectAppIcon", true, false) as Button
+	if controls == null or duplicate_button != null or phone_controller == null or project_icon == null or not phone_controller.has_signal("project_launch_requested") or not world.has_signal("construction_worksite_requested"):
+		_fail("World must remove the duplicate top-level worksite button and retain the phone Project app.")
 		return
-	var requested := [false]
-	world.connect("construction_worksite_requested", func() -> void:
-		requested[0] = true
+	var project_requested := [false]
+	phone_controller.project_launch_requested.connect(func() -> void:
+		project_requested[0] = true
 	)
-	phone_controller.worksite_launch_requested.emit("BUILDING")
-	if not requested[0]:
-		_fail("The World phone worksite launcher is not connected to its navigation signal.")
+	project_icon.pressed.emit()
+	if not project_requested[0]:
+		_fail("The phone Project app must request the Create page, not launch a worksite directly.")
+		return
 		return
 
 	var game_script := FileAccess.get_file_as_string("res://scripts/digitalworld_game.gd")
