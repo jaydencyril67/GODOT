@@ -1,0 +1,358 @@
+name: DigitalWorld HQ Custom Godot ARM64 Template (Experimental)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: digitalworld-hq-custom-godot-arm64-template
+  cancel-in-progress: false
+
+jobs:
+  build-custom-arm64-template:
+    if: \${{ github.event_name == 'workflow_dispatch' }}
+    name: Build and test custom Godot 4.8 ARM64 template
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    steps:
+      - name: Check out DigitalWorld HQ
+        uses: actions/checkout@v7
+
+      - name: Check out the exact Godot 4.8.0 source
+        uses: actions/checkout@v7
+        with:
+          repository: godotengine/godot
+          ref: 4.8-stable
+          path: godot-source
+          submodules: true
+          fetch-depth: 1
+
+      - name: Set up Java 17 for Android Gradle
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Python for the Godot SCons build
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+
+      - name: Install the pinned Android SDK and NDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          set +o pipefail
+          yes | sdkmanager --licenses
+          status=\${PIPESTATUS[1]}
+          set -o pipefail
+          if [[ "$status" -ne 0 ]]; then
+            echo "::error::Android SDK license acceptance failed."
+            exit "$status"
+          fi
+          sdkmanager \
+            "platform-tools" \
+            "platforms;android-35" \
+            "build-tools;35.0.0" \
+            "ndk;29.0.14206865"
+
+      - name: Install the matching Godot 4.8.0 command-line editor
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.8.0
+          use-dotnet: false
+          include-templates: false
+
+      - name: Verify Godot source revision and build profile
+        shell: bash
+        run: |
+          set -euo pipefail
+          actual_commit="$(git -C godot-source rev-parse HEAD)"
+          expected_commit="6b1d9928daae3867beddb1110a99468b4b09cf34"
+          if [[ "$actual_commit" != "$expected_commit" ]]; then
+            echo "::error::Godot source revision does not match the pinned 4.8.0 stable commit."
+            echo "Expected: $expected_commit"
+            echo "Actual:   $actual_commit"
+            exit 1
+          fi
+
+          godot_version="$(godot --version)"
+          case "$godot_version" in
+            4.8.0.stable*) ;;
+            *)
+              echo "::error::Expected Godot 4.8.0 stable, got: $godot_version"
+              exit 1
+              ;;
+          esac
+          echo "Godot editor: $godot_version"
+          echo "Godot source commit: $actual_commit"
+
+          python3 scripts/ci/validate_android_build_profile.py
+
+      - name: Install SCons build dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install --disable-pip-version-check "scons==4.9.1" zstandard
+          scons --version
+
+      - name: Import project resources and verify the unmodified project
+        timeout-minutes: 20
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p build/logs
+          backup="$RUNNER_TEMP/project.godot.before-custom-template-import"
+          cp project.godot "$backup"
+          restore_project() {
+            if [[ -f "$backup" ]]; then
+              cp "$backup" project.godot
+            fi
+          }
+          trap restore_project EXIT
+
+          # Bootstrap the imported font data without the custom theme reference.
+          sed -i '/^theme\/custom=/d' project.godot
+          set +e
+          godot --headless --editor --path . --import --quit 2>&1 | tee build/logs/project-import.log
+          import_status=\${PIPESTATUS[0]}
+          set -e
+          if [[ "$import_status" -ne 0 ]] || grep -Eiq '(^|[[:space:]])(ERROR:|SCRIPT ERROR:|Parse Error:|Failed to load|Failed loading|Error importing)' build/logs/project-import.log; then
+            echo "::error::Godot resource import failed."
+            exit 1
+          fi
+
+          restore_project
+          trap - EXIT
+          set +e
+          godot --headless --editor --path . --quit 2>&1 | tee build/logs/project-parse.log
+          parse_status=\${PIPESTATUS[0]}
+          set -e
+          if [[ "$parse_status" -ne 0 ]] || grep -Eiq '(^|[[:space:]])(ERROR:|SCRIPT ERROR:|Parse Error:|Failed to load|Failed loading)' build/logs/project-parse.log; then
+            echo "::error::Godot reported errors after restoring the original project settings."
+            exit 1
+          fi
+
+      - name: Smoke-test main scene and core project systems
+        timeout-minutes: 20
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          godot --headless --path . --quit-after 5 2>&1 | tee build/logs/main-scene-startup.log
+          if grep -Eiq '(^|[[:space:]])(ERROR:|SCRIPT ERROR:|Parse Error:)' build/logs/main-scene-startup.log; then
+            echo "::error::Main scene startup reported a Godot error."
+            exit 1
+          fi
+
+          run_smoke() {
+            local script_path="$1"
+            local pass_marker="$2"
+            local log_path="$3"
+            set +e
+            godot --headless --path . --script "$script_path" 2>&1 | tee "$log_path"
+            local status=\${PIPESTATUS[0]}
+            set -e
+            if [[ "$status" -ne 0 ]] || ! grep -Fq "$pass_marker" "$log_path"; then
+              echo "::error::Smoke test failed: $script_path"
+              exit 1
+            fi
+            if grep -Eiq '(^|[[:space:]])(ERROR:|SCRIPT ERROR:|Parse Error:)' "$log_path"; then
+              echo "::error::Godot reported an error during $script_path."
+              exit 1
+            fi
+          }
+
+          run_smoke \
+            scripts/tests/company_campus_smoke.gd \
+            "COMPANY_CAMPUS_SMOKE_TEST: PASS" \
+            build/logs/company-campus-smoke.log
+          run_smoke \
+            scripts/tests/world_runtime_startup_smoke.gd \
+            "WORLD_RUNTIME_STARTUP_SMOKE_TEST: PASS" \
+            build/logs/world-runtime-startup-smoke.log
+          run_smoke \
+            scripts/tests/api_client_session_smoke.gd \
+            "API_CLIENT_SESSION_SMOKE_TEST: PASS" \
+            build/logs/api-client-session-smoke.log
+
+      - name: Compile the custom ARM64 Android debug template
+        timeout-minutes: 180
+        working-directory: godot-source
+        shell: bash
+        env:
+          BUILD_PROFILE: \${{ github.workspace }}/build_profiles/digitalworld_android_arm64.gdbuild
+        run: |
+          set -euo pipefail
+          mkdir -p "$GITHUB_WORKSPACE/build/logs"
+          set +e
+          scons \
+            platform=android \
+            target=template_debug \
+            arch=arm64 \
+            generate_android_binaries=yes \
+            build_profile="$BUILD_PROFILE" \
+            -j2 2>&1 | tee "$GITHUB_WORKSPACE/build/logs/custom-engine-scons.log"
+          build_status=\${PIPESTATUS[0]}
+          set -e
+          if [[ "$build_status" -ne 0 ]]; then
+            echo "::error::Custom Godot Android template compilation failed."
+            exit "$build_status"
+          fi
+
+          grep -Fq "Using feature build profile:" "$GITHUB_WORKSPACE/build/logs/custom-engine-scons.log" || {
+            echo "::error::SCons did not confirm that it loaded the custom build profile."
+            exit 1
+          }
+          test -s bin/android_debug.apk
+          test -s bin/android_source.zip
+          unzip -Z1 bin/android_source.zip | grep -q 'libgodot_android\.so$' || {
+            echo "::error::The custom Gradle template does not contain libgodot_android.so."
+            exit 1
+          }
+          unzip -t bin/android_source.zip
+          unzip -t bin/android_debug.apk
+
+      - name: Install the custom Gradle build template for Godot 4.8.0
+        shell: bash
+        run: |
+          set -euo pipefail
+          template_version="4.8.0.stable"
+          template_dir="$HOME/.local/share/godot/export_templates/$template_version"
+          mkdir -p "$template_dir"
+          cp godot-source/bin/android_debug.apk "$template_dir/android_debug.apk"
+          cp godot-source/bin/android_source.zip "$template_dir/android_source.zip"
+          printf '%s' "$template_version" > "$template_dir/version.txt"
+          test -s "$template_dir/android_source.zip"
+          test "$(cat "$template_dir/version.txt")" = "$template_version"
+          echo "Installed custom ARM64 Gradle template for $template_version."
+
+      - name: Export a test APK using the custom engine template
+        timeout-minutes: 45
+        shell: bash
+        run: |
+          set -euo pipefail
+          grep -Fqx 'gradle_build/use_gradle_build=true' export_presets.cfg || {
+            echo "::error::The Android preset no longer uses the Gradle build template expected by this experiment."
+            exit 1
+          }
+          mkdir -p build
+          log="build/logs/custom-engine-android-export.log"
+          set +e
+          godot --headless --path . --install-android-build-template \
+            --export-debug "Android" build/DigitalWorldHQ-custom-engine-debug.apk 2>&1 | tee "$log"
+          export_status=\${PIPESTATUS[0]}
+          set -e
+          python3 .github/scripts/validate_android_export_log.py \
+            --log "$log" \
+            --apk build/DigitalWorldHQ-custom-engine-debug.apk \
+            --exit-code "$export_status"
+
+      - name: Validate APK and compare against the 119 MB release baseline
+        shell: bash
+        run: |
+          set -euo pipefail
+          apk="build/DigitalWorldHQ-custom-engine-debug.apk"
+          baseline="build/DigitalWorldHQ-v1.0.1-baseline.apk"
+          baseline_url="https://github.com/jaydencyril67/GODOT/releases/download/v1.0.1/DigitalWorldHQ.apk"
+          expected_baseline_sha="c819ec9f366d3bdb27ff71a175b4dfe4f4ff43c7b749b340605144a4df8b35cf"
+          build_tools="$ANDROID_HOME/build-tools/35.0.0"
+
+          test -s "$apk"
+          curl --fail --location --retry 3 "$baseline_url" --output "$baseline"
+          echo "$expected_baseline_sha  $baseline" | sha256sum --check
+          unzip -t "$apk"
+          "$build_tools/apksigner" verify --verbose --print-certs "$apk"
+          "$build_tools/zipalign" -c -v 4 "$apk"
+
+          badging="$("$build_tools/aapt" dump badging "$apk")"
+          printf '%s\n' "$badging"
+          package_name="$(printf '%s\n' "$badging" | awk -F"'" '/^package:/{print $2; exit}')"
+          min_sdk="$(printf '%s\n' "$badging" | awk -F"'" '/^sdkVersion:/{print $2; exit}')"
+          if [[ "$package_name" != "org.godotengine.digitalworldhq" ]]; then
+            echo "::error::Unexpected package name: $package_name"
+            exit 1
+          fi
+          if [[ -n "$min_sdk" && "$min_sdk" -gt 30 ]]; then
+            echo "::error::APK requires Android API $min_sdk; the Galaxy A02's Android 11 uses API 30."
+            exit 1
+          fi
+          unzip -Z1 "$apk" | grep -q '^lib/arm64-v8a/' || {
+            echo "::error::Custom APK is missing ARM64 native libraries."
+            exit 1
+          }
+          if unzip -Z1 "$apk" | grep -q '^lib/armeabi-v7a/'; then
+            echo "::error::Custom APK unexpectedly contains ARMv7 libraries."
+            exit 1
+          fi
+
+          mkdir -p build/native-check
+          unzip -p "$baseline" lib/arm64-v8a/libgodot_android.so > build/native-check/baseline-libgodot_android.so
+          unzip -p "$apk" lib/arm64-v8a/libgodot_android.so > build/native-check/custom-libgodot_android.so
+          test -s build/native-check/baseline-libgodot_android.so
+          test -s build/native-check/custom-libgodot_android.so
+          if cmp -s build/native-check/baseline-libgodot_android.so build/native-check/custom-libgodot_android.so; then
+            echo "::error::The exported APK contains the same Godot native library as the official baseline; custom template integration was not confirmed."
+            exit 1
+          fi
+
+          python3 - "$baseline" "$apk" build/native-check/baseline-libgodot_android.so build/native-check/custom-libgodot_android.so <<'PY'
+          import sys
+          from pathlib import Path
+
+          baseline = Path(sys.argv[1]).stat().st_size
+          custom = Path(sys.argv[2]).stat().st_size
+          baseline_lib = Path(sys.argv[3]).stat().st_size
+          custom_lib = Path(sys.argv[4]).stat().st_size
+          delta = baseline - custom
+          pct = (delta / baseline * 100.0) if baseline else 0.0
+
+          print(f"Baseline APK: {baseline:,} bytes ({baseline / 1_000_000:.2f} MB)")
+          print(f"Custom APK:   {custom:,} bytes ({custom / 1_000_000:.2f} MB)")
+          print(f"APK saving:   {delta:,} bytes ({pct:.2f}%)")
+          print(f"Baseline libgodot_android.so: {baseline_lib:,} bytes")
+          print(f"Custom libgodot_android.so:   {custom_lib:,} bytes")
+          if delta > 0:
+              print("RESULT: The experimental APK is smaller than v1.0.1.")
+          elif delta < 0:
+              print("RESULT: The experimental APK is larger than v1.0.1; review before considering adoption.")
+          else:
+              print("RESULT: The experimental APK is the same size as v1.0.1.")
+          PY
+
+          sha256sum "$apk" > "$apk.sha256"
+          {
+            echo "Baseline release: v1.0.1"
+            echo "Baseline SHA-256: $expected_baseline_sha"
+            stat -c "Baseline APK bytes: %s" "$baseline"
+            stat -c "Custom APK bytes: %s" "$apk"
+            sha256sum "$apk"
+          } | tee build/size-comparison.txt
+
+      - name: Upload experimental APK and custom templates (no release publishing)
+        uses: actions/upload-artifact@v4
+        with:
+          name: digitalworld-hq-custom-arm64-engine-test-\${{ github.run_number }}
+          path: |
+            build/DigitalWorldHQ-custom-engine-debug.apk
+            build/DigitalWorldHQ-custom-engine-debug.apk.sha256
+            build/size-comparison.txt
+            godot-source/bin/android_debug.apk
+            godot-source/bin/android_source.zip
+            build_profiles/digitalworld_android_arm64.gdbuild
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Upload diagnostic logs if the experiment fails
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: digitalworld-hq-custom-arm64-engine-logs-\${{ github.run_number }}
+          path: build/logs/
+          if-no-files-found: ignore
+          retention-days: 7
