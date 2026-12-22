@@ -3130,8 +3130,6 @@ func _create_company() -> void:
 	_normalize_phone_identity()
 	if not career.has("balance"):
 		career["balance"] = STARTING_COMPANY_BALANCE
-	career.erase("owned_security_buildings")
-	career.erase("pending_security_building")
 	if not career.has("development_start_balance_applied"):
 		career["development_start_balance_applied"] = true
 	if not career.has("game_date_unix"):
