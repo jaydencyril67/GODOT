@@ -159,7 +159,8 @@ func _add_fence_span(
 	var collision_start_diameter := GATE_POST_DIAMETER if gate_at_start else POST_DIAMETER
 	var collision_end_diameter := GATE_POST_DIAMETER if gate_at_end else POST_DIAMETER
 	var collision_length := span_length + (collision_start_diameter + collision_end_diameter) * 0.5
-	var collision_centre := (span_start + span_end) * 0.5 + Vector3.UP * (FENCE_HEIGHT * 0.5)
+	var endpoint_offset := (collision_end_diameter - collision_start_diameter) * 0.25
+	var collision_centre := (span_start + span_end) * 0.5 + direction * endpoint_offset + Vector3.UP * (FENCE_HEIGHT * 0.5)
 	var collision_basis := Basis(direction, Vector3.UP, outward).orthonormalized()
 	var collision_transform := global_transform.affine_inverse() * Transform3D(collision_basis, collision_centre)
 	var opening_side := "before" if gate_at_end else ("after" if gate_at_start else "")
