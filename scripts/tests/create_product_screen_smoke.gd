@@ -57,7 +57,7 @@ func _run_test() -> void:
 		return
 	var create_card_style := create_card.get_theme_stylebox("panel") as StyleBoxFlat
 	var worksite_card_style := worksite_card.get_theme_stylebox("panel") as StyleBoxFlat
-	if create_card_style == null or worksite_card_style == null or create_card_style.bg_color != worksite_card_style.bg_color or create_card_style.border_color != worksite_card_style.border_color or create_card_style.get_corner_radius(CORNER_TOP_LEFT) != worksite_card_style.get_corner_radius(CORNER_TOP_LEFT):
+	if create_card_style == null or worksite_card_style == null or create_card_style.bg_color != worksite_card_style.bg_color or create_card_style.border_color != worksite_card_style.border_color or create_card_style.corner_radius_top_left != worksite_card_style.corner_radius_top_left:
 		_fail("Create category cards must match the Construction Worksite card surface, border and corner styling.")
 		return
 	if back_button.custom_minimum_size != worksite_back.custom_minimum_size or back_button.get_theme_font_size("font_size") != worksite_back.get_theme_font_size("font_size") or create_title.get_theme_font_size("font_size") != worksite_title.get_theme_font_size("font_size") or create_action.get_theme_font_size("font_size") != worksite_action.get_theme_font_size("font_size") or create_action.custom_minimum_size.y != worksite_action.custom_minimum_size.y:
