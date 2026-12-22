@@ -15,7 +15,6 @@ KNOWN_SHUTDOWN_DIAGNOSTIC = (
     'ERROR: EditorSettings not instantiated yet when getting setting '
     '"export/android/shutdown_adb_on_exit".'
 )
-KNOWN_MESH_VERTEX_DATA_DIAGNOSTIC = 'ERROR: Condition "!d.has("vertex_data")" is true.'
 
 FATAL_PATTERNS = (
     re.compile(r"\bERROR\s*:", re.IGNORECASE),
@@ -78,30 +77,6 @@ def inspect_export(log_text: str, exit_code: int, apk_exists: bool) -> tuple[lis
                 )
             continue
 
-        if KNOWN_MESH_VERTEX_DATA_DIAGNOSTIC in line:
-            # Godot 4.8 can emit this exact mesh-serialization diagnostic while
-            # exporting project resources and still finish the Gradle build.
-            # Treat it as non-fatal only when the process exited cleanly, the
-            # APK exists, and both completion markers occur after the message.
-            # The workflow's following APK verification step remains mandatory.
-            if (
-                exit_code == 0
-                and apk_exists
-                and index < last_build_complete
-                and index < last_export_done
-            ):
-                notices.append(
-                    "Tolerated the exact Godot mesh vertex_data serialization diagnostic "
-                    "because Godot and Gradle both completed and a non-empty APK exists; "
-                    "the next workflow step must still validate the APK."
-                )
-            else:
-                problems.append(
-                    f"Godot mesh vertex_data diagnostic was not safely ignorable "
-                    f"at log line {index + 1}: {line.strip()}"
-                )
-            continue
-
         if any(pattern.search(line) for pattern in FATAL_PATTERNS):
             problems.append(f"Fatal build output at log line {index + 1}: {line.strip()}")
 
@@ -111,7 +86,6 @@ def inspect_export(log_text: str, exit_code: int, apk_exists: bool) -> tuple[lis
 def run_self_tests() -> int:
     """Exercise the narrow false-positive allowance and genuine failure cases."""
     successful_log = """[ 18% ] export | Exporting project files...
-ERROR: Condition "!d.has("vertex_data")" is true.
 [ 99% ] export | Build complete.
 [ DONE ] export
 WARNING: Scan thread aborted...
@@ -121,14 +95,22 @@ WARNING: 1 ObjectDB instance was leaked at exit (run with --verbose for details)
 """
     cases = [
         (
-            "allows the exact mesh serialization diagnostic only after a completed export with an APK",
+            "allows a completed export with only the known post-export shutdown diagnostic",
             successful_log,
             0,
             True,
             True,
         ),
         (
-            "rejects an unrelated Godot error even when the known mesh diagnostic is present",
+            "rejects the Godot mesh vertex_data serialization diagnostic even when export completes",
+            'ERROR: Condition "!d.has("vertex_data")" is true.\\n'
+            "[ 99% ] export | Build complete.\\n[ DONE ] export\\n",
+            0,
+            True,
+            False,
+        ),
+        (
+            "rejects an unrelated Godot error even when the known post-export shutdown diagnostic is present",
             successful_log + "ERROR: Failed to load required project resource.\n",
             0,
             True,
@@ -150,7 +132,7 @@ WARNING: 1 ObjectDB instance was leaked at exit (run with --verbose for details)
             False,
         ),
         (
-            "rejects the mesh diagnostic when the APK is missing",
+            "rejects a missing APK even after export completion",
             successful_log,
             0,
             False,
