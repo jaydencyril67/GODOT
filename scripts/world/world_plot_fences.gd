@@ -318,7 +318,8 @@ func _get_chunk_centre(chunk_id: int) -> Vector3:
 	var positions: Array = _chunk_plot_positions[chunk_id]
 	var centre := Vector3.ZERO
 	for position_value in positions:
-		centre += position_value as Vector3
+		var plot_position: Vector3 = position_value
+		centre += plot_position
 	return centre / maxf(float(positions.size()), 1.0)
 
 
