@@ -165,40 +165,40 @@ jobs:
           test -x "$ANDROID_HOME/build-tools/35.0.0/zipalign"
           test -x "$ANDROID_HOME/build-tools/35.0.0/aapt"
 
-      - name: Configure resilient Maven repositories
+      - name: Configure reliable Maven repositories
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p "$HOME/.gradle/init.d"
-          cat > "$HOME/.gradle/init.d/00-maven-mirrors.gradle" <<'GRADLE'
-          def centralMirror = 'https://maven.aliyun.com/repository/central'
-          def googleMirror = 'https://maven.aliyun.com/repository/google'
-          def pluginMirror = 'https://maven.aliyun.com/repository/gradle-plugin'
+          cat > "$HOME/.gradle/init.d/00-maven-repositories.gradle" <<'GRADLE'
+          def googleRepo = 'https://dl.google.com/dl/android/maven2'
+          def centralRepo = 'https://repo.maven.apache.org/maven2'
+          def pluginRepo = 'https://plugins.gradle.org/m2'
 
           gradle.beforeSettings { settings ->
               settings.pluginManagement.repositories {
-                  maven { url = uri(pluginMirror) }
-                  maven { url = uri(googleMirror) }
-                  maven { url = uri(centralMirror) }
+                  maven { url = uri(googleRepo) }
+                  maven { url = uri(pluginRepo) }
+                  maven { url = uri(centralRepo) }
               }
               settings.dependencyResolutionManagement.repositories {
-                  maven { url = uri(googleMirror) }
-                  maven { url = uri(centralMirror) }
+                  maven { url = uri(googleRepo) }
+                  maven { url = uri(centralRepo) }
               }
           }
 
           allprojects {
               buildscript.repositories {
-                  maven { url = uri(googleMirror) }
-                  maven { url = uri(centralMirror) }
+                  maven { url = uri(googleRepo) }
+                  maven { url = uri(centralRepo) }
               }
               repositories {
-                  maven { url = uri(googleMirror) }
-                  maven { url = uri(centralMirror) }
+                  maven { url = uri(googleRepo) }
+                  maven { url = uri(centralRepo) }
               }
           }
           GRADLE
-          echo "Configured Google and Maven Central mirrors before default repositories."
+          echo "Configured the official Google Maven repository and Maven Central."
 
       - name: Import project resources
         timeout-minutes: 15
