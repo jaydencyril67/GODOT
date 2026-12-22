@@ -106,6 +106,14 @@ func _run_smoke_test() -> void:
 	if phone_controller == null or phone_button == null or phone_device == null or phone_viewport == null or phone_model == null or phone_screen == null or phone_home == null or explore_icon == null:
 		_fail("World did not load the moved Campus Phone component and its full handset UI.")
 		return
+	var debug_panel := _world.find_child("WorldRuntimeDebugPanel", true, false) as PanelContainer
+	var debug_label := _world.find_child("WorldRuntimeDebugText", true, false) as Label
+	if debug_panel == null or debug_label == null or not debug_panel.is_visible_in_tree():
+		_fail("The World phone and fence runtime debug panel is missing or invisible.")
+		return
+	if not debug_label.text.contains("PHONE") or not debug_label.text.contains("FENCE") or not debug_label.text.contains("Batches: 4"):
+		_fail("The World runtime debug panel is not reporting the live phone and four fence render batches: " + debug_label.text)
+		return
 	if phone_device.visible or phone_screen.visible or not bool(phone_device.get_meta("screen_powered", false)) or not phone_home.visible or phone_screen.get_meta("active_app") != "home":
 		_fail("The moved World phone must start closed with its powered home screen ready.")
 		return
