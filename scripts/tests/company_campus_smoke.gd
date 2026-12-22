@@ -1777,6 +1777,7 @@ func _run_test_body() -> void:
 	if not bool(campus.call("set_land_parcel_access", "LAND-07", false, "not_acquired")):
 		_fail("The parcel access API could not re-lock an inactive parcel.")
 		return
+	phone_controller.call("_refresh_explore_section_buttons")
 	var relocked_seventh_gate_count := 0
 	for gate_value in property_gates.get_children():
 		var gate := gate_value as StaticBody3D
