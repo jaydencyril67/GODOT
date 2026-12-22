@@ -1142,8 +1142,8 @@ func _run_test_body() -> void:
 			if fence_chunk.get_parent() != fence_visual_chunks or fence_chunk.multimesh == null:
 				_fail("A plot fence render chunk is missing, misplaced, or has no MultiMesh.")
 				return
-			if not is_equal_approx(fence_chunk.visibility_range_begin, 0.0) or not is_equal_approx(fence_chunk.visibility_range_end, 205.0) or not is_equal_approx(fence_chunk.visibility_range_end_margin, 12.0):
-				_fail("Every wooden fence chunk must use the explicit 205 m distance limit and 12 m culling margin.")
+			if not is_equal_approx(fence_chunk.visibility_range_begin, 0.0) or not is_equal_approx(fence_chunk.visibility_range_end, 160.0) or not is_equal_approx(fence_chunk.visibility_range_end_margin, 12.0):
+				_fail("Every wooden fence chunk must use the explicit 160 m distance limit and 12 m culling margin.")
 				return
 			if fence_chunk.visibility_range_fade_mode != GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED or fence_chunk.ignore_occlusion_culling or fence_chunk.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or fence_chunk.gi_mode != GeometryInstance3D.GI_MODE_DISABLED:
 				_fail("Every wooden fence chunk must remain frustum/occlusion-cull eligible, avoid fade overdraw, and stay shadow/GI disabled.")
