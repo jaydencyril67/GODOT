@@ -1,6 +1,6 @@
 extends Node3D
 ## Shared, mobile-friendly timber fencing for all authored World plots.
-## The complete 30-plot fence network is rendered in two MultiMesh batches.
+## Nine local 2x2-plot clusters each use one panel and one post MultiMesh batch.
 
 const WOOD_MATERIAL: StandardMaterial3D = preload("res://scenes/world/world_plot_wood_material.tres")
 
