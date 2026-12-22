@@ -109,7 +109,12 @@ func _run_test() -> void:
 		return
 	var world := world_scene.instantiate()
 	root.add_child(world)
-	await process_frame
+	# WorldPhone builds its authored-in-code screen in bounded asynchronous batches.
+	# Wait for the actual Project app control rather than sampling it one frame too early.
+	for frame_index in range(120):
+		if world.find_child("ProjectAppIcon", true, false) != null:
+			break
+		await process_frame
 	var controls := world.get_node_or_null("WorldControlsLayer/WorldControls") as Control
 	var duplicate_button := world.find_child("OpenConstructionWorksite", true, false)
 	var phone_controller := world.get_node_or_null("WorldPhone")
