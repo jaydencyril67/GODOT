@@ -6,7 +6,7 @@ func _initialize() -> void:
 
 func _run_test() -> void:
 	var campus_source := FileAccess.get_file_as_string("res://scripts/world/company_campus.gd")
-		var game_source := FileAccess.get_file_as_string("res://scripts/digitalworld_game.gd")
+	var game_source := FileAccess.get_file_as_string("res://scripts/digitalworld_game.gd")
 
 	for retired_token in [
 		"CAMPUS_GROUND_BASE_SCENE_PATH",
