@@ -583,7 +583,7 @@ theme_override_styles/pressed = SubResource("PrimaryPressed")
 theme_override_styles/focus = SubResource("PrimaryNormal")
 
 [connection signal="pressed" from="ContentMargin/PageLayout/HeaderRow/BackToWorld" to="ConstructionWorksite" method="_on_back_button_pressed"]
-[connection signal="pressed" from="ContentMargin/PageLayout/WorksiteGrid/FenceCard/CardContent/OpenWorksiteButton" to="." method="_on_fence_pressed"]
-[connection signal="pressed" from="ContentMargin/PageLayout/WorksiteGrid/GateCard/CardContent/OpenWorksiteButton" to="." method="_on_gate_pressed"]
-[connection signal="pressed" from="ContentMargin/PageLayout/WorksiteGrid/GroundCard/CardContent/OpenWorksiteButton" to="." method="_on_ground_pressed"]
-[connection signal="pressed" from="ContentMargin/PageLayout/WorksiteGrid/BuildingCard/CardContent/OpenWorksiteButton" to="." method="_on_building_pressed"]
+[connection signal="pressed" from="ContentMargin/PageLayout/WorksiteGrid/FenceCard/CardContent/OpenWorksiteButton" to="ConstructionWorksite" method="_on_fence_pressed"]
+[connection signal="pressed" from="ContentMargin/PageLayout/WorksiteGrid/GateCard/CardContent/OpenWorksiteButton" to="ConstructionWorksite" method="_on_gate_pressed"]
+[connection signal="pressed" from="ContentMargin/PageLayout/WorksiteGrid/GroundCard/CardContent/OpenWorksiteButton" to="ConstructionWorksite" method="_on_ground_pressed"]
+[connection signal="pressed" from="ContentMargin/PageLayout/WorksiteGrid/BuildingCard/CardContent/OpenWorksiteButton" to="ConstructionWorksite" method="_on_building_pressed"]
