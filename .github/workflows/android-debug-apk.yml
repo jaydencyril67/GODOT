@@ -45,13 +45,13 @@ jobs:
       - name: Check out project
         uses: actions/checkout@v4
 
-      - name: Calculate next DigitalWorld HQ release version
+      - name: Calculate next DigitalWorld HQ release version and Android version code
         id: version
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          gh release list --limit 1000 --json tagName,isDraft,isPrerelease > releases.json
+          gh release list --limit 1000 --json tagName,isDraft,isPrerelease,body > releases.json
           python3 - <<'PY'
           import json
           import os
@@ -60,16 +60,22 @@ jobs:
 
           releases = json.loads(Path("releases.json").read_text())
           versions = []
+          version_codes = []
+
           for release in releases:
               if release.get("isDraft") or release.get("isPrerelease"):
                   continue
-              match = re.fullmatch(r"v?(\d+)\.(\d+)\.(\d+)", release.get("tagName", ""))
+
+              match = re.fullmatch(r"v?(\\d+)\\.(\\d+)\\.(\\d+)", release.get("tagName", ""))
               if match:
                   versions.append(tuple(map(int, match.groups())))
 
-          if not versions:
-              next_version = (1, 0, 0)
-          else:
+              body = release.get("body") or ""
+              code_match = re.search(r"(?im)^Android version code:\\s*(\\d+)\\s*$", body)
+              if code_match:
+                  version_codes.append(int(code_match.group(1)))
+
+          if versions:
               major, minor, patch = max(versions)
               if patch < 9:
                   patch += 1
@@ -81,11 +87,18 @@ jobs:
                       minor = 0
                       major += 1
               next_version = (major, minor, patch)
+          else:
+              next_version = (1, 0, 0)
 
           version = ".".join(map(str, next_version))
+          version_code = max(version_codes, default=0) + 1
+
           with open(os.environ["GITHUB_OUTPUT"], "a") as output:
-              output.write(f"app_version={version}\n")
+              output.write(f"app_version={version}\\n")
+              output.write(f"app_version_code={version_code}\\n")
+
           print(f"Next DigitalWorld HQ release version: {version}")
+          print(f"Next Android version code: {version_code}")
           PY
 
       - name: Set up Java 17
@@ -121,7 +134,7 @@ jobs:
       - name: Set DigitalWorld HQ Android version
         env:
           APP_VERSION: ${{ steps.version.outputs.app_version }}
-          APP_VERSION_CODE: ${{ github.run_number }}
+          APP_VERSION_CODE: ${{ steps.version.outputs.app_version_code }}
         run: |
           set -euo pipefail
           python3 - <<'PY'
@@ -390,6 +403,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           APP_VERSION: ${{ steps.version.outputs.app_version }}
+          APP_VERSION_CODE: ${{ steps.version.outputs.app_version_code }}
         run: |
           set -euo pipefail
           tag="v$APP_VERSION"
@@ -406,4 +420,4 @@ jobs:
 
           Download DigitalWorldHQ.apk and install it on Android. Android may ask you to confirm installation.
 
-          Android version code: ${{ github.run_number }}"
+          Android version code: ${{ steps.version.outputs.app_version_code }}"
