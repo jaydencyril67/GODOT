@@ -55,7 +55,7 @@ jobs:
           for release in releases:
               if release.get("isDraft") or release.get("isPrerelease"):
                   continue
-              match = re.fullmatch(r"v?(\\d+)\\.(\\d+)\\.(\\d+)", release.get("tagName", ""))
+              match = re.fullmatch(r"v?(\d+)\.(\d+)\.(\d+)", release.get("tagName", ""))
               if match:
                   versions.append(tuple(map(int, match.groups())))
 
@@ -76,7 +76,7 @@ jobs:
 
           version = ".".join(map(str, next_version))
           with open(os.environ["GITHUB_OUTPUT"], "a") as output:
-              output.write(f"app_version={version}\\n")
+              output.write(f"app_version={version}\n")
           print(f"Next DigitalWorld HQ release version: {version}")
           PY
 
@@ -124,7 +124,7 @@ jobs:
           path = Path("export_presets.cfg")
           text = path.read_text()
           text, code_count = re.subn(
-              r"(?m)^version/code=\\d+$",
+              r"(?m)^version/code=\d+$",
               "version/code=" + os.environ["APP_VERSION_CODE"],
               text,
               count=1,
@@ -212,7 +212,7 @@ jobs:
           # The custom theme references an imported .fontdata file. On a clean
           # checkout that cache does not exist until the first import, so keep
           # the theme disabled only during this bootstrap import.
-          sed -i '/^theme\\/custom=/s/^/# Temporarily disabled for clean CI import: /' project.godot
+          sed -i '/^theme\/custom=/s/^/# Temporarily disabled for clean CI import: /' project.godot
 
           IMPORT_LOG="$RUNNER_TEMP/godot-import.log"
           set +e
@@ -262,9 +262,9 @@ jobs:
             echo "::error::Godot Android export exited with status $STATUS."
             exit "$STATUS"
           fi
-          python3 .github/scripts/validate_android_export_log.py \\
-            --log "$LOG" \\
-            --apk build/DigitalWorldHQ-debug.apk \\
+          python3 .github/scripts/validate_android_export_log.py \
+            --log "$LOG" \
+            --apk build/DigitalWorldHQ-debug.apk \
             --exit-code "$STATUS"
 
       - name: Validate APK integrity, signing, alignment, package and Android compatibility
@@ -280,10 +280,10 @@ jobs:
           "$BUILD_TOOLS/zipalign" -c -v 4 "$APK"
 
           BADGING="$("$BUILD_TOOLS/aapt" dump badging "$APK")"
-          printf '%s\\n' "$BADGING"
+          printf '%s\n' "$BADGING"
 
-          PACKAGE_NAME="$(printf '%s\\n' "$BADGING" | awk -F"'" '/^package:/{print $2; exit}')"
-          MIN_SDK="$(printf '%s\\n' "$BADGING" | awk -F"'" '/^sdkVersion:/{print $2; exit}')"
+          PACKAGE_NAME="$(printf '%s\n' "$BADGING" | awk -F"'" '/^package:/{print $2; exit}')"
+          MIN_SDK="$(printf '%s\n' "$BADGING" | awk -F"'" '/^sdkVersion:/{print $2; exit}')"
 
           if [[ "$PACKAGE_NAME" != "org.godotengine.digitalworldhq" ]]; then
             echo "::error::Unexpected Android package name: $PACKAGE_NAME"
@@ -341,9 +341,9 @@ jobs:
             exit 1
           fi
 
-          gh release create "$tag" DigitalWorldHQ.apk DigitalWorldHQ.apk.sha256 \\
-            --target "$GITHUB_SHA" \\
-            --title "DigitalWorld HQ $APP_VERSION" \\
+          gh release create "$tag" DigitalWorldHQ.apk DigitalWorldHQ.apk.sha256 \
+            --target "$GITHUB_SHA" \
+            --title "DigitalWorld HQ $APP_VERSION" \
             --notes "DigitalWorld HQ Android release $APP_VERSION.
 
           Download DigitalWorldHQ.apk and install it on Android. Android may ask you to confirm installation.
