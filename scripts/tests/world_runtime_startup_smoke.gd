@@ -114,6 +114,14 @@ func _run_smoke_test() -> void:
 	if not debug_label.text.contains("PHONE") or not debug_label.text.contains("FENCE") or not debug_label.text.contains("Batches: 4"):
 		_fail("The World runtime debug panel is not reporting the live phone and four fence render batches: " + debug_label.text)
 		return
+	var copy_log_button := _world.find_child("WorldDebugCopyLogButton", true, false) as Button
+	if copy_log_button == null or copy_log_button.text != "COPY LOG":
+		_fail("The World runtime debug panel is missing its Copy Log button.")
+		return
+	var diagnostic_log := str(_world.call("_build_world_debug_log"))
+	if not diagnostic_log.contains("[WORLD PHONE]") or not diagnostic_log.contains("[WORLD FENCE]") or not diagnostic_log.contains("Render batches: 4"):
+		_fail("The copyable World diagnostic log is missing the phone or fence details: " + diagnostic_log)
+		return
 	if phone_device.visible or phone_screen.visible or not bool(phone_device.get_meta("screen_powered", false)) or not phone_home.visible or phone_screen.get_meta("active_app") != "home":
 		_fail("The moved World phone must start closed with its powered home screen ready.")
 		return
