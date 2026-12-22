@@ -424,7 +424,10 @@ func _build_world_debug_log() -> String:
 					report.append("  - %s | visible=%s | disabled=%s" % [item.get_path(), str(item.is_visible_in_tree()), str(item.disabled) if item is Button else "n/a"])
 		for field in ["phone_device", "phone_viewport", "phone_model", "phone_screen_ui"]:
 			var value: Variant = phone.get(field)
-			report.append("%s: %s" % [field, "NULL / NOT CREATED" if not is_instance_valid(value) else "%s at %s visible=%s" % [value.get_class(), value.get_path(), str(value.is_visible_in_tree())])
+			var value_description := "NULL / NOT CREATED"
+			if is_instance_valid(value):
+				value_description = "%s at %s visible=%s" % [value.get_class(), value.get_path(), str(value.is_visible_in_tree())]
+			report.append("%s: %s" % [field, value_description])
 	else:
 		report.append("Controller is not present under this World node.")
 		report.append("Phone setup cannot run until the authored WorldPhone node is present.")
