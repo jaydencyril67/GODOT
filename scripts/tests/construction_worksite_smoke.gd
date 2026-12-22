@@ -27,6 +27,10 @@ func _run_test() -> void:
 	if header == null or header.text != "CONSTRUCTION WORKSITE" or back_button == null:
 		_fail("The page header or Back to World button is missing.")
 		return
+	var primary_button := page.get_node_or_null("ContentMargin/PageLayout/WorksiteGrid/FenceCard/CardContent/OpenWorksiteButton") as Button
+	if primary_button == null or back_button.get_theme_stylebox("normal") != primary_button.get_theme_stylebox("normal") or back_button.get_theme_stylebox("hover") != primary_button.get_theme_stylebox("hover") or back_button.get_theme_stylebox("pressed") != primary_button.get_theme_stylebox("pressed"):
+		_fail("Back to World must use the same normal, hover and pressed button design as the worksite actions.")
+		return
 	if grid == null or grid.columns != 2 or grid.get_child_count() != 4:
 		_fail("The worksite page must contain exactly four cards in a two-column grid.")
 		return
@@ -90,17 +94,19 @@ func _run_test() -> void:
 	var world := world_scene.instantiate()
 	root.add_child(world)
 	await process_frame
-	var access_button := world.get_node_or_null("WorldControlsLayer/WorldControls/OpenConstructionWorksite") as Button
-	if access_button == null or not world.has_signal("construction_worksite_requested"):
-		_fail("World is missing its Construction Worksite access button or signal.")
+	var controls := world.get_node_or_null("WorldControlsLayer/WorldControls") as Control
+	var duplicate_button := world.find_child("OpenConstructionWorksite", true, false)
+	var phone_controller := world.get_node_or_null("WorldPhone")
+	if controls == null or duplicate_button != null or phone_controller == null or not phone_controller.has_signal("worksite_launch_requested") or not world.has_signal("construction_worksite_requested"):
+		_fail("World must remove the duplicate top-level worksite button while retaining the phone worksite launcher.")
 		return
 	var requested := [false]
 	world.connect("construction_worksite_requested", func() -> void:
 		requested[0] = true
 	)
-	access_button.pressed.emit()
+	phone_controller.worksite_launch_requested.emit("BUILDING")
 	if not requested[0]:
-		_fail("The World access button is not connected to its navigation signal.")
+		_fail("The World phone worksite launcher is not connected to its navigation signal.")
 		return
 
 	var game_script := FileAccess.get_file_as_string("res://scripts/digitalworld_game.gd")
