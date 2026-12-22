@@ -85,13 +85,28 @@ size_flags_horizontal = 3
 size_flags_vertical = 3
 theme_override_constants/separation = 28
 
-[node name="Header" type="Label" parent="ContentMargin/PageLayout"]
+[node name="HeaderRow" type="HBoxContainer" parent="ContentMargin/PageLayout"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 12
+
+[node name="Header" type="Label" parent="ContentMargin/PageLayout/HeaderRow"]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "CONSTRUCTION WORKSITE"
 theme_override_colors/font_color = Color(1, 1, 1, 1)
 theme_override_font_sizes/font_size = 27
 autowrap_mode = 2
+
+[node name="BackToWorld" type="Button" parent="ContentMargin/PageLayout/HeaderRow"]
+custom_minimum_size = Vector2(132, 44)
+layout_mode = 2
+text = "BACK TO WORLD"
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 12
+theme_override_styles/normal = SubResource("GlassNormal")
+theme_override_styles/hover = SubResource("GlassHover")
+theme_override_styles/pressed = SubResource("GlassPressed")
 
 [node name="UpperRow" type="ScrollContainer" parent="ContentMargin/PageLayout"]
 custom_minimum_size = Vector2(0, 164)
