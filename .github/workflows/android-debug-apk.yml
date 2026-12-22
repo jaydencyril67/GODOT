@@ -327,26 +327,10 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-      - name: Check optional GitHub Release token
-        id: release_token
-        shell: bash
-        env:
-          GH_RELEASE_TOKEN: ${{ secrets.GITHUB_RELEASE_TOKEN }}
-        run: |
-          set -euo pipefail
-          if [[ -n "${GH_RELEASE_TOKEN:-}" ]]; then
-            echo "available=true" >> "$GITHUB_OUTPUT"
-            echo "GitHub Release token configured."
-          else
-            echo "available=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::No GITHUB_RELEASE_TOKEN is configured. The validated APK and checksum remain available as this workflow's artifact for 7 days; release publication is skipped."
-          fi
-
       - name: Publish versioned GitHub Release
-        if: steps.release_token.outputs.available == 'true'
         id: publish_release
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_RELEASE_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
           APP_VERSION: ${{ steps.version.outputs.app_version }}
         run: |
           set -euo pipefail
