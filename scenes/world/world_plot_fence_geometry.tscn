@@ -10,8 +10,8 @@ resource_name = "Untextured_Fence_Geometry_Grey"
 albedo_color = Color(0.68, 0.70, 0.72, 1)
 roughness = 0.82
 
-# Static imported meshes have bevelled edges and shaped profiles. They remain
-# untextured; the shared neutral-grey override is applied to all four batches.
+; Static imported meshes have bevelled edges and shaped profiles. They remain
+; untextured; the shared neutral-grey override is applied to all four batches.
 
 [sub_resource type="MultiMesh" id="PostsMultiMesh"]
 transform_format = 1
