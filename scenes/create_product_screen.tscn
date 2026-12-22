@@ -261,7 +261,7 @@ theme_override_constants/separation = 10
 
 [node name="CreateProductTopBar" type="HBoxContainer" parent="CreateProductScreen/CreateProductFrame/CreateProductContent"]
 layout_mode = 2
-custom_minimum_size = Vector2(0, 54)
+custom_minimum_size = Vector2(0, 40)
 size_flags_horizontal = 3
 alignment = 0
 
@@ -269,7 +269,7 @@ alignment = 0
 layout_mode = 2
 size_flags_horizontal = 3
 text = "CREATE"
-theme_override_colors/font_color = Color(0.96, 0.99, 1.0, 1.0)
+theme_override_colors/font_color = Color(0.949020, 0.929412, 0.894118, 1.0)
 theme_override_font_sizes/font_size = 23
 vertical_alignment = 1
 
