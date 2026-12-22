@@ -989,15 +989,17 @@ func _open_construction_worksite() -> void:
 	var packed_scene := _load_feature_scene("res://scenes/construction_worksite.tscn", "Construction Worksite")
 	if packed_scene == null:
 		return
-	var page := packed_scene.instantiate() as Control
-	if not is_instance_valid(page):
-		push_error("[DigitalWorld] Construction Worksite could not be instantiated.")
+	construction_worksite_overlay = packed_scene.instantiate() as CanvasLayer
+	if not is_instance_valid(construction_worksite_overlay):
+		push_error("[DigitalWorld] Authored Construction Worksite CanvasLayer could not be instantiated.")
 		return
-	construction_worksite_overlay = CanvasLayer.new()
-	construction_worksite_overlay.name = "ConstructionWorksiteOverlay"
-	construction_worksite_overlay.layer = 50
+	var page := construction_worksite_overlay.get_node_or_null("ConstructionWorksite") as Control
+	if not is_instance_valid(page):
+		construction_worksite_overlay.queue_free()
+		construction_worksite_overlay = null
+		push_error("[DigitalWorld] Authored Construction Worksite page is missing.")
+		return
 	add_child(construction_worksite_overlay)
-	construction_worksite_overlay.add_child(page)
 	if is_instance_valid(local_world_tool):
 		local_world_tool.set_process_input(false)
 		local_world_tool.set_physics_process(false)
