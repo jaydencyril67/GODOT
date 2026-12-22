@@ -66,12 +66,12 @@ jobs:
               if release.get("isDraft") or release.get("isPrerelease"):
                   continue
 
-              match = re.fullmatch(r"v?(\\d+)\\.(\\d+)\\.(\\d+)", release.get("tagName", ""))
+              match = re.fullmatch(r"v?(\d+)\.(\d+)\.(\d+)", release.get("tagName", ""))
               if match:
                   versions.append(tuple(map(int, match.groups())))
 
               body = release.get("body") or ""
-              code_match = re.search(r"(?im)^Android version code:\\s*(\\d+)\\s*$", body)
+              code_match = re.search(r"(?im)^Android version code:\s*(\d+)\s*$", body)
               if code_match:
                   version_codes.append(int(code_match.group(1)))
 
@@ -94,8 +94,8 @@ jobs:
           version_code = max(version_codes, default=0) + 1
 
           with open(os.environ["GITHUB_OUTPUT"], "a") as output:
-              output.write(f"app_version={version}\\n")
-              output.write(f"app_version_code={version_code}\\n")
+              output.write(f"app_version={version}\n")
+              output.write(f"app_version_code={version_code}\n")
 
           print(f"Next DigitalWorld HQ release version: {version}")
           print(f"Next Android version code: {version_code}")
