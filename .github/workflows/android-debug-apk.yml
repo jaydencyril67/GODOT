@@ -51,14 +51,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | {tagName: .tag_name, isDraft: .draft, isPrerelease: .prerelease, body: .body}' > releases.jsonl
+          gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | {tagName: .tag_name, isDraft: .draft, isPrerelease: .prerelease, body: .body} | @json' > releases.jsonl
           python3 - <<'PY'
           import json
           import os
           import re
           from pathlib import Path
 
-          releases = [json.loads(line) for line in Path("releases.jsonl").read_text().splitlines() if line.strip()]
+          releases = [json.loads(json.loads(line)) for line in Path("releases.jsonl").read_text().splitlines() if line.strip()]
           versions = []
           version_codes = []
 
