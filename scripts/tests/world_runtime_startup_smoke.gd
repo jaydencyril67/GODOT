@@ -115,12 +115,23 @@ func _run_smoke_test() -> void:
 	var phone_rect := phone_device.get_global_rect()
 	var run_rect := phone_run_button.get_global_rect()
 	var jump_rect := phone_jump_button.get_global_rect()
-	var worksite_button := _world.find_child("OpenConstructionWorksite", true, false) as Button
+	var duplicate_worksite_button := _world.find_child("OpenConstructionWorksite", true, false)
 	if phone_rect.intersects(run_rect) or phone_rect.intersects(jump_rect) or jump_rect.intersects(run_rect):
 		_fail("World movement controls overlap: viewport=%s phone=%s run=%s jump=%s" % [str(root.size), str(phone_rect), str(run_rect), str(jump_rect)])
 		return
-	if worksite_button == null or worksite_button.get_global_rect().intersects(phone_screen.get_global_rect()):
-		_fail("World Construction Worksite button overlaps the moved phone screen.")
+	if duplicate_worksite_button != null:
+		_fail("World must not show a duplicate top-level Construction Worksite button; access is through the phone.")
+		return
+	if not phone_controller.has_signal("worksite_launch_requested") or not _world.has_signal("construction_worksite_requested"):
+		_fail("The phone worksite launcher is not connected to the World navigation signal.")
+		return
+	var worksite_requested := [false]
+	_world.construction_worksite_requested.connect(func() -> void:
+		worksite_requested[0] = true
+	)
+	phone_controller.worksite_launch_requested.emit("BUILDING")
+	if not worksite_requested[0]:
+		_fail("The phone worksite launcher did not request Construction Worksite navigation.")
 		return
 	phone_button.emit_signal("pressed")
 	if not phone_device.visible or not phone_screen.visible:
