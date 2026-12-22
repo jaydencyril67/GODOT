@@ -92,6 +92,24 @@ func _run() -> void:
 	if _world.get_node_or_null("WorldPlotFences") != null:
 		_fail("The retired World timber fence must not be present.")
 		return
+	var fence_geometry := _world.get_node_or_null("WorldPlotFenceGeometry") as Node3D
+	if fence_geometry == null or not bool(fence_geometry.get_meta("geometry_only", false)) or int(fence_geometry.get_meta("plot_count", 0)) != 30:
+		_fail("The authored geometry-only fence scene must be present around all 30 World plots.")
+		return
+	for batch_name in ["FencePosts", "HorizontalRails", "VerticalPickets", "DecorativeBoards"]:
+		var batch := fence_geometry.get_node_or_null(batch_name) as MultiMeshInstance3D
+		if batch == null or batch.multimesh == null or batch.multimesh.instance_count <= 0:
+			_fail("An authored static fence geometry batch is missing or empty: " + batch_name)
+			return
+		if batch.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or batch.gi_mode != GeometryInstance3D.GI_MODE_DISABLED:
+			_fail("A fence geometry batch lost its low-overhead render settings: " + batch_name)
+		var geometry_material := batch.material_override as StandardMaterial3D
+		if geometry_material == null or geometry_material.albedo_texture != null or geometry_material.albedo_color != Color(0.68, 0.70, 0.72, 1.0):
+			_fail("Fence geometry must remain untextured neutral-grey geometry: " + batch_name)
+			return
+	if int(fence_geometry.get_meta("render_batch_count", 0)) != 4:
+		_fail("The authored fence must remain grouped into four static render batches.")
+		return
 
 	var roads := _world.get_node_or_null("World_Asphalt_Road_Network") as Node3D
 	if roads == null:
@@ -174,7 +192,7 @@ func _run() -> void:
 			_fail("An unrequested World ground or fence node remains: " + node_name)
 			return
 
-	print("WORLD_RENDERING_OPTIMIZATION_SMOKE_TEST: PASS (30 authored plots, 30 textured timber fences, 60 gate openings, nine local 2x2 plot clusters, 18 MultiMesh render batches, 260 m distance and camera-frustum culling, static collision spans)")
+	print("WORLD_RENDERING_OPTIMIZATION_SMOKE_TEST: PASS (30 authored plots, 30 geometry-only timber fences, four batched fence meshes, nine local 2x2 plot clusters, 18 MultiMesh render batches, 260 m distance and camera-frustum culling, static collision spans)")
 	_finish(0)
 
 
