@@ -56,7 +56,7 @@ func _run_test() -> void:
 			return
 
 	var received: Array[String] = []
-	page.worksite_requested.connect(func(name: String) -> void:
+	page.connect("worksite_requested", func(name: String) -> void:
 		received.append(name)
 	)
 	for entry in expected:
