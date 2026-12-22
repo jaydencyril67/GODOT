@@ -6,12 +6,15 @@ const MODULE_WIDTH := 4.0
 const FENCE_HEIGHT := 1.65
 const POST_WIDTH := 0.16
 const POST_DEPTH := 0.16
-const PICKET_COUNT := 16
+const PICKET_COUNT := 12
+const DECORATIVE_BOARD_COUNT := 5
+const DECORATIVE_BOARD_WIDTH := 0.24
+const DECORATIVE_BOARD_DEPTH := 0.095
+const DECORATIVE_BOARD_HEIGHT := 1.42
 const PICKET_WIDTH := 0.105
 const PICKET_DEPTH := 0.075
 const PICKET_BODY_HEIGHT := 1.30
 const PICKET_TOP_RADIUS := 0.052
-const PICKET_GAP := 0.105
 const RAIL_WIDTH := MODULE_WIDTH - POST_WIDTH * 2.0
 const RAIL_HEIGHT := 0.10
 const RAIL_DEPTH := 0.11
@@ -65,12 +68,32 @@ func _build_prototype() -> void:
 		_append_mesh(pickets, rounded_tip, Transform3D(tip_basis, Vector3(x, tip_y, 0.0)))
 	_add_batch("VerticalPickets", pickets, geometry_material)
 
+	var decorative_boards := _new_surface()
+	var feature_board := BoxMesh.new()
+	feature_board.size = Vector3(DECORATIVE_BOARD_WIDTH, DECORATIVE_BOARD_HEIGHT, DECORATIVE_BOARD_DEPTH)
+	var feature_cap := SphereMesh.new()
+	feature_cap.radius = DECORATIVE_BOARD_WIDTH * 0.5
+	feature_cap.height = DECORATIVE_BOARD_WIDTH
+	feature_cap.radial_segments = 10
+	feature_cap.rings = 5
+	var feature_spacing := (MODULE_WIDTH - POST_WIDTH * 2.0 - DECORATIVE_BOARD_WIDTH) / float(DECORATIVE_BOARD_COUNT - 1)
+	for index in range(DECORATIVE_BOARD_COUNT):
+		var x := -((DECORATIVE_BOARD_COUNT - 1) * feature_spacing) * 0.5 + feature_spacing * float(index)
+		var board_y := 0.16 + DECORATIVE_BOARD_HEIGHT * 0.5
+		_append_mesh(decorative_boards, feature_board, Transform3D(Basis.IDENTITY, Vector3(x, board_y, -0.012)))
+		var cap_y := 0.16 + DECORATIVE_BOARD_HEIGHT
+		var cap_basis := Basis.IDENTITY.scaled(Vector3(1.0, 0.55, 0.55))
+		_append_mesh(decorative_boards, feature_cap, Transform3D(cap_basis, Vector3(x, cap_y, -0.012)))
+	_add_batch("DecorativeFeatureBoards", decorative_boards, geometry_material)
+
 	set_meta("prototype_type", "vertical_wood_picket_fence")
 	set_meta("textured", false)
 	set_meta("picket_count", PICKET_COUNT)
 	set_meta("module_width_metres", MODULE_WIDTH)
 	set_meta("fence_height_metres", FENCE_HEIGHT)
-	set_meta("mesh_batch_count", 3)
+	set_meta("mesh_batch_count", 4)
+	set_meta("decorative_board_count", DECORATIVE_BOARD_COUNT)
+	set_meta("fence_style", "premium_hybrid_horizontal_rails_vertical_decorative_boards")
 
 
 func _new_surface() -> SurfaceTool:
