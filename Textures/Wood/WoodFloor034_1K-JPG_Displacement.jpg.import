@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dxkg5n1s1c0m6"
-path="res://.godot/imported/DaySkyHDRI069A_2K_TONEMAPPED.jpg-497f51321cda6f328f8cdca66e3a5869.ctex"
+uid="uid://c6kbrl3002w71"
+path="res://.godot/imported/WoodFloor034_1K-JPG_Displacement.jpg-d213a3bf0e39625fa8e998cdec1f5664.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://Textures/HDRI Environment/DaySkyHDRI069A_2K_TONEMAPPED.jpg"
-dest_files=["res://.godot/imported/DaySkyHDRI069A_2K_TONEMAPPED.jpg-497f51321cda6f328f8cdca66e3a5869.ctex"]
+source_file="res://Textures/Wood/WoodFloor034_1K-JPG_Displacement.jpg"
+dest_files=["res://.godot/imported/WoodFloor034_1K-JPG_Displacement.jpg-d213a3bf0e39625fa8e998cdec1f5664.ctex"]
 
 [params]
 

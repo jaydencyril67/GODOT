@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dcswa0eobt8gr"
-path="res://.godot/imported/DaySkyHDRI069A_2K_HDR.exr-524d593c92947d5899ee12263b7dff3b.ctex"
+uid="uid://c1cq2b20dggk8"
+path="res://.godot/imported/WoodFloor034_1K-JPG_Color.jpg-52ae3350e35b4096b69565c586283862.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://Textures/HDRI Environment/DaySkyHDRI069A_2K_HDR.exr"
-dest_files=["res://.godot/imported/DaySkyHDRI069A_2K_HDR.exr-524d593c92947d5899ee12263b7dff3b.ctex"]
+source_file="res://Textures/Wood/WoodFloor034_1K-JPG_Color.jpg"
+dest_files=["res://.godot/imported/WoodFloor034_1K-JPG_Color.jpg-52ae3350e35b4096b69565c586283862.ctex"]
 
 [params]
 
