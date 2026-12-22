@@ -960,6 +960,29 @@ func _open_world() -> void:
 	_open_local_world_tool(WORLD_SCENE_PATH, "world", "World", "World")
 
 
+func _open_create_from_world() -> void:
+	if not is_instance_valid(local_world_tool) or current_screen != "world":
+		return
+	local_world_tool.set_process_input(false)
+	local_world_tool.set_physics_process(false)
+	_show_create_scene()
+
+
+func _return_to_world_from_create() -> void:
+	if is_instance_valid(create_ui_layer):
+		create_ui_layer.hide()
+	if ui_layer == create_ui_layer:
+		ui_layer = null
+		ui_root = null
+	current_screen = "world"
+	if is_instance_valid(local_world_tool):
+		local_world_tool.show()
+		local_world_tool.set_process_input(true)
+		local_world_tool.set_physics_process(true)
+		if not OS.has_feature("mobile"):
+			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
 func _open_construction_worksite() -> void:
 	if is_instance_valid(construction_worksite_overlay):
 		return
@@ -1028,6 +1051,10 @@ func _open_local_world_tool(scene_path: String, screen_id: String, node_name: St
 		var worksite_callback := Callable(self, "_open_construction_worksite")
 		if not local_world_tool.is_connected("construction_worksite_requested", worksite_callback):
 			local_world_tool.connect("construction_worksite_requested", worksite_callback)
+	if screen_id == "world" and local_world_tool.has_signal("project_launch_requested"):
+		var project_callback := Callable(self, "_open_create_from_world")
+		if not local_world_tool.is_connected("project_launch_requested", project_callback):
+			local_world_tool.connect("project_launch_requested", project_callback)
 	var back_callback := Callable(self, "_show_menu")
 	if not local_world_tool.is_connected("back_requested", back_callback):
 		local_world_tool.connect("back_requested", back_callback)
@@ -4040,7 +4067,8 @@ func _show_create_scene() -> void:
 		push_error("The authored Product Studio scene is missing its CreateProductScreen root.")
 		return
 
-	product_studio.back_requested.connect(_return_to_home)
+	var back_callback := Callable(self, "_return_to_world_from_create") if is_instance_valid(local_world_tool) and current_screen == "world" else Callable(self, "_return_to_home")
+	product_studio.back_requested.connect(back_callback)
 	product_studio.category_requested.connect(_on_create_category_pressed)
 	root.modulate.a = 0.0
 	add_child(product_studio)
