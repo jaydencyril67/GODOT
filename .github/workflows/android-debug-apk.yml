@@ -150,7 +150,14 @@ jobs:
             echo "::error::The Android export preset is missing."
             exit 1
           }
-          grep -q '^architectures/armeabi-v7a=false
+          grep -Fqx 'architectures/armeabi-v7a=false' export_presets.cfg || {
+            echo "::error::ARMv7 must be disabled in the Android preset for the ARM64-only build."
+            exit 1
+          }
+          grep -Fqx 'architectures/arm64-v8a=true' export_presets.cfg || {
+            echo "::error::ARM64 support must be enabled in the Android preset."
+            exit 1
+          }
           test -x "$ANDROID_HOME/build-tools/35.0.0/apksigner"
           test -x "$ANDROID_HOME/build-tools/35.0.0/zipalign"
           test -x "$ANDROID_HOME/build-tools/35.0.0/aapt"
