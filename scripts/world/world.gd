@@ -408,7 +408,7 @@ func _build_world_debug_log() -> String:
 		report.append("Screen: %s" % ("NOT CREATED" if not is_instance_valid(screen) else ("VISIBLE" if screen.is_visible_in_tree() else "HIDDEN")))
 		var model: Variant = phone.get("phone_model")
 		report.append("3D handset model: %s" % ("CREATED" if is_instance_valid(model) else "NOT CREATED"))
-		var phone_viewport: Variant = phone.get("phone_model_viewport")
+		var phone_viewport: Variant = phone.get("phone_viewport")
 		if is_instance_valid(phone_viewport) and phone_viewport is SubViewport:
 			report.append("Model viewport: %s | size=%s" % [phone_viewport.get_class(), str(phone_viewport.size)])
 	report.append("")
