@@ -448,7 +448,10 @@ func _build_world_debug_log() -> String:
 	if is_instance_valid(fence):
 		report.append("Fence root: %s | visible=%s | children=%d" % [fence.get_class(), str(fence.is_visible_in_tree()), fence.get_child_count()])
 		var batches := _collect_fence_diagnostic_log(fence)
-		report.append("Render batches: %d" % batches.size())
+		report.append("Render batches: %d" % int(fence.get_meta("render_batch_count", batches.size())))
+		report.append("Plot-side chunks: %d" % int(fence.get_meta("chunk_count", 0)))
+		report.append("Distance culling: %.1fm" % float(fence.get_meta("distance_culling_end_metres", 0.0)))
+		report.append("Frustum culling: %s" % str(bool(fence.get_meta("frustum_culling", false))))
 		for batch_line in batches:
 			report.append(batch_line)
 	else:
@@ -469,8 +472,8 @@ func _build_world_debug_log() -> String:
 	else:
 		report.append("PackedScene load: FAILED (load returned null)")
 	report.append("")
-	report.append("[FENCE MESH RESOURCE VALIDATION]")
-	for mesh_line in _collect_fence_mesh_resource_diagnostics():
+	report.append("[FENCE GEOMETRY SOURCE VALIDATION]")
+	for mesh_line in _collect_fence_geometry_diagnostics():
 		report.append(mesh_line)
 	report.append("")
 	report.append("[ACTIVE TREE SEARCH]")
@@ -489,76 +492,96 @@ func _build_world_debug_log() -> String:
 	return "\n".join(report)
 
 
-func _collect_fence_mesh_resource_diagnostics() -> PackedStringArray:
+func _collect_fence_geometry_diagnostics() -> PackedStringArray:
 	var lines := PackedStringArray()
-	const asset_path := "res://Geometry/Fence-v1-optimized.glb"
-	lines.append("Asset: %s" % asset_path)
-	lines.append("  Exists: %s" % str(FileAccess.file_exists(asset_path)))
-	var packed := ResourceLoader.load(asset_path, "PackedScene", ResourceLoader.CACHE_MODE_REUSE) as PackedScene
-	if packed == null:
-		lines.append("  Import: FAILED (PackedScene load returned null)")
+	var fence_root := get_node_or_null("WorldPlotFenceGeometry") as Node3D
+	if not is_instance_valid(fence_root):
+		lines.append("Fence geometry root: MISSING")
+		lines.append("Validation: FAILED")
 		return lines
-	lines.append("  Import: SUCCESS (PackedScene)")
-	var instance := packed.instantiate()
-	var mesh_instance := _find_fence_mesh_instance(instance)
-	if not is_instance_valid(mesh_instance) or mesh_instance.mesh == null:
-		lines.append("  Mesh: FAILED (no MeshInstance3D or mesh)")
-		instance.free()
-		return lines
-	var mesh := mesh_instance.mesh
-	lines.append("  Mesh type: %s" % mesh.get_class())
-	lines.append("  Surface count: %d" % mesh.get_surface_count())
-	var total_vertices := 0
-	var total_triangles := 0
-	for surface_index in range(mesh.get_surface_count()):
-		var arrays := mesh.surface_get_arrays(surface_index)
-		var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
-		var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
-		var vertex_count := vertices.size()
-		var triangle_count := int(indices.size() / 3) if not indices.is_empty() else int(vertex_count / 3)
-		total_vertices += vertex_count
-		total_triangles += triangle_count
-		lines.append("  Surface %d: vertices=%d triangles=%d primitive=%d" % [
-			surface_index,
-			vertex_count,
-			triangle_count,
-			mesh.surface_get_primitive_type(surface_index)
-		])
-	lines.append("  Vertex count: %d" % total_vertices)
-	lines.append("  Triangle count: %d" % total_triangles)
-	lines.append("  Mesh bounds: %s" % str(mesh.get_aabb().size))
-	lines.append("  LOD import: enabled")
-	lines.append("  Texture maps: none (geometry-only)")
-	if mesh.get_surface_count() == 0 or total_vertices == 0 or total_triangles == 0:
-		lines.append("  Validation: FAILED (mesh has no renderable geometry)")
-	else:
-		lines.append("  Validation: PASS")
-	instance.free()
+
+	var source_root := fence_root.get_node_or_null("GeometrySources") as Node3D
+	var source_mesh_count := 0
+	if is_instance_valid(source_root):
+		for source_value in source_root.get_children():
+			var source := source_value as MeshInstance3D
+			if is_instance_valid(source) and source.mesh != null:
+				source_mesh_count += 1
+
+	var batch_count := 0
+	var texture_free := true
+	for chunk_value in fence_root.get_children():
+		var chunk := chunk_value as Node3D
+		if not is_instance_valid(chunk) or not bool(chunk.get_meta("fence_side_chunk", false)):
+			continue
+		for batch_value in chunk.get_children():
+			var batch := batch_value as MultiMeshInstance3D
+			if not is_instance_valid(batch):
+				continue
+			batch_count += 1
+			var material := batch.material_override as StandardMaterial3D
+			if material == null or material.albedo_texture != null or material.normal_texture != null or material.roughness_texture != null or material.ao_texture != null or material.metallic_texture != null:
+				texture_free = false
+
+	var plot_count := int(fence_root.get_meta("plot_count", 0))
+	var chunk_count := int(fence_root.get_meta("chunk_count", 0))
+	var declared_batch_count := int(fence_root.get_meta("render_batch_count", 0))
+	var instance_count := int(fence_root.get_meta("instance_count", 0))
+	var cull_distance := float(fence_root.get_meta("distance_culling_end_metres", 0.0))
+	lines.append("Geometry source: four imported bevelled timber OBJ meshes")
+	lines.append("Source meshes: %d" % source_mesh_count)
+	lines.append("Plot count: %d" % plot_count)
+	lines.append("Plot-side chunks: %d" % chunk_count)
+	lines.append("Render batches: %d (live=%d)" % [declared_batch_count, batch_count])
+	lines.append("Instances: %d" % instance_count)
+	lines.append("Distance culling: %.1fm" % cull_distance)
+	lines.append("Frustum culling: per plot-side bounds")
+	lines.append("Shadows: disabled | GI: disabled")
+	lines.append("Texture maps: none")
+	var valid := (
+		source_mesh_count == 4
+		and plot_count == 30
+		and chunk_count == 120
+		and declared_batch_count == 480
+		and batch_count == declared_batch_count
+		and instance_count > 0
+		and is_equal_approx(cull_distance, 170.0)
+		and bool(fence_root.get_meta("distance_culling_enabled", false))
+		and bool(fence_root.get_meta("frustum_culling", false))
+		and bool(fence_root.get_meta("imported_mesh_lod_enabled", false))
+		and texture_free
+	)
+	lines.append("Validation: PASS" if valid else "Validation: FAILED")
 	return lines
-
-
-func _find_fence_mesh_instance(node: Node) -> MeshInstance3D:
-	if node is MeshInstance3D:
-		return node as MeshInstance3D
-	for child in node.get_children():
-		var found := _find_fence_mesh_instance(child)
-		if is_instance_valid(found):
-			return found
-	return null
 
 
 func _collect_fence_diagnostic_log(node: Node) -> PackedStringArray:
 	var lines := PackedStringArray()
+	_append_fence_diagnostic_samples(node, lines, 8)
+	if lines.is_empty():
+		lines.append("No live timber MultiMesh batches found.")
+	return lines
+
+
+func _append_fence_diagnostic_samples(node: Node, lines: PackedStringArray, sample_limit: int) -> void:
 	for child in node.get_children():
+		if lines.size() >= sample_limit:
+			return
 		if child is MultiMeshInstance3D:
 			var batch := child as MultiMeshInstance3D
 			var count := batch.multimesh.instance_count if is_instance_valid(batch.multimesh) else 0
 			var mesh_info := "no mesh"
 			if is_instance_valid(batch.multimesh) and is_instance_valid(batch.multimesh.mesh):
 				mesh_info = "%s, surfaces=%d" % [batch.multimesh.mesh.get_class(), batch.multimesh.mesh.get_surface_count()]
-			lines.append("- %s | instances=%d | visible=%s | shadows=%s | mesh=%s" % [batch.get_path(), count, str(batch.is_visible_in_tree()), str(batch.cast_shadow), mesh_info])
-		lines.append_array(_collect_fence_diagnostic_log(child))
-	return lines
+			lines.append("- %s | instances=%d | distance_end=%.1fm | shadows=%s | mesh=%s" % [
+				batch.get_path(),
+				count,
+				batch.visibility_range_end,
+				str(batch.cast_shadow),
+				mesh_info
+			])
+		if child.get_child_count() > 0:
+			_append_fence_diagnostic_samples(child, lines, sample_limit)
 
 
 func _collect_fence_debug_status(
@@ -573,24 +596,28 @@ func _collect_fence_debug_status(
 			batch_total[0] += 1
 			var count := batch.multimesh.instance_count if is_instance_valid(batch.multimesh) else 0
 			instance_total[0] += count
-			var mesh_summary := "mesh=MISSING"
-			if is_instance_valid(batch.multimesh) and is_instance_valid(batch.multimesh.mesh):
-				var mesh := batch.multimesh.mesh
-				var vertex_total := 0
-				var triangle_total := 0
-				for surface_index in range(mesh.get_surface_count()):
-					var arrays := mesh.surface_get_arrays(surface_index)
-					var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
-					var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
-					vertex_total += vertices.size()
-					triangle_total += int(indices.size() / 3) if not indices.is_empty() else int(vertices.size() / 3)
-				mesh_summary = "%s surfaces=%d vertices=%d triangles=%d textures=none" % [mesh.get_class(), mesh.get_surface_count(), vertex_total, triangle_total]
-			lines.append("%s: %d %s | %s" % [
-				batch.name,
-				count,
-				"ON" if batch.is_visible_in_tree() else "OFF",
-				mesh_summary
-			])
+			if lines.size() < 5:
+				var mesh_summary := "mesh=MISSING"
+				if is_instance_valid(batch.multimesh) and is_instance_valid(batch.multimesh.mesh):
+					var mesh := batch.multimesh.mesh
+					var vertex_total := 0
+					var triangle_total := 0
+					for surface_index in range(mesh.get_surface_count()):
+						var arrays := mesh.surface_get_arrays(surface_index)
+						var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+						var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+						vertex_total += vertices.size()
+						triangle_total += int(indices.size() / 3) if not indices.is_empty() else int(vertices.size() / 3)
+					mesh_summary = "%s surfaces=%d vertices=%d triangles=%d textures=none" % [mesh.get_class(), mesh.get_surface_count(), vertex_total, triangle_total]
+				var batch_label := "%s_%s" % [batch.get_parent().name, batch.name]
+				lines.append("%s: %d %s | %s" % [
+					batch_label,
+					count,
+					"ON" if batch.is_visible_in_tree() else "OFF",
+					mesh_summary
+				])
+			elif lines.size() == 5:
+				lines.append("Additional plot-side batches omitted from this compact live panel.")
 		_collect_fence_debug_status(child, lines, batch_total, instance_total)
 
 

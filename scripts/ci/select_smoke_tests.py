@@ -315,8 +315,6 @@ RULES: dict[str, tuple[str, ...]] = {
         "scripts/tests/world_runtime_startup_smoke.gd",
         "scenes/world/world_plot_fence_geometry.tscn",
         "scripts/world/world_plot_fence_geometry.gd",
-        "Geometry/Fence-v1-optimized.glb",
-        "Geometry/Fence-v1-optimized.glb.import",
     ),
     "company-campus-smoke": (
         "scripts/world/world_phone.gd",

@@ -1,6 +1,25 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/world_plot_fence_geometry.gd" id="1_fence"]
+[ext_resource type="ArrayMesh" path="res://assets/world/fence/fence_post_bevelled.obj" id="2_posts"]
+[ext_resource type="ArrayMesh" path="res://assets/world/fence/fence_rail_bevelled.obj" id="3_rails"]
+[ext_resource type="ArrayMesh" path="res://assets/world/fence/fence_picket_bevelled.obj" id="4_pickets"]
+[ext_resource type="ArrayMesh" path="res://assets/world/fence/fence_decorative_board.obj" id="5_decorative"]
 
 [node name="WorldPlotFenceGeometry" type="Node3D"]
 script = ExtResource("1_fence")
+
+[node name="GeometrySources" type="Node3D" parent="."]
+visible = false
+
+[node name="Posts" type="MeshInstance3D" parent="GeometrySources"]
+mesh = ExtResource("2_posts")
+
+[node name="Rails" type="MeshInstance3D" parent="GeometrySources"]
+mesh = ExtResource("3_rails")
+
+[node name="Pickets" type="MeshInstance3D" parent="GeometrySources"]
+mesh = ExtResource("4_pickets")
+
+[node name="DecorativeBoards" type="MeshInstance3D" parent="GeometrySources"]
+mesh = ExtResource("5_decorative")

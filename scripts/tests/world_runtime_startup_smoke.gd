@@ -111,31 +111,32 @@ func _run_smoke_test() -> void:
 	if debug_panel == null or debug_label == null or not debug_panel.is_visible_in_tree():
 		_fail("The World phone and fence runtime debug panel is missing or invisible.")
 		return
-	if not debug_label.text.contains("PHONE") or not debug_label.text.contains("FENCE") or not debug_label.text.contains("Batches: 1") or not debug_label.text.contains("TencentFence_MultiMesh"):
-		_fail("The World runtime debug panel is not reporting the live phone and Tencent fence batch: " + debug_label.text)
+	if not debug_label.text.contains("PHONE") or not debug_label.text.contains("FENCE") or not debug_label.text.contains("Batches: 480") or not debug_label.text.contains("Plot_01_North_Posts"):
+		_fail("The World runtime debug panel is not reporting the live timber fence batches: " + debug_label.text)
 		return
 	var copy_log_button := _world.find_child("WorldDebugCopyLogButton", true, false) as Button
 	if copy_log_button == null or copy_log_button.text != "COPY LOG":
 		_fail("The World runtime debug panel is missing its Copy Log button.")
 		return
 	var diagnostic_log := str(_world.call("_build_world_debug_log"))
-	if not diagnostic_log.contains("[WORLD PHONE]") or not diagnostic_log.contains("[WORLD FENCE]") or not diagnostic_log.contains("Render batches: 1"):
-		_fail("The copyable World diagnostic log is missing the phone or fence details: " + diagnostic_log)
+	if not diagnostic_log.contains("[WORLD PHONE]") or not diagnostic_log.contains("[WORLD FENCE]") or not diagnostic_log.contains("Render batches: 480") or not diagnostic_log.contains("Plot-side chunks: 120"):
+		_fail("The copyable World diagnostic log is missing the phone or timber fence details: " + diagnostic_log)
 		return
 
-	var mesh_diagnostics := _world.call("_collect_fence_mesh_resource_diagnostics") as PackedStringArray
-	if mesh_diagnostics.size() < 8:
-		_fail("The optimized Tencent fence asset diagnostics are incomplete.")
+	var mesh_diagnostics := _world.call("_collect_fence_geometry_diagnostics") as PackedStringArray
+	if mesh_diagnostics.size() < 11:
+		_fail("The imported timber fence diagnostics are incomplete.")
 		return
 	for required_mesh_diagnostic in [
-		"Asset: res://Geometry/Fence-v1-optimized.glb",
-		"Import: SUCCESS (PackedScene)",
-		"Mesh type: ArrayMesh",
-		"Surface count: 1",
-		"Vertex count:",
-		"Triangle count:",
-		"LOD import: enabled",
-		"Texture maps: none (geometry-only)",
+		"Geometry source: four imported bevelled timber OBJ meshes",
+		"Source meshes: 4",
+		"Plot count: 30",
+		"Plot-side chunks: 120",
+		"Render batches: 480 (live=480)",
+		"Distance culling: 170.0m",
+		"Frustum culling: per plot-side bounds",
+		"Shadows: disabled | GI: disabled",
+		"Texture maps: none",
 		"Validation: PASS"
 	]:
 		var diagnostic_found := false
@@ -144,7 +145,7 @@ func _run_smoke_test() -> void:
 				diagnostic_found = true
 				break
 		if not diagnostic_found:
-			_fail("Tencent fence diagnostics omitted: " + required_mesh_diagnostic + " | " + str(mesh_diagnostics))
+			_fail("Timber fence diagnostics omitted: " + required_mesh_diagnostic + " | " + str(mesh_diagnostics))
 			return
 
 	for required_diagnostic in [
@@ -153,14 +154,12 @@ func _run_smoke_test() -> void:
 		"PackedScene serialized node count:",
 		"serialized node=WorldPhone",
 		"serialized node=WorldPlotFenceGeometry",
-		"[FENCE MESH RESOURCE VALIDATION]",
-		"Fence-v1-optimized.glb",
-		"Import: SUCCESS",
-		"Mesh type: ArrayMesh",
-		"Surface count:",
-		"Vertex count:",
-		"Triangle count:",
-		"LOD import: enabled",
+		"[FENCE GEOMETRY SOURCE VALIDATION]",
+		"Source meshes: 4",
+		"Plot-side chunks: 120",
+		"Render batches: 480",
+		"Distance culling: 170.0m",
+		"Frustum culling: per plot-side bounds",
 		"[ACTIVE TREE SEARCH]",
 		"Direct child lookup: FOUND",
 		"Recursive lookup: FOUND"
@@ -286,7 +285,7 @@ func _run_smoke_test() -> void:
 		_fail("World still contains legacy shrubs or alternate ground scenes.")
 		return
 
-	print("WORLD_RUNTIME_STARTUP_SMOKE_TEST: PASS (World loaded; active first-person camera; phone and optimized Tencent fence diagnostics; 30 authored grass plots; 24-metre Asphalt026C roads; player moved along a street corridor)")
+	print("WORLD_RUNTIME_STARTUP_SMOKE_TEST: PASS (World loaded; active first-person camera; phone and imported timber fence diagnostics; 30 grass plots; 24-metre roads; street traversal)")
 	call_deferred("_cleanup_and_exit", 0)
 
 

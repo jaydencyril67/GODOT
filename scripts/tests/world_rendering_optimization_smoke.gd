@@ -94,34 +94,80 @@ func _run() -> void:
 		return
 	var fence_geometry := _world.get_node_or_null("WorldPlotFenceGeometry") as Node3D
 	if fence_geometry == null or not bool(fence_geometry.get_meta("geometry_only", false)) or int(fence_geometry.get_meta("plot_count", 0)) != 30:
-		_fail("The Tencent geometry-only fence must be installed around all 30 World plots.")
+		_fail("The authored untextured timber fence must cover all 30 World plots.")
 		return
-	var batch := fence_geometry.get_node_or_null("TencentFence_MultiMesh") as MultiMeshInstance3D
-	if batch == null or batch.multimesh == null or batch.multimesh.instance_count < 2000:
-		_fail("The optimized Tencent fence must use one shared MultiMesh batch covering every plot perimeter.")
+	const EXPECTED_FENCE_CHUNKS := 120
+	const EXPECTED_FENCE_BATCHES := 480
+	const FENCE_CULL_DISTANCE := 170.0
+	if int(fence_geometry.get_meta("chunk_count", 0)) != EXPECTED_FENCE_CHUNKS or int(fence_geometry.get_meta("render_batch_count", 0)) != EXPECTED_FENCE_BATCHES:
+		_fail("The timber fence must have four independently culled sides per plot and four component batches per side.")
 		return
-	var fence_mesh := batch.multimesh.mesh as ArrayMesh
-	if fence_mesh == null or fence_mesh.get_surface_count() != 1:
-		_fail("The Tencent fence batch must use the single optimized source mesh.")
+	if int(fence_geometry.get_meta("texture_count", -1)) != 0 or bool(fence_geometry.get_meta("runtime_mesh_generation", true)):
+		_fail("The timber fence must use imported bevelled geometry and no texture maps.")
 		return
-	var fence_arrays := fence_mesh.surface_get_arrays(0)
-	var fence_vertices: PackedVector3Array = fence_arrays[Mesh.ARRAY_VERTEX]
-	var fence_indices: PackedInt32Array = fence_arrays[Mesh.ARRAY_INDEX]
-	if fence_vertices.size() >= 3000 or fence_indices.size() / 3 >= 10000:
-		_fail("The Tencent fence mesh was not reduced to its mobile geometry budget.")
+	if not bool(fence_geometry.get_meta("imported_mesh_lod_enabled", false)):
+		_fail("The imported timber source meshes must retain their generated LODs.")
 		return
-	if batch.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or batch.gi_mode != GeometryInstance3D.GI_MODE_DISABLED:
-		_fail("The Tencent fence lost its low-overhead render settings.")
+	var source_root := fence_geometry.get_node_or_null("GeometrySources") as Node3D
+	if source_root == null or source_root.visible or source_root.get_child_count() != 4:
+		_fail("The hidden imported timber geometry source library is incomplete.")
 		return
-	var geometry_material := batch.material_override as StandardMaterial3D
-	if geometry_material == null or geometry_material.albedo_texture != null or geometry_material.albedo_color != Color(0.68, 0.70, 0.72, 1.0):
-		_fail("Tencent fence geometry must remain untextured neutral-grey geometry.")
+	for source_value in source_root.get_children():
+		var source := source_value as MeshInstance3D
+		if source == null or source.mesh == null or source.mesh.get_surface_count() == 0:
+			_fail("An imported bevelled timber source mesh is missing or empty.")
+			return
+	var side_chunk_count := 0
+	var fence_batch_count := 0
+	var total_fence_instances := 0
+	var shared_wood_material: StandardMaterial3D
+	for chunk_value in fence_geometry.get_children():
+		var chunk := chunk_value as Node3D
+		if chunk == null or not bool(chunk.get_meta("fence_side_chunk", false)):
+			continue
+		side_chunk_count += 1
+		if chunk.get_child_count() != 4:
+			_fail("Each plot-side fence chunk must contain its four authored timber components.")
+			return
+		for batch_value in chunk.get_children():
+			var batch := batch_value as MultiMeshInstance3D
+			if batch == null or batch.multimesh == null or batch.multimesh.mesh == null:
+				_fail("A plot-side timber component is missing its MultiMesh or imported mesh.")
+				return
+			fence_batch_count += 1
+			total_fence_instances += batch.multimesh.instance_count
+			if batch.multimesh.instance_count <= 0 or not batch.multimesh.use_colors:
+				_fail("Timber components must use instances with per-piece wood colour variation.")
+				return
+			if batch.multimesh.custom_aabb.size == Vector3.ZERO or batch.multimesh.custom_aabb.size.x > 120.0 or batch.multimesh.custom_aabb.size.z > 120.0:
+				_fail("A fence MultiMesh is not using a tight per-side visibility bound.")
+				return
+			if not is_equal_approx(batch.visibility_range_end, FENCE_CULL_DISTANCE) or batch.visibility_range_begin != 0.0:
+				_fail("A timber component lost its 170-metre distance culling range.")
+				return
+			if batch.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or batch.gi_mode != GeometryInstance3D.GI_MODE_DISABLED or batch.ignore_occlusion_culling:
+				_fail("A timber component lost its mobile shadow/GI/occlusion settings.")
+				return
+			var material := batch.material_override as StandardMaterial3D
+			if material == null or material.albedo_texture != null or material.normal_texture != null or material.roughness_texture != null or material.ao_texture != null or material.metallic_texture != null:
+				_fail("The timber material must remain completely texture-free.")
+				return
+			if not material.vertex_color_use_as_albedo or material.roughness < 0.85 or material.metallic != 0.0:
+				_fail("The timber material lost its natural matte vertex-colour finish.")
+				return
+			if shared_wood_material == null:
+				shared_wood_material = material
+			elif material != shared_wood_material:
+				_fail("The world fence must share one material across all batches.")
+				return
+	if side_chunk_count != EXPECTED_FENCE_CHUNKS or fence_batch_count != EXPECTED_FENCE_BATCHES or total_fence_instances < 20000:
+		_fail("The world timber fence is incomplete or contains too few rendered instances.")
 		return
-	if int(fence_geometry.get_meta("render_batch_count", 0)) != 1 or int(fence_geometry.get_meta("instance_count", 0)) != batch.multimesh.instance_count:
-		_fail("The Tencent fence must remain one complete static render batch.")
+	if int(fence_geometry.get_meta("instance_count", 0)) != total_fence_instances:
+		_fail("The world fence instance diagnostics do not match the live MultiMeshes.")
 		return
-	if int(fence_geometry.get_meta("triangle_count", 0)) != fence_indices.size() / 3:
-		_fail("The Tencent fence triangle diagnostics do not match the installed mesh.")
+	if not bool(fence_geometry.get_meta("frustum_culling", false)) or not bool(fence_geometry.get_meta("distance_culling_enabled", false)) or not is_equal_approx(float(fence_geometry.get_meta("distance_culling_end_metres", 0.0)), FENCE_CULL_DISTANCE):
+		_fail("The world timber fence lost per-side frustum culling or distance culling.")
 		return
 	
 	var roads := _world.get_node_or_null("World_Asphalt_Road_Network") as Node3D
@@ -205,7 +251,7 @@ func _run() -> void:
 			_fail("An unrequested World ground or fence node remains: " + node_name)
 			return
 
-	print("WORLD_RENDERING_OPTIMIZATION_SMOKE_TEST: PASS (30 authored plots, optimized Tencent geometry-only fence, one shared MultiMesh batch and generated mesh LODs)")
+	print("WORLD_RENDERING_OPTIMIZATION_SMOKE_TEST: PASS (30 plots, 120 independently culled bevelled timber sides, 480 shared-material MultiMesh batches, no textures)")
 	_finish(0)
 
 
