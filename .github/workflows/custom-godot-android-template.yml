@@ -90,9 +90,9 @@ jobs:
 
           godot_version="$(godot --version)"
           case "$godot_version" in
-            4.8.0.stable*) ;;
+            4.8.stable*|4.8.0.stable*) ;;
             *)
-              echo "::error::Expected Godot 4.8.0 stable, got: $godot_version"
+              echo "::error::Expected Godot 4.8 stable (4.8.0 source tag), got: $godot_version"
               exit 1
               ;;
           esac
