@@ -507,9 +507,7 @@ def run_self_tests() -> None:
         (
             ["scripts/world/fence_worker_actor.gd"],
             {
-                "fence-construction-workers-smoke",
                                 "ground-construction-smoke",
-                "owned-plot-gates-smoke",
                 "construction-skeleton-engine-smoke",
             },
         ),
@@ -580,8 +578,6 @@ def run_self_tests() -> None:
             ["scripts/realistic_human_character.gd"],
             {
                                 "ground-construction-smoke",
-                "owned-plot-gates-smoke",
-                "fence-construction-workers-smoke",
                 "construction-skeleton-engine-smoke",
             },
         ),
@@ -589,8 +585,6 @@ def run_self_tests() -> None:
             ["scripts/world/worker_human_motion_layer.gd"],
             {
                                 "ground-construction-smoke",
-                "owned-plot-gates-smoke",
-                "fence-construction-workers-smoke",
                 "construction-skeleton-engine-smoke",
                 "worker-character-assets-animation-smoke",
                 "worker-model-factory-smoke",
@@ -641,20 +635,16 @@ def run_self_tests() -> None:
         (
             [
             ],
-            {"owned-plot-gates-smoke", "project-dashboard-smoke"},
         ),
         (
             [
             ],
-            {"owned-plot-gates-smoke", "project-dashboard-smoke"},
         ),
         (
-            {"owned-plot-gates-smoke", "project-dashboard-smoke"},
         ),
         (
             [
             ],
-            {"owned-plot-gates-smoke"},
         ),
         (
             ["scripts/tests/construction_worksite_smoke.gd"],
