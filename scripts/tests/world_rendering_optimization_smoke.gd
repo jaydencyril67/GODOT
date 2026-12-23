@@ -2,6 +2,7 @@ extends SceneTree
 
 const WORLD := "res://scenes/World.tscn"
 const FENCE_STEP_1 := "res://scenes/world/wooden_fence_step_1.tscn"
+const FENCE_WORLD_BATCH := "res://scenes/world/world_plot_fence_geometry.tscn"
 const SIDE := 707.1067811865476
 const COLUMNS := 6
 const ROWS := 5
@@ -89,6 +90,59 @@ func _run() -> void:
 			return
 	fence_instance.free()
 
+	# The World uses the same Step 1 geometry in a pre-authored MultiMesh
+	# perimeter scene. This keeps the 30 plot fences to five draw batches each.
+	var perimeter_source := FileAccess.get_file_as_string(FENCE_WORLD_BATCH)
+	if perimeter_source.is_empty() or perimeter_source.contains("Texture") or perimeter_source.contains("ext_resource") or perimeter_source.contains("Script"):
+		_fail("The World plot-fence batch must remain self-contained, script-free, and texture-free.")
+		return
+	var perimeter_packed := load(FENCE_WORLD_BATCH) as PackedScene
+	if perimeter_packed == null:
+		_fail("The authored World plot-fence geometry scene failed to load.")
+		return
+	var perimeter_instance := perimeter_packed.instantiate() as Node3D
+	if perimeter_instance == null:
+		_fail("The authored World plot-fence geometry scene did not instantiate as Node3D.")
+		return
+	var perimeter_notes := perimeter_instance.get_node_or_null("DesignNotes") as Node3D
+	if perimeter_notes == null or perimeter_notes.visible or bool(perimeter_notes.get_meta("textures_applied", true)) or str(perimeter_notes.get_meta("source_design_scene", "")) != FENCE_STEP_1:
+		_fail("The World plot-fence batch must retain hidden texture-free Step 1 source metadata.")
+		return
+	var expected_batches := {
+		"BoardBatch": 2448,
+		"RailBatch": 306,
+		"PostBatch": 102,
+		"PostCapBatch": 102,
+		"TopCapBatch": 102
+	}
+	var perimeter_batch_nodes := perimeter_instance.find_children("*", "MultiMeshInstance3D", true, false)
+	if perimeter_batch_nodes.size() != expected_batches.size():
+		_fail("The World plot-fence geometry must use exactly five authored MultiMesh batches.")
+		return
+	for batch_name in expected_batches:
+		var batch := perimeter_instance.get_node_or_null(batch_name) as MultiMeshInstance3D
+		if batch == null or batch.multimesh == null or batch.multimesh.transform_format != MultiMesh.TRANSFORM_3D or batch.multimesh.instance_count != expected_batches[batch_name]:
+			_fail("A World plot-fence MultiMesh batch has an incorrect instance count or transform format: " + batch_name)
+			return
+		if batch.multimesh.buffer.size() != batch.multimesh.instance_count * 12:
+			_fail("A World plot-fence MultiMesh buffer has an incorrect 3D transform length: " + batch_name)
+			return
+		if batch.multimesh.custom_aabb.size == Vector3.ZERO or not is_equal_approx(batch.visibility_range_end, 260.0):
+			_fail("A World plot-fence batch lost its plot bounds or 260 m distance culling: " + batch_name)
+			return
+		if batch.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or batch.gi_mode != GeometryInstance3D.GI_MODE_DISABLED:
+			_fail("A World plot-fence batch lost its low-overhead mobile rendering settings: " + batch_name)
+			return
+		var mesh := batch.multimesh.mesh
+		if mesh == null or mesh.get_surface_count() != 1:
+			_fail("A World plot-fence batch is missing its single shared primitive mesh: " + batch_name)
+			return
+		var clay_material := mesh.surface_get_material(0) as StandardMaterial3D
+		if clay_material == null or clay_material.albedo_texture != null or clay_material.normal_texture != null or clay_material.roughness_texture != null or clay_material.ao_texture != null or clay_material.metallic_texture != null:
+			_fail("A World plot-fence batch must retain untextured clay materials only: " + batch_name)
+			return
+	perimeter_instance.free()
+
 	for path in REMOVED:
 		if FileAccess.file_exists(path):
 			_fail("Legacy World ground resource still exists: " + path)
@@ -135,9 +189,23 @@ func _run() -> void:
 			_fail("A plot is not using the existing AmbientCG grass color map.")
 			return
 
-	if _world.get_node_or_null("WorldPlotFences") != null or _world.get_node_or_null("WorldPlotFenceGeometry") != null:
-		_fail("The World fence must be completely absent from the scene tree.")
+	var world_fences := _world.get_node_or_null("WorldPlotFences") as Node3D
+	if world_fences == null or world_fences.get_child_count() != 30:
+		_fail("The World must contain one authored fence perimeter for each of its 30 plots.")
 		return
+	for index in range(30):
+		var plot := plots.get_child(index) as Node3D
+		var fence_plot := world_fences.get_child(index) as Node3D
+		if plot == null or fence_plot == null or fence_plot.name != "PlotFence_%02d" % (index + 1):
+			_fail("A World plot is missing its matching authored fence perimeter.")
+			return
+		if fence_plot.position.distance_to(plot.position) > 0.001:
+			_fail("A World fence perimeter is not centered on its matching plot.")
+			return
+		var fence_batches := fence_plot.find_children("*", "MultiMeshInstance3D", true, false)
+		if fence_batches.size() != 5:
+			_fail("Each World plot perimeter must use exactly five batched geometry draws.")
+			return
 
 	var roads := _world.get_node_or_null("World_Asphalt_Road_Network") as Node3D
 	if roads == null:
@@ -220,7 +288,7 @@ func _run() -> void:
 			_fail("An unrequested World ground or fence node remains: " + node_name)
 			return
 
-	print("WORLD_RENDERING_OPTIMIZATION_SMOKE_TEST: PASS (30 authored grass plots, asphalt road grid, no World fence)")
+	print("WORLD_RENDERING_OPTIMIZATION_SMOKE_TEST: PASS (30 authored grass plots, 30 textureless batched fence perimeters, asphalt road grid)")
 	_finish(0)
 
 
