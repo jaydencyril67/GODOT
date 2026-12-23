@@ -119,6 +119,26 @@ func _run_smoke_test() -> void:
 	if phone_controller == null or phone_button == null or phone_device == null or phone_viewport == null or phone_model == null or phone_screen == null or phone_home == null or explore_icon == null:
 		_fail("World did not load the World Phone component and its full handset UI.")
 		return
+	for button_name in [
+		"BackToLanding",
+		"BendButton",
+		"RunButton",
+		"JumpButton",
+		"PhoneActionButton1",
+		"PhoneActionButton2",
+		"PhoneButton",
+		"PhoneActionButton4",
+		"ExploreAppIcon",
+		"ExploreBackToHomeButton",
+	]:
+		var glass_button := _world.find_child(button_name, true, false) as Button
+		if glass_button == null or glass_button.get_meta("button_visual_design", "") != "plot_worksite_glass_round":
+			_fail("World button is missing the shared Plot Worksite circular glass design: " + button_name)
+			return
+	var explore_row_button := _world.find_child("ExploreSectionButton_01", true, false) as Button
+	if explore_row_button == null or explore_row_button.get_meta("button_visual_design", "") != "plot_worksite_glass_panel":
+		_fail("World phone list buttons must use the matching Plot Worksite glass panel treatment.")
+		return
 	if phone_device.visible or phone_screen.visible or not bool(phone_device.get_meta("screen_powered", false)) or not phone_home.visible or phone_screen.get_meta("active_app") != "home":
 		_fail("The moved World phone must start closed with its powered home screen ready.")
 		return
@@ -146,9 +166,19 @@ func _run_smoke_test() -> void:
 	var joystick_control := _world.find_child("MovementJoystick", true, false) as Control
 	var joystick_center := joystick_control.get_global_rect().get_center() if joystick_control != null else Vector2.ZERO
 	for action_rect in [bend_rect, run_rect, jump_rect]:
-		if absf(action_rect.get_center().distance_to(joystick_center) - 128.0) > 2.0:
-			_fail("World movement buttons must follow a consistent curved arc around the joystick.")
+		if absf(action_rect.get_center().distance_to(joystick_center) - 152.0) > 2.0:
+			_fail("World movement buttons must keep 24 px of clearance while following the joystick arc.")
 			return
+	var bend_angle := rad_to_deg((bend_rect.get_center() - joystick_center).angle())
+	var run_angle := rad_to_deg((run_rect.get_center() - joystick_center).angle())
+	var jump_angle := rad_to_deg((jump_rect.get_center() - joystick_center).angle())
+	if absf(bend_angle + 42.0) > 1.0 or absf(run_angle) > 1.0 or absf(jump_angle - 42.0) > 1.0:
+		_fail("World Bend, Run and Jump buttons must keep their tighter curved vertical order.")
+		return
+	var adjacent_vertical_gap := absf(run_rect.get_center().y - bend_rect.get_center().y) - bend_rect.size.y
+	if adjacent_vertical_gap <= 0.0 or adjacent_vertical_gap >= 40.0:
+		_fail("World curved action buttons must have a slightly tighter, positive vertical gap.")
+		return
 	if bend_rect.intersects(run_rect) or bend_rect.intersects(jump_rect) or run_rect.intersects(jump_rect):
 		_fail("World curved movement buttons must not overlap one another.")
 		return
