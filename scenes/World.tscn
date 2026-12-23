@@ -1,10 +1,11 @@
-[gd_scene load_steps=11 format=3]
+[gd_scene load_steps=12 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/world.gd" id="1_world"]
 [ext_resource type="Texture2D" path="res://Textures/HDRI Environment/DaySkyHDRI069B_2K_HDR.exr" id="6_world_hdri"]
 [ext_resource type="PackedScene" path="res://scenes/world/world_plots.tscn" id="7_world_plots"]
 [ext_resource type="PackedScene" path="res://scenes/world/world_asphalt_road_network.tscn" id="8_world_asphalt"]
 [ext_resource type="Script" path="res://scripts/world/world_phone.gd" id="9_world_phone"]
+[ext_resource type="PackedScene" path="res://scenes/world/world_floor_change_controls.tscn" id="11_floor_change_controls"]
 [ext_resource type="PackedScene" path="res://scenes/world/world_plot_fence_geometry.tscn" id="10_world_plot_fence"]
 
 [sub_resource type="BoxShape3D" id="WorldFloorCollision"]
@@ -196,3 +197,5 @@ metadata/plot_id = "WORLD-30"
 
 [node name="WorldPhone" type="Node" parent="."]
 script = ExtResource("9_world_phone")
+
+[node name="WorldFloorChangeControls" parent="." instance=ExtResource("11_floor_change_controls")]
