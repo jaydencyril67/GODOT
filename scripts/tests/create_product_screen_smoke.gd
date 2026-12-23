@@ -32,7 +32,7 @@ func _run_test() -> void:
 	if grid.get_child_count() != 4 or grid.columns != 2:
 		_fail("Product Studio must contain exactly four authored cards in a two-column grid.")
 		return
-	if product_studio.layer != 20 or screen.anchor_right != 1.0 or screen.anchor_bottom != 1.0:
+	if product_studio.layer != 60 or screen.anchor_right != 1.0 or screen.anchor_bottom != 1.0:
 		_fail("The Product Studio scene must remain a full-screen CanvasLayer.")
 		return
 	if screen.get_node_or_null("CreateProductVignette") == null:
@@ -58,6 +58,9 @@ func _run_test() -> void:
 	if dark_background == null or dark_background.color != Color(0.12, 0.12, 0.13, 1.0) or create_header == null or create_header.text != "CREATE" or worksite_layer == null or worksite == null:
 		_fail("The Create page must use the Construction Worksite dark background and a visible CREATE header.")
 		return
+	if worksite_layer.layer != 50 or product_studio.layer <= worksite_layer.layer:
+		_fail("Product Studio must render above the Construction Worksite CanvasLayer so World HUD controls cannot bleed over it.")
+		return
 	var worksite_back := worksite.get_node_or_null("ContentMargin/PageLayout/HeaderRow/BackToWorld") as Button
 	var worksite_card := worksite.get_node_or_null("ContentMargin/PageLayout/WorksiteGrid/BuildingCard") as PanelContainer
 	var worksite_title := worksite.get_node_or_null("ContentMargin/PageLayout/WorksiteGrid/BuildingCard/CardContent/CardTitle") as Label
@@ -82,6 +85,9 @@ func _run_test() -> void:
 		_fail("The removed OS worksite scene or controller is still present.")
 		return
 	var game_source := FileAccess.get_file_as_string("res://scripts/digitalworld_game.gd")
+	if not game_source.contains("product_studio.layer = 60"):
+		_fail("The runtime Product Studio must preserve its top-layer CanvasLayer priority.")
+		return
 	var world_open_start := game_source.find("func _open_create_from_world")
 	var world_open_end := game_source.find("\nfunc ", world_open_start + 1)
 	var world_return_start := game_source.find("func _return_to_world_from_create")
