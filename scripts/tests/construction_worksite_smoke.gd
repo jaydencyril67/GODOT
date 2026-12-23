@@ -40,10 +40,10 @@ func _run_test() -> void:
 		return
 
 	var expected := [
-		{"node": "FenceCard", "title": "FENCE", "signal": "FENCE"},
-		{"node": "GateCard", "title": "GATE", "signal": "GATE"},
-		{"node": "GroundCard", "title": "GROUND", "signal": "GROUND"},
-		{"node": "BuildingCard", "title": "BUILDING", "signal": "BUILDING"}
+		{"node": "BuildingCard", "title": "BUILDING", "signal": "BUILDING", "active": true},
+		{"node": "PlotCard", "title": "PLOT", "signal": "PLOT", "active": true},
+		{"node": "ExploreCard", "title": "EXPLORE", "signal": "", "active": false},
+		{"node": "MarketCard", "title": "MARKET", "signal": "", "active": false}
 	]
 	for entry in expected:
 		var card := grid.get_node_or_null(entry.node) as PanelContainer
@@ -69,9 +69,17 @@ func _run_test() -> void:
 	)
 	for entry in expected:
 		var button := grid.get_node(entry.node + "/CardContent/OpenWorksiteButton") as Button
-		button.pressed.emit()
-	if received != ["FENCE", "GATE", "GROUND", "BUILDING"]:
-		_fail("Each Open Worksite button must emit its matching worksite category.")
+		if entry.active:
+			if button.disabled:
+				_fail(entry.title + " must remain active.")
+				return
+			button.pressed.emit()
+		else:
+			if not button.disabled:
+				_fail(entry.title + " must remain dormant.")
+				return
+	if received != ["BUILDING", "PLOT"]:
+		_fail("Only Building and Plot must emit active worksite navigation requests.")
 		return
 
 	var scene_source := FileAccess.get_file_as_string(SCENE_PATH)
@@ -133,7 +141,7 @@ func _run_test() -> void:
 		return
 
 	var game_script := FileAccess.get_file_as_string("res://scripts/digitalworld_game.gd")
-	if not game_script.contains("construction_worksite_requested") or not game_script.contains("_open_construction_worksite"):
+	if not game_script.contains("construction_worksite_requested") or not game_script.contains("_open_construction_worksite") or not game_script.contains("_open_building_worksite_from_construction") or not game_script.contains("_open_plot_worksite_from_construction") or not game_script.contains("building_worksite.tscn") or not game_script.contains("plot_worksite.tscn"):
 		_fail("The main game scene is missing the Construction Worksite navigation handler.")
 		return
 
