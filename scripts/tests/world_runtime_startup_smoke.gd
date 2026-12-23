@@ -3,6 +3,12 @@ extends SceneTree
 const WORLD_SCENE := "res://scenes/World.tscn"
 const GRASS_COLOR := "res://Textures/Grass/Grass002_1K-JPG_Color.jpg"
 const ASPHALT_COLOR := "res://Textures/Asphalt/Asphalt026C_1K-JPG_Color.jpg"
+const CONCRETE_COLOR := "res://Textures/Concrete/Asphalt023S_1K-JPG_Color.jpg"
+const CONCRETE_NORMAL := "res://Textures/Concrete/Asphalt023S_1K-JPG_NormalGL.jpg"
+const CONCRETE_ROUGHNESS := "res://Textures/Concrete/Asphalt023S_1K-JPG_Roughness.jpg"
+const INTERLOCK_COLOR := "res://Textures/Interlock/Tiles001_1K-JPG_Color.jpg"
+const INTERLOCK_NORMAL := "res://Textures/Interlock/Tiles001_1K-JPG_NormalGL.jpg"
+const INTERLOCK_ROUGHNESS := "res://Textures/Interlock/Tiles001_1K-JPG_Roughness.jpg"
 const PLOT_COUNT := 30
 const SIDE := 707.1067811865476
 const COLUMNS := 6
@@ -300,11 +306,81 @@ func _run_smoke_test() -> void:
 		_fail("The player drifted outside the widened centre asphalt road during the movement smoke test.")
 		return
 
+	var floor_controls := _world.get_node_or_null("WorldFloorChangeControls") as CanvasLayer
+	var floor_panel := _world.get_node_or_null("WorldFloorChangeControls/FloorChangePanel") as PanelContainer
+	var floor_label := _world.get_node_or_null("WorldFloorChangeControls/FloorChangePanel/FloorChangeContent/FloorSelectionLabel") as Label
+	var change_floor_button := _world.get_node_or_null("WorldFloorChangeControls/FloorChangePanel/FloorChangeContent/ChangeFloorButton") as Button
+	if floor_controls == null or floor_panel == null or floor_label == null or change_floor_button == null or floor_panel.visible:
+		_fail("The authored World floor-change panel must exist and start hidden.")
+		return
+	if not bool(_world.call("set_floor_change_mode", "concrete_ground")) or not floor_panel.visible or floor_label.text != "CONCRETE":
+		_fail("Selecting Concrete must reveal the authored World floor-change control.")
+		return
+	player.global_position = Vector3.ZERO
+	player.velocity = Vector3.ZERO
+	_world.call("_update_floor_change_button_state")
+	if not change_floor_button.disabled:
+		_fail("The World floor-change button must be disabled while the player is on a road.")
+		return
+
+	var plot_one := _world.get_node_or_null("WorldPlots/Plot_01") as Node3D
+	var plot_two := _world.get_node_or_null("WorldPlots/Plot_02") as Node3D
+	var plot_three := _world.get_node_or_null("WorldPlots/Plot_03") as Node3D
+	var plot_one_ground := plot_one.get_node_or_null("PlotGround") as MeshInstance3D if plot_one != null else null
+	var plot_two_ground := plot_two.get_node_or_null("PlotGround") as MeshInstance3D if plot_two != null else null
+	var plot_three_ground := plot_three.get_node_or_null("PlotGround") as MeshInstance3D if plot_three != null else null
+	if plot_one_ground == null or plot_two_ground == null or plot_three_ground == null:
+		_fail("World plot floor nodes are missing from the authored plot scenes.")
+		return
+	player.global_position = plot_one.global_position
+	_world.call("_update_floor_change_button_state")
+	if change_floor_button.disabled:
+		_fail("The Change button must enable while the player is inside a plot.")
+		return
+	change_floor_button.pressed.emit()
+	var concrete_material := plot_one_ground.material_override as StandardMaterial3D
+	if concrete_material == null or concrete_material.albedo_texture == null or concrete_material.albedo_texture.resource_path != CONCRETE_COLOR:
+		_fail("Changing Plot_01 to Concrete must use the uploaded concrete color texture.")
+		return
+	if not concrete_material.normal_enabled or concrete_material.normal_texture == null or concrete_material.normal_texture.resource_path != CONCRETE_NORMAL or concrete_material.roughness_texture == null or concrete_material.roughness_texture.resource_path != CONCRETE_ROUGHNESS:
+		_fail("Concrete floor changes must apply the uploaded normal and roughness maps too.")
+		return
+	if str(plot_one_ground.get_meta("ground_type", "")) != "concrete_ground" or str(plot_two_ground.get_meta("ground_type", "natural_grass")) != "natural_grass":
+		_fail("A Concrete floor change must affect only the plot the player is standing inside.")
+
+	if not bool(_world.call("set_floor_change_mode", "interlock_tiles")) or floor_label.text != "INTERLOCK":
+		_fail("Selecting Interlock must update the active World floor finish.")
+		return
+	if not bool(_world.call("transport_to_world_plot", 1)):
+		_fail("World must allow movement to a second authored plot for independent floor changes.")
+		return
+	if change_floor_button.disabled:
+		_fail("The Change button must remain enabled after entering another plot.")
+		return
+	change_floor_button.pressed.emit()
+	var interlock_material := plot_two_ground.material_override as StandardMaterial3D
+	if interlock_material == null or interlock_material.albedo_texture == null or interlock_material.albedo_texture.resource_path != INTERLOCK_COLOR:
+		_fail("Changing Plot_02 to Interlock must use the uploaded interlock color texture.")
+		return
+	if not interlock_material.normal_enabled or interlock_material.normal_texture == null or interlock_material.normal_texture.resource_path != INTERLOCK_NORMAL or interlock_material.roughness_texture == null or interlock_material.roughness_texture.resource_path != INTERLOCK_ROUGHNESS:
+		_fail("Interlock floor changes must apply the uploaded normal and roughness maps too.")
+		return
+	if str(plot_one_ground.get_meta("ground_type", "")) != "concrete_ground" or str(plot_two_ground.get_meta("ground_type", "")) != "interlock_tiles" or str(plot_three_ground.get_meta("ground_type", "natural_grass")) != "natural_grass":
+		_fail("Interlock must change only Plot_02 while preserving the finish on the first and third plots.")
+		return
+
+	player.global_position = Vector3.ZERO
+	player.velocity = Vector3.ZERO
+	_world.call("_update_floor_change_button_state")
+	if not change_floor_button.disabled:
+		_fail("The Change button must become disabled again after leaving the plots.")
+		return
+
 	if _world.get_node_or_null("GrassShrubField") != null or _world.get_node_or_null("RockyGround") != null:
 		_fail("World still contains legacy shrubs or alternate ground scenes.")
 		return
 
-	print("WORLD_RUNTIME_STARTUP_SMOKE_TEST: PASS (World loaded; active first-person camera; phone; 30 grass plots; 24-metre roads; street traversal)")
+	print("WORLD_RUNTIME_STARTUP_SMOKE_TEST: PASS (World loaded; active first-person camera; phone; 30 plots; street traversal; isolated Concrete and Interlock plot-floor changes)")
 	call_deferred("_cleanup_and_exit", 0)
 
 
