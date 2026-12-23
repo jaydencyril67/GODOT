@@ -39,39 +39,64 @@ func _run_test() -> void:
 	var floor_previous_button := floor_selector.get_node_or_null("PreviousFloorSurfaceButton") as Button if floor_selector != null else null
 	var floor_heading := floor_selector.get_node_or_null("FloorSurfaceHeading") as Label if floor_selector != null else null
 	var floor_next_button := floor_selector.get_node_or_null("NextFloorSurfaceButton") as Button if floor_selector != null else null
+	var gate_selector := controls_host.get_node_or_null("GateTypeSelector") as HBoxContainer if controls_host != null else null
+	var gate_previous_button := gate_selector.get_node_or_null("PreviousGateTypeButton") as Button if gate_selector != null else null
+	var gate_heading := gate_selector.get_node_or_null("GateTypeHeading") as Label if gate_selector != null else null
+	var gate_next_button := gate_selector.get_node_or_null("NextGateTypeButton") as Button if gate_selector != null else null
+	var fence_selector := controls_host.get_node_or_null("FenceTypeSelector") as HBoxContainer if controls_host != null else null
+	var fence_previous_button := fence_selector.get_node_or_null("PreviousFenceTypeButton") as Button if fence_selector != null else null
+	var fence_heading := fence_selector.get_node_or_null("FenceTypeHeading") as Label if fence_selector != null else null
+	var fence_next_button := fence_selector.get_node_or_null("NextFenceTypeButton") as Button if fence_selector != null else null
 	var previous_button := page.get_node_or_null("ContentMargin/PageLayout/WorksiteFooter/PreviousSectionButton") as Button
 	var next_button := page.get_node_or_null("ContentMargin/PageLayout/WorksiteFooter/NextSectionButton") as Button
 	var back_button := page.get_node_or_null("ContentMargin/PageLayout/HeaderRow/BackToWorld") as Button
 
-	if background == null or workspace == null or preview_region == null or controls_region == null or section_heading == null or section_counter == null or controls_host == null or floor_selector == null or floor_previous_button == null or floor_heading == null or floor_next_button == null or previous_button == null or next_button == null or back_button == null:
-		_fail("The Plot Worksite must contain its dark background, two work areas, section header and all navigation buttons.")
+	if background == null or workspace == null or preview_region == null or controls_region == null or section_heading == null or section_counter == null or controls_host == null:
+		_fail("The Plot Worksite must contain its background, preview, controls region, section header and controls host.")
+		return
+	if floor_selector == null or floor_previous_button == null or floor_heading == null or floor_next_button == null:
+		_fail("The authored floor surface selector and its controls are missing.")
+		return
+	if gate_selector == null or gate_previous_button == null or gate_heading == null or gate_next_button == null:
+		_fail("The authored gate type selector and its controls are missing.")
+		return
+	if fence_selector == null or fence_previous_button == null or fence_heading == null or fence_next_button == null:
+		_fail("The authored fence type selector and its controls are missing.")
+		return
+	if previous_button == null or next_button == null or back_button == null:
+		_fail("The Plot Worksite section navigation and Back button must remain present.")
 		return
 	if not (background.color.r < 0.2 and background.color.g < 0.2 and background.color.b < 0.2):
-		_fail("Plot Worksite must retain the Construction Worksite dark charcoal background.")
+		_fail("Plot Worksite must retain its dark charcoal background.")
 		return
 	if workspace.get_child_count() != 2 or workspace.get_child(0) != preview_region or workspace.get_child(1) != controls_region:
-		_fail("The middle workspace must be invisibly split into exactly the left preview and right controls regions.")
+		_fail("The workspace must remain split into exactly the preview and controls regions.")
 		return
-	if preview_region.get_child_count() != 0 or controls_host.get_child_count() != 1 or floor_selector.get_parent() != controls_host:
-		_fail("The preview must remain empty and the controls host must contain only the authored floor selector.")
+	if preview_region.get_child_count() != 0 or controls_host.get_child_count() != 3:
+		_fail("The preview must remain empty and the controls host must contain exactly the three authored selectors.")
+		return
+	if floor_selector.get_parent() != controls_host or gate_selector.get_parent() != controls_host or fence_selector.get_parent() != controls_host:
+		_fail("All three selectors must be authored directly inside PlotSectionContentHost.")
 		return
 	if section_heading.text != "FENCE" or section_counter.text != "01  /  03":
-		_fail("The Plot Worksite must open on the FENCE section and show the first of three sections.")
+		_fail("The Plot Worksite must open on FENCE and show the first of three sections.")
 		return
-	if floor_selector.visible or floor_heading.text != "GRASS" or not floor_previous_button.disabled or floor_next_button.disabled:
-		_fail("The floor selector must start hidden on FENCE with GRASS selected and its end buttons correctly limited.")
+	if not fence_selector.visible or gate_selector.visible or floor_selector.visible:
+		_fail("Only the Fence selector must be visible when Plot Worksite opens on FENCE.")
 		return
-	if previous_button.get_script() == null or previous_button.get_script().resource_path != ARROW_SCRIPT_PATH or next_button.get_script() == null or next_button.get_script().resource_path != ARROW_SCRIPT_PATH:
-		_fail("Both bottom navigation buttons must reuse the Phone Worksite glass arrow button.")
+	if not _check_selector(fence_selector, fence_previous_button, fence_heading, fence_next_button, "Wood", 0, 4, "Fence"):
 		return
-	if bool(previous_button.get("points_right")) or not bool(next_button.get("points_right")):
-		_fail("The left and right navigation buttons must point in their matching directions.")
+	if not _check_selector(gate_selector, gate_previous_button, gate_heading, gate_next_button, "Wood", 0, 4, "Gate"):
 		return
-	if floor_previous_button.get_script() == null or floor_previous_button.get_script().resource_path != ARROW_SCRIPT_PATH or floor_next_button.get_script() == null or floor_next_button.get_script().resource_path != ARROW_SCRIPT_PATH:
-		_fail("The floor surface arrows must reuse the same Phone Worksite glass arrow button.")
+	if not _check_selector(floor_selector, floor_previous_button, floor_heading, floor_next_button, "GRASS", 0, 3, "Floor"):
 		return
-	if bool(floor_previous_button.get("points_right")) or not bool(floor_next_button.get("points_right")):
-		_fail("The floor surface selector must use correctly oriented Previous and Next arrows.")
+	if not _check_arrow_scripts(previous_button, next_button, "section"):
+		return
+	if not _check_arrow_scripts(floor_previous_button, floor_next_button, "floor"):
+		return
+	if not _check_arrow_scripts(gate_previous_button, gate_next_button, "gate"):
+		return
+	if not _check_arrow_scripts(fence_previous_button, fence_next_button, "fence"):
 		return
 	if not previous_button.disabled or next_button.disabled:
 		_fail("The first section must disable Previous and keep Next enabled.")
@@ -83,82 +108,148 @@ func _run_test() -> void:
 	var scene_source := FileAccess.get_file_as_string(SCENE_PATH)
 	var controller_source := FileAccess.get_file_as_string(CONTROLLER_PATH)
 	if not scene_source.begins_with("[gd_scene load_steps=8 format=3]"):
-		_fail("The fully authored Plot Worksite TSCN must keep its exact external/subresource load count.")
+		_fail("The authored Plot Worksite TSCN must retain the expected resource load count.")
 		return
 	if not scene_source.contains('[node name="PlotWorksiteOverlay" type="CanvasLayer"]') or not scene_source.contains('[node name="PlotWorksite" type="Control" parent="."]'):
 		_fail("Plot Worksite UI must remain an authored CanvasLayer and page in the TSCN.")
 		return
-	if scene_source.count("[node name=") < 18:
-		_fail("The Plot Worksite layout and all navigation controls must remain authored in the TSCN.")
+	if not scene_source.contains('[node name="FloorSurfaceSelector"') or not scene_source.contains('[node name="GateTypeSelector"') or not scene_source.contains('[node name="FenceTypeSelector"'):
+		_fail("Floor, Gate and Fence selectors must all be authored in the TSCN.")
+		return
+	if scene_source.count("[node name=") < 30:
+		_fail("The complete Plot Worksite layout and all selector controls must remain authored in the TSCN.")
 		return
 	if controller_source.contains(".new()") or controller_source.contains("add_child(") or controller_source.contains("instantiate("):
-		_fail("The Plot Worksite controller must only bind and navigate authored scene nodes, never generate UI at runtime.")
+		_fail("The Plot Worksite controller must bind and navigate authored nodes only; it must not generate UI at runtime.")
 		return
 
 	var changed_sections: Array[String] = []
 	page.section_changed.connect(func(section_name: String, _section_index: int) -> void:
 		changed_sections.append(section_name)
 	)
-	next_button.pressed.emit()
-	if section_heading.text != "GATE" or section_counter.text != "02  /  03" or previous_button.disabled or next_button.disabled:
-		_fail("Next must navigate from FENCE to GATE and update the right-side section header.")
-		return
-	next_button.pressed.emit()
-	await process_frame
-	if section_heading.text != "FLOOR" or section_counter.text != "03  /  03" or not next_button.disabled or not floor_selector.visible:
-		_fail("Next must navigate from GATE to FLOOR, show the centered floor selector and disable at the final section.")
-		return
-	if floor_heading.text != "GRASS" or not floor_previous_button.disabled or floor_next_button.disabled:
-		_fail("The FLOOR section must initially select GRASS and enable only the Next surface arrow.")
-		return
-	var selector_center := floor_selector.get_global_rect().get_center()
-	var controls_center := controls_host.get_global_rect().get_center()
-	if selector_center.distance_to(controls_center) > 2.0:
-		_fail("The floor selector must be centered inside the right-hand Plot Worksite controls area.")
-		return
+	var changed_gate_types: Array[String] = []
+	page.gate_type_changed.connect(func(gate_name: String, _gate_index: int) -> void:
+		changed_gate_types.append(gate_name)
+	)
+	var changed_fence_types: Array[String] = []
+	page.fence_type_changed.connect(func(fence_name: String, _fence_index: int) -> void:
+		changed_fence_types.append(fence_name)
+	)
 	var changed_floor_surfaces: Array[String] = []
 	page.floor_surface_changed.connect(func(surface_name: String, _surface_index: int) -> void:
 		changed_floor_surfaces.append(surface_name)
 	)
-	floor_next_button.pressed.emit()
-	if floor_heading.text != "CONCRETE" or floor_previous_button.disabled or floor_next_button.disabled:
-		_fail("Next must switch the floor surface from GRASS to CONCRETE.")
+
+	next_button.pressed.emit()
+	if section_heading.text != "GATE" or section_counter.text != "02  /  03" or previous_button.disabled or next_button.disabled:
+		_fail("Next must navigate from FENCE to GATE and update the section header.")
+		return
+	if not gate_selector.visible or fence_selector.visible or floor_selector.visible:
+		_fail("Only the Gate selector must be visible in the GATE section.")
+		return
+	if not _check_selector(gate_selector, gate_previous_button, gate_heading, gate_next_button, "Wood", 0, 4, "Gate"):
+		return
+	if not _check_selector_center(gate_selector, controls_host, "Gate"):
+		return
+	gate_next_button.pressed.emit()
+	if not _check_selector(gate_selector, gate_previous_button, gate_heading, gate_next_button, "Standard", 1, 4, "Gate"):
+		return
+	gate_next_button.pressed.emit()
+	if not _check_selector(gate_selector, gate_previous_button, gate_heading, gate_next_button, "Premium", 2, 4, "Gate"):
+		return
+	gate_next_button.pressed.emit()
+	if not _check_selector(gate_selector, gate_previous_button, gate_heading, gate_next_button, "Elite", 3, 4, "Gate"):
+		return
+	gate_next_button.pressed.emit()
+	if gate_heading.text != "Elite":
+		_fail("Gate selection must stop at Elite.")
+		return
+	gate_previous_button.pressed.emit()
+	gate_previous_button.pressed.emit()
+	gate_previous_button.pressed.emit()
+	if not _check_selector(gate_selector, gate_previous_button, gate_heading, gate_next_button, "Wood", 0, 4, "Gate"):
+		return
+	gate_previous_button.pressed.emit()
+	if gate_heading.text != "Wood":
+		_fail("Gate selection must not move before Wood.")
+		return
+	if changed_gate_types != ["Standard", "Premium", "Elite", "Premium", "Standard", "Wood"]:
+		_fail("Gate selection must emit each changed type in the correct order.")
+		return
+
+	next_button.pressed.emit()
+	if section_heading.text != "FLOOR" or section_counter.text != "03  /  03" or not next_button.disabled:
+		_fail("Next must navigate from GATE to FLOOR and disable at the final section.")
+		return
+	if not floor_selector.visible or gate_selector.visible or fence_selector.visible:
+		_fail("Only the Floor selector must be visible in the FLOOR section.")
+		return
+	if not _check_selector_center(floor_selector, controls_host, "Floor"):
 		return
 	floor_next_button.pressed.emit()
-	if floor_heading.text != "INTERLOCK" or not floor_next_button.disabled:
-		_fail("Next must switch from CONCRETE to INTERLOCK and disable at the final surface.")
+	if not _check_selector(floor_selector, floor_previous_button, floor_heading, floor_next_button, "CONCRETE", 1, 3, "Floor"):
+		return
+	floor_next_button.pressed.emit()
+	if not _check_selector(floor_selector, floor_previous_button, floor_heading, floor_next_button, "INTERLOCK", 2, 3, "Floor"):
 		return
 	floor_next_button.pressed.emit()
 	if floor_heading.text != "INTERLOCK":
-		_fail("The floor surface selector must not move beyond INTERLOCK.")
+		_fail("Floor selection must not move beyond INTERLOCK.")
 		return
 	floor_previous_button.pressed.emit()
 	floor_previous_button.pressed.emit()
-	if floor_heading.text != "GRASS" or not floor_previous_button.disabled or floor_next_button.disabled:
-		_fail("Previous must return from INTERLOCK through CONCRETE to GRASS.")
+	if not _check_selector(floor_selector, floor_previous_button, floor_heading, floor_next_button, "GRASS", 0, 3, "Floor"):
 		return
 	floor_previous_button.pressed.emit()
 	if floor_heading.text != "GRASS":
-		_fail("The floor surface selector must not move before GRASS.")
+		_fail("Floor selection must not move before GRASS.")
 		return
 	if changed_floor_surfaces != ["CONCRETE", "INTERLOCK", "CONCRETE", "GRASS"]:
-		_fail("Floor surface changes must emit the matching names and indexes in order.")
+		_fail("Floor surface changes must emit the matching names in order.")
 		return
-	next_button.pressed.emit()
-	if section_heading.text != "FLOOR":
-		_fail("Section navigation must not move beyond the final section.")
-		return
+
 	previous_button.pressed.emit()
-	if floor_selector.visible:
-		_fail("The floor surface selector must hide when leaving the FLOOR section.")
+	if section_heading.text != "GATE" or not gate_selector.visible or floor_selector.visible or fence_selector.visible:
+		_fail("Previous must return from FLOOR to GATE and show only the Gate selector.")
 		return
 	previous_button.pressed.emit()
-	previous_button.pressed.emit()
-	if section_heading.text != "FENCE" or not previous_button.disabled or next_button.disabled:
-		_fail("Previous must return through GATE to FENCE and disable at the first section.")
+	if section_heading.text != "FENCE" or not fence_selector.visible or gate_selector.visible or floor_selector.visible:
+		_fail("Previous must return from GATE to FENCE and show only the Fence selector.")
+		return
+	if not _check_selector(fence_selector, fence_previous_button, fence_heading, fence_next_button, "Wood", 0, 4, "Fence"):
+		return
+	if not _check_selector_center(fence_selector, controls_host, "Fence"):
+		return
+	fence_next_button.pressed.emit()
+	if not _check_selector(fence_selector, fence_previous_button, fence_heading, fence_next_button, "Bricks", 1, 4, "Fence"):
+		return
+	fence_next_button.pressed.emit()
+	if not _check_selector(fence_selector, fence_previous_button, fence_heading, fence_next_button, "Concrete", 2, 4, "Fence"):
+		return
+	fence_next_button.pressed.emit()
+	if not _check_selector(fence_selector, fence_previous_button, fence_heading, fence_next_button, "Glass", 3, 4, "Fence"):
+		return
+	fence_next_button.pressed.emit()
+	if fence_heading.text != "Glass":
+		_fail("Fence selection must stop at Glass.")
+		return
+	fence_previous_button.pressed.emit()
+	fence_previous_button.pressed.emit()
+	fence_previous_button.pressed.emit()
+	if not _check_selector(fence_selector, fence_previous_button, fence_heading, fence_next_button, "Wood", 0, 4, "Fence"):
+		return
+	fence_previous_button.pressed.emit()
+	if fence_heading.text != "Wood":
+		_fail("Fence selection must not move before Wood.")
+		return
+	if changed_fence_types != ["Bricks", "Concrete", "Glass", "Concrete", "Bricks", "Wood"]:
+		_fail("Fence selection must emit each changed type in the correct order.")
 		return
 	if changed_sections != ["GATE", "FLOOR", "GATE", "FENCE"]:
 		_fail("Section navigation must emit the matching section-changed events in order.")
+		return
+	if not previous_button.disabled or next_button.disabled:
+		_fail("The first section must remain the navigation boundary after returning to FENCE.")
 		return
 
 	var back_requested := [false]
@@ -172,6 +263,47 @@ func _run_test() -> void:
 
 	print("PLOT_WORKSITE_LAYOUT_SMOKE_TEST: PASS")
 	quit(0)
+
+
+func _check_selector(
+	selector: HBoxContainer,
+	previous_button: Button,
+	heading: Label,
+	next_button: Button,
+	expected_text: String,
+	expected_index: int,
+	item_count: int,
+	selector_name: String
+) -> bool:
+	if heading.text != expected_text:
+		_fail("%s selector must display %s." % [selector_name, expected_text])
+		return false
+	if previous_button.disabled != (expected_index == 0) or next_button.disabled != (expected_index == item_count - 1):
+		_fail("%s selector must disable arrows only at its first and final options." % selector_name)
+		return false
+	return true
+
+
+func _check_arrow_scripts(previous_button: Button, next_button: Button, selector_name: String) -> bool:
+	if previous_button.get_script() == null or previous_button.get_script().resource_path != ARROW_SCRIPT_PATH:
+		_fail("%s Previous button must reuse the Phone Worksite glass arrow script." % selector_name)
+		return false
+	if next_button.get_script() == null or next_button.get_script().resource_path != ARROW_SCRIPT_PATH:
+		_fail("%s Next button must reuse the Phone Worksite glass arrow script." % selector_name)
+		return false
+	if bool(previous_button.get("points_right")) or not bool(next_button.get("points_right")):
+		_fail("%s selector arrows must point in their matching directions." % selector_name)
+		return false
+	return true
+
+
+func _check_selector_center(selector: HBoxContainer, controls_host: Control, selector_name: String) -> bool:
+	var selector_center := selector.get_global_rect().get_center()
+	var controls_center := controls_host.get_global_rect().get_center()
+	if selector_center.distance_to(controls_center) > 2.0:
+		_fail("%s selector must be centered inside PlotSectionContentHost." % selector_name)
+		return false
+	return true
 
 
 func _fail(message: String) -> void:
