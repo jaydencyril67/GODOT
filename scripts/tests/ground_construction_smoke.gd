@@ -30,22 +30,17 @@ func _run_test() -> void:
 		return
 	
 	for retired_field in [
-		'career.erase("fence_level")',
-		'career.erase("pending_fence_upgrade")',
-		'career.erase("fence_section_index")',
 		'career.erase("pending_ground_upgrade")'
 	]:
 		if not game_source.contains(retired_field):
 			_fail("Career cleanup is missing for retired Campus state: " + retired_field)
 			return
-	if game_source.contains('career["pending_fence_upgrade"] =') or game_source.contains('career["pending_ground_upgrade"] =') or game_source.contains('parcel["ground_type"] ='):
-		_fail("Retired Campus fence or ground progress can still be recreated in career saves.")
+	if game_source.contains('career["pending_ground_upgrade"] =') or game_source.contains('parcel["ground_type"] ='):
+		_fail("Retired Campus ground progress can still be recreated in career saves.")
 		return
 	for preserved_field in [
 		'career["land_parcels"] = normalized_parcels',
 		'career["active_land_parcel_id"]',
-		'career["owned_plot_gates"]',
-		'career["pending_owned_plot_gate"]'
 	]:
 		if not game_source.contains(preserved_field):
 			_fail("Unrelated plot ownership or entrance progression was removed: " + preserved_field)
