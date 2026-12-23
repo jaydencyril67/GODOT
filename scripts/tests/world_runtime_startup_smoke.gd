@@ -137,20 +137,22 @@ func _run_smoke_test() -> void:
 		_fail("The World phone Project app or its Create-page navigation signal is missing.")
 		return
 	var project_requested := [false]
-	phone_controller.project_launch_requested.connect(func() -> void:
+	if not _world.has_signal("project_launch_requested"):
+		_fail("World must expose the Project navigation signal to the main game controller.")
+		return
+	_world.project_launch_requested.connect(func() -> void:
 		project_requested[0] = true
 	)
-	project_icon.pressed.emit()
-	if not project_requested[0]:
-		_fail("The phone Project app must request the parent Create page.")
-		return
 	phone_button.emit_signal("pressed")
 	if not phone_device.visible or not phone_screen.visible:
-		_fail("World phone launcher did not open the handset display.")
+		_fail("World phone did not open before the Project navigation check.")
 		return
-	phone_button.emit_signal("pressed")
+	project_icon.pressed.emit()
+	if not project_requested[0]:
+		_fail("The World phone Project app must forward its launch request to the World host.")
+		return
 	if phone_device.visible or phone_screen.visible:
-		_fail("World phone launcher did not close the handset display.")
+		_fail("Selecting Project must close the handset after forwarding its navigation request.")
 		return
 
 	var body := _world.get_node_or_null("WorldGround") as StaticBody3D
