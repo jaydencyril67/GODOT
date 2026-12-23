@@ -84,6 +84,18 @@ func _run_smoke_test() -> void:
 	if controls == null or not controls.is_visible_in_tree():
 		_fail("World mobile controls root is missing or invisible.")
 		return
+	var controls_layer := _world.get_node_or_null("WorldControlsLayer") as CanvasLayer
+	if controls_layer == null or not _world.has_method("set_world_controls_visible"):
+		_fail("World controls must be hosted by a controllable CanvasLayer.")
+		return
+	_world.call("set_world_controls_visible", false)
+	if controls_layer.visible or controls.is_visible_in_tree():
+		_fail("World CanvasLayer controls must be hidden while Product Studio is active.")
+		return
+	_world.call("set_world_controls_visible", true)
+	if not controls_layer.visible or not controls.is_visible_in_tree():
+		_fail("World CanvasLayer controls must be restored when returning to World.")
+		return
 	for control_path in [
 		"WorldControlsLayer/WorldControls/BackToLanding",
 		"WorldControlsLayer/WorldControls/MovementJoystick",
