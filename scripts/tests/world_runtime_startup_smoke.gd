@@ -204,6 +204,12 @@ func _run_smoke_test() -> void:
 	if player == null:
 		_fail("The first-person player body is missing.")
 		return
+	if not is_equal_approx(float(player.get_meta("walk_speed_max_metres_per_second", 0.0)), 5.5):
+		_fail("World walking speed must match the previous running speed of 5.5 m/s.")
+		return
+	if not is_equal_approx(float(player.get_meta("run_speed_max_metres_per_second", 0.0)), 11.0):
+		_fail("World running speed must be twice the previous running speed: 11.0 m/s.")
+		return
 	var starting_position := player.global_position
 	_world.set("move_axis", Vector2(0.0, 1.0))
 	for frame_index in range(18):
