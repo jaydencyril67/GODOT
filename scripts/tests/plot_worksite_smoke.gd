@@ -275,6 +275,9 @@ func _check_selector(
 	item_count: int,
 	selector_name: String
 ) -> bool:
+	if selector.get_child_count() != 3:
+		_fail("%s selector must contain exactly two arrows and one heading." % selector_name)
+		return false
 	if heading.text != expected_text:
 		_fail("%s selector must display %s." % [selector_name, expected_text])
 		return false
