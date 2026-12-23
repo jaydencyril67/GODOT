@@ -20,7 +20,7 @@ func _run_test() -> void:
 	await process_frame
 
 	if str(dashboard.get_meta("project_dashboard_version", "")) != "world_project_two_destinations_authored_scene_v5":
-		_fail("The Project screen is not using the four-destination campus layout.")
+		_fail("The Project screen is not using the two-destination World layout.")
 		return
 	if str(dashboard.get_meta("active_page", "")) != "projects" or int(dashboard.get_meta("marketplace_category_count", 0)) != 2:
 		_fail("The Project screen must open on exactly four destinations.")
