@@ -256,7 +256,7 @@ func _run_test() -> void:
 		_fail("A pending Ground installation must refresh the open catalogue and block duplicate requests.")
 		return
 
-	page_back = dashboard.find_child("ProjectBackButton", true, false) as Button
+	var page_back := dashboard.find_child("ProjectBackButton", true, false) as Button
 	page_back.emit_signal("pressed")
 	await process_frame
 	if str(dashboard.get_meta("active_page", "")) != "projects":
