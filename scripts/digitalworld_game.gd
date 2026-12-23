@@ -463,13 +463,6 @@ func _hydrate_career_from_response(response: Dictionary) -> void:
 			career["company_name"] = str(row.get("company_name", career.get("company_name", "")))
 			career["logo_id"] = int(row.get("insignia_id", career.get("logo_id", 1)))
 			career["career_id"] = str(row.get("id", ""))
-			var retired_campus_state_found := career.has("fence_level") or career.has("pending_fence_upgrade") or career.has("fence_section_index") or career.has("pending_ground_upgrade")
-			var saved_parcels_for_cleanup: Variant = career.get("land_parcels", [])
-			if saved_parcels_for_cleanup is Array:
-				for saved_parcel_value in saved_parcels_for_cleanup:
-					if saved_parcel_value is Dictionary and saved_parcel_value.has("ground_type"):
-						retired_campus_state_found = true
-						break
 			_normalize_land_parcel_state()
 			_normalize_phone_identity()
 			_get_research_manager_script().ensure_state(career)
@@ -573,9 +566,6 @@ func _normalize_land_parcel_state() -> void:
 
 	career["land_parcels"] = normalized_parcels
 	career["active_land_parcel_id"] = active_id if active_is_accessible else first_accessible_id
-	career.erase("fence_level")
-	career.erase("pending_fence_upgrade")
-	career.erase("fence_section_index")
 	career.erase("pending_ground_upgrade")
 
 
