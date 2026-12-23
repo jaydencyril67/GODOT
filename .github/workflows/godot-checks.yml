@@ -688,7 +688,8 @@ jobs:
           sed -i '/^theme\/custom=/d' project.godot
           adb start-server >/dev/null
           adb devices >/dev/null
-          godot --headless --editor --path . --import --quit
+          godot --headless --editor --path . --import --quit 2>&1 | tee godot-import.log
+          if grep -E 'Parse Error:|SCRIPT ERROR:|ERROR:|cannot connect to daemon at tcp:5037|Connection refused' godot-import.log; then exit 1; fi
       - name: Smoke-test main scene startup
         shell: bash
         run: |

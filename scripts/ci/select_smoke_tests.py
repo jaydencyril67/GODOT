@@ -413,6 +413,12 @@ MAIN_SCENE_PATHS = {
     "scenes/main.tscn",
     "project.godot",
     "export_presets.cfg",
+    "scenes/landing_campus.tscn",
+    "scripts/world/digitalworld_landing_campus.gd",
+    "scripts/world/digitalworld_landing_backdrop.gd",
+    "shaders/landing_backdrop.gdshader",
+    "assets/landing/digitalworld_phone_hero.svg",
+    "scenes/world/white_ground_relief_mesh.tres",
 }
 GLOBAL_FULL_PATHS = {
     "project.godot",
