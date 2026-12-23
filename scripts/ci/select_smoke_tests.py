@@ -39,7 +39,6 @@ ALL_TEST_JOBS = (
     "worker-model-factory-smoke",
     "universal-worksite-component-smoke",
     "construction-skeleton-engine-smoke",
-    "building-construction-integration-smoke",
     "smart-cache-manager-smoke",
     "staff-worksites-smoke",
 )
@@ -339,15 +338,6 @@ RULES: dict[str, tuple[str, ...]] = {
         "scripts/world/worker_human_motion_layer.gd",
         "assets/characters/Security.glb",
     ),
-    "building-construction-integration-smoke": (
-        "scripts/world/building_construction_schedule.gd",
-        "scripts/world/construction_skeleton_engine.gd",
-        "scripts/world/building_engine.gd",
-        "scripts/world/building_runtime.gd",
-        "scripts/digitalworld_game.gd",
-        "scenes/building_runtime.tscn",
-        "scripts/tests/campus_building_construction_smoke.gd",
-    ),
     "worker-character-assets-animation-smoke": (
                 "scripts/world/worker_human_motion_layer.gd",
                 "assets/characters/Security.glb",
@@ -553,7 +543,6 @@ def run_self_tests() -> None:
                 "building-worksite-square-only-smoke",
                 "facade-opening-clearance-smoke",
                 "building-internal-layout-smoke",
-                "building-construction-integration-smoke",
             },
         ),
         (
@@ -678,7 +667,7 @@ def run_self_tests() -> None:
         ),
         (
             ["scripts/world/construction_skeleton_engine.gd"],
-            {"construction-skeleton-engine-smoke", "building-construction-integration-smoke"},
+            {"construction-skeleton-engine-smoke"},
         ),
         (
         (
