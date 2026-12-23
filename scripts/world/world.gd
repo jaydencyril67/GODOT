@@ -22,6 +22,8 @@ const CAPSULE_RADIUS := 0.29
 const EYE_HEIGHT := 1.62
 const BEND_EYE_HEIGHT := 0.96
 const LOOK_SENSITIVITY := 0.0028
+const ACTION_BUTTON_SIZE := 64.0
+const ACTION_BUTTON_ARC_ANGLE_DEGREES := 55.0
 
 # The 50-hectare square property uses thirty authored plots in a 6 x 5 grid.
 # Twenty-four-metre asphalt lanes separate every plot and surround the outer edge.
@@ -218,15 +220,7 @@ func _build_controls() -> void:
 	bend_button.name = "BendButton"
 	bend_button.text = "BEND"
 	bend_button.toggle_mode = true
-	bend_button.anchor_left = 0.0
-	bend_button.anchor_top = 1.0
-	bend_button.anchor_right = 0.0
-	bend_button.anchor_bottom = 1.0
-	bend_button.offset_left = 195.0
-	bend_button.offset_top = -295.0
-	bend_button.offset_right = 259.0
-	bend_button.offset_bottom = -231.0
-	bend_button.custom_minimum_size = Vector2(64.0, 64.0)
+	_position_action_button_on_joystick_arc(bend_button, -ACTION_BUTTON_ARC_ANGLE_DEGREES)
 	_style_button(bend_button, true)
 	bend_button.toggled.connect(_on_bend_toggled)
 	root.add_child(bend_button)
@@ -235,15 +229,7 @@ func _build_controls() -> void:
 	run_button.name = "RunButton"
 	run_button.text = "RUN"
 	run_button.toggle_mode = true
-	run_button.anchor_left = 0.0
-	run_button.anchor_top = 1.0
-	run_button.anchor_right = 0.0
-	run_button.anchor_bottom = 1.0
-	run_button.offset_left = 250.0
-	run_button.offset_top = -190.0
-	run_button.offset_right = 314.0
-	run_button.offset_bottom = -126.0
-	run_button.custom_minimum_size = Vector2(64.0, 64.0)
+	_position_action_button_on_joystick_arc(run_button, 0.0)
 	_style_button(run_button, true)
 	run_button.toggled.connect(_on_run_toggled)
 	root.add_child(run_button)
@@ -251,15 +237,7 @@ func _build_controls() -> void:
 	jump_button = Button.new()
 	jump_button.name = "JumpButton"
 	jump_button.text = "JUMP"
-	jump_button.anchor_left = 0.0
-	jump_button.anchor_top = 1.0
-	jump_button.anchor_right = 0.0
-	jump_button.anchor_bottom = 1.0
-	jump_button.offset_left = 195.0
-	jump_button.offset_top = -85.0
-	jump_button.offset_right = 259.0
-	jump_button.offset_bottom = -21.0
-	jump_button.custom_minimum_size = Vector2(64.0, 64.0)
+	_position_action_button_on_joystick_arc(jump_button, ACTION_BUTTON_ARC_ANGLE_DEGREES)
 	_style_button(jump_button, true)
 	jump_button.pressed.connect(_request_jump)
 	root.add_child(jump_button)
@@ -308,6 +286,32 @@ func _ensure_movement_input_actions() -> void:
 		key_event.keycode = bindings[action_name]
 		if not InputMap.action_has_event(action_name, key_event):
 			InputMap.action_add_event(action_name, key_event)
+
+
+func _position_action_button_on_joystick_arc(button: Button, angle_degrees: float) -> void:
+	var world_joystick := joystick as WorldJoystick
+	if not is_instance_valid(world_joystick):
+		return
+
+	# Keep each button tangent to the joystick's outer circle. The button centres
+	# follow a circular arc on the joystick's right side instead of a straight column.
+	var button_radius := ACTION_BUTTON_SIZE * 0.5
+	var orbit_radius := world_joystick.base_radius + button_radius
+	var joystick_center_from_bottom := Vector2(
+		(world_joystick.offset_left + world_joystick.offset_right) * 0.5,
+		(world_joystick.offset_top + world_joystick.offset_bottom) * 0.5
+	)
+	var button_center := joystick_center_from_bottom + Vector2.RIGHT.rotated(deg_to_rad(angle_degrees)) * orbit_radius
+
+	button.anchor_left = 0.0
+	button.anchor_right = 0.0
+	button.anchor_top = 1.0
+	button.anchor_bottom = 1.0
+	button.offset_left = button_center.x - button_radius
+	button.offset_right = button_center.x + button_radius
+	button.offset_top = button_center.y - button_radius
+	button.offset_bottom = button_center.y + button_radius
+	button.custom_minimum_size = Vector2.ONE * ACTION_BUTTON_SIZE
 
 
 func _style_button(button: Button, circular: bool = false) -> void:
