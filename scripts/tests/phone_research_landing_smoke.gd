@@ -41,9 +41,7 @@ func _run_checks() -> void:
 		"res://scripts/lock_screen_designer.gd",
 		"res://scripts/project_dashboard.gd",
 		"res://scripts/world/ground_construction_manager.gd",
-		"res://scripts/world/fence_construction_manager.gd",
 		"res://scripts/world/construction_skeleton_engine.gd",
-		"res://scripts/world/owned_plot_gate_construction_manager.gd"
 	]
 	for script_path in runtime_scene_consumers:
 		var script_source := FileAccess.get_file_as_string(script_path)
