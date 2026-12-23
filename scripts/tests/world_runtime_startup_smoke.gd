@@ -99,8 +99,9 @@ func _run_smoke_test() -> void:
 	for control_path in [
 		"WorldControlsLayer/WorldControls/BackToLanding",
 		"WorldControlsLayer/WorldControls/MovementJoystick",
-		"WorldControlsLayer/WorldControls/JumpButton",
+		"WorldControlsLayer/WorldControls/BendButton",
 		"WorldControlsLayer/WorldControls/RunButton",
+		"WorldControlsLayer/WorldControls/JumpButton",
 	]:
 		var control := _world.get_node_or_null(control_path)
 		if control == null or not control is Control or not (control as Control).is_visible_in_tree():
@@ -129,18 +130,47 @@ func _run_smoke_test() -> void:
 	if world_plot_buttons.size() != 30:
 		_fail("The World phone Explore app must list all thirty authored World plots.")
 		return
+	var phone_bend_button := _world.find_child("BendButton", true, false) as Button
 	var phone_run_button := _world.find_child("RunButton", true, false) as Button
 	var phone_jump_button := _world.find_child("JumpButton", true, false) as Button
-	if phone_run_button == null or phone_jump_button == null:
-		_fail("World movement buttons are missing after phone setup.")
+	if phone_bend_button == null or phone_run_button == null or phone_jump_button == null:
+		_fail("World Bend, Run and Jump movement buttons are missing after phone setup.")
 		return
 	var phone_rect := phone_device.get_global_rect()
+	var bend_rect := phone_bend_button.get_global_rect()
 	var run_rect := phone_run_button.get_global_rect()
 	var jump_rect := phone_jump_button.get_global_rect()
-	var duplicate_worksite_button := _world.find_child("OpenConstructionWorksite", true, false)
-	if phone_rect.intersects(run_rect) or phone_rect.intersects(jump_rect) or jump_rect.intersects(run_rect):
-		_fail("World movement controls overlap: viewport=%s phone=%s run=%s jump=%s" % [str(root.size), str(phone_rect), str(run_rect), str(jump_rect)])
+	if bend_rect.size != Vector2(64.0, 64.0) or run_rect.size != bend_rect.size or jump_rect.size != bend_rect.size:
+		_fail("World Bend, Run and Jump controls must share 64x64 circular hit areas.")
 		return
+	var joystick_control := _world.find_child("MovementJoystick", true, false) as Control
+	var joystick_center := joystick_control.get_global_rect().get_center() if joystick_control != null else Vector2.ZERO
+	for action_rect in [bend_rect, run_rect, jump_rect]:
+		if absf(action_rect.get_center().distance_to(joystick_center) - 128.0) > 2.0:
+			_fail("World movement buttons must follow a consistent curved arc around the joystick.")
+			return
+	if bend_rect.intersects(run_rect) or bend_rect.intersects(jump_rect) or run_rect.intersects(jump_rect):
+		_fail("World curved movement buttons must not overlap one another.")
+		return
+	if phone_rect.intersects(bend_rect) or phone_rect.intersects(run_rect) or phone_rect.intersects(jump_rect):
+		_fail("World movement controls must remain clear of the phone viewport.")
+		return
+	var bend_collision := _world.get_node_or_null("PlayerCharacter/Humanoid_Collision") as CollisionShape3D
+	var bend_capsule := bend_collision.shape as CapsuleShape3D if bend_collision != null else null
+	var bend_camera_pivot := _world.get_node_or_null("PlayerCharacter/FirstPersonCameraPivot") as Node3D
+	if bend_capsule == null or bend_camera_pivot == null:
+		_fail("World character bend collision or camera references are missing.")
+		return
+	_world.call("set_running", true)
+	_world.call("set_bending", true)
+	if not bool(_world.get("bending")) or not phone_bend_button.button_pressed or bend_capsule.height >= 1.84 or bend_camera_pivot.position.y >= 1.62 or bool(_world.get("sprinting")) or phone_run_button.button_pressed:
+		_fail("Bend must lower the character capsule and camera and disable sprinting.")
+		return
+	_world.call("set_bending", false)
+	if bool(_world.get("bending")) or phone_bend_button.button_pressed or not is_equal_approx(bend_capsule.height, 1.84) or not is_equal_approx(bend_camera_pivot.position.y, 1.62):
+		_fail("Releasing Bend must restore the character's standing capsule and camera height.")
+		return
+	var duplicate_worksite_button := _world.find_child("OpenConstructionWorksite", true, false)
 	if duplicate_worksite_button != null:
 		_fail("World must not show a duplicate top-level Construction Worksite button; access is through the phone.")
 		return
