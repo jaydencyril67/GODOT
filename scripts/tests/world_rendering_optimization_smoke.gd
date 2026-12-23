@@ -171,8 +171,8 @@ func _run() -> void:
 			_fail("Every fence physics segment must use a valid box collision shape.")
 			return
 	var expected_batches := {
-		"NorthBoardsNear": 528, "NorthBoardsFar": 176, "NorthRails": 66, "NorthPosts": 24, "NorthPostCaps": 24, "NorthTopCaps": 22,
-		"SouthBoardsNear": 528, "SouthBoardsFar": 176, "SouthRails": 66, "SouthPosts": 24, "SouthPostCaps": 24, "SouthTopCaps": 22,
+		"NorthBoardsNear": 504, "NorthBoardsFar": 168, "NorthRails": 66, "NorthPosts": 24, "NorthPostCaps": 24, "NorthTopCaps": 22,
+		"SouthBoardsNear": 504, "SouthBoardsFar": 168, "SouthRails": 66, "SouthPosts": 24, "SouthPostCaps": 24, "SouthTopCaps": 22,
 		"WestBoardsNear": 672, "WestBoardsFar": 224, "WestRails": 84, "WestPosts": 27, "WestPostCaps": 27, "WestTopCaps": 28,
 		"EastBoardsNear": 672, "EastBoardsFar": 224, "EastRails": 84, "EastPosts": 27, "EastPostCaps": 27, "EastTopCaps": 28
 	}
@@ -228,7 +228,7 @@ func _run() -> void:
 			var gate_buffer: PackedFloat32Array = gate_batch.multimesh.buffer
 			for instance_index in range(gate_batch.multimesh.instance_count):
 				var instance_x := gate_buffer[instance_index * 12 + 3]
-				if absf(instance_x) < 1.9:
+				if absf(instance_x) < 3.82:
 					_fail("A visual fence component still occupies the center of the " + gate_side + " gate opening.")
 					return
 	perimeter_instance.free()
