@@ -313,7 +313,7 @@ func _run_smoke_test() -> void:
 	if floor_controls == null or floor_panel == null or floor_label == null or change_floor_button == null or floor_panel.visible:
 		_fail("The authored World floor-change panel must exist and start hidden.")
 		return
-	if not bool(_world.call("set_floor_change_mode", "concrete_ground")) or not floor_panel.visible or floor_label.text != "CONCRETE":
+	if not bool(_world.call("set_floor_change_mode", "concrete_ground")) or not floor_controls.visible or not floor_panel.visible or floor_label.text != "CONCRETE":
 		_fail("Selecting Concrete must reveal the authored World floor-change control.")
 		return
 	player.global_position = Vector3.ZERO
