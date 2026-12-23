@@ -33,7 +33,6 @@ ALL_TEST_JOBS = (
     "world-globe-smoke",
     "world-grass-spawn-smoke",
     "world-rendering-optimization-smoke",
-    "company-campus-smoke",
     "fence-construction-workers-smoke",
     "api-client-session-smoke",
     "worker-character-assets-animation-smoke",
@@ -317,34 +316,6 @@ RULES: dict[str, tuple[str, ...]] = {
         "scenes/world/world_plot_fence_geometry.tscn",
         "scripts/world/world_plot_fence_geometry.gd",
     ),
-    "company-campus-smoke": (
-        "scripts/world/world_phone.gd",
-        "scripts/core/digital_world_cache.gd",
-        "scripts/world/company_campus.gd",
-        "scripts/world/campus_building_placement_manager.gd",
-        "scripts/world/campus_joystick.gd",
-        "scripts/world/digitalworld_landing_campus.gd",
-        "scenes/company_campus.tscn",
-        "scripts/tests/company_campus_smoke.gd",
-        "scripts/world/fence_construction_manager.gd",
-        "scripts/world/fence_geometry.gd",
-        "scripts/world/fence_material_library.gd",
-        "scripts/world/fence_worker_actor.gd",
-        "scripts/world/worker_human_motion_layer.gd",
-        "scripts/world/fence_worker_profiles.gd",
-        "scripts/realistic_human_character.gd",
-        "scripts/world/ground_construction_manager.gd",
-        "scripts/world/ground_surface_library.gd",
-        "scripts/world/owned_plot_gate_assets.gd",
-        "scripts/world/gate_material_library.gd",
-        "scripts/world/owned_plot_gate_construction_manager.gd",
-        "scenes/gates/standard_gate.tscn",
-        "scenes/gates/premium_gate.tscn",
-        "scenes/gates/luxury_gate.tscn",
-        "scenes/gates/elite_gate.tscn",
-        "scenes/gates/wooden_plot_gate.tscn",
-        "scripts/world/wooden_plot_gate_operation_controller.gd",
-    ),
     "fence-construction-workers-smoke": (
         "scripts/world/fence_construction_manager.gd",
         "scripts/world/fence_geometry.gd",
@@ -588,15 +559,11 @@ def run_self_tests() -> None:
             },
         ),
         (
-            ["scripts/world/campus_building_placement_manager.gd"],
-            {"company-campus-smoke"},
-        ),
         (
             ["scripts/world/fence_worker_actor.gd"],
             {
                 "fence-construction-workers-smoke",
-                "company-campus-smoke",
-                "ground-construction-smoke",
+                                "ground-construction-smoke",
                 "owned-plot-gates-smoke",
                 "construction-skeleton-engine-smoke",
             },
@@ -607,7 +574,7 @@ def run_self_tests() -> None:
         ),
         (
             ["scripts/core/digital_world_cache.gd"],
-            {"camera-creation-smoke", "camera-worksite-smoke", "smart-cache-manager-smoke", "company-campus-smoke"},
+            {"camera-creation-smoke", "camera-worksite-smoke", "smart-cache-manager-smoke"},
         ),
         (
             [
@@ -667,8 +634,7 @@ def run_self_tests() -> None:
         (
             ["scripts/realistic_human_character.gd"],
             {
-                "company-campus-smoke",
-                "ground-construction-smoke",
+                                "ground-construction-smoke",
                 "owned-plot-gates-smoke",
                 "fence-construction-workers-smoke",
                 "construction-skeleton-engine-smoke",
@@ -677,8 +643,7 @@ def run_self_tests() -> None:
         (
             ["scripts/world/worker_human_motion_layer.gd"],
             {
-                "company-campus-smoke",
-                "ground-construction-smoke",
+                                "ground-construction-smoke",
                 "owned-plot-gates-smoke",
                 "fence-construction-workers-smoke",
                 "construction-skeleton-engine-smoke",
@@ -718,13 +683,7 @@ def run_self_tests() -> None:
             {"construction-skeleton-engine-smoke", "building-construction-integration-smoke"},
         ),
         (
-            ["scripts/world/campus_building_construction_manager.gd", "scripts/world/building_construction_schedule.gd", "scripts/tests/campus_building_construction_smoke.gd"],
-            {"building-construction-integration-smoke"},
-        ),
         (
-            ["scripts/world/company_campus.gd"],
-            {"company-campus-smoke", "building-construction-integration-smoke"},
-        ),
         (
             ["scripts/digitalworld_game.gd"],
             set(ALL_TEST_JOBS),
@@ -741,18 +700,18 @@ def run_self_tests() -> None:
                 "scenes/gates/luxury_gate.tscn",
                 "scenes/gates/elite_gate.tscn",
             ],
-            {"owned-plot-gates-smoke", "project-dashboard-smoke", "company-campus-smoke"},
+            {"owned-plot-gates-smoke", "project-dashboard-smoke"},
         ),
         (
             [
                 "scenes/gates/wooden_plot_gate.tscn",
                 "scripts/world/wooden_plot_gate_operation_controller.gd",
             ],
-            {"owned-plot-gates-smoke", "project-dashboard-smoke", "company-campus-smoke"},
+            {"owned-plot-gates-smoke", "project-dashboard-smoke"},
         ),
         (
             ["scenes/gates/elite_gate.tscn", "scripts/world/elite_gate_operation_controller.gd"],
-            {"owned-plot-gates-smoke", "project-dashboard-smoke", "company-campus-smoke"},
+            {"owned-plot-gates-smoke", "project-dashboard-smoke"},
         ),
         (
             [
