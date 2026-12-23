@@ -90,11 +90,10 @@ func _run() -> void:
 			return
 	fence_instance.free()
 
-	# The World uses the same Step 1 geometry in a pre-authored MultiMesh
-	# perimeter scene. This keeps the 30 plot fences to five draw batches each.
+	# Validate side-level frustum partitions, board-density LOD and mobile-safe settings.
 	var perimeter_source := FileAccess.get_file_as_string(FENCE_WORLD_BATCH)
 	if perimeter_source.is_empty() or perimeter_source.contains("Texture") or perimeter_source.contains("ext_resource") or perimeter_source.contains("Script"):
-		_fail("The World plot-fence batch must remain self-contained, script-free, and texture-free.")
+		_fail("The World plot-fence geometry must remain self-contained, script-free, and texture-free.")
 		return
 	var perimeter_packed := load(FENCE_WORLD_BATCH) as PackedScene
 	if perimeter_packed == null:
@@ -109,37 +108,51 @@ func _run() -> void:
 		_fail("The World plot-fence batch must retain hidden texture-free Step 1 source metadata.")
 		return
 	var expected_batches := {
-		"BoardBatch": 2448,
-		"RailBatch": 306,
-		"PostBatch": 102,
-		"PostCapBatch": 102,
-		"TopCapBatch": 102
+		"NorthBoardsNear": 552, "NorthBoardsFar": 184, "NorthRails": 69, "NorthPosts": 24, "NorthPostCaps": 24, "NorthTopCaps": 23,
+		"SouthBoardsNear": 552, "SouthBoardsFar": 184, "SouthRails": 69, "SouthPosts": 24, "SouthPostCaps": 24, "SouthTopCaps": 23,
+		"WestBoardsNear": 672, "WestBoardsFar": 224, "WestRails": 84, "WestPosts": 27, "WestPostCaps": 27, "WestTopCaps": 28,
+		"EastBoardsNear": 672, "EastBoardsFar": 224, "EastRails": 84, "EastPosts": 27, "EastPostCaps": 27, "EastTopCaps": 28
 	}
 	var perimeter_batch_nodes := perimeter_instance.find_children("*", "MultiMeshInstance3D", true, false)
-	if perimeter_batch_nodes.size() != expected_batches.size():
-		_fail("The World plot-fence geometry must use exactly five authored MultiMesh batches.")
+	if perimeter_batch_nodes.size() != expected_batches.size() or perimeter_batch_nodes.size() != 24:
+		_fail("The World fence must use exactly 24 side-partitioned MultiMesh batches.")
 		return
 	for batch_name in expected_batches:
 		var batch := perimeter_instance.get_node_or_null(batch_name) as MultiMeshInstance3D
 		if batch == null or batch.multimesh == null or batch.multimesh.transform_format != MultiMesh.TRANSFORM_3D or batch.multimesh.instance_count != expected_batches[batch_name]:
-			_fail("A World plot-fence MultiMesh batch has an incorrect instance count or transform format: " + batch_name)
+			_fail("A side-partitioned fence MultiMesh has an incorrect instance count or transform format: " + batch_name)
 			return
 		if batch.multimesh.buffer.size() != batch.multimesh.instance_count * 12:
-			_fail("A World plot-fence MultiMesh buffer has an incorrect 3D transform length: " + batch_name)
+			_fail("A side-partitioned fence MultiMesh buffer has an incorrect 3D transform length: " + batch_name)
 			return
-		if batch.multimesh.custom_aabb.size == Vector3.ZERO or not is_equal_approx(batch.visibility_range_end, 260.0):
-			_fail("A World plot-fence batch lost its plot bounds or 260 m distance culling: " + batch_name)
+		var bounds: AABB = batch.multimesh.custom_aabb
+		if bounds.size == Vector3.ZERO or (batch_name.begins_with("North") or batch_name.begins_with("South")) and bounds.size.z >= 1.0 or (batch_name.begins_with("West") or batch_name.begins_with("East")) and bounds.size.x >= 1.0:
+			_fail("A fence side does not have a narrow side-specific culling bound: " + batch_name)
+			return
+		if batch_name.ends_with("BoardsNear"):
+			if not is_equal_approx(batch.visibility_range_begin, 0.0) or not is_equal_approx(batch.visibility_range_end, 140.0):
+				_fail("Full-detail fence boards must be limited to the 140 m near range.")
+				return
+		elif batch_name.ends_with("BoardsFar"):
+			if not is_equal_approx(batch.visibility_range_begin, 140.0) or not is_equal_approx(batch.visibility_range_end, 260.0):
+				_fail("Reduced-detail fence boards must cover only the 140–260 m far range.")
+				return
+		elif not is_equal_approx(batch.visibility_range_end, 260.0):
+			_fail("Shared fence supports and posts must be culled beyond 260 m.")
+			return
+		if batch.visibility_range_fade_mode != 0:
+			_fail("Fence LOD must use non-transparent hysteresis transitions for mobile performance.")
 			return
 		if batch.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or batch.gi_mode != GeometryInstance3D.GI_MODE_DISABLED:
-			_fail("A World plot-fence batch lost its low-overhead mobile rendering settings: " + batch_name)
+			_fail("A World fence batch lost its low-overhead rendering settings: " + batch_name)
 			return
 		var mesh := batch.multimesh.mesh
 		if mesh == null or mesh.get_surface_count() != 1:
-			_fail("A World plot-fence batch is missing its single shared primitive mesh: " + batch_name)
+			_fail("A World fence batch is missing its single shared primitive mesh: " + batch_name)
 			return
 		var clay_material := mesh.surface_get_material(0) as StandardMaterial3D
 		if clay_material == null or clay_material.albedo_texture != null or clay_material.normal_texture != null or clay_material.roughness_texture != null or clay_material.ao_texture != null or clay_material.metallic_texture != null:
-			_fail("A World plot-fence batch must retain untextured clay materials only: " + batch_name)
+			_fail("A World fence batch must retain untextured clay materials only: " + batch_name)
 			return
 	perimeter_instance.free()
 
@@ -193,6 +206,7 @@ func _run() -> void:
 	if world_fences == null or world_fences.get_child_count() != 30:
 		_fail("The World must contain one authored fence perimeter for each of its 30 plots.")
 		return
+	var total_fence_batches := 0
 	for index in range(30):
 		var plot := plots.get_child(index) as Node3D
 		var fence_plot := world_fences.get_child(index) as Node3D
@@ -203,9 +217,13 @@ func _run() -> void:
 			_fail("A World fence perimeter is not centered on its matching plot.")
 			return
 		var fence_batches := fence_plot.find_children("*", "MultiMeshInstance3D", true, false)
-		if fence_batches.size() != 5:
-			_fail("Each World plot perimeter must use exactly five batched geometry draws.")
+		if fence_batches.size() != 24:
+			_fail("Each World plot perimeter must use 24 side-partitioned batches with two board LOD ranges.")
 			return
+		total_fence_batches += fence_batches.size()
+	if total_fence_batches != 720:
+		_fail("The World fence partition count does not match 30 plots times 24 side/LOD batches.")
+		return
 
 	var roads := _world.get_node_or_null("World_Asphalt_Road_Network") as Node3D
 	if roads == null:
