@@ -93,8 +93,12 @@ func _run() -> void:
 			_fail("Plot position does not align with the connected street grid: " + plot_id)
 			return
 
-	if _world.get_node_or_null("WorldPlotFences") != null:
-		_fail("The retired World timber fence must not be present.")
+	var world_fences := _world.get_node_or_null("WorldPlotFences") as Node3D
+	if world_fences == null or world_fences.get_child_count() != PLOT_COUNT:
+		_fail("World must keep one textureless authored fence perimeter for each of its 30 plots.")
+		return
+	if str(world_fences.get_meta("source_design_scene", "")) != "res://scenes/world/wooden_fence_step_1.tscn" or bool(world_fences.get_meta("textures_applied", true)):
+		_fail("World plot fences must retain the Step 1 geometry-only textureless design.")
 		return
 
 	var roads := _world.get_node_or_null("World_Asphalt_Road_Network") as Node3D
@@ -146,7 +150,7 @@ func _run() -> void:
 		_fail("An old full-field grass or legacy ground node remains.")
 		return
 
-	print("WORLD_GRASS_SPAWN_SMOKE_TEST: PASS (30 authored rectangular grass plots, Grass002 PBR maps, 13 asphalt corridors, 41 authored road segments, 24-metre roads, four-sided perimeter roads, 50-hectare floor collision, World timber fence removed)")
+	print("WORLD_GRASS_SPAWN_SMOKE_TEST: PASS (30 authored grass plots, textureless timber fence perimeters, Grass002 PBR maps, 13 asphalt corridors, 41 road segments, 24-metre roads, four-sided perimeter roads, 50-hectare floor collision)")
 	_finish(0)
 
 
