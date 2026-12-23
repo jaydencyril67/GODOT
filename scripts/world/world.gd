@@ -448,6 +448,7 @@ func set_floor_change_mode(ground_id: String) -> bool:
 		"interlock_tiles":
 			_floor_selection_label.text = "INTERLOCK"
 	var floor_controls_layer := get_node_or_null("WorldFloorChangeControls") as CanvasLayer
+	_floor_change_panel.visible = true
 	if is_instance_valid(floor_controls_layer):
 		floor_controls_layer.visible = true
 	set_meta("selected_floor_ground_id", _selected_floor_ground_id)
@@ -466,7 +467,7 @@ func get_current_world_plot() -> Node3D:
 		if not is_instance_valid(plot):
 			continue
 		var ground := plot.get_node_or_null("PlotGround") as MeshInstance3D
-		var plane := ground.mesh as PlaneMesh if is_instance_valid(ground) else null
+		var plane: PlaneMesh = ground.mesh as PlaneMesh if is_instance_valid(ground) else null
 		if plane == null:
 			continue
 		var local_position := plot.to_local(player.global_position)
