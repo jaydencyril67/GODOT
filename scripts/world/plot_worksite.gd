@@ -3,6 +3,7 @@ extends Control
 signal back_requested
 signal section_changed(section_name: String, section_index: int)
 signal floor_surface_changed(surface_name: String, surface_index: int)
+signal floor_surface_selected(surface_name: String, surface_index: int)
 signal gate_type_changed(gate_name: String, gate_index: int)
 signal fence_type_changed(fence_name: String, fence_index: int)
 
@@ -18,6 +19,7 @@ const FENCE_TYPES: Array[String] = ["Wood", "Bricks", "Concrete", "Glass"]
 @onready var _floor_surface_previous_button: Button = $ContentMargin/PageLayout/PlotWorksiteWorkspace/PlotControlsRegion/PlotSectionContentHost/FloorSurfaceSelector/PreviousFloorSurfaceButton
 @onready var _floor_surface_heading: Label = $ContentMargin/PageLayout/PlotWorksiteWorkspace/PlotControlsRegion/PlotSectionContentHost/FloorSurfaceSelector/FloorSurfaceHeading
 @onready var _floor_surface_next_button: Button = $ContentMargin/PageLayout/PlotWorksiteWorkspace/PlotControlsRegion/PlotSectionContentHost/FloorSurfaceSelector/NextFloorSurfaceButton
+@onready var _floor_surface_select_button: Button = $ContentMargin/PageLayout/PlotWorksiteWorkspace/PlotControlsRegion/PlotSectionContentHost/SelectFloorSurfaceButton
 @onready var _gate_type_selector: HBoxContainer = $ContentMargin/PageLayout/PlotWorksiteWorkspace/PlotControlsRegion/PlotSectionContentHost/GateTypeSelector
 @onready var _gate_type_previous_button: Button = $ContentMargin/PageLayout/PlotWorksiteWorkspace/PlotControlsRegion/PlotSectionContentHost/GateTypeSelector/PreviousGateTypeButton
 @onready var _gate_type_heading: Label = $ContentMargin/PageLayout/PlotWorksiteWorkspace/PlotControlsRegion/PlotSectionContentHost/GateTypeSelector/GateTypeHeading
@@ -49,6 +51,7 @@ func _ready() -> void:
 	_next_button.pressed.connect(_on_next_section_pressed)
 	_floor_surface_previous_button.pressed.connect(_on_previous_floor_surface_pressed)
 	_floor_surface_next_button.pressed.connect(_on_next_floor_surface_pressed)
+	_floor_surface_select_button.pressed.connect(_on_floor_surface_select_pressed)
 	_gate_type_previous_button.pressed.connect(_on_previous_gate_type_pressed)
 	_gate_type_next_button.pressed.connect(_on_next_gate_type_pressed)
 	_fence_type_previous_button.pressed.connect(_on_previous_fence_type_pressed)
@@ -124,6 +127,7 @@ func _refresh_section_state() -> void:
 	set_meta("active_section", get_current_section_name())
 	set_meta("active_section_index", current_section_index)
 	_floor_surface_selector.visible = current_section_index == SECTIONS.find("FLOOR")
+	_floor_surface_select_button.visible = current_section_index == SECTIONS.find("FLOOR")
 	_gate_type_selector.visible = current_section_index == SECTIONS.find("GATE")
 	_fence_type_selector.visible = current_section_index == SECTIONS.find("FENCE")
 
@@ -180,6 +184,10 @@ func _on_previous_floor_surface_pressed() -> void:
 
 func _on_next_floor_surface_pressed() -> void:
 	set_floor_surface_index(current_floor_surface_index + 1)
+
+
+func _on_floor_surface_select_pressed() -> void:
+	floor_surface_selected.emit(get_current_floor_surface_name(), current_floor_surface_index)
 
 
 func _on_previous_section_pressed() -> void:
