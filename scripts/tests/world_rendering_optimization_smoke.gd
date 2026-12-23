@@ -219,8 +219,8 @@ func _run() -> void:
 			return
 	# The widened gate passage ends at two real gate posts on each open side.
 	# Short transition rails connect those posts to the first full fence bay.
-	const GATE_OPENING_HALF_WIDTH := 3.819614
-	const GATE_TRANSITION_RAIL_CENTER_X := 4.774518
+	var gate_opening_half_width := 3.819614
+	var gate_transition_rail_center_x := 4.774518
 	for gate_side in ["North", "South"]:
 		for batch_suffix in ["BoardsNear", "BoardsFar", "Rails", "Posts", "PostCaps", "TopCaps"]:
 			var gate_batch := perimeter_instance.get_node_or_null(gate_side + batch_suffix) as MultiMeshInstance3D
@@ -241,7 +241,7 @@ func _run() -> void:
 			var end_post_count := 0
 			for instance_index in range(end_post_batch.multimesh.instance_count):
 				var post_x := absf(end_post_buffer[instance_index * 12 + 3])
-				if absf(post_x - GATE_OPENING_HALF_WIDTH) < 0.02:
+				if absf(post_x - gate_opening_half_width) < 0.02:
 					end_post_count += 1
 			if end_post_count != 2:
 				_fail("The " + gate_side + " opening is missing one or both dedicated end posts/caps.")
@@ -259,7 +259,7 @@ func _run() -> void:
 			for instance_index in range(transition_batch.multimesh.instance_count):
 				var buffer_offset := instance_index * 12
 				var center_x := absf(transition_buffer[buffer_offset + 3])
-				if absf(center_x - GATE_TRANSITION_RAIL_CENTER_X) < 0.02:
+				if absf(center_x - gate_transition_rail_center_x) < 0.02:
 					transition_count += 1
 					var half_extent_x := transition_mesh.size.x * absf(transition_buffer[buffer_offset]) * 0.5
 					if center_x - half_extent_x < GATE_OPENING_HALF_WIDTH - 0.02:
