@@ -109,65 +109,42 @@ func _run_smoke_test() -> void:
 	var debug_panel := _world.find_child("WorldRuntimeDebugPanel", true, false) as PanelContainer
 	var debug_label := _world.find_child("WorldRuntimeDebugText", true, false) as Label
 	if debug_panel == null or debug_label == null or not debug_panel.is_visible_in_tree():
-		_fail("The World phone and fence runtime debug panel is missing or invisible.")
+		_fail("The World phone runtime debug panel is missing or invisible.")
 		return
-	if not debug_label.text.contains("PHONE") or not debug_label.text.contains("FENCE") or not debug_label.text.contains("Batches: 480") or not debug_label.text.contains("Plot_01_North_Posts"):
-		_fail("The World runtime debug panel is not reporting the live timber fence batches: " + debug_label.text)
+	if not debug_label.text.contains("PHONE") or not debug_label.text.contains("FENCE") or not debug_label.text.contains("REMOVED") or not debug_label.text.contains("Batches: 0"):
+		_fail("The World debug panel must report the fence as removed and show zero fence batches: " + debug_label.text)
 		return
 	var copy_log_button := _world.find_child("WorldDebugCopyLogButton", true, false) as Button
 	if copy_log_button == null or copy_log_button.text != "COPY LOG":
 		_fail("The World runtime debug panel is missing its Copy Log button.")
 		return
 	var diagnostic_log := str(_world.call("_build_world_debug_log"))
-	if not diagnostic_log.contains("[WORLD PHONE]") or not diagnostic_log.contains("[WORLD FENCE]") or not diagnostic_log.contains("Render batches: 480") or not diagnostic_log.contains("Plot-side chunks: 120"):
-		_fail("The copyable World diagnostic log is missing the phone or timber fence details: " + diagnostic_log)
+	if not diagnostic_log.contains("[WORLD PHONE]") or not diagnostic_log.contains("[WORLD FENCE]") or not diagnostic_log.contains("Fence root is absent (intentionally removed from World)."):
+		_fail("The World diagnostic log must confirm that the fence is absent: " + diagnostic_log)
+		return
+	if diagnostic_log.contains("serialized node=WorldPlotFenceGeometry"):
+		_fail("The World scene still serializes the removed fence node.")
 		return
 
 	var mesh_diagnostics := _world.call("_collect_fence_geometry_diagnostics") as PackedStringArray
-	if mesh_diagnostics.size() < 11:
-		_fail("The imported timber fence diagnostics are incomplete.")
+	if not mesh_diagnostics.has("Fence geometry root: ABSENT (intentionally removed)") or not mesh_diagnostics.has("Validation: PASS"):
+		_fail("World diagnostics must validate the intentional absence of fence geometry: " + str(mesh_diagnostics))
 		return
-	for required_mesh_diagnostic in [
-		"Geometry source: four imported bevelled timber OBJ meshes",
-		"Source meshes: 4",
-		"Plot count: 30",
-		"Plot-side chunks: 120",
-		"Render batches: 480 (live=480)",
-		"Distance culling: 170.0m",
-		"Distance culling origin: centered on each side chunk",
-		"Frustum culling: per plot-side bounds",
-		"Shadows: disabled | GI: disabled",
-		"Texture maps: none",
-		"Validation: PASS"
-	]:
-		var diagnostic_found := false
-		for mesh_line in mesh_diagnostics:
-			if mesh_line.contains(required_mesh_diagnostic):
-				diagnostic_found = true
-				break
-		if not diagnostic_found:
-			_fail("Timber fence diagnostics omitted: " + required_mesh_diagnostic + " | " + str(mesh_diagnostics))
-			return
 
 	for required_diagnostic in [
 		"[ACTIVE SCENE]",
 		"[WORLD RESOURCE ON DISK]",
 		"PackedScene serialized node count:",
 		"serialized node=WorldPhone",
-		"serialized node=WorldPlotFenceGeometry",
 		"[FENCE GEOMETRY SOURCE VALIDATION]",
-		"Source meshes: 4",
-		"Plot-side chunks: 120",
-		"Render batches: 480",
-		"Distance culling: 170.0m",
-		"Distance culling origin: centered on each side chunk",
-		"Frustum culling: per plot-side bounds",
+		"Fence geometry root: ABSENT (intentionally removed)",
+		"Validation: PASS",
 		"[ACTIVE TREE SEARCH]",
-		"Direct child lookup: FOUND",
-		"Recursive lookup: FOUND"
+		"Direct child lookup: MISSING",
+		"Recursive lookup: MISSING"
 	]:
 		if not diagnostic_log.contains(required_diagnostic):
-			_fail("The expanded World diagnostic log is missing required scene-trace detail '%s': %s" % [required_diagnostic, diagnostic_log])
+			_fail("The World diagnostic log is missing required scene-trace detail '%s': %s" % [required_diagnostic, diagnostic_log])
 			return
 	if phone_device.visible or phone_screen.visible or not bool(phone_device.get_meta("screen_powered", false)) or not phone_home.visible or phone_screen.get_meta("active_app") != "home":
 		_fail("The moved World phone must start closed with its powered home screen ready.")
