@@ -15,9 +15,12 @@ const RUN_ACCELERATION := 18.0
 const DECELERATION := 20.0
 const GRAVITY := 9.8
 const JUMP_VELOCITY := 4.8
+const BEND_SPEED := 2.75
 const CAPSULE_HEIGHT := 1.84
+const BEND_CAPSULE_HEIGHT := 1.10
 const CAPSULE_RADIUS := 0.29
 const EYE_HEIGHT := 1.62
+const BEND_EYE_HEIGHT := 0.96
 const LOOK_SENSITIVITY := 0.0028
 
 # The 50-hectare square property uses thirty authored plots in a 6 x 5 grid.
@@ -38,6 +41,10 @@ var camera_pivot: Node3D
 var joystick: Control
 var jump_button: Button
 var run_button: Button
+var bend_button: Button
+var player_collision_shape: CollisionShape3D
+var player_capsule: CapsuleShape3D
+var bending := false
 var move_axis := Vector2.ZERO
 var yaw := 0.0
 var pitch := 0.0
@@ -149,8 +156,11 @@ func _build_player() -> void:
 	capsule.height = CAPSULE_HEIGHT
 	var collision := CollisionShape3D.new()
 	collision.name = "Humanoid_Collision"
+	capsule.height = CAPSULE_HEIGHT
+	player_capsule = capsule
 	collision.shape = capsule
 	collision.position.y = CAPSULE_HEIGHT * 0.5
+	player_collision_shape = collision
 	player.add_child(collision)
 	camera_pivot = Node3D.new()
 	camera_pivot.name = "FirstPersonCameraPivot"
@@ -204,36 +214,55 @@ func _build_controls() -> void:
 	joystick.axis_changed = _on_joystick_changed
 	root.add_child(joystick)
 
-	jump_button = Button.new()
-	jump_button.name = "JumpButton"
-	jump_button.text = "JUMP"
-	jump_button.anchor_left = 0.5
-	jump_button.anchor_top = 1.0
-	jump_button.anchor_right = 0.5
-	jump_button.anchor_bottom = 1.0
-	jump_button.offset_left = -100.0
-	jump_button.offset_top = -102.0
-	jump_button.offset_right = -10.0
-	jump_button.offset_bottom = -52.0
-	_style_button(jump_button)
-	jump_button.pressed.connect(_request_jump)
-	root.add_child(jump_button)
+	bend_button = Button.new()
+	bend_button.name = "BendButton"
+	bend_button.text = "BEND"
+	bend_button.toggle_mode = true
+	bend_button.anchor_left = 0.0
+	bend_button.anchor_top = 1.0
+	bend_button.anchor_right = 0.0
+	bend_button.anchor_bottom = 1.0
+	bend_button.offset_left = 195.0
+	bend_button.offset_top = -295.0
+	bend_button.offset_right = 259.0
+	bend_button.offset_bottom = -231.0
+	bend_button.custom_minimum_size = Vector2(64.0, 64.0)
+	_style_button(bend_button, true)
+	bend_button.toggled.connect(_on_bend_toggled)
+	root.add_child(bend_button)
 
 	run_button = Button.new()
 	run_button.name = "RunButton"
 	run_button.text = "RUN"
 	run_button.toggle_mode = true
-	run_button.anchor_left = 0.5
+	run_button.anchor_left = 0.0
 	run_button.anchor_top = 1.0
-	run_button.anchor_right = 0.5
+	run_button.anchor_right = 0.0
 	run_button.anchor_bottom = 1.0
-	run_button.offset_left = 0.0
-	run_button.offset_top = -102.0
-	run_button.offset_right = 90.0
-	run_button.offset_bottom = -52.0
-	_style_button(run_button)
+	run_button.offset_left = 250.0
+	run_button.offset_top = -190.0
+	run_button.offset_right = 314.0
+	run_button.offset_bottom = -126.0
+	run_button.custom_minimum_size = Vector2(64.0, 64.0)
+	_style_button(run_button, true)
 	run_button.toggled.connect(_on_run_toggled)
 	root.add_child(run_button)
+
+	jump_button = Button.new()
+	jump_button.name = "JumpButton"
+	jump_button.text = "JUMP"
+	jump_button.anchor_left = 0.0
+	jump_button.anchor_top = 1.0
+	jump_button.anchor_right = 0.0
+	jump_button.anchor_bottom = 1.0
+	jump_button.offset_left = 195.0
+	jump_button.offset_top = -85.0
+	jump_button.offset_right = 259.0
+	jump_button.offset_bottom = -21.0
+	jump_button.custom_minimum_size = Vector2(64.0, 64.0)
+	_style_button(jump_button, true)
+	jump_button.pressed.connect(_request_jump)
+	root.add_child(jump_button)
 
 	var world_phone := get_node_or_null("WorldPhone")
 	if is_instance_valid(world_phone):
@@ -258,6 +287,7 @@ func set_world_controls_visible(controls_visible: bool) -> void:
 		sprinting = false
 		if is_instance_valid(run_button):
 			run_button.set_pressed_no_signal(false)
+		set_bending(false)
 		if is_instance_valid(joystick):
 			joystick.axis = Vector2.ZERO
 			joystick.knob_position = joystick.size * 0.5
@@ -280,16 +310,16 @@ func _ensure_movement_input_actions() -> void:
 			InputMap.action_add_event(action_name, key_event)
 
 
-func _style_button(button: Button) -> void:
+func _style_button(button: Button, circular: bool = false) -> void:
 	button.focus_mode = Control.FOCUS_NONE
-	button.add_theme_font_size_override("font_size", 14)
+	button.add_theme_font_size_override("font_size", 12 if circular else 14)
 	button.add_theme_color_override("font_color", Color("#F4EFE6"))
 	for state in ["normal", "hover", "pressed", "focus", "toggled"]:
 		var style := StyleBoxFlat.new()
 		style.bg_color = Color("#292D2F") if state != "pressed" and state != "toggled" else Color("#755126")
 		style.border_color = Color("#B88A4B")
 		style.set_border_width_all(1)
-		style.set_corner_radius_all(10)
+		style.set_corner_radius_all(32 if circular else 10)
 		style.content_margin_left = 12
 		style.content_margin_right = 12
 		style.content_margin_top = 8
@@ -302,12 +332,28 @@ func _on_joystick_changed(value: Vector2) -> void:
 
 
 func _on_run_toggled(enabled: bool) -> void:
-	sprinting = enabled
+	set_running(enabled)
 
 func set_running(enabled: bool) -> void:
-	sprinting = enabled
-	if is_instance_valid(run_button) and run_button.button_pressed != enabled:
-		run_button.set_pressed_no_signal(enabled)
+	sprinting = enabled and not bending
+	if is_instance_valid(run_button) and run_button.button_pressed != sprinting:
+		run_button.set_pressed_no_signal(sprinting)
+
+func _on_bend_toggled(enabled: bool) -> void:
+	set_bending(enabled)
+
+func set_bending(enabled: bool) -> void:
+	bending = enabled
+	if bending:
+		set_running(false)
+	if is_instance_valid(player_capsule):
+		player_capsule.height = BEND_CAPSULE_HEIGHT if bending else CAPSULE_HEIGHT
+	if is_instance_valid(player_collision_shape):
+		player_collision_shape.position.y = (BEND_CAPSULE_HEIGHT if bending else CAPSULE_HEIGHT) * 0.5
+	if is_instance_valid(camera_pivot):
+		camera_pivot.position.y = BEND_EYE_HEIGHT if bending else EYE_HEIGHT
+	if is_instance_valid(bend_button) and bend_button.button_pressed != bending:
+		bend_button.set_pressed_no_signal(bending)
 
 
 func _on_world_phone_worksite_launch_requested(_worksite_id: String) -> void:
@@ -345,8 +391,8 @@ func _physics_process(delta: float) -> void:
 	var forward := Vector3(-sin(yaw), 0.0, -cos(yaw))
 	var right := Vector3(cos(yaw), 0.0, -sin(yaw))
 	var direction := (right * direction_input.x + forward * direction_input.y).normalized()
-	var running := sprinting or Input.is_key_pressed(KEY_SHIFT)
-	var speed := RUN_SPEED if running else WALK_SPEED
+	var running := (sprinting or Input.is_key_pressed(KEY_SHIFT)) and not bending
+	var speed := RUN_SPEED if running else (BEND_SPEED if bending else WALK_SPEED)
 	var target := direction * speed
 	var current := Vector3(player.velocity.x, 0.0, player.velocity.z)
 	var acceleration := RUN_ACCELERATION if running and direction.length_squared() > 0.0 else WALK_ACCELERATION
