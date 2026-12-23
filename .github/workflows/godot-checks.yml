@@ -156,6 +156,40 @@ jobs:
             godot-smoke-import.log
           if-no-files-found: ignore
           retention-days: 7
+  plot-worksite-layout-smoke:
+    needs: test-selection
+    if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'plot-worksite-layout-smoke') }}
+    name: Fully authored Plot Worksite split layout and section navigation
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+      - name: Install Godot 4.8.0
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.8.0
+          use-dotnet: false
+          include-templates: false
+      - name: Set up Android platform tools
+        uses: android-actions/setup-android@v4
+      - name: Run Plot Worksite layout smoke test
+        env:
+          TEST_NAME: "Plot Worksite authored split layout, three sections and Phone-style navigation"
+          TEST_SCRIPT: scripts/tests/plot_worksite_smoke.gd
+          PASS_MARKER: "PLOT_WORKSITE_LAYOUT_SMOKE_TEST: PASS"
+          TEST_LOG: plot-worksite-layout-smoke.log
+        run: bash scripts/ci/run_godot_smoke_test.sh
+      - name: Upload Plot Worksite smoke-test diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: godot-smoke-logs-${{ github.run_id }}-${{ github.run_attempt }}-plot-worksite-layout-smoke.log
+          path: |
+            ${{ runner.temp }}/plot-worksite-layout-smoke.log
+            godot-smoke-import.log
+          if-no-files-found: ignore
+          retention-days: 7
   building-worksite-square-only-smoke:
     needs: test-selection
     if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'building-worksite-square-only-smoke') }}
