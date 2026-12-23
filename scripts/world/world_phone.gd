@@ -7,6 +7,7 @@ signal staff_launch_requested(staff_screen_id: String)
 
 const PhoneHandsetModelScript = preload("res://scripts/phone_handset_model.gd")
 const WorksiteGlassButtonScript = preload("res://scripts/phone_worksite_glass_arrow_button.gd")
+const WorksiteGlassStyle = preload("res://scripts/worksites/universal_worksite_glass_style.gd")
 const PHONE_BUTTON_SIZE := Vector2(54.0, 54.0)
 const PHONE_BODY_ASPECT_RATIO := 1.45 / 2.92
 const PHONE_BODY_HEIGHT_RATIO := 1.0
@@ -173,6 +174,7 @@ func _make_worksite_glass_button(
 	button.set("button_diameter", diameter)
 	button.custom_minimum_size = Vector2.ONE * diameter
 	button.set_meta("button_visual_design", "plot_worksite_glass_round")
+	button.add_theme_font_override("font", WorksiteGlassStyle.make_strong_font())
 	button.focus_mode = Control.FOCUS_NONE
 	return button
 
@@ -475,6 +477,7 @@ func _style_phone_small_button(button: Button) -> void:
 		style.anti_aliasing = true
 		style.set_content_margin_all(12)
 		button.add_theme_stylebox_override(state, style)
+	button.add_theme_font_override("font", WorksiteGlassStyle.make_strong_font())
 	button.add_theme_color_override("font_color", Color("#F1EEE8"))
 	button.add_theme_color_override("font_hover_color", Color.WHITE)
 	button.add_theme_color_override("font_pressed_color", Color("#F2D9B6"))
