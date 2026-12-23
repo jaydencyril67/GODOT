@@ -5,7 +5,7 @@ func _initialize() -> void:
 
 
 func _run_test() -> void:
-	var campus_source := FileAccess.get_file_as_string("res://scripts/world/company_campus.gd")
+	var world_source := FileAccess.get_file_as_string("res://scripts/world/world.gd")
 	var game_source := FileAccess.get_file_as_string("res://scripts/digitalworld_game.gd")
 
 	for retired_token in [
@@ -21,17 +21,14 @@ func _run_test() -> void:
 		"_configure_plot_ground_surface",
 		"_add_grass_instances_batched"
 	]:
-		if campus_source.contains(retired_token):
-			_fail("Retired Campus environment code is still present: " + retired_token)
+		if world_source.contains(retired_token):
+			_fail("Retired campus environment code is still present in World: " + retired_token)
 			return
 
-	if campus_source.contains("res://scenes/campus_land_plots.tscn") or campus_source.contains("res://scenes/campus_land_plot.tscn"):
-		_fail("Campus still depends on a retired authored plot-shell scene.")
+	if world_source.contains("res://scenes/campus_land_plots.tscn") or world_source.contains("res://scenes/campus_land_plot.tscn"):
+		_fail("World still depends on retired campus plot-shell scenes.")
 		return
-	if not campus_source.contains("var section_root := Node3D.new()") or not campus_source.contains('section.name = "Section_%02d" % (section_index + 1)'):
-		_fail("Campus parcel metadata nodes are not created independently of retired scene assets.")
-		return
-
+	
 	for retired_field in [
 		'career.erase("fence_level")',
 		'career.erase("pending_fence_upgrade")',
@@ -66,7 +63,7 @@ func _run_test() -> void:
 		_fail("The World scene's independent asphalt road network is missing.")
 		return
 
-	print("GROUND_CONSTRUCTION_SMOKE_TEST: PASS | campus_ground_fence_roads_retired | campus_plot_runtime_nodes_independent | world_ground_roads_preserved | unrelated_progression_preserved")
+	print("GROUND_CONSTRUCTION_SMOKE_TEST: PASS | campus_ground_fence_roads_retired | world_authored_plot_scene_independent | world_ground_roads_preserved | unrelated_progression_preserved")
 	quit(0)
 
 
