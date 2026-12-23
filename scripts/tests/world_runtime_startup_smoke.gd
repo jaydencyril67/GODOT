@@ -98,13 +98,13 @@ func _run_smoke_test() -> void:
 	var phone_controller := _world.get_node_or_null("WorldPhone")
 	var phone_button := _world.find_child("PhoneButton", true, false) as Button
 	var phone_device := _world.find_child("PhoneDevice", true, false) as SubViewportContainer
-	var phone_viewport := _world.find_child("CampusPhoneModelViewport", true, false) as SubViewport
-	var phone_model := _world.find_child("CampusPhoneHandsetModel", true, false) as Node3D
+	var phone_viewport := _world.find_child("WorldPhoneModelViewport", true, false) as SubViewport
+	var phone_model := _world.find_child("WorldPhoneHandsetModel", true, false) as Node3D
 	var phone_screen := _world.find_child("PhoneScreenUI", true, false) as Panel
 	var phone_home := _world.find_child("PhoneHomeScreen", true, false) as Control
 	var explore_icon := _world.find_child("ExploreAppIcon", true, false) as Button
 	if phone_controller == null or phone_button == null or phone_device == null or phone_viewport == null or phone_model == null or phone_screen == null or phone_home == null or explore_icon == null:
-		_fail("World did not load the moved Campus Phone component and its full handset UI.")
+		_fail("World did not load the World Phone component and its full handset UI.")
 		return
 	if phone_device.visible or phone_screen.visible or not bool(phone_device.get_meta("screen_powered", false)) or not phone_home.visible or phone_screen.get_meta("active_app") != "home":
 		_fail("The moved World phone must start closed with its powered home screen ready.")
