@@ -125,7 +125,7 @@ func _run_test() -> void:
 		_fail("Next must switch the floor surface from GRASS to CONCRETE.")
 		return
 	floor_next_button.pressed.emit()
-	if floor_heading.text != "INTERLOCK" or floor_next_button.disabled:
+	if floor_heading.text != "INTERLOCK" or not floor_next_button.disabled:
 		_fail("Next must switch from CONCRETE to INTERLOCK and disable at the final surface.")
 		return
 	floor_next_button.pressed.emit()
