@@ -171,8 +171,8 @@ func _run() -> void:
 			_fail("Every fence physics segment must use a valid box collision shape.")
 			return
 	var expected_batches := {
-		"NorthBoardsNear": 504, "NorthBoardsFar": 168, "NorthRails": 66, "NorthPosts": 24, "NorthPostCaps": 24, "NorthTopCaps": 22,
-		"SouthBoardsNear": 504, "SouthBoardsFar": 168, "SouthRails": 66, "SouthPosts": 24, "SouthPostCaps": 24, "SouthTopCaps": 22,
+		"NorthBoardsNear": 504, "NorthBoardsFar": 168, "NorthRails": 66, "NorthPosts": 22, "NorthPostCaps": 22, "NorthTopCaps": 22,
+		"SouthBoardsNear": 504, "SouthBoardsFar": 168, "SouthRails": 66, "SouthPosts": 22, "SouthPostCaps": 22, "SouthTopCaps": 22,
 		"WestBoardsNear": 672, "WestBoardsFar": 224, "WestRails": 84, "WestPosts": 27, "WestPostCaps": 27, "WestTopCaps": 28,
 		"EastBoardsNear": 672, "EastBoardsFar": 224, "EastRails": 84, "EastPosts": 27, "EastPostCaps": 27, "EastTopCaps": 28
 	}
@@ -220,7 +220,7 @@ func _run() -> void:
 	# Every render batch on the two gate sides must omit only the centered
 	# fence module, leaving the gate-post instances at the opening edges.
 	for gate_side in ["North", "South"]:
-		for batch_suffix in ["BoardsNear", "BoardsFar", "Rails", "TopCaps"]:
+		for batch_suffix in ["BoardsNear", "BoardsFar", "Rails", "Posts", "PostCaps", "TopCaps"]:
 			var gate_batch := perimeter_instance.get_node_or_null(gate_side + batch_suffix) as MultiMeshInstance3D
 			if gate_batch == null or gate_batch.multimesh == null:
 				_fail("A gate-side render batch is missing: " + gate_side + batch_suffix)
