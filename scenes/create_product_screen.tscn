@@ -210,7 +210,7 @@ content_margin_right = 16.0
 content_margin_bottom = 10.0
 
 [node name="CreateProductCanvasLayer" type="CanvasLayer"]
-layer = 20
+layer = 60
 script = ExtResource("1_controller")
 
 [node name="CreateProductScreen" type="Control" parent="."]
