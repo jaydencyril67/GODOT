@@ -59,9 +59,9 @@ func _run_test() -> void:
 		_fail("The Create page must use the Construction Worksite dark background and a visible CREATE header.")
 		return
 	var worksite_back := worksite.get_node_or_null("ContentMargin/PageLayout/HeaderRow/BackToWorld") as Button
-	var worksite_card := worksite.get_node_or_null("ContentMargin/PageLayout/WorksiteGrid/FenceCard") as PanelContainer
-	var worksite_title := worksite.get_node_or_null("ContentMargin/PageLayout/WorksiteGrid/FenceCard/CardContent/CardTitle") as Label
-	var worksite_action := worksite.get_node_or_null("ContentMargin/PageLayout/WorksiteGrid/FenceCard/CardContent/OpenWorksiteButton") as Button
+	var worksite_card := worksite.get_node_or_null("ContentMargin/PageLayout/WorksiteGrid/BuildingCard") as PanelContainer
+	var worksite_title := worksite.get_node_or_null("ContentMargin/PageLayout/WorksiteGrid/BuildingCard/CardContent/CardTitle") as Label
+	var worksite_action := worksite.get_node_or_null("ContentMargin/PageLayout/WorksiteGrid/BuildingCard/CardContent/OpenWorksiteButton") as Button
 	var create_card := grid.get_node_or_null("PhoneCategoryCard") as PanelContainer
 	var create_title := product_studio.find_child("PhoneTitle", true, false) as Label
 	var create_action := product_studio.find_child("ExplorePhoneButton", true, false) as Button
