@@ -61,7 +61,9 @@ shape = SubResource("WorldFloorCollision")
 [node name="WorldPlotFences" type="Node3D" parent="."]
 metadata/plot_count = 30
 metadata/source_design_scene = "res://scenes/world/wooden_fence_step_1.tscn"
-metadata/textures_applied = false
+metadata/material = "res://scenes/world/world_wood_fence_material.tres"
+metadata/pbr_maps = "color_normal_roughness_ambient_occlusion"
+metadata/textures_applied = true
 metadata/rendering_strategy = "per_plot_per_side_frustum_culled_dual_distance_lod_multimesh"
 metadata/spatial_side_count = 4
 metadata/near_lod_end_metres = 140.0
