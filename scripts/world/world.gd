@@ -5,6 +5,7 @@ signal construction_worksite_requested
 signal project_launch_requested
 
 const WorksiteGlassButtonScript = preload("res://scripts/phone_worksite_glass_arrow_button.gd")
+const WorksiteGlassStyle = preload("res://scripts/worksites/universal_worksite_glass_style.gd")
 
 # 50 hectares = 500,000 m². Equal dimensions keep the World perfectly square.
 const WORLD_SIZE := 707.1067811865476
@@ -292,6 +293,7 @@ func _make_worksite_glass_button(
 	button.set("button_diameter", diameter)
 	button.custom_minimum_size = Vector2.ONE * diameter
 	button.set_meta("button_visual_design", "plot_worksite_glass_round")
+	button.add_theme_font_override("font", WorksiteGlassStyle.make_strong_font())
 	button.focus_mode = Control.FOCUS_NONE
 	return button
 
