@@ -6,8 +6,8 @@ signal section_changed(section_name: String, section_index: int)
 const SECTIONS: Array[String] = ["FENCE", "GATE", "FLOOR"]
 
 @onready var _back_button: Button = $ContentMargin/PageLayout/HeaderRow/BackToWorld
-@onready var _section_header: Label = $ContentMargin/PageLayout/PlotWorksiteWorkspace/PlotControlsRegion/PlotSectionHeading
-@onready var _section_counter: Label = $ContentMargin/PageLayout/PlotWorksiteWorkspace/PlotControlsRegion/PlotSectionCounter
+@onready var _section_header: Label = $ContentMargin/PageLayout/PlotWorksiteWorkspace/PlotControlsRegion/PlotSectionHeaderRow/PlotSectionHeading
+@onready var _section_counter: Label = $ContentMargin/PageLayout/PlotWorksiteWorkspace/PlotControlsRegion/PlotSectionHeaderRow/PlotSectionCounter
 @onready var _previous_button: Button = $ContentMargin/PageLayout/WorksiteFooter/PreviousSectionButton
 @onready var _next_button: Button = $ContentMargin/PageLayout/WorksiteFooter/NextSectionButton
 
