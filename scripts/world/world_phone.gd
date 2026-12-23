@@ -241,7 +241,7 @@ func _build_phone_screen_ui_batched(root: Control) -> void:
 
 	var home_footer := Label.new()
 	home_footer.name = "PhoneHomeFooter"
-	home_footer.text = "DIGITALWORLD WORLD"
+	home_footer.text = "DIGITAL WORLD"
 	home_footer.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	home_footer.add_theme_font_size_override("font_size", 7)
 	home_footer.add_theme_color_override("font_color", Color("#778B9B"))
