@@ -149,6 +149,8 @@ func _ready() -> void:
 	set_physics_process(true)
 	if is_instance_valid(_change_floor_button):
 		_change_floor_button.pressed.connect(_on_change_floor_button_pressed)
+		_change_floor_button.add_theme_font_override("font", WorksiteGlassStyle.make_strong_font())
+		_change_floor_button.set_meta("button_visual_design", "plot_worksite_glass_panel")
 	_update_floor_change_button_state()
 	if not OS.has_feature("mobile"):
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
