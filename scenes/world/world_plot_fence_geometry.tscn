@@ -1,35 +1,21 @@
-[gd_scene load_steps=34 format=3]
+[gd_scene load_steps=31 format=3]
 
-[sub_resource type="StandardMaterial3D" id="BoardClay"]
-albedo_color = Color(0.78, 0.79, 0.8, 1)
-roughness = 0.94
-metallic = 0.0
+[ext_resource type="StandardMaterial3D" path="res://scenes/world/world_wood_fence_material.tres" id="1_wood_material"]
 
-[sub_resource type="StandardMaterial3D" id="RailClay"]
-albedo_color = Color(0.7, 0.72, 0.74, 1)
-roughness = 0.95
-metallic = 0.0
 
-[sub_resource type="StandardMaterial3D" id="PostClay"]
-albedo_color = Color(0.74, 0.76, 0.77, 1)
-roughness = 0.94
-metallic = 0.0
 
-[sub_resource type="StandardMaterial3D" id="CapClay"]
-albedo_color = Color(0.82, 0.83, 0.84, 1)
-roughness = 0.93
-metallic = 0.0
+
 
 [sub_resource type="BoxMesh" id="BoardMesh"]
-material = SubResource("BoardClay")
+material = ExtResource("1_wood_material")
 size = Vector3(0.13, 1.72, 0.045)
 
 [sub_resource type="BoxMesh" id="RailMesh"]
-material = SubResource("RailClay")
+material = ExtResource("1_wood_material")
 size = Vector3(3.86, 0.105, 0.075)
 
 [sub_resource type="CylinderMesh" id="PostMesh"]
-material = SubResource("PostClay")
+material = ExtResource("1_wood_material")
 top_radius = 0.11
 bottom_radius = 0.11
 height = 2.02
@@ -37,7 +23,7 @@ radial_segments = 8
 rings = 1
 
 [sub_resource type="CylinderMesh" id="PostCapMesh"]
-material = SubResource("CapClay")
+material = ExtResource("1_wood_material")
 top_radius = 0.073
 bottom_radius = 0.125
 height = 0.12
@@ -45,7 +31,7 @@ radial_segments = 8
 rings = 1
 
 [sub_resource type="BoxMesh" id="TopCapMesh"]
-material = SubResource("CapClay")
+material = ExtResource("1_wood_material")
 size = Vector3(4.16, 0.085, 0.12)
 
 [sub_resource type="MultiMesh" id="NorthBoardsNearMultiMesh"]
@@ -241,9 +227,9 @@ custom_aabb = AABB(43.625565, -0.100000, -55.410678, 0.600000, 2.400000, 110.821
 buffer = PackedFloat32Array(0.000000, 0.000000, -0.994060, 43.920565, 0.000000, 1.000000, 0.000000, 1.820000, 1.000000, 0.000000, 0.000000, 53.142440, 0.000000, 0.000000, -0.994060, 43.920565, 0.000000, 1.000000, 0.000000, 1.820000, 1.000000, 0.000000, 0.000000, 49.205963, 0.000000, 0.000000, -0.994060, 43.920565, 0.000000, 1.000000, 0.000000, 1.820000, 1.000000, 0.000000, 0.000000, 45.269486, 0.000000, 0.000000, -0.994060, 43.920565, 0.000000, 1.000000, 0.000000, 1.820000, 1.000000, 0.000000, 0.000000, 41.333009, 0.000000, 0.000000, -0.994060, 43.920565, 0.000000, 1.000000, 0.000000, 1.820000, 1.000000, 0.000000, 0.000000, 37.396532, 0.000000, 0.000000, -0.994060, 43.920565, 0.000000, 1.000000, 0.000000, 1.820000, 1.000000, 0.000000, 0.000000, 33.460055, 0.000000, 0.000000, -0.994060, 43.920565, 0.000000, 1.000000, 0.000000, 1.820000, 1.000000, 0.000000, 0.000000, 29.523578, 0.000000, 0.000000, -0.994060, 43.920565, 0.000000, 1.000000, 0.000000, 1.820000, 1.000000, 0.000000, 0.000000, 25.587101, 0.000000, 0.000000, -0.994060, 43.920565, 0.000000, 1.000000, 0.000000, 1.820000, 1.000000, 0.000000, 0.000000, 21.650624, 0.000000, 0.000000, -0.994060, 43.920565, 0.000000, 1.000000, 0.000000, 1.820000, 1.000000, 0.000000, 0.000000, 17.714147, 0.000000, 0.000000, -0.994060, 43.920565, 0.000000, 1.000000, 0.000000, 1.820000, 1.000000, 0.000000, 0.000000, 13.777670, 0.000000, 0.000000, -0.994060, 43.920565, 0.000000, 1.000000, 0.000000, 1.820000, 1.000000, 0.000000, 0.000000, 9.841193, 0.000000, 0.000000, -0.994060, 43.920565, 0.000000, 1.000000, 0.000000, 1.820000, 1.000000, 0.000000, 0.000000, 5.904716, 0.000000, 0.000000, -0.994060, 43.920565, 0.000000, 1.000000, 0.000000, 1.820000, 1.000000, 0.000000, 0.000000, 1.968239, 0.000000, 0.000000, -0.994060, 43.920565, 0.000000, 1.000000, 0.000000, 1.820000, 1.000000, 0.000000, 0.000000, -1.968239, 0.000000, 0.000000, -0.994060, 43.920565, 0.000000, 1.000000, 0.000000, 1.820000, 1.000000, 0.000000, 0.000000, -5.904716, 0.000000, 0.000000, -0.994060, 43.920565, 0.000000, 1.000000, 0.000000, 1.820000, 1.000000, 0.000000, 0.000000, -9.841193, 0.000000, 0.000000, -0.994060, 43.920565, 0.000000, 1.000000, 0.000000, 1.820000, 1.000000, 0.000000, 0.000000, -13.777670, 0.000000, 0.000000, -0.994060, 43.920565, 0.000000, 1.000000, 0.000000, 1.820000, 1.000000, 0.000000, 0.000000, -17.714147, 0.000000, 0.000000, -0.994060, 43.920565, 0.000000, 1.000000, 0.000000, 1.820000, 1.000000, 0.000000, 0.000000, -21.650624, 0.000000, 0.000000, -0.994060, 43.920565, 0.000000, 1.000000, 0.000000, 1.820000, 1.000000, 0.000000, 0.000000, -25.587101, 0.000000, 0.000000, -0.994060, 43.920565, 0.000000, 1.000000, 0.000000, 1.820000, 1.000000, 0.000000, 0.000000, -29.523578, 0.000000, 0.000000, -0.994060, 43.920565, 0.000000, 1.000000, 0.000000, 1.820000, 1.000000, 0.000000, 0.000000, -33.460055, 0.000000, 0.000000, -0.994060, 43.920565, 0.000000, 1.000000, 0.000000, 1.820000, 1.000000, 0.000000, 0.000000, -37.396532, 0.000000, 0.000000, -0.994060, 43.920565, 0.000000, 1.000000, 0.000000, 1.820000, 1.000000, 0.000000, 0.000000, -41.333009, 0.000000, 0.000000, -0.994060, 43.920565, 0.000000, 1.000000, 0.000000, 1.820000, 1.000000, 0.000000, 0.000000, -45.269486, 0.000000, 0.000000, -0.994060, 43.920565, 0.000000, 1.000000, 0.000000, 1.820000, 1.000000, 0.000000, 0.000000, -49.205963, 0.000000, 0.000000, -0.994060, 43.920565, 0.000000, 1.000000, 0.000000, 1.820000, 1.000000, 0.000000, 0.000000, -53.142440)
 
 [node name="WorldPlotFenceGeometry" type="Node3D"]
-metadata/phase = "step_1_geometry_only"
+metadata/phase = "step_2_textured_geometry"
 metadata/source_design_scene = "res://scenes/world/wooden_fence_step_1.tscn"
-metadata/textures_applied = false
+metadata/textures_applied = true
 metadata/authored_scene = true
 metadata/culling_strategy = "per_plot_per_side_multimesh_aabb_frustum_culling"
 metadata/lod_strategy = "full_board_detail_to_140m_eight_board_far_lod_to_260m"
@@ -251,7 +237,9 @@ metadata/near_lod_end_metres = 140.0
 metadata/far_lod_end_metres = 260.0
 metadata/spatial_side_count = 4
 metadata/render_batch_count = 24
-metadata/description = "Authored side-partitioned fence with two board-density LOD levels; no textures or runtime generation."
+metadata/material = "res://scenes/world/world_wood_fence_material.tres"
+metadata/pbr_maps = "color_normal_roughness_ambient_occlusion"
+metadata/description = "Stage 2: side-partitioned authored fence with shared WoodFloor034 PBR material and two board-density LOD levels."
 
 [node name="NorthBoardsNear" type="MultiMeshInstance3D" parent="."]
 multimesh = SubResource("NorthBoardsNearMultiMesh")
@@ -463,4 +451,4 @@ metadata/perimeter_segment_count = 102
 metadata/near_board_instance_count = 2448
 metadata/far_board_instance_count = 816
 metadata/meshinstance_node_count = 24
-metadata/description = "Per-side batches allow frustum culling to reject hidden plot edges; far LOD keeps one board in every three."
+metadata/description = "Per-side textured batches allow frustum culling to reject hidden plot edges; far LOD keeps one board in every three."
