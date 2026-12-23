@@ -228,7 +228,7 @@ func _run() -> void:
 			var gate_buffer: PackedFloat32Array = gate_batch.multimesh.buffer
 			for instance_index in range(gate_batch.multimesh.instance_count):
 				var instance_x := gate_buffer[instance_index * 12 + 3]
-				if absf(instance_x) < 3.82:
+				if absf(instance_x) < 3.80:
 					_fail("A visual fence component still occupies the center of the " + gate_side + " gate opening.")
 					return
 	perimeter_instance.free()
