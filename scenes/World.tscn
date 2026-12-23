@@ -62,7 +62,12 @@ shape = SubResource("WorldFloorCollision")
 metadata/plot_count = 30
 metadata/source_design_scene = "res://scenes/world/wooden_fence_step_1.tscn"
 metadata/textures_applied = false
-metadata/rendering_strategy = "30_authored_plot_perimeter_multimesh_instances"
+metadata/rendering_strategy = "per_plot_per_side_frustum_culled_dual_distance_lod_multimesh"
+metadata/spatial_side_count = 4
+metadata/near_lod_end_metres = 140.0
+metadata/far_lod_end_metres = 260.0
+metadata/geometry_instance_batch_count = 720
+metadata/occlusion_culling = "not_enabled_open_world_frustum_and_distance_culling_preferred"
 
 [node name="PlotFence_01" parent="WorldPlotFences" instance=ExtResource("10_world_plot_fence")]
 position = Vector3(-279.627825494, 0.0, -268.442712475)
