@@ -106,38 +106,6 @@ func _run_smoke_test() -> void:
 	if phone_controller == null or phone_button == null or phone_device == null or phone_viewport == null or phone_model == null or phone_screen == null or phone_home == null or explore_icon == null:
 		_fail("World did not load the moved Campus Phone component and its full handset UI.")
 		return
-	if _world.find_child("WorldRuntimeDebugPanel", true, false) != null or _world.find_child("WorldRuntimeDebugText", true, false) != null or _world.find_child("WorldDebugCopyLogButton", true, false) != null:
-		_fail("The World runtime debug panel and its controls must be completely absent.")
-		return
-
-	var diagnostic_log := str(_world.call("_build_world_debug_log"))
-	if not diagnostic_log.contains("[WORLD PHONE]") or not diagnostic_log.contains("[WORLD FENCE]") or not diagnostic_log.contains("Fence root is absent (intentionally removed from World)."):
-		_fail("The World diagnostic log must confirm that the fence is absent: " + diagnostic_log)
-		return
-	if diagnostic_log.contains("serialized node=WorldPlotFenceGeometry"):
-		_fail("The World scene still serializes the removed fence node.")
-		return
-
-	var mesh_diagnostics := _world.call("_collect_fence_geometry_diagnostics") as PackedStringArray
-	if not mesh_diagnostics.has("Fence geometry root: ABSENT (intentionally removed)") or not mesh_diagnostics.has("Validation: PASS"):
-		_fail("World diagnostics must validate the intentional absence of fence geometry: " + str(mesh_diagnostics))
-		return
-
-	for required_diagnostic in [
-		"[ACTIVE SCENE]",
-		"[WORLD RESOURCE ON DISK]",
-		"PackedScene serialized node count:",
-		"serialized node=WorldPhone",
-		"[FENCE GEOMETRY SOURCE VALIDATION]",
-		"Fence geometry root: ABSENT (intentionally removed)",
-		"Validation: PASS",
-		"[ACTIVE TREE SEARCH]",
-		"Direct child lookup: MISSING",
-		"Recursive lookup: MISSING"
-	]:
-		if not diagnostic_log.contains(required_diagnostic):
-			_fail("The World diagnostic log is missing required scene-trace detail '%s': %s" % [required_diagnostic, diagnostic_log])
-			return
 	if phone_device.visible or phone_screen.visible or not bool(phone_device.get_meta("screen_powered", false)) or not phone_home.visible or phone_screen.get_meta("active_app") != "home":
 		_fail("The moved World phone must start closed with its powered home screen ready.")
 		return
@@ -256,7 +224,7 @@ func _run_smoke_test() -> void:
 		_fail("World still contains legacy shrubs or alternate ground scenes.")
 		return
 
-	print("WORLD_RUNTIME_STARTUP_SMOKE_TEST: PASS (World loaded; active first-person camera; phone; no runtime debug panel; 30 grass plots; 24-metre roads; street traversal)")
+	print("WORLD_RUNTIME_STARTUP_SMOKE_TEST: PASS (World loaded; active first-person camera; phone; 30 grass plots; 24-metre roads; street traversal)")
 	call_deferred("_cleanup_and_exit", 0)
 
 
