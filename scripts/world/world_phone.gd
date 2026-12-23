@@ -6,6 +6,7 @@ signal project_launch_requested
 signal staff_launch_requested(staff_screen_id: String)
 
 const PhoneHandsetModelScript = preload("res://scripts/phone_handset_model.gd")
+const WorksiteGlassButtonScript = preload("res://scripts/phone_worksite_glass_arrow_button.gd")
 const PHONE_BUTTON_SIZE := Vector2(54.0, 54.0)
 const PHONE_BODY_ASPECT_RATIO := 1.45 / 2.92
 const PHONE_BODY_HEIGHT_RATIO := 1.0
@@ -150,18 +151,29 @@ func _build_phone_controls_batched(root: Control) -> void:
 
 
 func _create_phone_control_button(root: Control, button_name: String, button_text: String) -> Button:
-	var button := Button.new()
-	button.name = button_name
-	button.text = button_text
-	button.focus_mode = Control.FOCUS_NONE
+	var button := _make_worksite_glass_button(button_name, button_text, PHONE_BUTTON_SIZE.x, 17)
 	button.mouse_filter = Control.MOUSE_FILTER_STOP
-	button.custom_minimum_size = PHONE_BUTTON_SIZE
 	button.size = PHONE_BUTTON_SIZE
 	button.tooltip_text = "Reserved control" if button_name != "PhoneButton" else "Open phone"
-	_style_phone_button(button)
-	if not button_text.is_empty():
-		button.add_theme_font_size_override("font_size", 17)
 	root.add_child(button)
+	return button
+
+
+func _make_worksite_glass_button(
+	button_name: String,
+	caption: String,
+	diameter: float,
+	font_size: int
+) -> Button:
+	var button := WorksiteGlassButtonScript.new() as Button
+	button.name = button_name
+	button.set("show_arrow", false)
+	button.set("caption", caption)
+	button.set("caption_font_size", font_size)
+	button.set("button_diameter", diameter)
+	button.custom_minimum_size = Vector2.ONE * diameter
+	button.set_meta("button_visual_design", "plot_worksite_glass_round")
+	button.focus_mode = Control.FOCUS_NONE
 	return button
 
 
@@ -319,15 +331,9 @@ func _add_phone_home_app(parent: GridContainer, app_title: String, button_name: 
 	tile.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	parent.add_child(tile)
 
-	var app_icon := Button.new()
-	app_icon.name = button_name
-	app_icon.text = glyph
-	app_icon.custom_minimum_size = Vector2(40.0, 40.0)
+	var app_icon := _make_worksite_glass_button(button_name, glyph, 40.0, 20)
 	app_icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	app_icon.focus_mode = Control.FOCUS_NONE
 	app_icon.tooltip_text = "Open " + app_title
-	_style_phone_app_icon(app_icon)
-	app_icon.add_theme_font_size_override("font_size", 20)
 	app_icon.pressed.connect(action)
 	tile.add_child(app_icon)
 
@@ -358,13 +364,7 @@ func _create_phone_app_page(page_name: String, title_text: String, description_t
 	header.add_theme_constant_override("separation", 5)
 	page.add_child(header)
 
-	var back_button := Button.new()
-	back_button.name = back_button_name
-	back_button.text = "‹"
-	back_button.custom_minimum_size = Vector2(27.0, 28.0)
-	back_button.focus_mode = Control.FOCUS_NONE
-	_style_phone_small_button(back_button)
-	back_button.add_theme_font_size_override("font_size", 21)
+	var back_button := _make_worksite_glass_button(back_button_name, "‹", 28.0, 21)
 	back_button.pressed.connect(_return_to_phone_home)
 	header.add_child(back_button)
 
@@ -450,38 +450,35 @@ func _make_phone_status_bar(node_name: String) -> Control:
 	return status_bar
 
 
-func _style_phone_app_icon(button: Button) -> void:
-	for state in ["normal", "hover", "pressed", "focus"]:
-		var style := StyleBoxFlat.new()
-		style.bg_color = Color("#245E68")
-		style.border_color = Color("#71CFCC")
-		style.set_border_width_all(1)
-		style.set_corner_radius_all(18)
-		if state == "hover":
-			style.bg_color = Color("#2E7880")
-		elif state == "pressed":
-			style.bg_color = Color("#174A54")
-		button.add_theme_stylebox_override(state, style)
-	button.add_theme_color_override("font_color", Color("#F0FFFF"))
-	button.add_theme_color_override("font_hover_color", Color.WHITE)
-	button.add_theme_color_override("font_pressed_color", Color.WHITE)
-
-
 func _style_phone_small_button(button: Button) -> void:
-	for state in ["normal", "hover", "pressed", "focus"]:
+	# Long option rows keep a readable rectangular hit area but match the
+	# Plot Worksite's charcoal face, pale top edge, bronze pressed state and shadow.
+	for state in ["normal", "hover", "pressed", "focus", "disabled"]:
 		var style := StyleBoxFlat.new()
-		style.bg_color = Color("#1B2A37")
-		style.border_color = Color("#34495A")
-		style.set_border_width_all(1)
-		style.set_corner_radius_all(8)
+		style.bg_color = Color("#202326")
+		style.border_color = Color("#45484A")
 		if state == "hover":
-			style.bg_color = Color("#263C4D")
+			style.bg_color = Color("#2A2E30")
+			style.border_color = Color("#7A7F81")
 		elif state == "pressed":
-			style.bg_color = Color("#315268")
+			style.bg_color = Color("#181A1C")
+			style.border_color = Color("#C58A3A")
+		elif state == "disabled":
+			style.bg_color = Color("#202326")
+			style.border_color = Color("#343638")
+		style.set_border_width_all(1)
+		style.border_width_top = 2
+		style.set_corner_radius_all(11)
+		style.shadow_color = Color(0.0, 0.0, 0.0, 0.30)
+		style.shadow_size = 4 if state != "pressed" else 2
+		style.shadow_offset = Vector2(0, 2)
+		style.anti_aliasing = true
+		style.set_content_margin_all(12)
 		button.add_theme_stylebox_override(state, style)
-	button.add_theme_color_override("font_color", Color("#EDF4F8"))
+	button.add_theme_color_override("font_color", Color("#F1EEE8"))
 	button.add_theme_color_override("font_hover_color", Color.WHITE)
-	button.add_theme_color_override("font_pressed_color", Color.WHITE)
+	button.add_theme_color_override("font_pressed_color", Color("#F2D9B6"))
+	button.set_meta("button_visual_design", "plot_worksite_glass_panel")
 
 
 func _open_phone_app(app_id: String) -> void:
@@ -595,20 +592,6 @@ func _build_phone_button_icon(button: Button) -> void:
 		_make_phone_style(Color("#050606"), Color("#050606"), 0, 2)
 	)
 	icon_frame.add_child(icon_screen)
-
-
-func _style_phone_button(button: Button) -> void:
-	for state in ["normal", "hover", "pressed", "focus"]:
-		var style := StyleBoxFlat.new()
-		style.bg_color = Color(0.025, 0.035, 0.030, 0.84)
-		style.border_color = Color(0.86, 0.90, 0.84, 0.64)
-		style.set_border_width_all(1)
-		style.set_corner_radius_all(14)
-		if state == "hover":
-			style.bg_color = Color(0.12, 0.16, 0.13, 0.96)
-		elif state == "pressed":
-			style.bg_color = Color(0.20, 0.24, 0.19, 0.98)
-		button.add_theme_stylebox_override(state, style)
 
 
 func _make_phone_style(
