@@ -157,9 +157,22 @@ func _run() -> void:
 	if perimeter_notes == null or perimeter_notes.visible or not bool(perimeter_notes.get_meta("textures_applied", false)) or str(perimeter_notes.get_meta("phase", "")) != "step_2_textured_geometry" or str(perimeter_notes.get_meta("source_design_scene", "")) != FENCE_STEP_1:
 		_fail("The World plot-fence batch must retain hidden Stage 2 PBR source metadata.")
 		return
+	if int(perimeter_instance.get_meta("gate_opening_count", 0)) != 2 or str(perimeter_instance.get_meta("gate_opening_sides", "")) != "north,south":
+		_fail("Each plot fence must author exactly two opposite-side gate openings.")
+		return
+	var perimeter_physics := perimeter_instance.get_node_or_null("FencePhysics") as StaticBody3D
+	var perimeter_collisions := perimeter_physics.find_children("*", "CollisionShape3D", true, false) if perimeter_physics != null else []
+	if perimeter_physics == null or perimeter_physics.collision_layer != 1 or perimeter_physics.collision_mask != 1 or perimeter_collisions.size() != 6:
+		_fail("Each plot fence must use six lightweight static collision segments on the player's existing collision layer.")
+		return
+	for collision_node in perimeter_collisions:
+		var collision_shape := collision_node as CollisionShape3D
+		if collision_shape == null or collision_shape.shape == null or not (collision_shape.shape is BoxShape3D):
+			_fail("Every fence physics segment must use a valid box collision shape.")
+			return
 	var expected_batches := {
-		"NorthBoardsNear": 552, "NorthBoardsFar": 184, "NorthRails": 69, "NorthPosts": 24, "NorthPostCaps": 24, "NorthTopCaps": 23,
-		"SouthBoardsNear": 552, "SouthBoardsFar": 184, "SouthRails": 69, "SouthPosts": 24, "SouthPostCaps": 24, "SouthTopCaps": 23,
+		"NorthBoardsNear": 528, "NorthBoardsFar": 176, "NorthRails": 66, "NorthPosts": 24, "NorthPostCaps": 24, "NorthTopCaps": 22,
+		"SouthBoardsNear": 528, "SouthBoardsFar": 176, "SouthRails": 66, "SouthPosts": 24, "SouthPostCaps": 24, "SouthTopCaps": 22,
 		"WestBoardsNear": 672, "WestBoardsFar": 224, "WestRails": 84, "WestPosts": 27, "WestPostCaps": 27, "WestTopCaps": 28,
 		"EastBoardsNear": 672, "EastBoardsFar": 224, "EastRails": 84, "EastPosts": 27, "EastPostCaps": 27, "EastTopCaps": 28
 	}
@@ -204,6 +217,20 @@ func _run() -> void:
 		if assigned_material == null or assigned_material.albedo_texture != wood_material.albedo_texture or assigned_material.normal_texture != wood_material.normal_texture or assigned_material.roughness_texture != wood_material.roughness_texture or assigned_material.ao_texture != wood_material.ao_texture:
 			_fail("A World fence batch does not use all four shared WoodFloor034 PBR maps: " + batch_name)
 			return
+	# Every render batch on the two gate sides must omit only the centered
+	# fence module, leaving the gate-post instances at the opening edges.
+	for gate_side in ["North", "South"]:
+		for batch_suffix in ["BoardsNear", "BoardsFar", "Rails", "TopCaps"]:
+			var gate_batch := perimeter_instance.get_node_or_null(gate_side + batch_suffix) as MultiMeshInstance3D
+			if gate_batch == null or gate_batch.multimesh == null:
+				_fail("A gate-side render batch is missing: " + gate_side + batch_suffix)
+				return
+			var gate_buffer: PackedFloat32Array = gate_batch.multimesh.buffer
+			for instance_index in range(gate_batch.multimesh.instance_count):
+				var instance_x := gate_buffer[instance_index * 12 + 3]
+				if absf(instance_x) < 1.9:
+					_fail("A visual fence component still occupies the center of the " + gate_side + " gate opening.")
+					return
 	perimeter_instance.free()
 
 	for path in REMOVED:
@@ -270,9 +297,53 @@ func _run() -> void:
 		if fence_batches.size() != 24:
 			_fail("Each World plot perimeter must use 24 side-partitioned batches with two board LOD ranges.")
 			return
+		var fence_physics := fence_plot.get_node_or_null("FencePhysics") as StaticBody3D
+		var fence_collisions := fence_physics.find_children("*", "CollisionShape3D", true, false) if fence_physics != null else []
+		if fence_physics == null or fence_physics.collision_layer != 1 or fence_physics.collision_mask != 1 or fence_collisions.size() != 6:
+			_fail("Every World plot fence must block the player with six static box-collision segments.")
+			return
 		total_fence_batches += fence_batches.size()
 	if total_fence_batches != 720:
 		_fail("The World fence partition count does not match 30 plots times 24 side/LOD batches.")
+		return
+
+	# Physics regression: both centered gate passages stay clear, while the
+	# neighboring fence sections remain solid and block a crossing ray.
+	await physics_frame
+	var first_fence_plot := world_fences.get_child(0) as Node3D
+	var first_fence_center := first_fence_plot.global_position
+	var physics_space := _world.get_world_3d().direct_space_state
+	var north_gate_query := PhysicsRayQueryParameters3D.create(
+		Vector3(first_fence_center.x, 1.0, first_fence_center.z - PLOT_DEPTH * 0.5 - 4.0),
+		Vector3(first_fence_center.x, 1.0, first_fence_center.z - PLOT_DEPTH * 0.5 + 4.0)
+	)
+	north_gate_query.collision_mask = 1
+	if not physics_space.intersect_ray(north_gate_query).is_empty():
+		_fail("The north gate opening is blocked by fence collision.")
+		return
+	var north_solid_query := PhysicsRayQueryParameters3D.create(
+		Vector3(first_fence_center.x + 12.0, 1.0, first_fence_center.z - PLOT_DEPTH * 0.5 - 4.0),
+		Vector3(first_fence_center.x + 12.0, 1.0, first_fence_center.z - PLOT_DEPTH * 0.5 + 4.0)
+	)
+	north_solid_query.collision_mask = 1
+	if physics_space.intersect_ray(north_solid_query).is_empty():
+		_fail("The north fence section does not block physics movement.")
+		return
+	var south_gate_query := PhysicsRayQueryParameters3D.create(
+		Vector3(first_fence_center.x, 1.0, first_fence_center.z + PLOT_DEPTH * 0.5 + 4.0),
+		Vector3(first_fence_center.x, 1.0, first_fence_center.z + PLOT_DEPTH * 0.5 - 4.0)
+	)
+	south_gate_query.collision_mask = 1
+	if not physics_space.intersect_ray(south_gate_query).is_empty():
+		_fail("The south gate opening is blocked by fence collision.")
+		return
+	var south_solid_query := PhysicsRayQueryParameters3D.create(
+		Vector3(first_fence_center.x + 12.0, 1.0, first_fence_center.z + PLOT_DEPTH * 0.5 + 4.0),
+		Vector3(first_fence_center.x + 12.0, 1.0, first_fence_center.z + PLOT_DEPTH * 0.5 - 4.0)
+	)
+	south_solid_query.collision_mask = 1
+	if physics_space.intersect_ray(south_solid_query).is_empty():
+		_fail("The south fence section does not block physics movement.")
 		return
 
 	var roads := _world.get_node_or_null("World_Asphalt_Road_Network") as Node3D
@@ -356,7 +427,7 @@ func _run() -> void:
 			_fail("An unrequested World ground or fence node remains: " + node_name)
 			return
 
-	print("WORLD_RENDERING_OPTIMIZATION_SMOKE_TEST: PASS (30 authored grass plots, 30 WoodFloor034 PBR-textured batched fence perimeters, side-level frustum culling, near/far LOD, asphalt road grid)")
+	print("WORLD_RENDERING_OPTIMIZATION_SMOKE_TEST: PASS (30 authored grass plots, 30 optimized fence perimeters, two clear gate openings per plot, six static collision segments per plot, side-level frustum culling, near/far LOD, asphalt road grid)")
 	_finish(0)
 
 
