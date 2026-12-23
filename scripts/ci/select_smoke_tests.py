@@ -630,10 +630,6 @@ def run_self_tests() -> None:
         ),
 
         (
-            [
-            ],
-        ),
-        (
             ["scripts/tests/construction_worksite_smoke.gd"],
             {"construction-worksite-layout-smoke"},
         ),
