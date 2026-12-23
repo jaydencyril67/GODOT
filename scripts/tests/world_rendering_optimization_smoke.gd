@@ -262,7 +262,7 @@ func _run() -> void:
 				if absf(center_x - gate_transition_rail_center_x) < 0.02:
 					transition_count += 1
 					var half_extent_x := transition_mesh.size.x * absf(transition_buffer[buffer_offset]) * 0.5
-					if center_x - half_extent_x < GATE_OPENING_HALF_WIDTH - 0.02:
+					if center_x - half_extent_x < gate_opening_half_width - 0.02:
 						_fail("The " + gate_side + " " + rail_suffix + " still extends into the widened gate passage.")
 						return
 			var expected_transition_count := 6 if rail_suffix == "Rails" else 2
