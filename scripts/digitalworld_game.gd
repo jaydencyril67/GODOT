@@ -3425,7 +3425,7 @@ func _show_create_scene() -> void:
 		push_error("The authored Product Studio scene could not be instantiated.")
 		return
 	product_studio.name = "Create_Product_Screen"
-	product_studio.layer = 20
+	product_studio.layer = 60
 
 	var root := product_studio.get_node_or_null("CreateProductScreen") as Control
 	if not is_instance_valid(root):
