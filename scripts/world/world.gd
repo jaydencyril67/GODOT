@@ -2,6 +2,7 @@ extends Node3D
 
 signal back_requested
 signal construction_worksite_requested
+signal project_launch_requested
 
 # 50 hectares = 500,000 m². Equal dimensions keep the World perfectly square.
 const WORLD_SIZE := 707.1067811865476
@@ -237,6 +238,7 @@ func _build_controls() -> void:
 	var world_phone := get_node_or_null("WorldPhone")
 	if is_instance_valid(world_phone):
 		world_phone.worksite_launch_requested.connect(_on_world_phone_worksite_launch_requested)
+		world_phone.project_launch_requested.connect(_on_world_phone_project_launch_requested)
 		world_phone.call_deferred("setup", root, self)
 	else:
 		push_error("[World] The authored WorldPhone component is missing.")
@@ -291,6 +293,10 @@ func set_running(enabled: bool) -> void:
 
 func _on_world_phone_worksite_launch_requested(_worksite_id: String) -> void:
 	construction_worksite_requested.emit()
+
+
+func _on_world_phone_project_launch_requested() -> void:
+	project_launch_requested.emit()
 
 
 func transport_to_world_plot(plot_index: int) -> bool:
