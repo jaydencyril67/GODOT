@@ -171,8 +171,8 @@ func _run() -> void:
 			_fail("Every fence physics segment must use a valid box collision shape.")
 			return
 	var expected_batches := {
-		"NorthBoardsNear": 504, "NorthBoardsFar": 168, "NorthRails": 66, "NorthPosts": 22, "NorthPostCaps": 22, "NorthTopCaps": 22,
-		"SouthBoardsNear": 504, "SouthBoardsFar": 168, "SouthRails": 66, "SouthPosts": 22, "SouthPostCaps": 22, "SouthTopCaps": 22,
+		"NorthBoardsNear": 504, "NorthBoardsFar": 168, "NorthRails": 66, "NorthPosts": 24, "NorthPostCaps": 24, "NorthTopCaps": 22,
+		"SouthBoardsNear": 504, "SouthBoardsFar": 168, "SouthRails": 66, "SouthPosts": 24, "SouthPostCaps": 24, "SouthTopCaps": 22,
 		"WestBoardsNear": 672, "WestBoardsFar": 224, "WestRails": 84, "WestPosts": 27, "WestPostCaps": 27, "WestTopCaps": 28,
 		"EastBoardsNear": 672, "EastBoardsFar": 224, "EastRails": 84, "EastPosts": 27, "EastPostCaps": 27, "EastTopCaps": 28
 	}
@@ -217,8 +217,10 @@ func _run() -> void:
 		if assigned_material == null or assigned_material.albedo_texture != wood_material.albedo_texture or assigned_material.normal_texture != wood_material.normal_texture or assigned_material.roughness_texture != wood_material.roughness_texture or assigned_material.ao_texture != wood_material.ao_texture:
 			_fail("A World fence batch does not use all four shared WoodFloor034 PBR maps: " + batch_name)
 			return
-	# Every render batch on the two gate sides must omit only the centered
-	# fence module, leaving the gate-post instances at the opening edges.
+	# The widened gate passage ends at two real gate posts on each open side.
+	# Short transition rails connect those posts to the first full fence bay.
+	const GATE_OPENING_HALF_WIDTH := 3.819614
+	const GATE_TRANSITION_RAIL_CENTER_X := 4.774518
 	for gate_side in ["North", "South"]:
 		for batch_suffix in ["BoardsNear", "BoardsFar", "Rails", "Posts", "PostCaps", "TopCaps"]:
 			var gate_batch := perimeter_instance.get_node_or_null(gate_side + batch_suffix) as MultiMeshInstance3D
@@ -231,6 +233,42 @@ func _run() -> void:
 				if absf(instance_x) < 3.80:
 					_fail("A visual fence component still occupies the center of the " + gate_side + " gate opening.")
 					return
+
+		# Each opening edge must have its own vertical post and cap at +/-3.819614 m.
+		for post_suffix in ["Posts", "PostCaps"]:
+			var end_post_batch := perimeter_instance.get_node_or_null(gate_side + post_suffix) as MultiMeshInstance3D
+			var end_post_buffer: PackedFloat32Array = end_post_batch.multimesh.buffer
+			var end_post_count := 0
+			for instance_index in range(end_post_batch.multimesh.instance_count):
+				var post_x := absf(end_post_buffer[instance_index * 12 + 3])
+				if absf(post_x - GATE_OPENING_HALF_WIDTH) < 0.02:
+					end_post_count += 1
+			if end_post_count != 2:
+				_fail("The " + gate_side + " opening is missing one or both dedicated end posts/caps.")
+				return
+
+		# The short transition rails and caps must not project into the passage.
+		for rail_suffix in ["Rails", "TopCaps"]:
+			var transition_batch := perimeter_instance.get_node_or_null(gate_side + rail_suffix) as MultiMeshInstance3D
+			var transition_mesh := transition_batch.multimesh.mesh as BoxMesh
+			if transition_mesh == null:
+				_fail("The " + gate_side + " transition geometry must use an authored box mesh: " + rail_suffix)
+				return
+			var transition_buffer: PackedFloat32Array = transition_batch.multimesh.buffer
+			var transition_count := 0
+			for instance_index in range(transition_batch.multimesh.instance_count):
+				var buffer_offset := instance_index * 12
+				var center_x := absf(transition_buffer[buffer_offset + 3])
+				if absf(center_x - GATE_TRANSITION_RAIL_CENTER_X) < 0.02:
+					transition_count += 1
+					var half_extent_x := transition_mesh.size.x * absf(transition_buffer[buffer_offset]) * 0.5
+					if center_x - half_extent_x < GATE_OPENING_HALF_WIDTH - 0.02:
+						_fail("The " + gate_side + " " + rail_suffix + " still extends into the widened gate passage.")
+						return
+			var expected_transition_count := 6 if rail_suffix == "Rails" else 2
+			if transition_count != expected_transition_count:
+				_fail("The " + gate_side + " opening has an incomplete short transition bay: " + rail_suffix)
+				return
 	perimeter_instance.free()
 
 	for path in REMOVED:
