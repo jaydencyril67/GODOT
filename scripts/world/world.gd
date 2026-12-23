@@ -4,6 +4,8 @@ signal back_requested
 signal construction_worksite_requested
 signal project_launch_requested
 
+const WorksiteGlassButtonScript = preload("res://scripts/phone_worksite_glass_arrow_button.gd")
+
 # 50 hectares = 500,000 m². Equal dimensions keep the World perfectly square.
 const WORLD_SIZE := 707.1067811865476
 const WORLD_WIDTH := WORLD_SIZE
@@ -23,7 +25,8 @@ const EYE_HEIGHT := 1.62
 const BEND_EYE_HEIGHT := 0.96
 const LOOK_SENSITIVITY := 0.0028
 const ACTION_BUTTON_SIZE := 64.0
-const ACTION_BUTTON_ARC_ANGLE_DEGREES := 55.0
+const ACTION_BUTTON_ORBIT_CLEARANCE := 24.0
+const ACTION_BUTTON_ARC_ANGLE_DEGREES := 42.0
 
 # The 50-hectare square property uses thirty authored plots in a 6 x 5 grid.
 # Twenty-four-metre asphalt lanes separate every plot and surround the outer edge.
@@ -194,12 +197,8 @@ func _build_controls() -> void:
 	root.mouse_filter = Control.MOUSE_FILTER_PASS
 	layer.add_child(root)
 
-	var back := Button.new()
-	back.name = "BackToLanding"
-	back.text = "BACK"
+	var back := _make_worksite_glass_button("BackToLanding", "BACK", 64.0, 12)
 	back.position = Vector2(18.0, 18.0)
-	back.custom_minimum_size = Vector2(86.0, 42.0)
-	_style_button(back)
 	back.pressed.connect(_on_back_pressed)
 	root.add_child(back)
 
@@ -216,29 +215,20 @@ func _build_controls() -> void:
 	joystick.axis_changed = _on_joystick_changed
 	root.add_child(joystick)
 
-	bend_button = Button.new()
-	bend_button.name = "BendButton"
-	bend_button.text = "BEND"
+	bend_button = _make_worksite_glass_button("BendButton", "BEND", ACTION_BUTTON_SIZE, 12)
 	bend_button.toggle_mode = true
 	_position_action_button_on_joystick_arc(bend_button, -ACTION_BUTTON_ARC_ANGLE_DEGREES)
-	_style_button(bend_button, true)
 	bend_button.toggled.connect(_on_bend_toggled)
 	root.add_child(bend_button)
 
-	run_button = Button.new()
-	run_button.name = "RunButton"
-	run_button.text = "RUN"
+	run_button = _make_worksite_glass_button("RunButton", "RUN", ACTION_BUTTON_SIZE, 12)
 	run_button.toggle_mode = true
 	_position_action_button_on_joystick_arc(run_button, 0.0)
-	_style_button(run_button, true)
 	run_button.toggled.connect(_on_run_toggled)
 	root.add_child(run_button)
 
-	jump_button = Button.new()
-	jump_button.name = "JumpButton"
-	jump_button.text = "JUMP"
+	jump_button = _make_worksite_glass_button("JumpButton", "JUMP", ACTION_BUTTON_SIZE, 12)
 	_position_action_button_on_joystick_arc(jump_button, ACTION_BUTTON_ARC_ANGLE_DEGREES)
-	_style_button(jump_button, true)
 	jump_button.pressed.connect(_request_jump)
 	root.add_child(jump_button)
 
@@ -288,15 +278,34 @@ func _ensure_movement_input_actions() -> void:
 			InputMap.action_add_event(action_name, key_event)
 
 
+func _make_worksite_glass_button(
+	button_name: String,
+	caption: String,
+	diameter: float,
+	font_size: int
+) -> Button:
+	var button := WorksiteGlassButtonScript.new() as Button
+	button.name = button_name
+	button.set("show_arrow", false)
+	button.set("caption", caption)
+	button.set("caption_font_size", font_size)
+	button.set("button_diameter", diameter)
+	button.custom_minimum_size = Vector2.ONE * diameter
+	button.set_meta("button_visual_design", "plot_worksite_glass_round")
+	button.focus_mode = Control.FOCUS_NONE
+	return button
+
+
 func _position_action_button_on_joystick_arc(button: Button, angle_degrees: float) -> void:
 	var world_joystick := joystick as WorldJoystick
 	if not is_instance_valid(world_joystick):
 		return
 
-	# Keep each button tangent to the joystick's outer circle. The button centres
-	# follow a circular arc on the joystick's right side instead of a straight column.
+	# Maintain a clear 24 px gap from the joystick's drawn outer ring.
+	# A slightly tighter 42-degree spread reduces the vertical spacing while
+	# keeping Bend, Run and Jump arranged along one smooth circular arc.
 	var button_radius := ACTION_BUTTON_SIZE * 0.5
-	var orbit_radius := world_joystick.base_radius + button_radius
+	var orbit_radius := world_joystick.base_radius + button_radius + ACTION_BUTTON_ORBIT_CLEARANCE
 	var joystick_center_from_bottom := Vector2(
 		(world_joystick.offset_left + world_joystick.offset_right) * 0.5,
 		(world_joystick.offset_top + world_joystick.offset_bottom) * 0.5
@@ -312,23 +321,8 @@ func _position_action_button_on_joystick_arc(button: Button, angle_degrees: floa
 	button.offset_top = button_center.y - button_radius
 	button.offset_bottom = button_center.y + button_radius
 	button.custom_minimum_size = Vector2.ONE * ACTION_BUTTON_SIZE
-
-
-func _style_button(button: Button, circular: bool = false) -> void:
-	button.focus_mode = Control.FOCUS_NONE
-	button.add_theme_font_size_override("font_size", 12 if circular else 14)
-	button.add_theme_color_override("font_color", Color("#F4EFE6"))
-	for state in ["normal", "hover", "pressed", "focus", "toggled"]:
-		var style := StyleBoxFlat.new()
-		style.bg_color = Color("#292D2F") if state != "pressed" and state != "toggled" else Color("#755126")
-		style.border_color = Color("#B88A4B")
-		style.set_border_width_all(1)
-		style.set_corner_radius_all(32 if circular else 10)
-		style.content_margin_left = 12
-		style.content_margin_right = 12
-		style.content_margin_top = 8
-		style.content_margin_bottom = 8
-		button.add_theme_stylebox_override(state, style)
+	button.set_meta("joystick_orbit_radius", orbit_radius)
+	button.set_meta("joystick_arc_angle_degrees", angle_degrees)
 
 
 func _on_joystick_changed(value: Vector2) -> void:
