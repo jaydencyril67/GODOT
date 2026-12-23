@@ -7,8 +7,8 @@ signal construction_worksite_requested
 const WORLD_SIZE := 707.1067811865476
 const WORLD_WIDTH := WORLD_SIZE
 const WORLD_DEPTH := WORLD_SIZE
-const WALK_SPEED := 2.7
-const RUN_SPEED := 5.5
+const WALK_SPEED := 5.5
+const RUN_SPEED := 11.0
 const WALK_ACCELERATION := 16.0
 const RUN_ACCELERATION := 18.0
 const DECELERATION := 20.0
