@@ -106,18 +106,10 @@ func _run_smoke_test() -> void:
 	if phone_controller == null or phone_button == null or phone_device == null or phone_viewport == null or phone_model == null or phone_screen == null or phone_home == null or explore_icon == null:
 		_fail("World did not load the moved Campus Phone component and its full handset UI.")
 		return
-	var debug_panel := _world.find_child("WorldRuntimeDebugPanel", true, false) as PanelContainer
-	var debug_label := _world.find_child("WorldRuntimeDebugText", true, false) as Label
-	if debug_panel == null or debug_label == null or not debug_panel.is_visible_in_tree():
-		_fail("The World phone runtime debug panel is missing or invisible.")
+	if _world.find_child("WorldRuntimeDebugPanel", true, false) != null or _world.find_child("WorldRuntimeDebugText", true, false) != null or _world.find_child("WorldDebugCopyLogButton", true, false) != null:
+		_fail("The World runtime debug panel and its controls must be completely absent.")
 		return
-	if not debug_label.text.contains("PHONE") or not debug_label.text.contains("FENCE") or not debug_label.text.contains("REMOVED") or not debug_label.text.contains("Batches: 0"):
-		_fail("The World debug panel must report the fence as removed and show zero fence batches: " + debug_label.text)
-		return
-	var copy_log_button := _world.find_child("WorldDebugCopyLogButton", true, false) as Button
-	if copy_log_button == null or copy_log_button.text != "COPY LOG":
-		_fail("The World runtime debug panel is missing its Copy Log button.")
-		return
+
 	var diagnostic_log := str(_world.call("_build_world_debug_log"))
 	if not diagnostic_log.contains("[WORLD PHONE]") or not diagnostic_log.contains("[WORLD FENCE]") or not diagnostic_log.contains("Fence root is absent (intentionally removed from World)."):
 		_fail("The World diagnostic log must confirm that the fence is absent: " + diagnostic_log)
@@ -264,7 +256,7 @@ func _run_smoke_test() -> void:
 		_fail("World still contains legacy shrubs or alternate ground scenes.")
 		return
 
-	print("WORLD_RUNTIME_STARTUP_SMOKE_TEST: PASS (World loaded; active first-person camera; phone and imported timber fence diagnostics; 30 grass plots; 24-metre roads; street traversal)")
+	print("WORLD_RUNTIME_STARTUP_SMOKE_TEST: PASS (World loaded; active first-person camera; phone; no runtime debug panel; 30 grass plots; 24-metre roads; street traversal)")
 	call_deferred("_cleanup_and_exit", 0)
 
 
