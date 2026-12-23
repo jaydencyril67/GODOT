@@ -6,6 +6,14 @@ signal project_launch_requested
 
 const WorksiteGlassButtonScript = preload("res://scripts/phone_worksite_glass_arrow_button.gd")
 const WorksiteGlassStyle = preload("res://scripts/worksites/universal_worksite_glass_style.gd")
+const WORLD_GRASS_MATERIAL: StandardMaterial3D = preload("res://scenes/world/world_grass_material.tres")
+const CONCRETE_COLOR_TEXTURE: Texture2D = preload("res://Textures/Concrete/Asphalt023S_1K-JPG_Color.jpg")
+const CONCRETE_NORMAL_TEXTURE: Texture2D = preload("res://Textures/Concrete/Asphalt023S_1K-JPG_NormalGL.jpg")
+const CONCRETE_ROUGHNESS_TEXTURE: Texture2D = preload("res://Textures/Concrete/Asphalt023S_1K-JPG_Roughness.jpg")
+const INTERLOCK_COLOR_TEXTURE: Texture2D = preload("res://Textures/Interlock/Tiles001_1K-JPG_Color.jpg")
+const INTERLOCK_NORMAL_TEXTURE: Texture2D = preload("res://Textures/Interlock/Tiles001_1K-JPG_NormalGL.jpg")
+const INTERLOCK_ROUGHNESS_TEXTURE: Texture2D = preload("res://Textures/Interlock/Tiles001_1K-JPG_Roughness.jpg")
+static var _plot_floor_material_cache: Dictionary = {}
 
 # 50 hectares = 500,000 m². Equal dimensions keep the World perfectly square.
 const WORLD_SIZE := 707.1067811865476
@@ -57,6 +65,10 @@ var pitch := 0.0
 var sprinting := false
 var look_touch_index := -1
 var last_look_position := Vector2.ZERO
+var _selected_floor_ground_id := ""
+@onready var _floor_change_panel: PanelContainer = get_node_or_null("WorldFloorChangeControls/FloorChangePanel") as PanelContainer
+@onready var _floor_selection_label: Label = get_node_or_null("WorldFloorChangeControls/FloorChangePanel/FloorChangeContent/FloorSelectionLabel") as Label
+@onready var _change_floor_button: Button = get_node_or_null("WorldFloorChangeControls/FloorChangePanel/FloorChangeContent/ChangeFloorButton") as Button
 
 
 class WorldJoystick extends Control:
@@ -140,6 +152,9 @@ func _ready() -> void:
 	set_process(true)
 	set_process_input(true)
 	set_physics_process(true)
+	if is_instance_valid(_change_floor_button):
+		_change_floor_button.pressed.connect(_on_change_floor_button_pressed)
+	_update_floor_change_button_state()
 	if not OS.has_feature("mobile"):
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
@@ -251,6 +266,10 @@ func set_world_controls_visible(controls_visible: bool) -> void:
 		push_warning("[World] WorldControlsLayer is unavailable.")
 		return
 	controls_layer.visible = controls_visible
+	var floor_controls_layer := get_node_or_null("WorldFloorChangeControls") as CanvasLayer
+	if is_instance_valid(floor_controls_layer):
+		floor_controls_layer.visible = controls_visible and not _selected_floor_ground_id.is_empty()
+	_update_floor_change_button_state()
 	if not controls_visible:
 		move_axis = Vector2.ZERO
 		sprinting = false
@@ -375,6 +394,7 @@ func transport_to_world_plot(plot_index: int) -> bool:
 	player.global_position = plot.global_position
 	player.reset_physics_interpolation()
 	set_meta("last_explore_world_plot", plot_index + 1)
+	_update_floor_change_button_state()
 	return true
 
 
@@ -410,6 +430,115 @@ func _physics_process(delta: float) -> void:
 	player.move_and_slide()
 	player.global_position.x = clampf(player.global_position.x, -WORLD_WIDTH * 0.5 + 1.0, WORLD_WIDTH * 0.5 - 1.0)
 	player.global_position.z = clampf(player.global_position.z, -WORLD_DEPTH * 0.5 + 1.0, WORLD_DEPTH * 0.5 - 1.0)
+	_update_floor_change_button_state()
+
+
+func set_floor_change_mode(ground_id: String) -> bool:
+	if ground_id not in ["natural_grass", "concrete_ground", "interlock_tiles"]:
+		return false
+	if not is_instance_valid(_floor_change_panel) or not is_instance_valid(_floor_selection_label) or not is_instance_valid(_change_floor_button):
+		push_warning("[World] The authored floor-change controls are unavailable.")
+		return false
+	_selected_floor_ground_id = ground_id
+	match ground_id:
+		"natural_grass":
+			_floor_selection_label.text = "NATURAL GRASS"
+		"concrete_ground":
+			_floor_selection_label.text = "CONCRETE"
+		"interlock_tiles":
+			_floor_selection_label.text = "INTERLOCK"
+	var floor_controls_layer := get_node_or_null("WorldFloorChangeControls") as CanvasLayer
+	if is_instance_valid(floor_controls_layer):
+		floor_controls_layer.visible = true
+	set_meta("selected_floor_ground_id", _selected_floor_ground_id)
+	_update_floor_change_button_state()
+	return true
+
+
+func get_current_world_plot() -> Node3D:
+	if not is_instance_valid(player):
+		return null
+	var plots_root := get_node_or_null("WorldPlots") as Node3D
+	if not is_instance_valid(plots_root):
+		return null
+	for plot_value in plots_root.get_children():
+		var plot := plot_value as Node3D
+		if not is_instance_valid(plot):
+			continue
+		var ground := plot.get_node_or_null("PlotGround") as MeshInstance3D
+		var plane := ground.mesh as PlaneMesh if is_instance_valid(ground) else null
+		if plane == null:
+			continue
+		var local_position := plot.to_local(player.global_position)
+		if absf(local_position.x) <= plane.size.x * 0.5 and absf(local_position.z) <= plane.size.y * 0.5:
+			return plot
+	return null
+
+
+func _update_floor_change_button_state() -> void:
+	if not is_instance_valid(_change_floor_button):
+		return
+	var current_plot := get_current_world_plot()
+	var can_change_floor := not _selected_floor_ground_id.is_empty() and is_instance_valid(current_plot)
+	_change_floor_button.disabled = not can_change_floor
+	if can_change_floor:
+		var plot_id := str(current_plot.get_meta("plot_id", current_plot.name))
+		_change_floor_button.tooltip_text = "Apply this floor finish to %s." % plot_id
+	else:
+		_change_floor_button.tooltip_text = "Enter a plot to enable floor changes."
+
+
+func _on_change_floor_button_pressed() -> void:
+	var current_plot := get_current_world_plot()
+	if _selected_floor_ground_id.is_empty() or not is_instance_valid(current_plot):
+		_update_floor_change_button_state()
+		return
+	var ground := current_plot.get_node_or_null("PlotGround") as MeshInstance3D
+	if not is_instance_valid(ground):
+		_update_floor_change_button_state()
+		return
+	if _selected_floor_ground_id == "natural_grass":
+		ground.material_override = WORLD_GRASS_MATERIAL
+	else:
+		ground.material_override = _get_plot_floor_material(_selected_floor_ground_id)
+	ground.set_meta("ground_type", _selected_floor_ground_id)
+	ground.set_meta("floor_finish_source", "plot_worksite_world_change")
+	var plot_id := str(current_plot.get_meta("plot_id", current_plot.name))
+	current_plot.set_meta("ground_type", _selected_floor_ground_id)
+	current_plot.set_meta("floor_finish_changed", true)
+	set_meta("last_floor_changed_plot_id", plot_id)
+	set_meta("last_floor_changed_ground_id", _selected_floor_ground_id)
+	_update_floor_change_button_state()
+
+
+func _get_plot_floor_material(ground_id: String) -> StandardMaterial3D:
+	if _plot_floor_material_cache.has(ground_id):
+		return _plot_floor_material_cache[ground_id] as StandardMaterial3D
+	if ground_id not in ["concrete_ground", "interlock_tiles"]:
+		return WORLD_GRASS_MATERIAL
+	var material := StandardMaterial3D.new()
+	material.metallic = 0.0
+	material.roughness = 1.0
+	material.normal_enabled = true
+	material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	match ground_id:
+		"concrete_ground":
+			material.albedo_texture = CONCRETE_COLOR_TEXTURE
+			material.normal_texture = CONCRETE_NORMAL_TEXTURE
+			material.roughness_texture = CONCRETE_ROUGHNESS_TEXTURE
+			material.uv1_scale = Vector3(32.0, 24.0, 1.0)
+			material.set_meta("ground_surface_style", "asphalt023s_concrete_pbr")
+		"interlock_tiles":
+			material.albedo_texture = INTERLOCK_COLOR_TEXTURE
+			material.normal_texture = INTERLOCK_NORMAL_TEXTURE
+			material.roughness_texture = INTERLOCK_ROUGHNESS_TEXTURE
+			material.uv1_scale = Vector3(26.0, 29.0, 1.0)
+			material.set_meta("ground_surface_style", "tiles001_interlock_pbr")
+	material.set_meta("ground_type", ground_id)
+	material.set_meta("ground_texture_source", "Textures")
+	material.set_meta("ground_texture_maps", "color_normal_roughness")
+	_plot_floor_material_cache[ground_id] = material
+	return material
 
 
 func _input(event: InputEvent) -> void:
@@ -439,6 +568,8 @@ func _input(event: InputEvent) -> void:
 
 
 func _is_world_control_at_position(screen_position: Vector2) -> bool:
+	if is_instance_valid(_floor_change_panel) and _floor_change_panel.is_visible_in_tree() and _floor_change_panel.get_global_rect().has_point(screen_position):
+		return true
 	var controls := get_node_or_null("WorldControlsLayer/WorldControls") as Control
 	if controls == null:
 		return false
