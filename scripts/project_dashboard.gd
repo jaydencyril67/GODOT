@@ -104,10 +104,10 @@ func configure_ground_preview_grass_material(campus_grass_surface_material: Stan
 
 
 func _ready() -> void:
-	set_meta("project_dashboard_version", "campus_project_four_destinations_authored_scene_v4")
+	set_meta("project_dashboard_version", "world_project_two_destinations_authored_scene_v5")
 	set_meta("project_worksite_layout_version", "phone_creation_worksite_preview_controls_independent_navigation_v4")
 	set_meta("project_worksite_shell_pattern", "phone_creation_worksite")
-	set_meta("marketplace_category_count", 4)
+	set_meta("marketplace_category_count", 2)
 	set_meta("ground_catalogue_count", GroundSurfaceLibraryScript.get_designs().size())
 	mouse_filter = Control.MOUSE_FILTER_STOP
 
@@ -203,6 +203,7 @@ func _apply_shell_layout() -> void:
 	back_button.custom_minimum_size = Vector2(94.0, 40.0) if compact else Vector2(124.0, 48.0)
 	marketplace_header_progress.custom_minimum_size.x = 142.0 if compact else 194.0
 	marketplace_details_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	for card_name in ["ProjectCategoryBuilding", "ProjectCategoryGround"]:
 		var card := get_node("ProjectDevelopmentFrame/ProjectDevelopmentPage/ProjectContentBody/ProjectCategoryGrid/" + card_name) as PanelContainer
 		card.custom_minimum_size.y = 108.0 if compact else 170.0
 
