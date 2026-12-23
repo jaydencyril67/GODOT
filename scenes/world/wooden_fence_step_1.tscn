@@ -1,39 +1,25 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene load_steps=7 format=3]
 
-[sub_resource type="StandardMaterial3D" id="BoardClay"]
-albedo_color = Color(0.78, 0.79, 0.8, 1)
-roughness = 0.94
-metallic = 0.0
+[ext_resource type="StandardMaterial3D" path="res://scenes/world/world_wood_fence_material.tres" id="1_wood_material"]
 
-[sub_resource type="StandardMaterial3D" id="RailClay"]
-albedo_color = Color(0.7, 0.72, 0.74, 1)
-roughness = 0.95
-metallic = 0.0
 
-[sub_resource type="StandardMaterial3D" id="PostClay"]
-albedo_color = Color(0.74, 0.76, 0.77, 1)
-roughness = 0.94
-metallic = 0.0
 
-[sub_resource type="StandardMaterial3D" id="CapClay"]
-albedo_color = Color(0.82, 0.83, 0.84, 1)
-roughness = 0.93
-metallic = 0.0
+
 
 [sub_resource type="BoxMesh" id="BoardMesh"]
-material = SubResource("BoardClay")
+material = ExtResource("1_wood_material")
 size = Vector3(0.13, 1.72, 0.045)
 
 [sub_resource type="BoxMesh" id="RailMesh"]
-material = SubResource("RailClay")
+material = ExtResource("1_wood_material")
 size = Vector3(3.86, 0.105, 0.075)
 
 [sub_resource type="BoxMesh" id="TopCapMesh"]
-material = SubResource("CapClay")
+material = ExtResource("1_wood_material")
 size = Vector3(4.16, 0.085, 0.12)
 
 [sub_resource type="CylinderMesh" id="PostMesh"]
-material = SubResource("PostClay")
+material = ExtResource("1_wood_material")
 top_radius = 0.11
 bottom_radius = 0.11
 height = 2.02
@@ -41,7 +27,7 @@ radial_segments = 8
 rings = 1
 
 [sub_resource type="CylinderMesh" id="PostCapMesh"]
-material = SubResource("CapClay")
+material = ExtResource("1_wood_material")
 top_radius = 0.073
 bottom_radius = 0.125
 height = 0.12
@@ -306,12 +292,14 @@ gi_mode = 0
 
 [node name="DesignNotes" type="Node3D" parent="."]
 visible = false
-metadata/phase = "step_1_geometry_only"
-metadata/finish = "white_grey_clay"
-metadata/textures_applied = false
+metadata/phase = "step_2_textured_geometry"
+metadata/finish = "WoodFloor034_1K_PBR"
+metadata/textures_applied = true
 metadata/authored_scene = true
 metadata/section_width_metres = 4.16
 metadata/section_height_metres = 2.14
 metadata/vertical_board_count = 24
 metadata/support_rail_count = 3
-metadata/description = "Standalone authored prototype; not instanced in World.tscn."
+metadata/material = "res://scenes/world/world_wood_fence_material.tres"
+metadata/pbr_maps = "color_normal_roughness_ambient_occlusion"
+metadata/description = "Stage 2: authored fence geometry textured with the shared WoodFloor034 PBR material."
