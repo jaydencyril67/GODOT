@@ -97,8 +97,8 @@ func _run() -> void:
 	if world_fences == null or world_fences.get_child_count() != PLOT_COUNT:
 		_fail("World must keep one textureless authored fence perimeter for each of its 30 plots.")
 		return
-	if str(world_fences.get_meta("source_design_scene", "")) != "res://scenes/world/wooden_fence_step_1.tscn" or bool(world_fences.get_meta("textures_applied", true)):
-		_fail("World plot fences must retain the Step 1 geometry-only textureless design.")
+	if str(world_fences.get_meta("source_design_scene", "")) != "res://scenes/world/wooden_fence_step_1.tscn" or not bool(world_fences.get_meta("textures_applied", false)) or str(world_fences.get_meta("material", "")) != "res://scenes/world/world_wood_fence_material.tres":
+		_fail("World plot fences must retain the Stage 2 WoodFloor034 PBR material.")
 		return
 
 	var roads := _world.get_node_or_null("World_Asphalt_Road_Network") as Node3D
@@ -150,7 +150,7 @@ func _run() -> void:
 		_fail("An old full-field grass or legacy ground node remains.")
 		return
 
-	print("WORLD_GRASS_SPAWN_SMOKE_TEST: PASS (30 authored grass plots, textureless timber fence perimeters, Grass002 PBR maps, 13 asphalt corridors, 41 road segments, 24-metre roads, four-sided perimeter roads, 50-hectare floor collision)")
+	print("WORLD_GRASS_SPAWN_SMOKE_TEST: PASS (30 authored grass plots, WoodFloor034 PBR-textured timber fence perimeters, Grass002 PBR maps, 13 asphalt corridors, 41 road segments, 24-metre roads, four-sided perimeter roads, 50-hectare floor collision)")
 	_finish(0)
 
 
