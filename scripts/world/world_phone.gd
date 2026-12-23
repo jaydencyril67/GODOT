@@ -13,7 +13,6 @@ const PHONE_BODY_EDGE_MARGIN := 2.0
 const PHONE_BODY_BUTTON_GAP := 26.0
 const PHONE_BUTTON_STACK_GAP := 10.0
 const PHONE_BODY_LEFT_CLEARANCE := 230.0
-const CAMPUS_LAND_PARCEL_COUNT := 32
 const WORLD_PLOT_COUNT := 30
 
 var overlay_root: Control
@@ -31,7 +30,6 @@ var explore_section_buttons: Array[Button] = []
 var phone_app_views: Dictionary = {}
 var career_company_name := "YOUR COMPANY"
 var explore_section_count := WORLD_PLOT_COUNT
-var _is_campus_host := false
 var _setup_started := false
 
 
@@ -41,15 +39,14 @@ func setup(parent_control: Control, host_node: Node) -> void:
 	_setup_started = true
 	overlay_root = parent_control
 	host = host_node
-	_is_campus_host = host.has_method("_transport_to_campus_section")
-	explore_section_count = CAMPUS_LAND_PARCEL_COUNT if _is_campus_host else WORLD_PLOT_COUNT
+	explore_section_count = WORLD_PLOT_COUNT
 	var company_name_value: Variant = _get_host_property("career_company_name", "YOUR COMPANY")
 	career_company_name = str(company_name_value) if company_name_value != null and not str(company_name_value).is_empty() else "YOUR COMPANY"
 	overlay_root.resized.connect(_layout_phone_controls)
 	await _build_phone_controls_batched(overlay_root)
 	_layout_phone_controls()
 	call_deferred("_layout_phone_controls")
-	set_meta("phone_host_scene", "campus" if _is_campus_host else "world")
+	set_meta("phone_host_scene", "world")
 
 
 func _get_host_property(property_name: String, default_value: Variant = null) -> Variant:
@@ -62,8 +59,6 @@ func _get_host_property(property_name: String, default_value: Variant = null) ->
 
 
 func _get_plot_display_name_for_plot(plot_index: int, short_name: bool) -> String:
-	if _is_campus_host and host.has_method("_get_plot_display_name"):
-		return str(host.call("_get_plot_display_name", plot_index, short_name))
 	return "World Plot %02d" % (plot_index + 1)
 
 
@@ -72,9 +67,6 @@ func _refresh_explore_section_buttons() -> void:
 		var button := explore_section_buttons[section_index]
 		var accessible := true
 		var plot_id := "WORLD-%02d" % (section_index + 1)
-		if _is_campus_host:
-			accessible = bool(host.call("_is_section_accessible", section_index))
-			plot_id = "LAND-%02d" % (section_index + 1)
 		button.set_meta("property_access", "accessible" if accessible else "locked")
 		button.set_meta("property_id", plot_id)
 		button.text = "%02d   %s   %s" % [section_index + 1, _get_plot_display_name_for_plot(section_index, true), "OPEN" if accessible else "LOCKED"]
@@ -84,19 +76,7 @@ func _refresh_explore_section_buttons() -> void:
 func _request_plot(plot_index: int) -> void:
 	if plot_index < 0 or plot_index >= explore_section_count or not is_instance_valid(host):
 		return
-	if _is_campus_host:
-		var parcel_id := "LAND-%02d" % (plot_index + 1)
-		if not bool(host.call("_is_section_accessible", plot_index)):
-			host.set_meta("last_locked_land_request", parcel_id)
-			if is_instance_valid(explore_status_label):
-				explore_status_label.text = "ACCESS RESTRICTED: %s is not acquired. Its entrance gate is locked." % parcel_id
-			return
-		var destination_name := _get_plot_display_name_for_plot(plot_index, true)
-		host.call("_transport_to_campus_section", plot_index)
-		if is_instance_valid(explore_status_label):
-			explore_status_label.text = "Arrived: " + destination_name
-		return
-	if host.has_method("transport_to_world_plot"):
+	if host.has_method("transport_to_world_plot"): 
 		var arrived: Variant = host.call("transport_to_world_plot", plot_index)
 		if arrived != false and is_instance_valid(explore_status_label):
 			explore_status_label.text = "Arrived: " + _get_plot_display_name_for_plot(plot_index, true)
@@ -148,7 +128,7 @@ func _build_phone_controls_batched(root: Control) -> void:
 	root.add_child(phone_device)
 
 	phone_viewport = SubViewport.new()
-	phone_viewport.name = "CampusPhoneModelViewport"
+	phone_viewport.name = "WorldPhoneModelViewport"
 	phone_viewport.size = Vector2i(700, 1400)
 	phone_viewport.msaa_3d = Viewport.MSAA_DISABLED
 	phone_viewport.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED
@@ -160,7 +140,7 @@ func _build_phone_controls_batched(root: Control) -> void:
 	phone_device.add_child(phone_viewport)
 
 	phone_model = PhoneHandsetModelScript.new() as Node3D
-	phone_model.name = "CampusPhoneHandsetModel"
+	phone_model.name = "WorldPhoneHandsetModel"
 	phone_model.set_meta("handset_source", "res://scripts/phone_handset_model.gd")
 	phone_model.set_meta("rotation_locked", true)
 	phone_viewport.add_child(phone_model)
@@ -226,7 +206,7 @@ func _build_phone_screen_ui_batched(root: Control) -> void:
 
 	var home_heading := Label.new()
 	home_heading.name = "PhoneHomeHeading"
-	home_heading.text = "Campus"
+	home_heading.text = "World"
 	home_heading.add_theme_font_size_override("font_size", 18)
 	home_heading.add_theme_color_override("font_color", Color("#F4F7FA"))
 	phone_home_view.add_child(home_heading)
@@ -262,13 +242,13 @@ func _build_phone_screen_ui_batched(root: Control) -> void:
 
 	var home_footer := Label.new()
 	home_footer.name = "PhoneHomeFooter"
-	home_footer.text = "DIGITALWORLD CAMPUS"
+	home_footer.text = "DIGITALWORLD WORLD"
 	home_footer.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	home_footer.add_theme_font_size_override("font_size", 7)
 	home_footer.add_theme_color_override("font_color", Color("#778B9B"))
 	phone_home_view.add_child(home_footer)
 
-	var explore_description := "Choose a campus section to travel there" if _is_campus_host else "Choose a world plot to travel there"
+	var explore_description := "Choose a world plot to travel there"
 	var explore_page := _create_phone_app_page("ExploreAppScreen", "Explore", explore_description, "ExploreBackToHomeButton")
 	explore_app_view = explore_page["page"]
 	phone_screen_ui.add_child(explore_app_view)
@@ -285,12 +265,8 @@ func _build_phone_screen_ui_batched(root: Control) -> void:
 		)
 		section_button.tooltip_text = _get_plot_display_name_for_plot(section_index, false)
 		section_button.custom_minimum_size.y = 34.0
-		if _is_campus_host:
-			section_button.set_meta("campus_section_index", section_index)
-			section_button.set_meta("property_id", "LAND-%02d" % (section_index + 1))
-		else:
-			section_button.set_meta("world_plot_index", section_index)
-			section_button.set_meta("property_id", "WORLD-%02d" % (section_index + 1))
+		section_button.set_meta("world_plot_index", section_index)
+		section_button.set_meta("property_id", "WORLD-%02d" % (section_index + 1))
 		explore_section_buttons.append(section_button)
 		_refresh_explore_section_buttons()
 		if (section_index + 1) % 2 == 0 or section_index + 1 == explore_section_count:
@@ -526,22 +502,6 @@ func _launch_phone_feature_app(app_id: String) -> void:
 
 func _launch_office_shortcut() -> void:
 	_open_phone_app("explore")
-	if not _is_campus_host:
-		return
-	const office_parcel_id := "LAND-02"
-	var office_section_index := -1
-	var parcels: Variant = _get_host_property("land_parcels", [])
-	if parcels is Array:
-		for parcel_value in parcels:
-			if parcel_value is Dictionary and str(parcel_value.get("id", "")) == office_parcel_id:
-				office_section_index = int(parcel_value.get("section_index", -1))
-				break
-	if office_section_index < 0 or not bool(host.call("_is_land_parcel_accessible", office_parcel_id)):
-		host.set_meta("last_locked_land_request", office_parcel_id)
-		if is_instance_valid(explore_status_label):
-			explore_status_label.text = "ACCESS RESTRICTED: %s is not acquired. Its entrance gate is locked." % office_parcel_id
-		return
-	_request_plot(office_section_index)
 
 
 func _launch_explore_app() -> void:
@@ -549,10 +509,7 @@ func _launch_explore_app() -> void:
 	_refresh_explore_section_buttons()
 	if not is_instance_valid(explore_status_label):
 		return
-	if _is_campus_host:
-		explore_status_label.text = "LAND-01 is your starter compound. 31 other plots remain visible and gated."
-	else:
-		explore_status_label.text = "Select one of the thirty world plots to travel there."
+	explore_status_label.text = "Select one of the thirty world plots to travel there."
 
 
 func _launch_worksite_app() -> void:
