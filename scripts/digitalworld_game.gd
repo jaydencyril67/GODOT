@@ -835,6 +835,14 @@ func _open_create_from_world() -> void:
 	local_world_tool.set_process_input(false)
 	local_world_tool.set_physics_process(false)
 	_show_create_scene()
+	if is_instance_valid(create_ui_layer) and create_ui_layer.is_visible_in_tree():
+		# The World owns its own CanvasLayer controls. Hide the whole World while
+		# the Product Studio is open so its Back, joystick, Jump and Run controls
+		# cannot remain drawn over this separate screen.
+		local_world_tool.hide()
+	else:
+		local_world_tool.set_process_input(true)
+		local_world_tool.set_physics_process(true)
 
 
 func _return_to_world_from_create() -> void:
