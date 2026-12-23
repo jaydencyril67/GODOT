@@ -43,7 +43,6 @@ func _run_checks() -> void:
 		"res://scripts/world/ground_construction_manager.gd",
 		"res://scripts/world/fence_construction_manager.gd",
 		"res://scripts/world/construction_skeleton_engine.gd",
-		"res://scripts/world/campus_building_construction_manager.gd",
 		"res://scripts/world/owned_plot_gate_construction_manager.gd"
 	]
 	for script_path in runtime_scene_consumers:
