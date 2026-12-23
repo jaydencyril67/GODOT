@@ -83,9 +83,9 @@ func _run_test() -> void:
 		return
 	var game_source := FileAccess.get_file_as_string("res://scripts/digitalworld_game.gd")
 	var world_open_start := game_source.find("func _open_create_from_world")
-	var world_open_end := game_source.find("\\nfunc ", world_open_start + 1)
+	var world_open_end := game_source.find("\nfunc ", world_open_start + 1)
 	var world_return_start := game_source.find("func _return_to_world_from_create")
-	var world_return_end := game_source.find("\\nfunc ", world_return_start + 1)
+	var world_return_end := game_source.find("\nfunc ", world_return_start + 1)
 	if world_open_start < 0 or world_open_end < 0 or world_return_start < 0 or world_return_end < 0:
 		_fail("The World-to-Product Studio visibility lifecycle could not be inspected.")
 		return
