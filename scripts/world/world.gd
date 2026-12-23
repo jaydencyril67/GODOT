@@ -43,10 +43,6 @@ var pitch := 0.0
 var sprinting := false
 var look_touch_index := -1
 var last_look_position := Vector2.ZERO
-var world_debug_panel: PanelContainer
-var world_debug_label: Label
-var world_debug_copy_button: Button
-var _world_debug_refresh_timer := 0.0
 
 
 class WorldJoystick extends Control:
@@ -238,8 +234,6 @@ func _build_controls() -> void:
 	run_button.toggled.connect(_on_run_toggled)
 	root.add_child(run_button)
 
-	_build_world_debug_panel(root)
-
 	var world_phone := get_node_or_null("WorldPhone")
 	if is_instance_valid(world_phone):
 		world_phone.worksite_launch_requested.connect(_on_world_phone_worksite_launch_requested)
@@ -247,146 +241,6 @@ func _build_controls() -> void:
 	else:
 		push_error("[World] The authored WorldPhone component is missing.")
 
-
-func _process(delta: float) -> void:
-	_world_debug_refresh_timer += delta
-	if _world_debug_refresh_timer < 0.5:
-		return
-	_world_debug_refresh_timer = 0.0
-	_refresh_world_debug_panel()
-
-
-func _build_world_debug_panel(parent: Control) -> void:
-	if is_instance_valid(world_debug_panel):
-		return
-	world_debug_panel = PanelContainer.new()
-	world_debug_panel.name = "WorldRuntimeDebugPanel"
-	world_debug_panel.anchor_left = 1.0
-	world_debug_panel.anchor_right = 1.0
-	world_debug_panel.anchor_top = 0.0
-	world_debug_panel.anchor_bottom = 0.0
-	world_debug_panel.offset_left = -350.0
-	world_debug_panel.offset_top = 12.0
-	world_debug_panel.offset_right = -12.0
-	world_debug_panel.offset_bottom = 390.0
-	world_debug_panel.custom_minimum_size = Vector2(338.0, 0.0)
-	world_debug_panel.mouse_filter = Control.MOUSE_FILTER_STOP
-	world_debug_panel.z_index = 100
-	var panel_style := StyleBoxFlat.new()
-	panel_style.bg_color = Color(0.015, 0.022, 0.028, 0.88)
-	panel_style.border_color = Color(0.35, 0.72, 0.62, 0.9)
-	panel_style.set_border_width_all(1)
-	panel_style.set_corner_radius_all(8)
-	panel_style.content_margin_left = 9.0
-	panel_style.content_margin_right = 9.0
-	panel_style.content_margin_top = 7.0
-	panel_style.content_margin_bottom = 7.0
-	world_debug_panel.add_theme_stylebox_override("panel", panel_style)
-	parent.add_child(world_debug_panel)
-
-	var content := VBoxContainer.new()
-	content.add_theme_constant_override("separation", 3)
-	content.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	world_debug_panel.add_child(content)
-
-	var heading := Label.new()
-	heading.text = "WORLD RUNTIME DEBUG"
-	heading.add_theme_font_size_override("font_size", 12)
-	heading.add_theme_color_override("font_color", Color("#9EE6C8"))
-	heading.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	content.add_child(heading)
-
-	world_debug_label = Label.new()
-	world_debug_label.name = "WorldRuntimeDebugText"
-	world_debug_label.add_theme_font_size_override("font_size", 10)
-	world_debug_label.add_theme_color_override("font_color", Color("#F1F3F4"))
-	world_debug_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	world_debug_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	content.add_child(world_debug_label)
-
-	world_debug_copy_button = Button.new()
-	world_debug_copy_button.name = "WorldDebugCopyLogButton"
-	world_debug_copy_button.text = "COPY LOG"
-	world_debug_copy_button.custom_minimum_size = Vector2(104.0, 28.0)
-	world_debug_copy_button.mouse_filter = Control.MOUSE_FILTER_STOP
-	_style_button(world_debug_copy_button)
-	world_debug_copy_button.add_theme_font_size_override("font_size", 10)
-	world_debug_copy_button.pressed.connect(_copy_world_debug_log)
-	content.add_child(world_debug_copy_button)
-	_refresh_world_debug_panel()
-
-
-func _refresh_world_debug_panel() -> void:
-	if not is_instance_valid(world_debug_label):
-		return
-
-	var fence_direct := get_node_or_null("WorldPlotFenceGeometry")
-	var fence := find_child("WorldPlotFenceGeometry", true, false)
-	var fence_lines := PackedStringArray()
-	var fence_batch_total := [0]
-	var fence_instance_total := [0]
-	if is_instance_valid(fence):
-		_collect_fence_debug_status(fence, fence_lines, fence_batch_total, fence_instance_total)
-
-	var phone_direct := get_node_or_null("WorldPhone")
-	var phone := find_child("WorldPhone", true, false)
-	var phone_script := phone as Node
-	var phone_setup := "MISSING"
-	var phone_button_status := "MISSING"
-	var handset_status := "MISSING"
-	var screen_status := "MISSING"
-	var phone_model_status := "MISSING"
-	if is_instance_valid(phone_script):
-		phone_setup = "READY" if bool(phone_script.get("_setup_started")) else "NOT STARTED"
-		var action_buttons: Variant = phone_script.get("phone_control_buttons")
-		phone_button_status = "NOT CREATED"
-		if action_buttons is Array:
-			phone_button_status = "CREATED x%d" % action_buttons.size()
-			for action_button in action_buttons:
-				if is_instance_valid(action_button) and action_button.name == "PhoneButton":
-					phone_button_status = "VISIBLE" if action_button.is_visible_in_tree() else "HIDDEN"
-					break
-		var device: Variant = phone_script.get("phone_device")
-		handset_status = "CREATED"
-		if not is_instance_valid(device):
-			handset_status = "NOT CREATED"
-		else:
-			handset_status = "VISIBLE (OPEN)" if device.is_visible_in_tree() else "HIDDEN (CLOSED)"
-		var screen: Variant = phone_script.get("phone_screen_ui")
-		screen_status = "CREATED" if is_instance_valid(screen) else "NOT CREATED"
-		if is_instance_valid(screen):
-			screen_status = "VISIBLE" if screen.is_visible_in_tree() else "HIDDEN"
-		var model: Variant = phone_script.get("phone_model")
-		phone_model_status = "CREATED" if is_instance_valid(model) else "NOT CREATED"
-
-	var viewport_size := get_viewport().get_visible_rect().size if is_inside_tree() else Vector2.ZERO
-	var camera_status := "CURRENT" if is_instance_valid(camera) and camera.is_current() else "NOT CURRENT"
-	var debug_text := "SCENE  %s\nWorld node: %s\nPHONE  %s (direct:%s)\nButton: %s | Handset: %s\nScreen: %s | 3D model: %s\nFENCE  %s (direct:%s)\nBatches: %d | Instances: %d\n%s\nCamera: %s | View: %dx%d" % [
-		get_tree().current_scene.scene_file_path if get_tree().current_scene != null else "no current scene",
-		str(get_path()),
-		phone_setup,
-		str(is_instance_valid(phone_direct)),
-		phone_button_status,
-		handset_status,
-		screen_status,
-		phone_model_status,
-		"VISIBLE" if is_instance_valid(fence) and fence.is_visible_in_tree() else "REMOVED",
-		str(is_instance_valid(fence_direct)),
-		fence_batch_total[0],
-		fence_instance_total[0],
-		"\n".join(fence_lines) if not fence_lines.is_empty() else "No MultiMesh batches found",
-		camera_status,
-		roundi(viewport_size.x),
-		roundi(viewport_size.y)
-	]
-	world_debug_label.text = debug_text
-
-
-func _copy_world_debug_log() -> void:
-	var report := _build_world_debug_log()
-	DisplayServer.clipboard_set(report)
-	if is_instance_valid(world_debug_copy_button):
-		world_debug_copy_button.text = "COPIED"
 
 
 func _diagnostic_visibility(node: Node) -> String:
