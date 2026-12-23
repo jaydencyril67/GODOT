@@ -19,18 +19,18 @@ corner_radius_top_left = 11
 corner_radius_top_right = 11
 corner_radius_bottom_right = 11
 corner_radius_bottom_left = 11
-shadow_color = Color(0, 0, 0, 0.3)
+shadow_color = Color(0, 0, 0, 0.30)
 shadow_size = 4
 shadow_offset = Vector2(0, 2)
 anti_aliasing = true
-content_margin_left = 16.0
-content_margin_top = 10.0
-content_margin_right = 16.0
-content_margin_bottom = 10.0
+content_margin_left = 12.0
+content_margin_top = 12.0
+content_margin_right = 12.0
+content_margin_bottom = 12.0
 
 [sub_resource type="StyleBoxFlat" id="PlotWorksiteButtonHover"]
 bg_color = Color(0.164706, 0.180392, 0.188235, 1)
-border_color = Color(0.48, 0.50, 0.51, 1)
+border_color = Color(0.478431, 0.498039, 0.505882, 1)
 border_width_left = 1
 border_width_top = 2
 border_width_right = 1
@@ -39,14 +39,14 @@ corner_radius_top_left = 11
 corner_radius_top_right = 11
 corner_radius_bottom_right = 11
 corner_radius_bottom_left = 11
-shadow_color = Color(0, 0, 0, 0.32)
+shadow_color = Color(0, 0, 0, 0.30)
 shadow_size = 5
 shadow_offset = Vector2(0, 2)
 anti_aliasing = true
-content_margin_left = 16.0
-content_margin_top = 10.0
-content_margin_right = 16.0
-content_margin_bottom = 10.0
+content_margin_left = 12.0
+content_margin_top = 12.0
+content_margin_right = 12.0
+content_margin_bottom = 12.0
 
 [sub_resource type="StyleBoxFlat" id="PlotWorksiteButtonPressed"]
 bg_color = Color(0.094118, 0.101961, 0.109804, 1)
@@ -59,12 +59,14 @@ corner_radius_top_left = 11
 corner_radius_top_right = 11
 corner_radius_bottom_right = 11
 corner_radius_bottom_left = 11
+shadow_color = Color(0, 0, 0, 0.30)
 shadow_size = 2
+shadow_offset = Vector2(0, 2)
 anti_aliasing = true
-content_margin_left = 16.0
-content_margin_top = 10.0
-content_margin_right = 16.0
-content_margin_bottom = 10.0
+content_margin_left = 12.0
+content_margin_top = 12.0
+content_margin_right = 12.0
+content_margin_bottom = 12.0
 
 [node name="PlotWorksiteOverlay" type="CanvasLayer"]
 layer = 50
