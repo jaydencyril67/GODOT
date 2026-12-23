@@ -50,7 +50,6 @@ const PROCESSOR_RESEARCH_DASHBOARD_SCENE_PATH := "res://scenes/processor_researc
 const PROJECT_DASHBOARD_SCENE_PATH := "res://scenes/project_dashboard.tscn"
 const CREATE_PRODUCT_SCREEN_SCENE_PATH := "res://scenes/create_product_screen.tscn"
 const RESEARCH_MANAGER_SCRIPT_PATH := "res://scripts/digitalworld_research_manager.gd"
-const GATE_ASSET_LIBRARY_SCRIPT_PATH := "res://scripts/world/owned_plot_gate_assets.gd"
 const GROUND_SURFACE_LIBRARY_SCRIPT_PATH := "res://scripts/world/ground_surface_library.gd"
 const STAFF_WORKSITES_LAYER_SCENE_PATH := "res://scenes/staff_worksites_layer.tscn"
 const LANDING_CAMPUS_SCENE_PATH := "res://scenes/landing_campus.tscn"
@@ -63,29 +62,12 @@ const CONFIRM_MODAL_SCRIPT_PATH := "res://scripts/ui/digitalworld_confirm_modal.
 const APIClientScript = preload("res://scripts/network/api_client.gd")
 const BuildingCostEngineScript = preload("res://scripts/world/building_cost_engine.gd")
 const BuildingConstructionScheduleScript = preload("res://scripts/world/building_construction_schedule.gd")
-const OwnedPlotGateConstructionManagerScript = preload("res://scripts/world/owned_plot_gate_construction_manager.gd")
 const LEGACY_LOCAL_CAREER_PATH := "user://digitalworld_save.cfg"
 const STAFF_MARKET_CANDIDATE_COUNT := 30
 const GAME_START_DATE_UNIX := 1577836800.0 # 2020-01-01 00:00:00 UTC
 const ACCOUNT_CONNECTION_CHECK_INTERVAL_SECONDS := 12.0
 const ACCOUNT_CONNECTION_REQUEST_TIMEOUT_SECONDS := 60.0
 const STARTING_COMPANY_BALANCE := 900000000.0
-const FENCE_UPGRADE_FULL_COSTS := {
-	2: 2000000,
-	3: 3500000,
-	4: 5000000
-}
-const FENCE_UPGRADE_DURATION_DAYS := {
-	2: 30,
-	3: 45,
-	4: 60
-}
-const FENCE_UPGRADE_DESIGN_NAMES := {
-	2: "Plastered Concrete Wall",
-	3: "Modern Steel Security Fence",
-	4: "Premium Architectural Security Fence"
-}
-
 const LOGO_NAMES := [
 	"Orchard", "Skybird", "Crown", "Apex", "Volt", "Prism", "Quantum", "Helix", "Titan", "Zenith",
 	"Vertex", "Catalyst", "Photon", "Fusion", "Eclipse", "Infinity", "Shield", "Spark", "Wave", "Matrix",
@@ -140,9 +122,6 @@ var game_clock_paused := false
 var research_update_elapsed_seconds := 0.0
 var building_construction_update_elapsed_seconds := 0.0
 var last_saved_game_day := -1
-var last_fence_manager_progress_step := -1
-var last_fence_dashboard_progress_step := -1
-var last_owned_gate_dashboard_progress_step := -1
 var last_ground_dashboard_progress_step := -1
 var career: Dictionary = {}
 var api_client
@@ -203,7 +182,6 @@ var auth_password_input: LineEdit
 var auth_confirm_password_input: LineEdit
 var auth_status_label: Label
 var _research_manager_script = null
-var _gate_asset_library_script = null
 var _ground_surface_library_script = null
 var _confirm_modal_script = null
 
@@ -302,13 +280,6 @@ func _get_research_manager_script():
 	return _research_manager_script
 
 
-func _get_gate_asset_library_script():
-	if _gate_asset_library_script == null:
-		var cache := _get_smart_cache_node()
-		_gate_asset_library_script = cache.call("load_resource", GATE_ASSET_LIBRARY_SCRIPT_PATH) if cache != null else ResourceLoader.load(GATE_ASSET_LIBRARY_SCRIPT_PATH)
-	return _gate_asset_library_script
-
-
 func _get_ground_surface_library_script():
 	if _ground_surface_library_script == null:
 		var cache := _get_smart_cache_node()
@@ -402,9 +373,6 @@ func _process(delta: float) -> void:
 			phone_creation_worksite.call("set_box_package_research_level", int(career.get("research_component_levels", {}).get("Box Package", 0)))
 		if is_instance_valid(research_allocation_dashboard):
 			research_allocation_dashboard.call("configure", _get_research_dashboard_data(), confirm_modal)
-	_advance_owned_plot_gate_schedule()
-	if is_instance_valid(company_campus):
-		company_campus.call("update_owned_plot_gate_clock", game_date_unix)
 	building_construction_update_elapsed_seconds += delta
 	if building_construction_update_elapsed_seconds >= 0.25:
 		building_construction_update_elapsed_seconds = 0.0
@@ -503,7 +471,6 @@ func _hydrate_career_from_response(response: Dictionary) -> void:
 						retired_campus_state_found = true
 						break
 			_normalize_land_parcel_state()
-			var gate_ids_migrated := _normalize_owned_plot_gate_design_ids()
 			_normalize_phone_identity()
 			_get_research_manager_script().ensure_state(career)
 			game_date_unix = float(career.get("game_date_unix", GAME_START_DATE_UNIX))
@@ -511,7 +478,6 @@ func _hydrate_career_from_response(response: Dictionary) -> void:
 			last_saved_game_day = floori(game_date_unix / 86400.0)
 			if not str(career.get("company_name", "")).is_empty():
 				_ensure_staff_data()
-			if gate_ids_migrated or retired_campus_state_found:
 				_save_career()
 
 
@@ -564,25 +530,6 @@ func _normalize_land_parcel_state() -> void:
 		var old_active_number := clampi(int(old_active_id.get_slice("-", 1)), 1, 16)
 		career["active_land_parcel_id"] = "LAND-%02d" % (old_active_number * 2 - 1)
 
-		var old_gate_value: Variant = career.get("owned_plot_gates", {})
-		if old_gate_value is Dictionary:
-			var old_gate_map: Dictionary = old_gate_value
-			var migrated_gate_map: Dictionary = {}
-			for old_key in old_gate_map.keys():
-				var old_gate_number := clampi(int(str(old_key).get_slice("-", 1)), 1, 16)
-				migrated_gate_map["LAND-%02d" % (old_gate_number * 2 - 1)] = old_gate_map[old_key]
-				migrated_gate_map["LAND-%02d" % (old_gate_number * 2)] = old_gate_map[old_key]
-			career["owned_plot_gates"] = migrated_gate_map
-
-		var pending_owned_value: Variant = career.get("pending_owned_plot_gate", {})
-		if pending_owned_value is Dictionary and not pending_owned_value.is_empty():
-			var pending_owned: Dictionary = pending_owned_value.duplicate(true)
-			var old_plot_id := str(pending_owned.get("plot_id", "LAND-01"))
-			var old_plot_number := clampi(int(old_plot_id.get_slice("-", 1)), 1, 16)
-			var migrated_plot_id := "LAND-%02d" % (old_plot_number * 2 - 1)
-			pending_owned["plot_id"] = migrated_plot_id
-			pending_owned["entrance_count"] = OwnedPlotGateConstructionManagerScript.get_plot_entrance_count(migrated_plot_id)
-			career["pending_owned_plot_gate"] = pending_owned
 
 	var normalized_parcels: Array[Dictionary] = []
 	for section_index in range(32):
@@ -632,62 +579,8 @@ func _normalize_land_parcel_state() -> void:
 	career.erase("pending_ground_upgrade")
 
 
-func _normalize_owned_plot_gate_design_ids() -> bool:
-	# Convert existing saved purchase IDs once. Runtime/catalogue identity is
-	# exclusively standard, premium, luxury and elite; Wooden remains the free starter.
-	if int(career.get("gate_identity_schema_version", 0)) >= 1:
-		return false
-
-	var installed_value: Variant = career.get("owned_plot_gates", {})
-	if installed_value is Dictionary:
-		var normalized_installed: Dictionary = {}
-		var installed_gates: Dictionary = installed_value
-		for plot_id_value in installed_gates.keys():
-			var canonical_id := _migrate_saved_gate_design_id(str(installed_gates[plot_id_value]))
-			if canonical_id in ["wooden", "standard", "premium", "luxury", "elite"]:
-				normalized_installed[str(plot_id_value)] = canonical_id
-			elif not str(installed_gates[plot_id_value]).is_empty():
-				push_warning("[DigitalWorld] Removed an unrecognized saved gate ID during catalogue normalization.")
-		career["owned_plot_gates"] = normalized_installed
-
-	var pending_value: Variant = career.get("pending_owned_plot_gate", {})
-	if pending_value is Dictionary and not pending_value.is_empty():
-		var pending_gate: Dictionary = pending_value.duplicate(true)
-		var canonical_pending_id := _migrate_saved_gate_design_id(str(pending_gate.get("design_id", "")))
-		if canonical_pending_id in ["standard", "premium", "luxury", "elite"]:
-			pending_gate["design_id"] = canonical_pending_id
-			var design: Dictionary = _get_gate_asset_library_script().get_design(canonical_pending_id)
-			pending_gate["design_name"] = str(design.get("name", ""))
-			career["pending_owned_plot_gate"] = pending_gate
-		else:
-			career["pending_owned_plot_gate"] = {}
-
-	career["gate_identity_schema_version"] = 1
-	return true
-
-
-func _migrate_saved_gate_design_id(saved_id: String) -> String:
-	match saved_id:
-		"standard":
-			return "standard"
-		"modern":
-			return "premium"
-		"premium":
-			return "luxury"
-		"high_security":
-			return "elite"
-		"wooden":
-			return "wooden"
-		"luxury":
-			return "luxury"
-		"elite":
-			return "elite"
-	return ""
-
-
 func set_land_parcel_access(parcel_id: String, access_granted: bool, tenure_status: String = "owned") -> bool:
 	# Central write path for future purchase/rental systems. Save the updated
-	# career state first, then apply the matching physical gate state in-world.
 	_normalize_land_parcel_state()
 	if not access_granted and str(career.get("active_land_parcel_id", "LAND-01")) == parcel_id:
 		return false
@@ -735,7 +628,6 @@ func _save_career() -> bool:
 	if career.is_empty() or not api_client.is_authenticated() or api_client.career_id.is_empty():
 		return false
 	_normalize_land_parcel_state()
-	_normalize_owned_plot_gate_design_ids()
 	_normalize_phone_identity()
 	career["game_date_unix"] = game_date_unix
 	career["game_clock_paused"] = game_clock_paused
@@ -1180,7 +1072,6 @@ func _show_home_scene() -> void:
 		game_clock_paused
 	)
 	campus.call("configure_land_parcels", career.get("land_parcels", []), str(career.get("active_land_parcel_id", "LAND-01")))
-	campus.call("configure_owned_plot_gate_state", career.get("owned_plot_gates", {}), career.get("pending_owned_plot_gate", {}), game_date_unix)
 	campus.call("configure_building_construction_state", career.get("campus_buildings", []), game_date_unix)
 	campus.connect("setup_progress", Callable(self, "_update_campus_startup_loading"))
 	campus.connect("setup_completed", Callable(self, "_on_company_campus_setup_completed"))
@@ -1230,207 +1121,15 @@ func _open_project_from_campus() -> void:
 		return
 	project_dashboard.name = "CompanyProjectDashboard"
 	project_dashboard.connect("back_requested", Callable(self, "_return_from_project_dashboard"))
-	project_dashboard.connect("gate_purchase_requested", Callable(self, "_on_gate_purchase_requested"))
 	project_dashboard.connect("building_creation_requested", Callable(self, "_on_campus_building_creation_requested"))
 	var selected_plot_id := str(career.get("active_land_parcel_id", "LAND-01"))
 	if is_instance_valid(company_campus):
 		selected_plot_id = str(company_campus.call("get_active_land_parcel_id"))
-	project_dashboard.call(
-		"configure_gate_purchase_state",
-		selected_plot_id,
-		career.get("owned_plot_gates", {}),
-		career.get("pending_owned_plot_gate", {}),
-		float(career.get("balance", STARTING_COMPANY_BALANCE))
-	)
 	root.add_child(project_dashboard)
 	current_screen = "project_development"
 	var entrance := create_tween()
 	entrance.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 	entrance.tween_property(root, "modulate:a", 1.0, 0.32).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-
-
-func _on_gate_purchase_requested(design_id: String, requested_cost: int, requested_duration_days: int, plot_id: String) -> void:
-	var design: Dictionary = _get_gate_asset_library_script().get_design(design_id)
-	var entrance_count: int = OwnedPlotGateConstructionManagerScript.get_plot_entrance_count(plot_id)
-	var expected_total_cost: int = int(design.get("price", -1)) if not design.is_empty() else -1
-	if design.is_empty() or entrance_count <= 0 or expected_total_cost != requested_cost or int(design.get("duration_days", -1)) != requested_duration_days:
-		_show_notice("GATE NOT AVAILABLE", "That gate selection does not match the configured plot-level catalogue price.")
-		return
-	if not plot_id.begins_with("LAND-") or not _career_plot_is_accessible(plot_id):
-		_show_notice("PLOT NOT AVAILABLE", "Choose a plot that your company can currently access before commissioning its entrance gate.")
-		return
-	var pending_value: Variant = career.get("pending_owned_plot_gate", {})
-	if pending_value is Dictionary and not pending_value.is_empty():
-		_show_notice("GATE INSTALLATION ALREADY PENDING", "A company gate installation is already in progress. Complete it before commissioning another entrance gate.")
-		return
-	var balance := float(career.get("balance", STARTING_COMPANY_BALANCE))
-	if balance < float(requested_cost):
-		_show_notice("INSUFFICIENT COMPANY FUNDS", "This gate requires %s. Your available company balance is %s." % [_format_balance(float(requested_cost)), _format_balance(balance)])
-		return
-	var remaining_balance := balance - float(requested_cost)
-	_show_confirmation(
-		"CONFIRM ENTRANCE GATE PAYMENT",
-		"Commission %s for all %d entrances on %s?\n\nOne-time plot gate upgrade price: %s\nAll entrances are included in this plot-level fee.\nInstallation duration: %d in-game days for all entrances together\nAvailable balance: %s\nBalance after payment: %s\n\nAll %d gates will be upgraded together. Three construction workers will be distributed across the entrances during installation. No construction machines are used for gate installation." % [
-			str(design.get("name", "Selected Gate")),
-			entrance_count,
-			plot_id,
-			_format_balance(float(requested_cost)),
-			requested_duration_days,
-			_format_balance(balance),
-			_format_balance(remaining_balance),
-			entrance_count
-		],
-		"CONFIRM PAYMENT",
-		Callable(self, "_complete_gate_purchase_payment").bind(design_id, requested_cost, requested_duration_days, plot_id)
-	)
-
-
-func _career_plot_is_accessible(plot_id: String) -> bool:
-	for parcel_value in career.get("land_parcels", []):
-		if not (parcel_value is Dictionary):
-			continue
-		var parcel: Dictionary = parcel_value
-		if str(parcel.get("id", "")) == plot_id:
-			return bool(parcel.get("access_granted", false)) and str(parcel.get("tenure_status", "")) in ["starter_access", "owned", "rented"]
-	return plot_id == "LAND-01"
-
-
-func _complete_gate_purchase_payment(design_id: String, requested_cost: int, requested_duration_days: int, plot_id: String) -> void:
-	var design: Dictionary = _get_gate_asset_library_script().get_design(design_id)
-	var entrance_count: int = OwnedPlotGateConstructionManagerScript.get_plot_entrance_count(plot_id)
-	var expected_total_cost: int = int(design.get("price", -1)) if not design.is_empty() else -1
-	if design.is_empty() or entrance_count <= 0 or expected_total_cost != requested_cost or int(design.get("duration_days", -1)) != requested_duration_days:
-		_show_notice("PAYMENT CANCELLED", "The selected gate or plot-level price is no longer valid. No money was deducted.")
-		return
-	if not _career_plot_is_accessible(plot_id):
-		_show_notice("PAYMENT CANCELLED", "The selected plot is no longer accessible. No money was deducted.")
-		return
-	var pending_value: Variant = career.get("pending_owned_plot_gate", {})
-	if pending_value is Dictionary and not pending_value.is_empty():
-		_show_notice("PAYMENT CANCELLED", "Another gate installation is already pending. No money was deducted.")
-		return
-	var previous_balance := float(career.get("balance", STARTING_COMPANY_BALANCE))
-	if previous_balance < float(requested_cost):
-		_show_notice("PAYMENT CANCELLED", "Your available balance changed before confirmation. No money was deducted.")
-		return
-	var previous_pending: Dictionary = pending_value.duplicate(true) if pending_value is Dictionary else {}
-	var previous_gate_map: Dictionary = career.get("owned_plot_gates", {}).duplicate(true)
-	var previous_active_plot_id := str(career.get("active_land_parcel_id", "LAND-01"))
-	var start_date := game_date_unix
-	var completion_date := start_date + float(requested_duration_days) * 86400.0
-	career["balance"] = previous_balance - float(requested_cost)
-	career["active_land_parcel_id"] = plot_id
-	career["pending_owned_plot_gate"] = {
-		"plot_id": plot_id,
-		"design_id": design_id,
-		"design_name": str(design.get("name", "Selected Gate")),
-		"cost": requested_cost,
-		"entrance_count": entrance_count,
-		"duration_days": requested_duration_days,
-		"status": "installation_in_progress",
-		"construction_phase": "installation",
-		"construction_progress_percent": 0,
-		"construction_days_elapsed": 0.0,
-		"construction_days_remaining": float(requested_duration_days),
-		"started_at_game_date_unix": start_date,
-		"completes_at_game_date_unix": completion_date,
-		"paid_at_game_date_unix": start_date,
-		"paid_at": Time.get_datetime_string_from_system(true)
-	}
-	if not _save_career():
-		career["balance"] = previous_balance
-		career["pending_owned_plot_gate"] = previous_pending
-		career["owned_plot_gates"] = previous_gate_map
-		career["active_land_parcel_id"] = previous_active_plot_id
-		_show_notice("PAYMENT NOT SAVED", "The gate purchase could not be saved. Your company balance has not changed.")
-		return
-	last_owned_gate_dashboard_progress_step = -1
-	_update_home_status_bar()
-	_refresh_owned_gate_installation_state()
-	_show_notice(
-		"GATE PAYMENT CONFIRMED",
-		"%s has been paid in full for the plot-wide upgrade covering all %d entrances on %s. Installation will take %d in-game days. Three workers will be distributed across the gate sites; no machines are used." % [
-			_format_balance(float(requested_cost)),
-			entrance_count,
-			plot_id,
-			requested_duration_days
-		]
-	)
-
-
-func _refresh_owned_gate_installation_state() -> void:
-	var installed_gates: Dictionary = career.get("owned_plot_gates", {})
-	var pending_gate: Dictionary = career.get("pending_owned_plot_gate", {})
-	if is_instance_valid(company_campus):
-		company_campus.call("configure_owned_plot_gate_state", installed_gates, pending_gate, game_date_unix)
-	if is_instance_valid(project_dashboard):
-		project_dashboard.call(
-			"configure_gate_purchase_state",
-			str(career.get("active_land_parcel_id", "LAND-01")),
-			installed_gates,
-			pending_gate,
-			float(career.get("balance", 0.0))
-		)
-
-
-func _advance_owned_plot_gate_schedule() -> void:
-	var pending_value: Variant = career.get("pending_owned_plot_gate", {})
-	if not (pending_value is Dictionary) or pending_value.is_empty():
-		if last_owned_gate_dashboard_progress_step != -1:
-			_refresh_owned_gate_installation_state()
-			last_owned_gate_dashboard_progress_step = -1
-		return
-	var pending: Dictionary = pending_value.duplicate(true)
-	if str(pending.get("status", "")) != "installation_in_progress":
-		return
-	var design: Dictionary = _get_gate_asset_library_script().get_design(str(pending.get("design_id", "")))
-	if design.is_empty():
-		push_warning("[OwnedPlotGate] Pending installation references an unknown gate design.")
-		return
-	var duration_days := maxf(float(pending.get("duration_days", design.get("duration_days", 1))), 1.0)
-	var start_date := float(pending.get("started_at_game_date_unix", game_date_unix))
-	var elapsed_days := maxf((game_date_unix - start_date) / 86400.0, 0.0)
-	var overall_progress := clampf(elapsed_days / duration_days, 0.0, 1.0)
-	var progress_percent := roundi(overall_progress * 100.0)
-	pending["construction_phase"] = "installation"
-	pending["construction_progress_percent"] = progress_percent
-	pending["construction_days_elapsed"] = minf(elapsed_days, duration_days)
-	pending["construction_days_remaining"] = maxf(duration_days - elapsed_days, 0.0)
-	pending["completes_at_game_date_unix"] = start_date + duration_days * 86400.0
-	career["pending_owned_plot_gate"] = pending
-	var dashboard_step := floori(float(progress_percent) / 5.0)
-	if dashboard_step != last_owned_gate_dashboard_progress_step:
-		_refresh_owned_gate_installation_state()
-		last_owned_gate_dashboard_progress_step = dashboard_step
-	if overall_progress < 1.0:
-		return
-	var previous_gate_map: Dictionary = career.get("owned_plot_gates", {}).duplicate(true)
-	var previous_pending := pending.duplicate(true)
-	var installed_gates: Dictionary = previous_gate_map.duplicate(true)
-	installed_gates[str(pending.get("plot_id", "LAND-01"))] = str(pending.get("design_id", ""))
-	career["owned_plot_gates"] = installed_gates
-	career["pending_owned_plot_gate"] = {}
-	if not _save_career():
-		career["owned_plot_gates"] = previous_gate_map
-		career["pending_owned_plot_gate"] = previous_pending
-		return
-	last_owned_gate_dashboard_progress_step = -1
-	_refresh_owned_gate_installation_state()
-	_show_notice(
-		"ENTRANCE GATE COMPLETED",
-		"%s is now installed across all %d entrances on %s. The three-person installation crew has left the campus." % [
-			str(pending.get("design_name", "Your new gate")),
-			maxi(1, int(pending.get("entrance_count", OwnedPlotGateConstructionManagerScript.get_plot_entrance_count(str(pending.get("plot_id", "LAND-01")))))),
-			str(pending.get("plot_id", "your plot"))
-		]
-	)
-
-
-
-
-
-
-
 
 
 func _on_campus_building_creation_requested(configuration: Dictionary) -> void:
