@@ -1,6 +1,5 @@
 extends Control
 
-const ArchitecturalGlassLibrary = preload("res://scripts/world/architectural_glass_library.gd")
 
 signal back_requested
 signal ground_upgrade_requested(ground_id: String, cost: int, duration_days: int, plot_id: String)
