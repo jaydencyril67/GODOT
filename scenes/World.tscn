@@ -1,10 +1,11 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene load_steps=11 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/world.gd" id="1_world"]
 [ext_resource type="Texture2D" path="res://Textures/HDRI Environment/DaySkyHDRI069B_2K_HDR.exr" id="6_world_hdri"]
 [ext_resource type="PackedScene" path="res://scenes/world/world_plots.tscn" id="7_world_plots"]
 [ext_resource type="PackedScene" path="res://scenes/world/world_asphalt_road_network.tscn" id="8_world_asphalt"]
 [ext_resource type="Script" path="res://scripts/world/world_phone.gd" id="9_world_phone"]
+[ext_resource type="PackedScene" path="res://scenes/world/world_plot_fence_geometry.tscn" id="10_world_plot_fence"]
 
 [sub_resource type="BoxShape3D" id="WorldFloorCollision"]
 size = Vector3(707.1067811865476, 0.5, 707.1067811865476)
@@ -56,6 +57,133 @@ position = Vector3(0, 0.035, 0)
 shape = SubResource("WorldFloorCollision")
 
 [node name="WorldPlots" parent="." instance=ExtResource("7_world_plots")]
+
+[node name="WorldPlotFences" type="Node3D" parent="."]
+metadata/plot_count = 30
+metadata/source_design_scene = "res://scenes/world/wooden_fence_step_1.tscn"
+metadata/textures_applied = false
+metadata/rendering_strategy = "30_authored_plot_perimeter_multimesh_instances"
+
+[node name="PlotFence_01" parent="WorldPlotFences" instance=ExtResource("10_world_plot_fence")]
+position = Vector3(-279.627825494, 0.0, -268.442712475)
+metadata/plot_id = "WORLD-01"
+
+[node name="PlotFence_02" parent="WorldPlotFences" instance=ExtResource("10_world_plot_fence")]
+position = Vector3(-167.776695297, 0.0, -268.442712475)
+metadata/plot_id = "WORLD-02"
+
+[node name="PlotFence_03" parent="WorldPlotFences" instance=ExtResource("10_world_plot_fence")]
+position = Vector3(-55.925565099, 0.0, -268.442712475)
+metadata/plot_id = "WORLD-03"
+
+[node name="PlotFence_04" parent="WorldPlotFences" instance=ExtResource("10_world_plot_fence")]
+position = Vector3(55.925565099, 0.0, -268.442712475)
+metadata/plot_id = "WORLD-04"
+
+[node name="PlotFence_05" parent="WorldPlotFences" instance=ExtResource("10_world_plot_fence")]
+position = Vector3(167.776695297, 0.0, -268.442712475)
+metadata/plot_id = "WORLD-05"
+
+[node name="PlotFence_06" parent="WorldPlotFences" instance=ExtResource("10_world_plot_fence")]
+position = Vector3(279.627825494, 0.0, -268.442712475)
+metadata/plot_id = "WORLD-06"
+
+[node name="PlotFence_07" parent="WorldPlotFences" instance=ExtResource("10_world_plot_fence")]
+position = Vector3(-279.627825494, 0.0, -134.221356237)
+metadata/plot_id = "WORLD-07"
+
+[node name="PlotFence_08" parent="WorldPlotFences" instance=ExtResource("10_world_plot_fence")]
+position = Vector3(-167.776695297, 0.0, -134.221356237)
+metadata/plot_id = "WORLD-08"
+
+[node name="PlotFence_09" parent="WorldPlotFences" instance=ExtResource("10_world_plot_fence")]
+position = Vector3(-55.925565099, 0.0, -134.221356237)
+metadata/plot_id = "WORLD-09"
+
+[node name="PlotFence_10" parent="WorldPlotFences" instance=ExtResource("10_world_plot_fence")]
+position = Vector3(55.925565099, 0.0, -134.221356237)
+metadata/plot_id = "WORLD-10"
+
+[node name="PlotFence_11" parent="WorldPlotFences" instance=ExtResource("10_world_plot_fence")]
+position = Vector3(167.776695297, 0.0, -134.221356237)
+metadata/plot_id = "WORLD-11"
+
+[node name="PlotFence_12" parent="WorldPlotFences" instance=ExtResource("10_world_plot_fence")]
+position = Vector3(279.627825494, 0.0, -134.221356237)
+metadata/plot_id = "WORLD-12"
+
+[node name="PlotFence_13" parent="WorldPlotFences" instance=ExtResource("10_world_plot_fence")]
+position = Vector3(-279.627825494, 0.0, 0.000000000)
+metadata/plot_id = "WORLD-13"
+
+[node name="PlotFence_14" parent="WorldPlotFences" instance=ExtResource("10_world_plot_fence")]
+position = Vector3(-167.776695297, 0.0, 0.000000000)
+metadata/plot_id = "WORLD-14"
+
+[node name="PlotFence_15" parent="WorldPlotFences" instance=ExtResource("10_world_plot_fence")]
+position = Vector3(-55.925565099, 0.0, 0.000000000)
+metadata/plot_id = "WORLD-15"
+
+[node name="PlotFence_16" parent="WorldPlotFences" instance=ExtResource("10_world_plot_fence")]
+position = Vector3(55.925565099, 0.0, 0.000000000)
+metadata/plot_id = "WORLD-16"
+
+[node name="PlotFence_17" parent="WorldPlotFences" instance=ExtResource("10_world_plot_fence")]
+position = Vector3(167.776695297, 0.0, 0.000000000)
+metadata/plot_id = "WORLD-17"
+
+[node name="PlotFence_18" parent="WorldPlotFences" instance=ExtResource("10_world_plot_fence")]
+position = Vector3(279.627825494, 0.0, 0.000000000)
+metadata/plot_id = "WORLD-18"
+
+[node name="PlotFence_19" parent="WorldPlotFences" instance=ExtResource("10_world_plot_fence")]
+position = Vector3(-279.627825494, 0.0, 134.221356237)
+metadata/plot_id = "WORLD-19"
+
+[node name="PlotFence_20" parent="WorldPlotFences" instance=ExtResource("10_world_plot_fence")]
+position = Vector3(-167.776695297, 0.0, 134.221356237)
+metadata/plot_id = "WORLD-20"
+
+[node name="PlotFence_21" parent="WorldPlotFences" instance=ExtResource("10_world_plot_fence")]
+position = Vector3(-55.925565099, 0.0, 134.221356237)
+metadata/plot_id = "WORLD-21"
+
+[node name="PlotFence_22" parent="WorldPlotFences" instance=ExtResource("10_world_plot_fence")]
+position = Vector3(55.925565099, 0.0, 134.221356237)
+metadata/plot_id = "WORLD-22"
+
+[node name="PlotFence_23" parent="WorldPlotFences" instance=ExtResource("10_world_plot_fence")]
+position = Vector3(167.776695297, 0.0, 134.221356237)
+metadata/plot_id = "WORLD-23"
+
+[node name="PlotFence_24" parent="WorldPlotFences" instance=ExtResource("10_world_plot_fence")]
+position = Vector3(279.627825494, 0.0, 134.221356237)
+metadata/plot_id = "WORLD-24"
+
+[node name="PlotFence_25" parent="WorldPlotFences" instance=ExtResource("10_world_plot_fence")]
+position = Vector3(-279.627825494, 0.0, 268.442712475)
+metadata/plot_id = "WORLD-25"
+
+[node name="PlotFence_26" parent="WorldPlotFences" instance=ExtResource("10_world_plot_fence")]
+position = Vector3(-167.776695297, 0.0, 268.442712475)
+metadata/plot_id = "WORLD-26"
+
+[node name="PlotFence_27" parent="WorldPlotFences" instance=ExtResource("10_world_plot_fence")]
+position = Vector3(-55.925565099, 0.0, 268.442712475)
+metadata/plot_id = "WORLD-27"
+
+[node name="PlotFence_28" parent="WorldPlotFences" instance=ExtResource("10_world_plot_fence")]
+position = Vector3(55.925565099, 0.0, 268.442712475)
+metadata/plot_id = "WORLD-28"
+
+[node name="PlotFence_29" parent="WorldPlotFences" instance=ExtResource("10_world_plot_fence")]
+position = Vector3(167.776695297, 0.0, 268.442712475)
+metadata/plot_id = "WORLD-29"
+
+[node name="PlotFence_30" parent="WorldPlotFences" instance=ExtResource("10_world_plot_fence")]
+position = Vector3(279.627825494, 0.0, 268.442712475)
+metadata/plot_id = "WORLD-30"
+
 
 [node name="World_Asphalt_Road_Network" parent="." instance=ExtResource("8_world_asphalt")]
 
