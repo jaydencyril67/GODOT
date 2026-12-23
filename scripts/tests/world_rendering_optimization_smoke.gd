@@ -89,94 +89,10 @@ func _run() -> void:
 			_fail("A plot is not using the existing AmbientCG grass color map.")
 			return
 
-	if _world.get_node_or_null("WorldPlotFences") != null:
-		_fail("The retired World timber fence must not be present.")
+	if _world.get_node_or_null("WorldPlotFences") != null or _world.get_node_or_null("WorldPlotFenceGeometry") != null:
+		_fail("The World fence must be completely absent from the scene tree.")
 		return
-	var fence_geometry := _world.get_node_or_null("WorldPlotFenceGeometry") as Node3D
-	if fence_geometry == null or not bool(fence_geometry.get_meta("geometry_only", false)) or int(fence_geometry.get_meta("plot_count", 0)) != 30:
-		_fail("The authored untextured timber fence must cover all 30 World plots.")
-		return
-	const EXPECTED_FENCE_CHUNKS := 120
-	const EXPECTED_FENCE_BATCHES := 480
-	const FENCE_CULL_DISTANCE := 170.0
-	if not bool(fence_geometry.get_meta("corner_posts_deduplicated", false)):
-		_fail("Plot corner posts must be placed once without overlapping endpoint meshes.")
-		return
-	if int(fence_geometry.get_meta("chunk_count", 0)) != EXPECTED_FENCE_CHUNKS or int(fence_geometry.get_meta("render_batch_count", 0)) != EXPECTED_FENCE_BATCHES:
-		_fail("The timber fence must have four independently culled sides per plot and four component batches per side.")
-		return
-	if int(fence_geometry.get_meta("texture_count", -1)) != 0 or bool(fence_geometry.get_meta("runtime_mesh_generation", true)):
-		_fail("The timber fence must use imported bevelled geometry and no texture maps.")
-		return
-	if not bool(fence_geometry.get_meta("imported_mesh_lod_enabled", false)):
-		_fail("The imported timber source meshes must retain their generated LODs.")
-		return
-	var source_root := fence_geometry.get_node_or_null("GeometrySources") as Node3D
-	if source_root == null or source_root.visible or source_root.get_child_count() != 4:
-		_fail("The hidden imported timber geometry source library is incomplete.")
-		return
-	for source_value in source_root.get_children():
-		var source := source_value as MeshInstance3D
-		if source == null or source.mesh == null or source.mesh.get_surface_count() == 0:
-			_fail("An imported bevelled timber source mesh is missing or empty.")
-			return
-	var side_chunk_count := 0
-	var fence_batch_count := 0
-	var total_fence_instances := 0
-	var shared_wood_material: StandardMaterial3D
-	for chunk_value in fence_geometry.get_children():
-		var chunk := chunk_value as Node3D
-		if chunk == null or not bool(chunk.get_meta("fence_side_chunk", false)):
-			continue
-		side_chunk_count += 1
-		if chunk.get_child_count() != 4:
-			_fail("Each plot-side fence chunk must contain its four authored timber components.")
-			return
-		for batch_value in chunk.get_children():
-			var batch := batch_value as MultiMeshInstance3D
-			if batch == null or batch.multimesh == null or batch.multimesh.mesh == null:
-				_fail("A plot-side timber component is missing its MultiMesh or imported mesh.")
-				return
-			fence_batch_count += 1
-			total_fence_instances += batch.multimesh.instance_count
-			if batch.multimesh.instance_count <= 0 or not batch.multimesh.use_colors:
-				_fail("Timber components must use instances with per-piece wood colour variation.")
-				return
-			if batch.multimesh.custom_aabb.size == Vector3.ZERO or batch.multimesh.custom_aabb.size.x > 120.0 or batch.multimesh.custom_aabb.size.z > 120.0:
-				_fail("A fence MultiMesh is not using a tight per-side visibility bound.")
-				return
-			var chunk_bounds_center: Vector3 = chunk.get_meta("bounds_center")
-			if batch.position.distance_to(chunk_bounds_center) > 0.001 or batch.multimesh.custom_aabb.position.distance_to(-batch.multimesh.custom_aabb.size * 0.5) > 0.001:
-				_fail("A fence's distance-culling origin or local frustum bounds are not centred on the actual plot-side section.")
-				return
-			if not is_equal_approx(batch.visibility_range_end, FENCE_CULL_DISTANCE) or batch.visibility_range_begin != 0.0:
-				_fail("A timber component lost its 170-metre distance culling range.")
-				return
-			if batch.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or batch.gi_mode != GeometryInstance3D.GI_MODE_DISABLED or batch.ignore_occlusion_culling:
-				_fail("A timber component lost its mobile shadow/GI/occlusion settings.")
-				return
-			var material := batch.material_override as StandardMaterial3D
-			if material == null or material.albedo_texture != null or material.normal_texture != null or material.roughness_texture != null or material.ao_texture != null or material.metallic_texture != null:
-				_fail("The timber material must remain completely texture-free.")
-				return
-			if not material.vertex_color_use_as_albedo or material.roughness < 0.85 or material.metallic != 0.0:
-				_fail("The timber material lost its natural matte vertex-colour finish.")
-				return
-			if shared_wood_material == null:
-				shared_wood_material = material
-			elif material != shared_wood_material:
-				_fail("The world fence must share one material across all batches.")
-				return
-	if side_chunk_count != EXPECTED_FENCE_CHUNKS or fence_batch_count != EXPECTED_FENCE_BATCHES or total_fence_instances < 20000:
-		_fail("The world timber fence is incomplete or contains too few rendered instances.")
-		return
-	if int(fence_geometry.get_meta("instance_count", 0)) != total_fence_instances:
-		_fail("The world fence instance diagnostics do not match the live MultiMeshes.")
-		return
-	if not bool(fence_geometry.get_meta("frustum_culling", false)) or not bool(fence_geometry.get_meta("distance_culling_enabled", false)) or str(fence_geometry.get_meta("distance_culling_origin", "")) != "center_of_each_plot_side" or not is_equal_approx(float(fence_geometry.get_meta("distance_culling_end_metres", 0.0)), FENCE_CULL_DISTANCE):
-		_fail("The world timber fence lost per-side frustum culling or distance culling.")
-		return
-	
+
 	var roads := _world.get_node_or_null("World_Asphalt_Road_Network") as Node3D
 	if roads == null:
 		_fail("The authored asphalt road scene is missing.")
@@ -258,7 +174,7 @@ func _run() -> void:
 			_fail("An unrequested World ground or fence node remains: " + node_name)
 			return
 
-	print("WORLD_RENDERING_OPTIMIZATION_SMOKE_TEST: PASS (30 plots, 120 independently culled bevelled timber sides, 480 shared-material MultiMesh batches, no textures)")
+	print("WORLD_RENDERING_OPTIMIZATION_SMOKE_TEST: PASS (30 authored grass plots, asphalt road grid, no World fence)")
 	_finish(0)
 
 
