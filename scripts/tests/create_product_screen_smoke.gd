@@ -82,6 +82,21 @@ func _run_test() -> void:
 		_fail("The removed OS worksite scene or controller is still present.")
 		return
 	var game_source := FileAccess.get_file_as_string("res://scripts/digitalworld_game.gd")
+	var world_open_start := game_source.find("func _open_create_from_world")
+	var world_open_end := game_source.find("\\nfunc ", world_open_start + 1)
+	var world_return_start := game_source.find("func _return_to_world_from_create")
+	var world_return_end := game_source.find("\\nfunc ", world_return_start + 1)
+	if world_open_start < 0 or world_open_end < 0 or world_return_start < 0 or world_return_end < 0:
+		_fail("The World-to-Product Studio visibility lifecycle could not be inspected.")
+		return
+	var world_open_handler := game_source.substr(world_open_start, world_open_end - world_open_start)
+	var world_return_handler := game_source.substr(world_return_start, world_return_end - world_return_start)
+	if not world_open_handler.contains('call("set_world_controls_visible", false)') or not world_open_handler.contains("local_world_tool.hide()"):
+		_fail("Opening Product Studio from World must hide the independent World CanvasLayer HUD.")
+		return
+	if not world_return_handler.contains('call("set_world_controls_visible", true)') or not world_return_handler.contains("local_world_tool.show()"):
+		_fail("Returning from Product Studio must restore the World CanvasLayer HUD.")
+		return
 	var create_handler_start := game_source.find("func _on_create_category_pressed")
 	var create_handler_end := game_source.find("\nfunc ", create_handler_start + 1)
 	if create_handler_start < 0 or create_handler_end < 0:
