@@ -11,6 +11,12 @@ func _ready() -> void:
 	focus_mode = Control.FOCUS_NONE
 	custom_minimum_size = Vector2.ONE * button_diameter
 	mouse_filter = Control.MOUSE_FILTER_STOP
+	# This button draws its own circular glass face. Remove the theme's default
+	# rectangular Button panel in every interaction state so no square backing
+	# or focus/hover rectangle can appear around the circle.
+	var transparent_button_style := StyleBoxEmpty.new()
+	for state in ["normal", "hover", "pressed", "focus", "disabled"]:
+		add_theme_stylebox_override(state, transparent_button_style)
 	queue_redraw()
 	mouse_entered.connect(queue_redraw)
 	mouse_exited.connect(queue_redraw)
