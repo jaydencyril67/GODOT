@@ -6,7 +6,7 @@
 
 [sub_resource type="FontVariation" id="PlotWorksiteFont"]
 base_font = ExtResource("2_stix_font")
-variation_embolden = 0.7
+variation_embolden = 0.8
 
 [sub_resource type="StyleBoxFlat" id="PlotWorksiteButtonNormal"]
 bg_color = Color(0.12549, 0.137255, 0.14902, 1)
@@ -259,7 +259,7 @@ visible = false
 focus_mode = 0
 text = "SELECT"
 theme_override_font_sizes/font_size = 15
-theme_override_colors/font_color = Color(0.945098, 0.933333, 0.910784, 1)
+theme_override_colors/font_color = Color(0.945098, 0.933333, 0.909804, 1)
 theme_override_colors/font_hover_color = Color(1, 1, 1, 1)
 theme_override_colors/font_pressed_color = Color(0.94902, 0.85098, 0.713725, 1)
 theme_override_styles/normal = SubResource("PlotWorksiteButtonNormal")
