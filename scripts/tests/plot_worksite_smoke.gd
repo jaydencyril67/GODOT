@@ -62,8 +62,8 @@ func _run_test() -> void:
 		_fail("The Floor Select button must use the shared rounded glass-panel button design.")
 		return
 	var floor_select_style := floor_select_button.get_theme_stylebox("normal") as StyleBoxFlat
-	if floor_select_style == null or floor_select_style.corner_radius_top_left != 11 or floor_select_style.border_width_left != 1 or floor_select_style.border_width_top != 2:
-		_fail("The Floor Select button must keep the shared rounded, clearly bordered panel treatment.")
+	if floor_select_style == null or floor_select_style.bg_color != Color(0.12549, 0.137255, 0.14902, 1) or floor_select_style.border_color != Color(0.270588, 0.282353, 0.290196, 1) or floor_select_style.corner_radius_top_left != 11 or floor_select_style.corner_radius_top_right != 11 or floor_select_style.corner_radius_bottom_left != 11 or floor_select_style.corner_radius_bottom_right != 11 or floor_select_style.border_width_left != 1 or floor_select_style.border_width_top != 2:
+		_fail("The Floor Select button must keep the shared charcoal glass face, rounded corners and bright border used by World buttons.")
 		return
 	if gate_selector == null or gate_previous_button == null or gate_heading == null or gate_next_button == null:
 		_fail("The authored gate type selector and its controls are missing.")
