@@ -65,18 +65,17 @@ func _get_plot_display_name_for_plot(plot_index: int, short_name: bool) -> Strin
 func _refresh_explore_section_buttons() -> void:
 	for section_index in range(explore_section_buttons.size()):
 		var button := explore_section_buttons[section_index]
-		var accessible := true
 		var plot_id := "WORLD-%02d" % (section_index + 1)
-		button.set_meta("property_access", "accessible" if accessible else "locked")
+		button.set_meta("property_access", "accessible")
 		button.set_meta("property_id", plot_id)
-		button.text = "%02d   %s   %s" % [section_index + 1, _get_plot_display_name_for_plot(section_index, true), "OPEN" if accessible else "LOCKED"]
-		button.tooltip_text = "%s - %s" % [plot_id, "Access available" if accessible else "Locked: acquire or rent this land"]
+		button.text = "%02d   %s   OPEN" % [section_index + 1, _get_plot_display_name_for_plot(section_index, true)]
+		button.tooltip_text = "%s - Access available" % plot_id
 
 
 func _request_plot(plot_index: int) -> void:
 	if plot_index < 0 or plot_index >= explore_section_count or not is_instance_valid(host):
 		return
-	if host.has_method("transport_to_world_plot"): 
+	if host.has_method("transport_to_world_plot"):
 		var arrived: Variant = host.call("transport_to_world_plot", plot_index)
 		if arrived != false and is_instance_valid(explore_status_label):
 			explore_status_label.text = "Arrived: " + _get_plot_display_name_for_plot(plot_index, true)
