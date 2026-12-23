@@ -490,6 +490,7 @@ text = "Explore the wider Digital World. This option is not active yet."
 
 [node name="OpenWorksiteButton" type="Button" parent="ConstructionWorksite/ContentMargin/PageLayout/WorksiteGrid/ExploreCard/CardContent"]
 layout_mode = 2
+disabled = true
 custom_minimum_size = Vector2(0, 54)
 size_flags_horizontal = 3
 focus_mode = 0
@@ -568,6 +569,7 @@ text = "Browse the marketplace. This option is not active yet."
 
 [node name="OpenWorksiteButton" type="Button" parent="ConstructionWorksite/ContentMargin/PageLayout/WorksiteGrid/MarketCard/CardContent"]
 layout_mode = 2
+disabled = true
 custom_minimum_size = Vector2(0, 54)
 size_flags_horizontal = 3
 focus_mode = 0
