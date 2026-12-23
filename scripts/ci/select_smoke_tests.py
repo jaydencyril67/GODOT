@@ -293,6 +293,7 @@ RULES: dict[str, tuple[str, ...]] = {
         "scripts/tests/world_grass_spawn_smoke.gd",
     ),
     "world-rendering-optimization-smoke": (
+        "scenes/world/wooden_fence_step_1.tscn",
         "scenes/World.tscn",
         "scripts/world/world_phone.gd",
         "scenes/world/world_plots.tscn",
@@ -689,6 +690,10 @@ def run_self_tests() -> None:
         (
             ["scenes/world/world_plots.tscn"],
             {"world-grass-spawn-smoke", "world-rendering-optimization-smoke"},
+        ),
+        (
+            ["scenes/world/wooden_fence_step_1.tscn"],
+            {"world-rendering-optimization-smoke"},
         ),
         (
             ["scenes/world/world_plot_surface.tscn"],
