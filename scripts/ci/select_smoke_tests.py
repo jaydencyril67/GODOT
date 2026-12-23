@@ -341,8 +341,6 @@ RULES: dict[str, tuple[str, ...]] = {
     ),
     "building-construction-integration-smoke": (
         "scripts/world/building_construction_schedule.gd",
-        "scripts/world/campus_building_construction_manager.gd",
-        "scripts/world/company_campus.gd",
         "scripts/world/construction_skeleton_engine.gd",
         "scripts/world/building_engine.gd",
         "scripts/world/building_runtime.gd",
