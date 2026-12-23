@@ -1,6 +1,7 @@
 extends SceneTree
 
 const WORLD := "res://scenes/World.tscn"
+const FENCE_STEP_1 := "res://scenes/world/wooden_fence_step_1.tscn"
 const SIDE := 707.1067811865476
 const COLUMNS := 6
 const ROWS := 5
@@ -43,6 +44,51 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	var fence_source := FileAccess.get_file_as_string(FENCE_STEP_1)
+	if fence_source.is_empty() or fence_source.contains("Texture") or fence_source.contains("ext_resource") or fence_source.contains("Script"):
+		_fail("Step 1 wooden fence must be a self-contained, script-free, texture-free authored TSCN.")
+		return
+	var fence_packed := load(FENCE_STEP_1) as PackedScene
+	if fence_packed == null:
+		_fail("The Step 1 wooden fence TSCN failed to load.")
+		return
+	var fence_instance := fence_packed.instantiate() as Node3D
+	if fence_instance == null:
+		_fail("The Step 1 wooden fence TSCN did not instantiate as Node3D.")
+		return
+	var fence_geometry := fence_instance.get_node_or_null("FenceGeometry") as Node3D
+	var boards := fence_instance.get_node_or_null("FenceGeometry/VerticalBoards") as Node3D
+	var rails := fence_instance.get_node_or_null("FenceGeometry/RearRails") as Node3D
+	var posts := fence_instance.get_node_or_null("FenceGeometry/Posts") as Node3D
+	var top_cap := fence_instance.get_node_or_null("FenceGeometry/TopCap") as Node3D
+	var design_notes := fence_instance.get_node_or_null("DesignNotes") as Node3D
+	if fence_geometry == null or boards == null or rails == null or posts == null or top_cap == null or design_notes == null:
+		_fail("The authored fence is missing one or more structural geometry groups.")
+		return
+	if boards.get_child_count() != 24 or rails.get_child_count() != 3 or posts.get_child_count() != 4 or top_cap.get_child_count() != 1:
+		_fail("The Step 1 fence must contain 24 boards, three support rails, two posts with caps, and one top cap rail.")
+		return
+	if design_notes.visible or bool(design_notes.get_meta("textures_applied", true)) or str(design_notes.get_meta("phase", "")) != "step_1_geometry_only":
+		_fail("The Step 1 design notes must identify a hidden, geometry-only, texture-free prototype.")
+		return
+	var fence_meshes := fence_instance.find_children("*", "MeshInstance3D", true, false)
+	if fence_meshes.size() != 32:
+		_fail("The fence prototype does not contain the expected 32 authored mesh instances.")
+		return
+	for mesh_node in fence_meshes:
+		var mesh_instance := mesh_node as MeshInstance3D
+		if mesh_instance == null or mesh_instance.mesh == null or not (mesh_instance.mesh is BoxMesh or mesh_instance.mesh is CylinderMesh):
+			_fail("Every Step 1 fence component must use an authored primitive mesh.")
+			return
+		var clay_material := mesh_instance.get_active_material(0) as StandardMaterial3D
+		if clay_material == null or clay_material.albedo_texture != null or clay_material.normal_texture != null or clay_material.roughness_texture != null or clay_material.ao_texture != null or clay_material.metallic_texture != null:
+			_fail("The fence prototype must use untextured StandardMaterial3D clay materials only.")
+			return
+		if mesh_instance.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or mesh_instance.gi_mode != GeometryInstance3D.GI_MODE_DISABLED:
+			_fail("The isolated Step 1 fence prototype must retain low-overhead mobile rendering settings.")
+			return
+	fence_instance.free()
+
 	for path in REMOVED:
 		if FileAccess.file_exists(path):
 			_fail("Legacy World ground resource still exists: " + path)
