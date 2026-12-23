@@ -69,6 +69,9 @@ func _run_test() -> void:
 
 	var scene_source := FileAccess.get_file_as_string(SCENE_PATH)
 	var controller_source := FileAccess.get_file_as_string(CONTROLLER_PATH)
+	if not scene_source.begins_with("[gd_scene load_steps=8 format=3]"):
+		_fail("The fully authored Plot Worksite TSCN must keep its exact external/subresource load count.")
+		return
 	if not scene_source.contains('[node name="PlotWorksiteOverlay" type="CanvasLayer"]') or not scene_source.contains('[node name="PlotWorksite" type="Control" parent="."]'):
 		_fail("Plot Worksite UI must remain an authored CanvasLayer and page in the TSCN.")
 		return
