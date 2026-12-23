@@ -289,7 +289,7 @@ jobs:
   project-dashboard-smoke:
     needs: test-selection
     if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'project-dashboard-smoke') }}
-    name: Project app, fence and owned gate catalogues
+    name: Project app catalogue
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
@@ -297,7 +297,7 @@ jobs:
       - name: Run reusable Godot smoke test
         uses: ./.github/actions/godot-smoke-test
         with:
-          test_name: Project app, fence and owned gate catalogues
+          test_name: Project app catalogue
           script_path: scripts/tests/project_dashboard_smoke.gd
           pass_marker: "PROJECT_DASHBOARD_SMOKE_TEST: PASS"
           log_name: project-dashboard-smoke.log
@@ -331,35 +331,6 @@ jobs:
           script_path: scripts/tests/ground_construction_smoke.gd
           pass_marker: "GROUND_CONSTRUCTION_SMOKE_TEST: PASS"
           log_name: ground-construction-smoke.log
-  owned-plot-gates-smoke:
-    needs: test-selection
-    if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'owned-plot-gates-smoke') }}
-    name: Owned plot gate catalogue, installation and three-worker crew
-    runs-on: ubuntu-latest
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@v7
-      - name: Run reusable Godot smoke test
-        uses: ./.github/actions/godot-smoke-test
-        with:
-          test_name: Owned plot gate catalogue, installation and three-worker crew
-          script_path: scripts/tests/owned_plot_gates_smoke.gd
-          pass_marker: "OWNED_PLOT_GATES_SMOKE_TEST: PASS"
-          log_name: owned-plot-gates-smoke.log
-      - name: Run authored Luxury Gate operation smoke test
-        uses: ./.github/actions/godot-smoke-test
-        with:
-          test_name: Authored Luxury Gate scene, material finish and single-panel sliding operation
-          script_path: scripts/tests/luxury_gate_factory_smoke.gd
-          pass_marker: "LUXURY_GATE_FACTORY_SMOKE_TEST: PASS"
-          log_name: luxury-gate-smoke.log
-      - name: Run authored Premium Gate operation smoke test
-        uses: ./.github/actions/godot-smoke-test
-        with:
-          test_name: Authored Premium Gate scene, material finish and two-leaf hinged operation
-          script_path: scripts/tests/premium_gate_factory_smoke.gd
-          pass_marker: "PREMIUM_GATE_FACTORY_SMOKE_TEST: PASS"
-          log_name: premium-gate-smoke.log
   processor-worksite-smoke:
     needs: test-selection
     if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'processor-worksite-smoke') }}
@@ -517,21 +488,6 @@ jobs:
           script_path: scripts/tests/world_runtime_startup_smoke.gd
           pass_marker: "WORLD_RUNTIME_STARTUP_SMOKE_TEST: PASS"
           log_name: world-runtime-startup-smoke.log
-  fence-construction-workers-smoke:
-    needs: test-selection
-    if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'fence-construction-workers-smoke') }}
-    name: Physics-driven 10-worker fence construction crew
-    runs-on: ubuntu-latest
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@v7
-      - name: Run reusable Godot smoke test
-        uses: ./.github/actions/godot-smoke-test
-        with:
-          test_name: Physics-driven 10-worker fence construction crew
-          script_path: scripts/tests/fence_construction_workers_smoke.gd
-          pass_marker: "FENCE_CONSTRUCTION_WORKERS_SMOKE_TEST: PASS"
-          log_name: fence-construction-workers-smoke.log
   api-client-session-smoke:
     needs: test-selection
     if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'api-client-session-smoke') }}
