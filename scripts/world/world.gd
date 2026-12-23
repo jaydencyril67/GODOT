@@ -7,13 +7,8 @@ signal project_launch_requested
 const WorksiteGlassButtonScript = preload("res://scripts/phone_worksite_glass_arrow_button.gd")
 const WorksiteGlassStyle = preload("res://scripts/worksites/universal_worksite_glass_style.gd")
 const WORLD_GRASS_MATERIAL: StandardMaterial3D = preload("res://scenes/world/world_grass_material.tres")
-const CONCRETE_COLOR_TEXTURE: Texture2D = preload("res://Textures/Concrete/Asphalt023S_1K-JPG_Color.jpg")
-const CONCRETE_NORMAL_TEXTURE: Texture2D = preload("res://Textures/Concrete/Asphalt023S_1K-JPG_NormalGL.jpg")
-const CONCRETE_ROUGHNESS_TEXTURE: Texture2D = preload("res://Textures/Concrete/Asphalt023S_1K-JPG_Roughness.jpg")
-const INTERLOCK_COLOR_TEXTURE: Texture2D = preload("res://Textures/Interlock/Tiles001_1K-JPG_Color.jpg")
-const INTERLOCK_NORMAL_TEXTURE: Texture2D = preload("res://Textures/Interlock/Tiles001_1K-JPG_NormalGL.jpg")
-const INTERLOCK_ROUGHNESS_TEXTURE: Texture2D = preload("res://Textures/Interlock/Tiles001_1K-JPG_Roughness.jpg")
-static var _plot_floor_material_cache: Dictionary = {}
+const WORLD_CONCRETE_MATERIAL: StandardMaterial3D = preload("res://scenes/world/world_concrete_plot_material.tres")
+const WORLD_INTERLOCK_MATERIAL: StandardMaterial3D = preload("res://scenes/world/world_interlock_plot_material.tres")
 
 # 50 hectares = 500,000 m². Equal dimensions keep the World perfectly square.
 const WORLD_SIZE := 707.1067811865476
@@ -513,33 +508,13 @@ func _on_change_floor_button_pressed() -> void:
 
 
 func _get_plot_floor_material(ground_id: String) -> StandardMaterial3D:
-	if _plot_floor_material_cache.has(ground_id):
-		return _plot_floor_material_cache[ground_id] as StandardMaterial3D
-	if ground_id not in ["concrete_ground", "interlock_tiles"]:
-		return WORLD_GRASS_MATERIAL
-	var material := StandardMaterial3D.new()
-	material.metallic = 0.0
-	material.roughness = 1.0
-	material.normal_enabled = true
-	material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	match ground_id:
 		"concrete_ground":
-			material.albedo_texture = CONCRETE_COLOR_TEXTURE
-			material.normal_texture = CONCRETE_NORMAL_TEXTURE
-			material.roughness_texture = CONCRETE_ROUGHNESS_TEXTURE
-			material.uv1_scale = Vector3(32.0, 24.0, 1.0)
-			material.set_meta("ground_surface_style", "asphalt023s_concrete_pbr")
+			return WORLD_CONCRETE_MATERIAL
 		"interlock_tiles":
-			material.albedo_texture = INTERLOCK_COLOR_TEXTURE
-			material.normal_texture = INTERLOCK_NORMAL_TEXTURE
-			material.roughness_texture = INTERLOCK_ROUGHNESS_TEXTURE
-			material.uv1_scale = Vector3(26.0, 29.0, 1.0)
-			material.set_meta("ground_surface_style", "tiles001_interlock_pbr")
-	material.set_meta("ground_type", ground_id)
-	material.set_meta("ground_texture_source", "Textures")
-	material.set_meta("ground_texture_maps", "color_normal_roughness")
-	_plot_floor_material_cache[ground_id] = material
-	return material
+			return WORLD_INTERLOCK_MATERIAL
+		_:
+			return WORLD_GRASS_MATERIAL
 
 
 func _input(event: InputEvent) -> void:
