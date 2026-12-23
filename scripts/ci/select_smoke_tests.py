@@ -621,8 +621,6 @@ def run_self_tests() -> None:
             {"construction-skeleton-engine-smoke"},
         ),
         (
-        (
-        (
             ["scripts/digitalworld_game.gd"],
             set(ALL_TEST_JOBS),
         ),
@@ -631,10 +629,6 @@ def run_self_tests() -> None:
             {"construction-skeleton-engine-smoke"},
         ),
 
-        (
-            [
-            ],
-        ),
         (
             [
             ],
