@@ -238,6 +238,92 @@ focus_mode = 0
 script = ExtResource("3_glass_arrow")
 points_right = true
 
+[node name="GateTypeSelector" type="HBoxContainer" parent="PlotWorksite/ContentMargin/PageLayout/PlotWorksiteWorkspace/PlotControlsRegion/PlotSectionContentHost"]
+custom_minimum_size = Vector2(244, 54)
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -122.0
+offset_top = -27.0
+offset_right = 122.0
+offset_bottom = 27.0
+grow_horizontal = 2
+grow_vertical = 2
+visible = false
+theme_override_constants/separation = 8
+metadata/region_role = "centered_gate_type_selector"
+
+[node name="PreviousGateTypeButton" type="Button" parent="PlotWorksite/ContentMargin/PageLayout/PlotWorksiteWorkspace/PlotControlsRegion/PlotSectionContentHost/GateTypeSelector"]
+custom_minimum_size = Vector2(54, 54)
+layout_mode = 2
+focus_mode = 0
+script = ExtResource("3_glass_arrow")
+points_right = false
+
+[node name="GateTypeHeading" type="Label" parent="PlotWorksite/ContentMargin/PageLayout/PlotWorksiteWorkspace/PlotControlsRegion/PlotSectionContentHost/GateTypeSelector"]
+custom_minimum_size = Vector2(120, 54)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.94902, 0.929412, 0.894118, 1)
+theme_override_font_sizes/font_size = 19
+theme_override_colors/font_outline_color = Color(0.04, 0.10, 0.16, 0.72)
+theme_override_constants/outline_size = 1
+text = "Wood"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="NextGateTypeButton" type="Button" parent="PlotWorksite/ContentMargin/PageLayout/PlotWorksiteWorkspace/PlotControlsRegion/PlotSectionContentHost/GateTypeSelector"]
+custom_minimum_size = Vector2(54, 54)
+layout_mode = 2
+focus_mode = 0
+script = ExtResource("3_glass_arrow")
+points_right = true
+
+[node name="FenceTypeSelector" type="HBoxContainer" parent="PlotWorksite/ContentMargin/PageLayout/PlotWorksiteWorkspace/PlotControlsRegion/PlotSectionContentHost"]
+custom_minimum_size = Vector2(244, 54)
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -122.0
+offset_top = -27.0
+offset_right = 122.0
+offset_bottom = 27.0
+grow_horizontal = 2
+grow_vertical = 2
+visible = true
+theme_override_constants/separation = 8
+metadata/region_role = "centered_fence_type_selector"
+
+[node name="PreviousFenceTypeButton" type="Button" parent="PlotWorksite/ContentMargin/PageLayout/PlotWorksiteWorkspace/PlotControlsRegion/PlotSectionContentHost/FenceTypeSelector"]
+custom_minimum_size = Vector2(54, 54)
+layout_mode = 2
+focus_mode = 0
+script = ExtResource("3_glass_arrow")
+points_right = false
+
+[node name="FenceTypeHeading" type="Label" parent="PlotWorksite/ContentMargin/PageLayout/PlotWorksiteWorkspace/PlotControlsRegion/PlotSectionContentHost/FenceTypeSelector"]
+custom_minimum_size = Vector2(120, 54)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.94902, 0.929412, 0.894118, 1)
+theme_override_font_sizes/font_size = 19
+theme_override_colors/font_outline_color = Color(0.04, 0.10, 0.16, 0.72)
+theme_override_constants/outline_size = 1
+text = "Wood"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="NextFenceTypeButton" type="Button" parent="PlotWorksite/ContentMargin/PageLayout/PlotWorksiteWorkspace/PlotControlsRegion/PlotSectionContentHost/FenceTypeSelector"]
+custom_minimum_size = Vector2(54, 54)
+layout_mode = 2
+focus_mode = 0
+script = ExtResource("3_glass_arrow")
+points_right = true
+
 [node name="WorksiteFooter" type="HBoxContainer" parent="PlotWorksite/ContentMargin/PageLayout"]
 layout_mode = 2
 custom_minimum_size = Vector2(0, 58)
