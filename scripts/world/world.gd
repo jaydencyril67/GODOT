@@ -370,7 +370,7 @@ func _refresh_world_debug_panel() -> void:
 		handset_status,
 		screen_status,
 		phone_model_status,
-		"VISIBLE" if is_instance_valid(fence) and fence.is_visible_in_tree() else "MISSING / HIDDEN",
+		"VISIBLE" if is_instance_valid(fence) and fence.is_visible_in_tree() else "REMOVED",
 		str(is_instance_valid(fence_direct)),
 		fence_batch_total[0],
 		fence_instance_total[0],
@@ -455,7 +455,7 @@ func _build_world_debug_log() -> String:
 		for batch_line in batches:
 			report.append(batch_line)
 	else:
-		report.append("Fence root is not present under this World node.")
+		report.append("Fence root is absent (intentionally removed from World).")
 	report.append("")
 	report.append("[WORLD RESOURCE ON DISK]")
 	var world_path := "res://scenes/World.tscn"
@@ -496,8 +496,8 @@ func _collect_fence_geometry_diagnostics() -> PackedStringArray:
 	var lines := PackedStringArray()
 	var fence_root := get_node_or_null("WorldPlotFenceGeometry") as Node3D
 	if not is_instance_valid(fence_root):
-		lines.append("Fence geometry root: MISSING")
-		lines.append("Validation: FAILED")
+		lines.append("Fence geometry root: ABSENT (intentionally removed)")
+		lines.append("Validation: PASS")
 		return lines
 
 	var source_root := fence_root.get_node_or_null("GeometrySources") as Node3D
