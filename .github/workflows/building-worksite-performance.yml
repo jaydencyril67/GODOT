@@ -21,88 +21,215 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
-      - name: Run reusable Godot smoke test
-        uses: ./.github/actions/godot-smoke-test
+      - name: Install Godot 4.8.0 for Run reusable Godot smoke test
+        uses: chickensoft-games/setup-godot@v2
         with:
-          test_name: Building Runtime full-height facade piers stay between every long-elevation window
-          script_path: scripts/tests/test_factory_facade_alignment_smoke.gd
-          pass_marker: "TEST_FACTORY_FACADE_ALIGNMENT: PASS"
-          log_name: building-runtime-facade-alignment.log
+          version: 4.8.0
+          use-dotnet: false
+          include-templates: false
+      - name: Set up Android platform tools for Run reusable Godot smoke test
+        uses: android-actions/setup-android@v4
+      - name: Run reusable Godot smoke test
+        env:
+          TEST_NAME: "Building Runtime full-height facade piers stay between every long-elevation window"
+          TEST_SCRIPT: scripts/tests/test_factory_facade_alignment_smoke.gd
+          PASS_MARKER: "TEST_FACTORY_FACADE_ALIGNMENT: PASS"
+          TEST_LOG: building-runtime-facade-alignment.log
+        run: bash scripts/ci/run_godot_smoke_test.sh
+      - name: Upload smoke-test diagnostics for Run reusable Godot smoke test
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: godot-smoke-logs-${{ github.run_id }}-${{ github.run_attempt }}-building-runtime-facade-alignment.log
+          path: |
+            ${{ runner.temp }}/building-runtime-facade-alignment.log
+            godot-smoke-import.log
+          if-no-files-found: ignore
+          retention-days: 7
   building-runtime-lobby-facade-coverage:
     name: Building Runtime room-owned facade coverage regression
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
-      - name: Run reusable Godot smoke test
-        uses: ./.github/actions/godot-smoke-test
+      - name: Install Godot 4.8.0 for Run reusable Godot smoke test
+        uses: chickensoft-games/setup-godot@v2
         with:
-          test_name: Every room gets an aligned facade window or entrance opening on the compact multi-floor configuration
-          script_path: scripts/tests/test_factory_lobby_facade_regression.gd
-          pass_marker: "TEST_FACTORY_LOBBY_FACADE_REGRESSION: PASS"
-          log_name: building-runtime-lobby-facade-regression.log
+          version: 4.8.0
+          use-dotnet: false
+          include-templates: false
+      - name: Set up Android platform tools for Run reusable Godot smoke test
+        uses: android-actions/setup-android@v4
+      - name: Run reusable Godot smoke test
+        env:
+          TEST_NAME: "Every room gets an aligned facade window or entrance opening on the compact multi-floor configuration"
+          TEST_SCRIPT: scripts/tests/test_factory_lobby_facade_regression.gd
+          PASS_MARKER: "TEST_FACTORY_LOBBY_FACADE_REGRESSION: PASS"
+          TEST_LOG: building-runtime-lobby-facade-regression.log
+        run: bash scripts/ci/run_godot_smoke_test.sh
+      - name: Upload smoke-test diagnostics for Run reusable Godot smoke test
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: godot-smoke-logs-${{ github.run_id }}-${{ github.run_attempt }}-building-runtime-lobby-facade-regression.log
+          path: |
+            ${{ runner.temp }}/building-runtime-lobby-facade-regression.log
+            godot-smoke-import.log
+          if-no-files-found: ignore
+          retention-days: 7
   building-runtime-flat-ceiling:
     name: Building Runtime flat ceiling and merged wall geometry regression
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
-      - name: Run reusable Godot smoke test
-        uses: ./.github/actions/godot-smoke-test
+      - name: Install Godot 4.8.0 for Run reusable Godot smoke test
+        uses: chickensoft-games/setup-godot@v2
         with:
-          test_name: Test Factory plain flat ceiling joins full-height walls in one shared mesh
-          script_path: scripts/tests/test_factory_smoke.gd
-          pass_marker: "TEST_FACTORY_SMOKE_TEST: PASS"
-          log_name: building-runtime-flat-ceiling.log
+          version: 4.8.0
+          use-dotnet: false
+          include-templates: false
+      - name: Set up Android platform tools for Run reusable Godot smoke test
+        uses: android-actions/setup-android@v4
+      - name: Run reusable Godot smoke test
+        env:
+          TEST_NAME: "Test Factory plain flat ceiling joins full-height walls in one shared mesh"
+          TEST_SCRIPT: scripts/tests/test_factory_smoke.gd
+          PASS_MARKER: "TEST_FACTORY_SMOKE_TEST: PASS"
+          TEST_LOG: building-runtime-flat-ceiling.log
+        run: bash scripts/ci/run_godot_smoke_test.sh
+      - name: Upload smoke-test diagnostics for Run reusable Godot smoke test
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: godot-smoke-logs-${{ github.run_id }}-${{ github.run_attempt }}-building-runtime-flat-ceiling.log
+          path: |
+            ${{ runner.temp }}/building-runtime-flat-ceiling.log
+            godot-smoke-import.log
+          if-no-files-found: ignore
+          retention-days: 7
   building-internal-layout-smoke:
     name: Internal elevator, staircase and corridor layout regression
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
-      - name: Run reusable Godot smoke test
-        uses: ./.github/actions/godot-smoke-test
+      - name: Install Godot 4.8.0 for Run reusable Godot smoke test
+        uses: chickensoft-games/setup-godot@v2
         with:
-          test_name: Internal elevator, staircase and corridor layout regression
-          script_path: scripts/tests/building_internal_layout_smoke.gd
-          pass_marker: "BUILDING_INTERNAL_LAYOUT_SMOKE_TEST: PASS"
-          log_name: building-internal-layout-smoke.log
+          version: 4.8.0
+          use-dotnet: false
+          include-templates: false
+      - name: Set up Android platform tools for Run reusable Godot smoke test
+        uses: android-actions/setup-android@v4
+      - name: Run reusable Godot smoke test
+        env:
+          TEST_NAME: "Internal elevator, staircase and corridor layout regression"
+          TEST_SCRIPT: scripts/tests/building_internal_layout_smoke.gd
+          PASS_MARKER: "BUILDING_INTERNAL_LAYOUT_SMOKE_TEST: PASS"
+          TEST_LOG: building-internal-layout-smoke.log
+        run: bash scripts/ci/run_godot_smoke_test.sh
+      - name: Upload smoke-test diagnostics for Run reusable Godot smoke test
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: godot-smoke-logs-${{ github.run_id }}-${{ github.run_attempt }}-building-internal-layout-smoke.log
+          path: |
+            ${{ runner.temp }}/building-internal-layout-smoke.log
+            godot-smoke-import.log
+          if-no-files-found: ignore
+          retention-days: 7
   conventional-window-interior-orientation:
     name: Conventional window hardware faces room interior
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
-      - name: Run reusable Godot smoke test
-        uses: ./.github/actions/godot-smoke-test
+      - name: Install Godot 4.8.0 for Run reusable Godot smoke test
+        uses: chickensoft-games/setup-godot@v2
         with:
-          test_name: Conventional window handles face the room interior on all four elevations
-          script_path: scripts/tests/conventional_window_orientation_smoke.gd
-          pass_marker: "CONVENTIONAL_WINDOW_ORIENTATION_SMOKE_TEST: PASS"
-          log_name: conventional-window-orientation.log
+          version: 4.8.0
+          use-dotnet: false
+          include-templates: false
+      - name: Set up Android platform tools for Run reusable Godot smoke test
+        uses: android-actions/setup-android@v4
+      - name: Run reusable Godot smoke test
+        env:
+          TEST_NAME: "Conventional window handles face the room interior on all four elevations"
+          TEST_SCRIPT: scripts/tests/conventional_window_orientation_smoke.gd
+          PASS_MARKER: "CONVENTIONAL_WINDOW_ORIENTATION_SMOKE_TEST: PASS"
+          TEST_LOG: conventional-window-orientation.log
+        run: bash scripts/ci/run_godot_smoke_test.sh
+      - name: Upload smoke-test diagnostics for Run reusable Godot smoke test
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: godot-smoke-logs-${{ github.run_id }}-${{ github.run_attempt }}-conventional-window-orientation.log
+          path: |
+            ${{ runner.temp }}/conventional-window-orientation.log
+            godot-smoke-import.log
+          if-no-files-found: ignore
+          retention-days: 7
   skyscraper-facade-panel-material:
     name: Skyscraper window panels match shared transparent reflective glass finish
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
-      - name: Run reusable Godot smoke test
-        uses: ./.github/actions/godot-smoke-test
+      - name: Install Godot 4.8.0 for Run reusable Godot smoke test
+        uses: chickensoft-games/setup-godot@v2
         with:
-          test_name: Skyscraper closed window modules use the shared transparent reflective architectural-glass material
-          script_path: scripts/tests/skyscraper_facade_panel_material_smoke.gd
-          pass_marker: "SKYSCRAPER_FACADE_PANEL_MATERIAL_SMOKE_TEST: PASS"
-          log_name: skyscraper-facade-panel-material.log
+          version: 4.8.0
+          use-dotnet: false
+          include-templates: false
+      - name: Set up Android platform tools for Run reusable Godot smoke test
+        uses: android-actions/setup-android@v4
+      - name: Run reusable Godot smoke test
+        env:
+          TEST_NAME: "Skyscraper closed window modules use the shared transparent reflective architectural-glass material"
+          TEST_SCRIPT: scripts/tests/skyscraper_facade_panel_material_smoke.gd
+          PASS_MARKER: "SKYSCRAPER_FACADE_PANEL_MATERIAL_SMOKE_TEST: PASS"
+          TEST_LOG: skyscraper-facade-panel-material.log
+        run: bash scripts/ci/run_godot_smoke_test.sh
+      - name: Upload smoke-test diagnostics for Run reusable Godot smoke test
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: godot-smoke-logs-${{ github.run_id }}-${{ github.run_attempt }}-skyscraper-facade-panel-material.log
+          path: |
+            ${{ runner.temp }}/skyscraper-facade-panel-material.log
+            godot-smoke-import.log
+          if-no-files-found: ignore
+          retention-days: 7
   building-worksite-ui-smoke:
     name: Building Worksite complete custom UI theme regression
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
-      - name: Run reusable Godot smoke test
-        uses: ./.github/actions/godot-smoke-test
+      - name: Install Godot 4.8.0 for Run reusable Godot smoke test
+        uses: chickensoft-games/setup-godot@v2
         with:
-          test_name: Building Worksite custom buttons, sliders, cards, dropdowns and modal controls
-          script_path: scripts/tests/building_worksite_theme_smoke.gd
-          pass_marker: "BUILDING_WORKSITE_THEME_SMOKE_TEST: PASS"
+          version: 4.8.0
+          use-dotnet: false
+          include-templates: false
+      - name: Set up Android platform tools for Run reusable Godot smoke test
+        uses: android-actions/setup-android@v4
+      - name: Run reusable Godot smoke test
+        env:
+          TEST_NAME: "Building Worksite custom buttons, sliders, cards, dropdowns and modal controls"
+          TEST_SCRIPT: scripts/tests/building_worksite_theme_smoke.gd
+          PASS_MARKER: "BUILDING_WORKSITE_THEME_SMOKE_TEST: PASS"
+          TEST_LOG: building_worksite_theme_smoke.log
+        run: bash scripts/ci/run_godot_smoke_test.sh
+      - name: Upload smoke-test diagnostics for Run reusable Godot smoke test
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: godot-smoke-logs-${{ github.run_id }}-${{ github.run_attempt }}-building_worksite_theme_smoke.log
+          path: |
+            ${{ runner.temp }}/building_worksite_theme_smoke.log
+            godot-smoke-import.log
+          if-no-files-found: ignore
+          retention-days: 7
           log_name: building-worksite-ui-smoke.log
