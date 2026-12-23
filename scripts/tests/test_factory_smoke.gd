@@ -423,8 +423,8 @@ func _run_test_factory_test() -> void:
 	if game_source.contains("LandingTestFactoryButton") or game_source.contains("TEST_FACTORY_SCENE_PATH") or game_source.contains("func _open_test_factory() -> void:"):
 		_fail("The standalone Test Factory destination must be retired; building design must flow into the campus.")
 		return
-	if not game_source.contains("func _open_company_campus() -> void:") and not game_source.contains("COMPANY_CAMPUS_SCENE_PATH"):
-		_fail("The production campus destination must remain available after retiring Test Factory.")
+	if not game_source.contains('const WORLD_SCENE_PATH := "res://scenes/World.tscn"'):
+		_fail("The production World destination must remain available after retiring Test Factory.")
 		return
 	if game_source.contains("building_factory"):
 		_fail("The retired Building Factory must have no remaining main-router references.")
