@@ -2,16 +2,23 @@ extends Control
 
 signal back_requested
 signal section_changed(section_name: String, section_index: int)
+signal floor_surface_changed(surface_name: String, surface_index: int)
 
 const SECTIONS: Array[String] = ["FENCE", "GATE", "FLOOR"]
+const FLOOR_SURFACES: Array[String] = ["GRASS", "CONCRETE", "INTERLOCK"]
 
 @onready var _back_button: Button = $ContentMargin/PageLayout/HeaderRow/BackToWorld
 @onready var _section_header: Label = $ContentMargin/PageLayout/PlotWorksiteWorkspace/PlotControlsRegion/PlotSectionHeaderRow/PlotSectionHeading
 @onready var _section_counter: Label = $ContentMargin/PageLayout/PlotWorksiteWorkspace/PlotControlsRegion/PlotSectionHeaderRow/PlotSectionCounter
+@onready var _floor_surface_selector: HBoxContainer = $ContentMargin/PageLayout/PlotWorksiteWorkspace/PlotControlsRegion/PlotSectionContentHost/FloorSurfaceSelector
+@onready var _floor_surface_previous_button: Button = $ContentMargin/PageLayout/PlotWorksiteWorkspace/PlotControlsRegion/PlotSectionContentHost/FloorSurfaceSelector/PreviousFloorSurfaceButton
+@onready var _floor_surface_heading: Label = $ContentMargin/PageLayout/PlotWorksiteWorkspace/PlotControlsRegion/PlotSectionContentHost/FloorSurfaceSelector/FloorSurfaceHeading
+@onready var _floor_surface_next_button: Button = $ContentMargin/PageLayout/PlotWorksiteWorkspace/PlotControlsRegion/PlotSectionContentHost/FloorSurfaceSelector/NextFloorSurfaceButton
 @onready var _previous_button: Button = $ContentMargin/PageLayout/WorksiteFooter/PreviousSectionButton
 @onready var _next_button: Button = $ContentMargin/PageLayout/WorksiteFooter/NextSectionButton
 
 var current_section_index := 0
+var current_floor_surface_index := 0
 
 
 func _ready() -> void:
@@ -19,18 +26,35 @@ func _ready() -> void:
 	set_meta("worksite_domain", "plot")
 	set_meta("worksite_layout", "phone_creation_split_preview_controls")
 	set_meta("worksite_sections", SECTIONS.duplicate())
+	set_meta("worksite_floor_surfaces", FLOOR_SURFACES.duplicate())
 
 	_back_button.pressed.connect(_on_back_pressed)
 	_previous_button.pressed.connect(_on_previous_section_pressed)
 	_next_button.pressed.connect(_on_next_section_pressed)
+	_floor_surface_previous_button.pressed.connect(_on_previous_floor_surface_pressed)
+	_floor_surface_next_button.pressed.connect(_on_next_floor_surface_pressed)
 	_previous_button.set_meta("worksite_navigation_role", "previous_section")
 	_next_button.set_meta("worksite_navigation_role", "next_section")
 
+	_refresh_floor_surface_state()
 	_refresh_section_state()
 
 
 func get_current_section_name() -> String:
 	return SECTIONS[current_section_index]
+
+
+func get_current_floor_surface_name() -> String:
+	return FLOOR_SURFACES[current_floor_surface_index]
+
+
+func set_floor_surface_index(next_index: int) -> void:
+	var safe_index := clampi(next_index, 0, FLOOR_SURFACES.size() - 1)
+	if safe_index == current_floor_surface_index:
+		return
+	current_floor_surface_index = safe_index
+	_refresh_floor_surface_state()
+	floor_surface_changed.emit(get_current_floor_surface_name(), current_floor_surface_index)
 
 
 func set_section_index(next_index: int) -> void:
@@ -51,6 +75,25 @@ func _refresh_section_state() -> void:
 	_next_button.modulate = Color(0.62, 0.62, 0.62, 0.60) if _next_button.disabled else Color.WHITE
 	set_meta("active_section", get_current_section_name())
 	set_meta("active_section_index", current_section_index)
+	_floor_surface_selector.visible = current_section_index == SECTIONS.find("FLOOR")
+
+
+func _refresh_floor_surface_state() -> void:
+	_floor_surface_heading.text = get_current_floor_surface_name()
+	_floor_surface_previous_button.disabled = current_floor_surface_index == 0
+	_floor_surface_next_button.disabled = current_floor_surface_index == FLOOR_SURFACES.size() - 1
+	_floor_surface_previous_button.modulate = Color(0.62, 0.62, 0.62, 0.60) if _floor_surface_previous_button.disabled else Color.WHITE
+	_floor_surface_next_button.modulate = Color(0.62, 0.62, 0.62, 0.60) if _floor_surface_next_button.disabled else Color.WHITE
+	set_meta("active_floor_surface", get_current_floor_surface_name())
+	set_meta("active_floor_surface_index", current_floor_surface_index)
+
+
+func _on_previous_floor_surface_pressed() -> void:
+	set_floor_surface_index(current_floor_surface_index - 1)
+
+
+func _on_next_floor_surface_pressed() -> void:
+	set_floor_surface_index(current_floor_surface_index + 1)
 
 
 func _on_previous_section_pressed() -> void:
