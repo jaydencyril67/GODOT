@@ -131,13 +131,31 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
-      - name: Run reusable Godot smoke test
-        uses: ./.github/actions/godot-smoke-test
+      - name: Install Godot 4.8.0 for Run reusable Godot smoke test
+        uses: chickensoft-games/setup-godot@v2
         with:
-          test_name: Construction Worksite dark background, twelve-card horizontal strip and landscape sizing
-          script_path: scripts/tests/construction_worksite_smoke.gd
-          pass_marker: "CONSTRUCTION_WORKSITE_SMOKE_TEST: PASS"
-          log_name: construction-worksite-layout-smoke.log
+          version: 4.8.0
+          use-dotnet: false
+          include-templates: false
+      - name: Set up Android platform tools for Run reusable Godot smoke test
+        uses: android-actions/setup-android@v4
+      - name: Run reusable Godot smoke test
+        env:
+          TEST_NAME: "Construction Worksite dark background, twelve-card horizontal strip and landscape sizing"
+          TEST_SCRIPT: scripts/tests/construction_worksite_smoke.gd
+          PASS_MARKER: "CONSTRUCTION_WORKSITE_SMOKE_TEST: PASS"
+          TEST_LOG: construction-worksite-layout-smoke.log
+        run: bash scripts/ci/run_godot_smoke_test.sh
+      - name: Upload smoke-test diagnostics for Run reusable Godot smoke test
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: godot-smoke-logs-${{ github.run_id }}-${{ github.run_attempt }}-construction-worksite-layout-smoke.log
+          path: |
+            ${{ runner.temp }}/construction-worksite-layout-smoke.log
+            godot-smoke-import.log
+          if-no-files-found: ignore
+          retention-days: 7
   building-worksite-square-only-smoke:
     needs: test-selection
     if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'building-worksite-square-only-smoke') }}
@@ -146,13 +164,31 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
-      - name: Run reusable Godot smoke test
-        uses: ./.github/actions/godot-smoke-test
+      - name: Install Godot 4.8.0 for Run reusable Godot smoke test
+        uses: chickensoft-games/setup-godot@v2
         with:
-          test_name: Building Worksite exposes no shape selector and keeps the square-only structure
-          script_path: scripts/tests/building_worksite_smoke.gd
-          pass_marker: "BUILDING_WORKSITE_SMOKE_TEST: PASS"
-          log_name: building-worksite-square-only-smoke.log
+          version: 4.8.0
+          use-dotnet: false
+          include-templates: false
+      - name: Set up Android platform tools for Run reusable Godot smoke test
+        uses: android-actions/setup-android@v4
+      - name: Run reusable Godot smoke test
+        env:
+          TEST_NAME: "Building Worksite exposes no shape selector and keeps the square-only structure"
+          TEST_SCRIPT: scripts/tests/building_worksite_smoke.gd
+          PASS_MARKER: "BUILDING_WORKSITE_SMOKE_TEST: PASS"
+          TEST_LOG: building-worksite-square-only-smoke.log
+        run: bash scripts/ci/run_godot_smoke_test.sh
+      - name: Upload smoke-test diagnostics for Run reusable Godot smoke test
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: godot-smoke-logs-${{ github.run_id }}-${{ github.run_attempt }}-building-worksite-square-only-smoke.log
+          path: |
+            ${{ runner.temp }}/building-worksite-square-only-smoke.log
+            godot-smoke-import.log
+          if-no-files-found: ignore
+          retention-days: 7
   facade-opening-clearance-smoke:
     needs: test-selection
     if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'facade-opening-clearance-smoke') }}
@@ -161,13 +197,31 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
-      - name: Run reusable Godot smoke test
-        uses: ./.github/actions/godot-smoke-test
+      - name: Install Godot 4.8.0 for Run reusable Godot smoke test
+        uses: chickensoft-games/setup-godot@v2
         with:
-          test_name: Square facade pier clearance around every window, balcony door and entrance opening
-          script_path: scripts/tests/test_factory_facade_alignment_smoke.gd
-          pass_marker: "TEST_FACTORY_FACADE_ALIGNMENT: PASS"
-          log_name: facade-opening-clearance-smoke.log
+          version: 4.8.0
+          use-dotnet: false
+          include-templates: false
+      - name: Set up Android platform tools for Run reusable Godot smoke test
+        uses: android-actions/setup-android@v4
+      - name: Run reusable Godot smoke test
+        env:
+          TEST_NAME: "Square facade pier clearance around every window, balcony door and entrance opening"
+          TEST_SCRIPT: scripts/tests/test_factory_facade_alignment_smoke.gd
+          PASS_MARKER: "TEST_FACTORY_FACADE_ALIGNMENT: PASS"
+          TEST_LOG: facade-opening-clearance-smoke.log
+        run: bash scripts/ci/run_godot_smoke_test.sh
+      - name: Upload smoke-test diagnostics for Run reusable Godot smoke test
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: godot-smoke-logs-${{ github.run_id }}-${{ github.run_attempt }}-facade-opening-clearance-smoke.log
+          path: |
+            ${{ runner.temp }}/facade-opening-clearance-smoke.log
+            godot-smoke-import.log
+          if-no-files-found: ignore
+          retention-days: 7
   construction-skeleton-engine-smoke:
     needs: test-selection
     if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'construction-skeleton-engine-smoke') }}
@@ -177,13 +231,31 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
-      - name: Run reusable Godot smoke test
-        uses: ./.github/actions/godot-smoke-test
+      - name: Install Godot 4.8.0 for Run reusable Godot smoke test
+        uses: chickensoft-games/setup-godot@v2
         with:
-          test_name: Standalone visual construction skeleton follows configured dimensions and staged floor progression
-          script_path: scripts/tests/construction_skeleton_engine_smoke.gd
-          pass_marker: "CONSTRUCTION_SKELETON_ENGINE_SMOKE_TEST: PASS"
-          log_name: construction-skeleton-engine-smoke.log
+          version: 4.8.0
+          use-dotnet: false
+          include-templates: false
+      - name: Set up Android platform tools for Run reusable Godot smoke test
+        uses: android-actions/setup-android@v4
+      - name: Run reusable Godot smoke test
+        env:
+          TEST_NAME: "Standalone visual construction skeleton follows configured dimensions and staged floor progression"
+          TEST_SCRIPT: scripts/tests/construction_skeleton_engine_smoke.gd
+          PASS_MARKER: "CONSTRUCTION_SKELETON_ENGINE_SMOKE_TEST: PASS"
+          TEST_LOG: construction-skeleton-engine-smoke.log
+        run: bash scripts/ci/run_godot_smoke_test.sh
+      - name: Upload smoke-test diagnostics for Run reusable Godot smoke test
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: godot-smoke-logs-${{ github.run_id }}-${{ github.run_attempt }}-construction-skeleton-engine-smoke.log
+          path: |
+            ${{ runner.temp }}/construction-skeleton-engine-smoke.log
+            godot-smoke-import.log
+          if-no-files-found: ignore
+          retention-days: 7
   building-internal-layout-smoke:
     needs: test-selection
     if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'building-internal-layout-smoke') }}
@@ -192,13 +264,31 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
-      - name: Run reusable Godot smoke test
-        uses: ./.github/actions/godot-smoke-test
+      - name: Install Godot 4.8.0 for Run reusable Godot smoke test
+        uses: chickensoft-games/setup-godot@v2
         with:
-          test_name: Internal elevator, staircase and corridor layout regression
-          script_path: scripts/tests/building_internal_layout_smoke.gd
-          pass_marker: "BUILDING_INTERNAL_LAYOUT_SMOKE_TEST: PASS"
-          log_name: building-internal-layout-smoke.log
+          version: 4.8.0
+          use-dotnet: false
+          include-templates: false
+      - name: Set up Android platform tools for Run reusable Godot smoke test
+        uses: android-actions/setup-android@v4
+      - name: Run reusable Godot smoke test
+        env:
+          TEST_NAME: "Internal elevator, staircase and corridor layout regression"
+          TEST_SCRIPT: scripts/tests/building_internal_layout_smoke.gd
+          PASS_MARKER: "BUILDING_INTERNAL_LAYOUT_SMOKE_TEST: PASS"
+          TEST_LOG: building-internal-layout-smoke.log
+        run: bash scripts/ci/run_godot_smoke_test.sh
+      - name: Upload smoke-test diagnostics for Run reusable Godot smoke test
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: godot-smoke-logs-${{ github.run_id }}-${{ github.run_attempt }}-building-internal-layout-smoke.log
+          path: |
+            ${{ runner.temp }}/building-internal-layout-smoke.log
+            godot-smoke-import.log
+          if-no-files-found: ignore
+          retention-days: 7
   skyscraper-blue-glass-smoke:
     needs: test-selection
     if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'skyscraper-blue-glass-smoke') }}
@@ -207,13 +297,31 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
-      - name: Run reusable Godot smoke test
-        uses: ./.github/actions/godot-smoke-test
+      - name: Install Godot 4.8.0 for Run reusable Godot smoke test
+        uses: chickensoft-games/setup-godot@v2
         with:
-          test_name: Skyscraper blue architectural-glass and graphite structure regression
-          script_path: scripts/tests/skyscraper_facade_panel_material_smoke.gd
-          pass_marker: "SKYSCRAPER_FACADE_PANEL_MATERIAL_SMOKE_TEST: PASS"
-          log_name: skyscraper-blue-glass-smoke.log
+          version: 4.8.0
+          use-dotnet: false
+          include-templates: false
+      - name: Set up Android platform tools for Run reusable Godot smoke test
+        uses: android-actions/setup-android@v4
+      - name: Run reusable Godot smoke test
+        env:
+          TEST_NAME: "Skyscraper blue architectural-glass and graphite structure regression"
+          TEST_SCRIPT: scripts/tests/skyscraper_facade_panel_material_smoke.gd
+          PASS_MARKER: "SKYSCRAPER_FACADE_PANEL_MATERIAL_SMOKE_TEST: PASS"
+          TEST_LOG: skyscraper-blue-glass-smoke.log
+        run: bash scripts/ci/run_godot_smoke_test.sh
+      - name: Upload smoke-test diagnostics for Run reusable Godot smoke test
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: godot-smoke-logs-${{ github.run_id }}-${{ github.run_attempt }}-skyscraper-blue-glass-smoke.log
+          path: |
+            ${{ runner.temp }}/skyscraper-blue-glass-smoke.log
+            godot-smoke-import.log
+          if-no-files-found: ignore
+          retention-days: 7
   project-import-parse:
     needs: test-selection
     if: ${{ needs.test-selection.outputs.run_project_validation == 'true' }}
@@ -272,20 +380,56 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
+      - name: Install Godot 4.8.0 for Run reusable Godot smoke test
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.8.0
+          use-dotnet: false
+          include-templates: false
+      - name: Set up Android platform tools for Run reusable Godot smoke test
+        uses: android-actions/setup-android@v4
       - name: Run reusable Godot smoke test
-        uses: ./.github/actions/godot-smoke-test
+        env:
+          TEST_NAME: "Phone, Camera and Processor Research dashboards"
+          TEST_SCRIPT: scripts/tests/research_dashboard_smoke.gd
+          PASS_MARKER: "PHONE_CAMERA_PROCESSOR_RESEARCH_DASHBOARD_SMOKE_TEST: PASS"
+          TEST_LOG: research-dashboard-smoke.log
+        run: bash scripts/ci/run_godot_smoke_test.sh
+      - name: Upload smoke-test diagnostics for Run reusable Godot smoke test
+        if: always()
+        uses: actions/upload-artifact@v4
         with:
-          test_name: Phone, Camera and Processor Research dashboards
-          script_path: scripts/tests/research_dashboard_smoke.gd
-          pass_marker: "PHONE_CAMERA_PROCESSOR_RESEARCH_DASHBOARD_SMOKE_TEST: PASS"
-          log_name: research-dashboard-smoke.log
+          name: godot-smoke-logs-${{ github.run_id }}-${{ github.run_attempt }}-research-dashboard-smoke.log
+          path: |
+            ${{ runner.temp }}/research-dashboard-smoke.log
+            godot-smoke-import.log
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Install Godot 4.8.0 for Verify authored Phone Research landing TSCN
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.8.0
+          use-dotnet: false
+          include-templates: false
+      - name: Set up Android platform tools for Verify authored Phone Research landing TSCN
+        uses: android-actions/setup-android@v4
       - name: Verify authored Phone Research landing TSCN
-        uses: ./.github/actions/godot-smoke-test
+        env:
+          TEST_NAME: "Phone Research fixed interface is authored in a reusable TSCN"
+          TEST_SCRIPT: scripts/tests/phone_research_landing_smoke.gd
+          PASS_MARKER: "PHONE_RESEARCH_LANDING_TSCN_SMOKE_TEST: PASS"
+          TEST_LOG: phone-research-landing-smoke.log
+        run: bash scripts/ci/run_godot_smoke_test.sh
+      - name: Upload smoke-test diagnostics for Verify authored Phone Research landing TSCN
+        if: always()
+        uses: actions/upload-artifact@v4
         with:
-          test_name: Phone Research fixed interface is authored in a reusable TSCN
-          script_path: scripts/tests/phone_research_landing_smoke.gd
-          pass_marker: "PHONE_RESEARCH_LANDING_TSCN_SMOKE_TEST: PASS"
-          log_name: phone-research-landing-smoke.log
+          name: godot-smoke-logs-${{ github.run_id }}-${{ github.run_attempt }}-phone-research-landing-smoke.log
+          path: |
+            ${{ runner.temp }}/phone-research-landing-smoke.log
+            godot-smoke-import.log
+          if-no-files-found: ignore
+          retention-days: 7
   project-dashboard-smoke:
     needs: test-selection
     if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'project-dashboard-smoke') }}
@@ -294,13 +438,31 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
-      - name: Run reusable Godot smoke test
-        uses: ./.github/actions/godot-smoke-test
+      - name: Install Godot 4.8.0 for Run reusable Godot smoke test
+        uses: chickensoft-games/setup-godot@v2
         with:
-          test_name: Project app catalogue
-          script_path: scripts/tests/project_dashboard_smoke.gd
-          pass_marker: "PROJECT_DASHBOARD_SMOKE_TEST: PASS"
-          log_name: project-dashboard-smoke.log
+          version: 4.8.0
+          use-dotnet: false
+          include-templates: false
+      - name: Set up Android platform tools for Run reusable Godot smoke test
+        uses: android-actions/setup-android@v4
+      - name: Run reusable Godot smoke test
+        env:
+          TEST_NAME: "Project app catalogue"
+          TEST_SCRIPT: scripts/tests/project_dashboard_smoke.gd
+          PASS_MARKER: "PROJECT_DASHBOARD_SMOKE_TEST: PASS"
+          TEST_LOG: project-dashboard-smoke.log
+        run: bash scripts/ci/run_godot_smoke_test.sh
+      - name: Upload smoke-test diagnostics for Run reusable Godot smoke test
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: godot-smoke-logs-${{ github.run_id }}-${{ github.run_attempt }}-project-dashboard-smoke.log
+          path: |
+            ${{ runner.temp }}/project-dashboard-smoke.log
+            godot-smoke-import.log
+          if-no-files-found: ignore
+          retention-days: 7
   product-studio-smoke:
     needs: test-selection
     if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'product-studio-smoke') }}
@@ -309,13 +471,31 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
-      - name: Run reusable Godot smoke test
-        uses: ./.github/actions/godot-smoke-test
+      - name: Install Godot 4.8.0 for Run reusable Godot smoke test
+        uses: chickensoft-games/setup-godot@v2
         with:
-          test_name: Authored Product Studio page and all four category routes
-          script_path: scripts/tests/create_product_screen_smoke.gd
-          pass_marker: "PRODUCT_STUDIO_SCENE_SMOKE_TEST: PASS"
-          log_name: product-studio-scene-smoke.log
+          version: 4.8.0
+          use-dotnet: false
+          include-templates: false
+      - name: Set up Android platform tools for Run reusable Godot smoke test
+        uses: android-actions/setup-android@v4
+      - name: Run reusable Godot smoke test
+        env:
+          TEST_NAME: "Authored Product Studio page and all four category routes"
+          TEST_SCRIPT: scripts/tests/create_product_screen_smoke.gd
+          PASS_MARKER: "PRODUCT_STUDIO_SCENE_SMOKE_TEST: PASS"
+          TEST_LOG: product-studio-scene-smoke.log
+        run: bash scripts/ci/run_godot_smoke_test.sh
+      - name: Upload smoke-test diagnostics for Run reusable Godot smoke test
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: godot-smoke-logs-${{ github.run_id }}-${{ github.run_attempt }}-product-studio-scene-smoke.log
+          path: |
+            ${{ runner.temp }}/product-studio-scene-smoke.log
+            godot-smoke-import.log
+          if-no-files-found: ignore
+          retention-days: 7
   ground-construction-smoke:
     needs: test-selection
     if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'ground-construction-smoke') }}
@@ -324,13 +504,31 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
-      - name: Run reusable Godot smoke test
-        uses: ./.github/actions/godot-smoke-test
+      - name: Install Godot 4.8.0 for Run reusable Godot smoke test
+        uses: chickensoft-games/setup-godot@v2
         with:
-          test_name: Campus ground retirement and World environment preservation
-          script_path: scripts/tests/ground_construction_smoke.gd
-          pass_marker: "GROUND_CONSTRUCTION_SMOKE_TEST: PASS"
-          log_name: ground-construction-smoke.log
+          version: 4.8.0
+          use-dotnet: false
+          include-templates: false
+      - name: Set up Android platform tools for Run reusable Godot smoke test
+        uses: android-actions/setup-android@v4
+      - name: Run reusable Godot smoke test
+        env:
+          TEST_NAME: "Campus ground retirement and World environment preservation"
+          TEST_SCRIPT: scripts/tests/ground_construction_smoke.gd
+          PASS_MARKER: "GROUND_CONSTRUCTION_SMOKE_TEST: PASS"
+          TEST_LOG: ground-construction-smoke.log
+        run: bash scripts/ci/run_godot_smoke_test.sh
+      - name: Upload smoke-test diagnostics for Run reusable Godot smoke test
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: godot-smoke-logs-${{ github.run_id }}-${{ github.run_attempt }}-ground-construction-smoke.log
+          path: |
+            ${{ runner.temp }}/ground-construction-smoke.log
+            godot-smoke-import.log
+          if-no-files-found: ignore
+          retention-days: 7
   processor-worksite-smoke:
     needs: test-selection
     if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'processor-worksite-smoke') }}
@@ -339,13 +537,31 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
-      - name: Run reusable Godot smoke test
-        uses: ./.github/actions/godot-smoke-test
+      - name: Install Godot 4.8.0 for Run reusable Godot smoke test
+        uses: chickensoft-games/setup-godot@v2
         with:
-          test_name: Processor Worksite and 3D chip preview
-          script_path: scripts/tests/processor_worksite_smoke.gd
-          pass_marker: "PROCESSOR_WORKSITE_SMOKE_TEST: PASS"
-          log_name: processor-worksite-smoke.log
+          version: 4.8.0
+          use-dotnet: false
+          include-templates: false
+      - name: Set up Android platform tools for Run reusable Godot smoke test
+        uses: android-actions/setup-android@v4
+      - name: Run reusable Godot smoke test
+        env:
+          TEST_NAME: "Processor Worksite and 3D chip preview"
+          TEST_SCRIPT: scripts/tests/processor_worksite_smoke.gd
+          PASS_MARKER: "PROCESSOR_WORKSITE_SMOKE_TEST: PASS"
+          TEST_LOG: processor-worksite-smoke.log
+        run: bash scripts/ci/run_godot_smoke_test.sh
+      - name: Upload smoke-test diagnostics for Run reusable Godot smoke test
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: godot-smoke-logs-${{ github.run_id }}-${{ github.run_attempt }}-processor-worksite-smoke.log
+          path: |
+            ${{ runner.temp }}/processor-worksite-smoke.log
+            godot-smoke-import.log
+          if-no-files-found: ignore
+          retention-days: 7
   phone-worksite-startup-visibility-smoke:
     needs: test-selection
     if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'phone-worksite-startup-visibility-smoke') }}
@@ -354,13 +570,31 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
-      - name: Run reusable Godot smoke test
-        uses: ./.github/actions/godot-smoke-test
+      - name: Install Godot 4.8.0 for Run reusable Godot smoke test
+        uses: chickensoft-games/setup-godot@v2
         with:
-          test_name: Phone Worksite startup visibility isolation
-          script_path: scripts/tests/phone_worksite_startup_visibility_smoke.gd
-          pass_marker: "PHONE_WORKSITE_STARTUP_VISIBILITY_SMOKE_TEST: PASS"
-          log_name: phone-worksite-startup-visibility-smoke.log
+          version: 4.8.0
+          use-dotnet: false
+          include-templates: false
+      - name: Set up Android platform tools for Run reusable Godot smoke test
+        uses: android-actions/setup-android@v4
+      - name: Run reusable Godot smoke test
+        env:
+          TEST_NAME: "Phone Worksite startup visibility isolation"
+          TEST_SCRIPT: scripts/tests/phone_worksite_startup_visibility_smoke.gd
+          PASS_MARKER: "PHONE_WORKSITE_STARTUP_VISIBILITY_SMOKE_TEST: PASS"
+          TEST_LOG: phone-worksite-startup-visibility-smoke.log
+        run: bash scripts/ci/run_godot_smoke_test.sh
+      - name: Upload smoke-test diagnostics for Run reusable Godot smoke test
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: godot-smoke-logs-${{ github.run_id }}-${{ github.run_attempt }}-phone-worksite-startup-visibility-smoke.log
+          path: |
+            ${{ runner.temp }}/phone-worksite-startup-visibility-smoke.log
+            godot-smoke-import.log
+          if-no-files-found: ignore
+          retention-days: 7
   camera-creation-smoke:
     needs: test-selection
     if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'camera-creation-smoke') }}
@@ -369,13 +603,31 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
-      - name: Run reusable Godot smoke test
-        uses: ./.github/actions/godot-smoke-test
+      - name: Install Godot 4.8.0 for Run reusable Godot smoke test
+        uses: chickensoft-games/setup-godot@v2
         with:
-          test_name: Camera Creation Worksite full-project smoke test
-          script_path: scripts/tests/camera_creation_worksite_smoke.gd
-          pass_marker: "CAMERA_CREATION_WORKSITE_SMOKE_TEST: PASS"
-          log_name: camera-creation-worksite-smoke.log
+          version: 4.8.0
+          use-dotnet: false
+          include-templates: false
+      - name: Set up Android platform tools for Run reusable Godot smoke test
+        uses: android-actions/setup-android@v4
+      - name: Run reusable Godot smoke test
+        env:
+          TEST_NAME: "Camera Creation Worksite full-project smoke test"
+          TEST_SCRIPT: scripts/tests/camera_creation_worksite_smoke.gd
+          PASS_MARKER: "CAMERA_CREATION_WORKSITE_SMOKE_TEST: PASS"
+          TEST_LOG: camera-creation-worksite-smoke.log
+        run: bash scripts/ci/run_godot_smoke_test.sh
+      - name: Upload smoke-test diagnostics for Run reusable Godot smoke test
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: godot-smoke-logs-${{ github.run_id }}-${{ github.run_attempt }}-camera-creation-worksite-smoke.log
+          path: |
+            ${{ runner.temp }}/camera-creation-worksite-smoke.log
+            godot-smoke-import.log
+          if-no-files-found: ignore
+          retention-days: 7
   lock-screen-designer-smoke:
     needs: test-selection
     if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'lock-screen-designer-smoke') }}
@@ -384,13 +636,31 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
-      - name: Run reusable Godot smoke test
-        uses: ./.github/actions/godot-smoke-test
+      - name: Install Godot 4.8.0 for Run reusable Godot smoke test
+        uses: chickensoft-games/setup-godot@v2
         with:
-          test_name: Hybrid lock-screen designer
-          script_path: scripts/tests/lock_screen_designer_smoke.gd
-          pass_marker: "HYBRID_LOCK_SCREEN_SMOKE_TEST: PASS"
-          log_name: lock-screen-designer-smoke.log
+          version: 4.8.0
+          use-dotnet: false
+          include-templates: false
+      - name: Set up Android platform tools for Run reusable Godot smoke test
+        uses: android-actions/setup-android@v4
+      - name: Run reusable Godot smoke test
+        env:
+          TEST_NAME: "Hybrid lock-screen designer"
+          TEST_SCRIPT: scripts/tests/lock_screen_designer_smoke.gd
+          PASS_MARKER: "HYBRID_LOCK_SCREEN_SMOKE_TEST: PASS"
+          TEST_LOG: lock-screen-designer-smoke.log
+        run: bash scripts/ci/run_godot_smoke_test.sh
+      - name: Upload smoke-test diagnostics for Run reusable Godot smoke test
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: godot-smoke-logs-${{ github.run_id }}-${{ github.run_attempt }}-lock-screen-designer-smoke.log
+          path: |
+            ${{ runner.temp }}/lock-screen-designer-smoke.log
+            godot-smoke-import.log
+          if-no-files-found: ignore
+          retention-days: 7
   phone-handset-model-smoke:
     needs: test-selection
     if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'phone-handset-model-smoke') }}
@@ -399,13 +669,31 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
-      - name: Run reusable Godot smoke test
-        uses: ./.github/actions/godot-smoke-test
+      - name: Install Godot 4.8.0 for Run reusable Godot smoke test
+        uses: chickensoft-games/setup-godot@v2
         with:
-          test_name: Shared phone handset geometry and display surface
-          script_path: scripts/tests/phone_handset_model_smoke.gd
-          pass_marker: "PHONE_HANDSET_MODEL_SMOKE_TEST: PASS"
-          log_name: phone-handset-model-smoke.log
+          version: 4.8.0
+          use-dotnet: false
+          include-templates: false
+      - name: Set up Android platform tools for Run reusable Godot smoke test
+        uses: android-actions/setup-android@v4
+      - name: Run reusable Godot smoke test
+        env:
+          TEST_NAME: "Shared phone handset geometry and display surface"
+          TEST_SCRIPT: scripts/tests/phone_handset_model_smoke.gd
+          PASS_MARKER: "PHONE_HANDSET_MODEL_SMOKE_TEST: PASS"
+          TEST_LOG: phone-handset-model-smoke.log
+        run: bash scripts/ci/run_godot_smoke_test.sh
+      - name: Upload smoke-test diagnostics for Run reusable Godot smoke test
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: godot-smoke-logs-${{ github.run_id }}-${{ github.run_attempt }}-phone-handset-model-smoke.log
+          path: |
+            ${{ runner.temp }}/phone-handset-model-smoke.log
+            godot-smoke-import.log
+          if-no-files-found: ignore
+          retention-days: 7
   xmorph-lock-screen-smoke:
     needs: test-selection
     if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'xmorph-lock-screen-smoke') }}
@@ -414,13 +702,31 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
-      - name: Run reusable Godot smoke test
-        uses: ./.github/actions/godot-smoke-test
+      - name: Install Godot 4.8.0 for Run reusable Godot smoke test
+        uses: chickensoft-games/setup-godot@v2
         with:
-          test_name: XMorph clocks, media player and notifications
-          script_path: scripts/tests/xmorph_lock_screen_assets_smoke.gd
-          pass_marker: "XMORPH_LOCK_SCREEN_ASSETS_SMOKE_TEST: PASS"
-          log_name: xmorph-lock-screen-smoke.log
+          version: 4.8.0
+          use-dotnet: false
+          include-templates: false
+      - name: Set up Android platform tools for Run reusable Godot smoke test
+        uses: android-actions/setup-android@v4
+      - name: Run reusable Godot smoke test
+        env:
+          TEST_NAME: "XMorph clocks, media player and notifications"
+          TEST_SCRIPT: scripts/tests/xmorph_lock_screen_assets_smoke.gd
+          PASS_MARKER: "XMORPH_LOCK_SCREEN_ASSETS_SMOKE_TEST: PASS"
+          TEST_LOG: xmorph-lock-screen-smoke.log
+        run: bash scripts/ci/run_godot_smoke_test.sh
+      - name: Upload smoke-test diagnostics for Run reusable Godot smoke test
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: godot-smoke-logs-${{ github.run_id }}-${{ github.run_attempt }}-xmorph-lock-screen-smoke.log
+          path: |
+            ${{ runner.temp }}/xmorph-lock-screen-smoke.log
+            godot-smoke-import.log
+          if-no-files-found: ignore
+          retention-days: 7
   home-screen-smoke:
     needs: test-selection
     if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'home-screen-smoke') }}
@@ -429,13 +735,31 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
-      - name: Run reusable Godot smoke test
-        uses: ./.github/actions/godot-smoke-test
+      - name: Install Godot 4.8.0 for Run reusable Godot smoke test
+        uses: chickensoft-games/setup-godot@v2
         with:
-          test_name: One UI home screen and app drawer
-          script_path: scripts/tests/home_screen_smoke.gd
-          pass_marker: "ONE_UI_HOME_SCREEN_SMOKE_TEST: PASS"
-          log_name: home-screen-smoke.log
+          version: 4.8.0
+          use-dotnet: false
+          include-templates: false
+      - name: Set up Android platform tools for Run reusable Godot smoke test
+        uses: android-actions/setup-android@v4
+      - name: Run reusable Godot smoke test
+        env:
+          TEST_NAME: "One UI home screen and app drawer"
+          TEST_SCRIPT: scripts/tests/home_screen_smoke.gd
+          PASS_MARKER: "ONE_UI_HOME_SCREEN_SMOKE_TEST: PASS"
+          TEST_LOG: home-screen-smoke.log
+        run: bash scripts/ci/run_godot_smoke_test.sh
+      - name: Upload smoke-test diagnostics for Run reusable Godot smoke test
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: godot-smoke-logs-${{ github.run_id }}-${{ github.run_attempt }}-home-screen-smoke.log
+          path: |
+            ${{ runner.temp }}/home-screen-smoke.log
+            godot-smoke-import.log
+          if-no-files-found: ignore
+          retention-days: 7
   world-globe-smoke:
     needs: test-selection
     if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'world-globe-smoke') }}
@@ -444,13 +768,31 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
-      - name: Run reusable Godot smoke test
-        uses: ./.github/actions/godot-smoke-test
+      - name: Install Godot 4.8.0 for Run reusable Godot smoke test
+        uses: chickensoft-games/setup-godot@v2
         with:
-          test_name: Standalone online Earth globe
-          script_path: scripts/tests/world_globe_smoke.gd
-          pass_marker: "WORLD_GLOBE_SMOKE_TEST: PASS"
-          log_name: world-globe-smoke.log
+          version: 4.8.0
+          use-dotnet: false
+          include-templates: false
+      - name: Set up Android platform tools for Run reusable Godot smoke test
+        uses: android-actions/setup-android@v4
+      - name: Run reusable Godot smoke test
+        env:
+          TEST_NAME: "Standalone online Earth globe"
+          TEST_SCRIPT: scripts/tests/world_globe_smoke.gd
+          PASS_MARKER: "WORLD_GLOBE_SMOKE_TEST: PASS"
+          TEST_LOG: world-globe-smoke.log
+        run: bash scripts/ci/run_godot_smoke_test.sh
+      - name: Upload smoke-test diagnostics for Run reusable Godot smoke test
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: godot-smoke-logs-${{ github.run_id }}-${{ github.run_attempt }}-world-globe-smoke.log
+          path: |
+            ${{ runner.temp }}/world-globe-smoke.log
+            godot-smoke-import.log
+          if-no-files-found: ignore
+          retention-days: 7
   world-grass-spawn-smoke:
     needs: test-selection
     if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'world-grass-spawn-smoke') }}
@@ -459,13 +801,31 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
-      - name: Run reusable Godot smoke test
-        uses: ./.github/actions/godot-smoke-test
+      - name: Install Godot 4.8.0 for Run reusable Godot smoke test
+        uses: chickensoft-games/setup-godot@v2
         with:
-          test_name: One AmbientCG grass PBR ground with no shrubs or alternate surfaces
-          script_path: scripts/tests/world_grass_spawn_smoke.gd
-          pass_marker: "WORLD_GRASS_SPAWN_SMOKE_TEST: PASS"
-          log_name: world-grass-spawn-smoke.log
+          version: 4.8.0
+          use-dotnet: false
+          include-templates: false
+      - name: Set up Android platform tools for Run reusable Godot smoke test
+        uses: android-actions/setup-android@v4
+      - name: Run reusable Godot smoke test
+        env:
+          TEST_NAME: "One AmbientCG grass PBR ground with no shrubs or alternate surfaces"
+          TEST_SCRIPT: scripts/tests/world_grass_spawn_smoke.gd
+          PASS_MARKER: "WORLD_GRASS_SPAWN_SMOKE_TEST: PASS"
+          TEST_LOG: world-grass-spawn-smoke.log
+        run: bash scripts/ci/run_godot_smoke_test.sh
+      - name: Upload smoke-test diagnostics for Run reusable Godot smoke test
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: godot-smoke-logs-${{ github.run_id }}-${{ github.run_attempt }}-world-grass-spawn-smoke.log
+          path: |
+            ${{ runner.temp }}/world-grass-spawn-smoke.log
+            godot-smoke-import.log
+          if-no-files-found: ignore
+          retention-days: 7
   world-rendering-optimization-smoke:
     needs: test-selection
     if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'world-rendering-optimization-smoke') }}
@@ -474,20 +834,56 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
+      - name: Install Godot 4.8.0 for Run reusable Godot smoke test
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.8.0
+          use-dotnet: false
+          include-templates: false
+      - name: Set up Android platform tools for Run reusable Godot smoke test
+        uses: android-actions/setup-android@v4
       - name: Run reusable Godot smoke test
-        uses: ./.github/actions/godot-smoke-test
+        env:
+          TEST_NAME: "Single AmbientCG grass PlaneMesh and removed legacy World ground resources"
+          TEST_SCRIPT: scripts/tests/world_rendering_optimization_smoke.gd
+          PASS_MARKER: "WORLD_RENDERING_OPTIMIZATION_SMOKE_TEST: PASS"
+          TEST_LOG: world-rendering-optimization-smoke.log
+        run: bash scripts/ci/run_godot_smoke_test.sh
+      - name: Upload smoke-test diagnostics for Run reusable Godot smoke test
+        if: always()
+        uses: actions/upload-artifact@v4
         with:
-          test_name: Single AmbientCG grass PlaneMesh and removed legacy World ground resources
-          script_path: scripts/tests/world_rendering_optimization_smoke.gd
-          pass_marker: "WORLD_RENDERING_OPTIMIZATION_SMOKE_TEST: PASS"
-          log_name: world-rendering-optimization-smoke.log
+          name: godot-smoke-logs-${{ github.run_id }}-${{ github.run_attempt }}-world-rendering-optimization-smoke.log
+          path: |
+            ${{ runner.temp }}/world-rendering-optimization-smoke.log
+            godot-smoke-import.log
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Install Godot 4.8.0 for Smoke-test World runtime startup, camera, single ground and mobile controls
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.8.0
+          use-dotnet: false
+          include-templates: false
+      - name: Set up Android platform tools for Smoke-test World runtime startup, camera, single ground and mobile controls
+        uses: android-actions/setup-android@v4
       - name: Smoke-test World runtime startup, camera, single ground and mobile controls
-        uses: ./.github/actions/godot-smoke-test
+        env:
+          TEST_NAME: "World startup creates the grass surface, visible sky, active camera and mobile controls"
+          TEST_SCRIPT: scripts/tests/world_runtime_startup_smoke.gd
+          PASS_MARKER: "WORLD_RUNTIME_STARTUP_SMOKE_TEST: PASS"
+          TEST_LOG: world-runtime-startup-smoke.log
+        run: bash scripts/ci/run_godot_smoke_test.sh
+      - name: Upload smoke-test diagnostics for Smoke-test World runtime startup, camera, single ground and mobile controls
+        if: always()
+        uses: actions/upload-artifact@v4
         with:
-          test_name: World startup creates the grass surface, visible sky, active camera and mobile controls
-          script_path: scripts/tests/world_runtime_startup_smoke.gd
-          pass_marker: "WORLD_RUNTIME_STARTUP_SMOKE_TEST: PASS"
-          log_name: world-runtime-startup-smoke.log
+          name: godot-smoke-logs-${{ github.run_id }}-${{ github.run_attempt }}-world-runtime-startup-smoke.log
+          path: |
+            ${{ runner.temp }}/world-runtime-startup-smoke.log
+            godot-smoke-import.log
+          if-no-files-found: ignore
+          retention-days: 7
   api-client-session-smoke:
     needs: test-selection
     if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'api-client-session-smoke') }}
@@ -496,13 +892,31 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
-      - name: Run reusable Godot smoke test
-        uses: ./.github/actions/godot-smoke-test
+      - name: Install Godot 4.8.0 for Run reusable Godot smoke test
+        uses: chickensoft-games/setup-godot@v2
         with:
-          test_name: Device login session persistence and expiry
-          script_path: scripts/tests/api_client_session_smoke.gd
-          pass_marker: "API_CLIENT_SESSION_SMOKE_TEST: PASS"
-          log_name: api-client-session-smoke.log
+          version: 4.8.0
+          use-dotnet: false
+          include-templates: false
+      - name: Set up Android platform tools for Run reusable Godot smoke test
+        uses: android-actions/setup-android@v4
+      - name: Run reusable Godot smoke test
+        env:
+          TEST_NAME: "Device login session persistence and expiry"
+          TEST_SCRIPT: scripts/tests/api_client_session_smoke.gd
+          PASS_MARKER: "API_CLIENT_SESSION_SMOKE_TEST: PASS"
+          TEST_LOG: api-client-session-smoke.log
+        run: bash scripts/ci/run_godot_smoke_test.sh
+      - name: Upload smoke-test diagnostics for Run reusable Godot smoke test
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: godot-smoke-logs-${{ github.run_id }}-${{ github.run_attempt }}-api-client-session-smoke.log
+          path: |
+            ${{ runner.temp }}/api-client-session-smoke.log
+            godot-smoke-import.log
+          if-no-files-found: ignore
+          retention-days: 7
   smart-cache-manager-smoke:
     needs: test-selection
     if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'smart-cache-manager-smoke') }}
@@ -511,13 +925,31 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
-      - name: Run reusable Godot smoke test
-        uses: ./.github/actions/godot-smoke-test
+      - name: Install Godot 4.8.0 for Run reusable Godot smoke test
+        uses: chickensoft-games/setup-godot@v2
         with:
-          test_name: Persistent career, asset and runtime cache regression
-          script_path: scripts/tests/digital_world_cache_smoke.gd
-          pass_marker: "DIGITAL_WORLD_CACHE_SMOKE_TEST: PASS"
-          log_name: digital-world-cache-smoke.log
+          version: 4.8.0
+          use-dotnet: false
+          include-templates: false
+      - name: Set up Android platform tools for Run reusable Godot smoke test
+        uses: android-actions/setup-android@v4
+      - name: Run reusable Godot smoke test
+        env:
+          TEST_NAME: "Persistent career, asset and runtime cache regression"
+          TEST_SCRIPT: scripts/tests/digital_world_cache_smoke.gd
+          PASS_MARKER: "DIGITAL_WORLD_CACHE_SMOKE_TEST: PASS"
+          TEST_LOG: digital-world-cache-smoke.log
+        run: bash scripts/ci/run_godot_smoke_test.sh
+      - name: Upload smoke-test diagnostics for Run reusable Godot smoke test
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: godot-smoke-logs-${{ github.run_id }}-${{ github.run_attempt }}-digital-world-cache-smoke.log
+          path: |
+            ${{ runner.temp }}/digital-world-cache-smoke.log
+            godot-smoke-import.log
+          if-no-files-found: ignore
+          retention-days: 7
   worker-character-assets-animation-smoke:
     needs: test-selection
     if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'worker-character-assets-animation-smoke') }}
@@ -526,13 +958,31 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
-      - name: Run reusable Godot smoke test
-        uses: ./.github/actions/godot-smoke-test
+      - name: Install Godot 4.8.0 for Run reusable Godot smoke test
+        uses: chickensoft-games/setup-godot@v2
         with:
-          test_name: Worker, Office Man and Office Woman assets retain their 20 shared animation clips
-          script_path: scripts/tests/worker_character_assets_animation_smoke.gd
-          pass_marker: "WORKER_CHARACTER_ASSETS_PROCEDURAL_MOTION_SMOKE_TEST: PASS"
-          log_name: worker-character-assets-animation-smoke.log
+          version: 4.8.0
+          use-dotnet: false
+          include-templates: false
+      - name: Set up Android platform tools for Run reusable Godot smoke test
+        uses: android-actions/setup-android@v4
+      - name: Run reusable Godot smoke test
+        env:
+          TEST_NAME: "Worker, Office Man and Office Woman assets retain their 20 shared animation clips"
+          TEST_SCRIPT: scripts/tests/worker_character_assets_animation_smoke.gd
+          PASS_MARKER: "WORKER_CHARACTER_ASSETS_PROCEDURAL_MOTION_SMOKE_TEST: PASS"
+          TEST_LOG: worker-character-assets-animation-smoke.log
+        run: bash scripts/ci/run_godot_smoke_test.sh
+      - name: Upload smoke-test diagnostics for Run reusable Godot smoke test
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: godot-smoke-logs-${{ github.run_id }}-${{ github.run_attempt }}-worker-character-assets-animation-smoke.log
+          path: |
+            ${{ runner.temp }}/worker-character-assets-animation-smoke.log
+            godot-smoke-import.log
+          if-no-files-found: ignore
+          retention-days: 7
   worker-model-factory-smoke:
     needs: test-selection
     if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'worker-model-factory-smoke') }}
@@ -541,13 +991,31 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
-      - name: Run reusable Godot smoke test
-        uses: ./.github/actions/godot-smoke-test
+      - name: Install Godot 4.8.0 for Run reusable Godot smoke test
+        uses: chickensoft-games/setup-godot@v2
         with:
-          test_name: Standalone Worker Model Factory, no-auth access and campus-style controls
-          script_path: scripts/tests/worker_model_factory_smoke.gd
-          pass_marker: "WORKER_MODEL_FACTORY_SMOKE_TEST: PASS"
-          log_name: worker-model-factory-smoke.log
+          version: 4.8.0
+          use-dotnet: false
+          include-templates: false
+      - name: Set up Android platform tools for Run reusable Godot smoke test
+        uses: android-actions/setup-android@v4
+      - name: Run reusable Godot smoke test
+        env:
+          TEST_NAME: "Standalone Worker Model Factory, no-auth access and campus-style controls"
+          TEST_SCRIPT: scripts/tests/worker_model_factory_smoke.gd
+          PASS_MARKER: "WORKER_MODEL_FACTORY_SMOKE_TEST: PASS"
+          TEST_LOG: worker-model-factory-smoke.log
+        run: bash scripts/ci/run_godot_smoke_test.sh
+      - name: Upload smoke-test diagnostics for Run reusable Godot smoke test
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: godot-smoke-logs-${{ github.run_id }}-${{ github.run_attempt }}-worker-model-factory-smoke.log
+          path: |
+            ${{ runner.temp }}/worker-model-factory-smoke.log
+            godot-smoke-import.log
+          if-no-files-found: ignore
+          retention-days: 7
   universal-worksite-component-smoke:
     needs: test-selection
     if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'universal-worksite-component-smoke') }}
@@ -556,13 +1024,31 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
-      - name: Run reusable Godot smoke test
-        uses: ./.github/actions/godot-smoke-test
+      - name: Install Godot 4.8.0 for Run reusable Godot smoke test
+        uses: chickensoft-games/setup-godot@v2
         with:
-          test_name: Standalone Universal Worksite Component API, responsive shell and Lab preview
-          script_path: scripts/tests/universal_worksite_component_smoke.gd
-          pass_marker: "UNIVERSAL_WORKSITE_COMPONENT_SMOKE_TEST: PASS"
-          log_name: universal-worksite-component-smoke.log
+          version: 4.8.0
+          use-dotnet: false
+          include-templates: false
+      - name: Set up Android platform tools for Run reusable Godot smoke test
+        uses: android-actions/setup-android@v4
+      - name: Run reusable Godot smoke test
+        env:
+          TEST_NAME: "Standalone Universal Worksite Component API, responsive shell and Lab preview"
+          TEST_SCRIPT: scripts/tests/universal_worksite_component_smoke.gd
+          PASS_MARKER: "UNIVERSAL_WORKSITE_COMPONENT_SMOKE_TEST: PASS"
+          TEST_LOG: universal-worksite-component-smoke.log
+        run: bash scripts/ci/run_godot_smoke_test.sh
+      - name: Upload smoke-test diagnostics for Run reusable Godot smoke test
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: godot-smoke-logs-${{ github.run_id }}-${{ github.run_attempt }}-universal-worksite-component-smoke.log
+          path: |
+            ${{ runner.temp }}/universal-worksite-component-smoke.log
+            godot-smoke-import.log
+          if-no-files-found: ignore
+          retention-days: 7
   staff-worksites-smoke:
     needs: test-selection
     if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'staff-worksites-smoke') }}
@@ -571,13 +1057,31 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
-      - name: Run reusable Godot smoke test
-        uses: ./.github/actions/godot-smoke-test
+      - name: Install Godot 4.8.0 for Run reusable Godot smoke test
+        uses: chickensoft-games/setup-godot@v2
         with:
-          test_name: Authored Staff Market and Management scenes
-          script_path: scripts/tests/staff_worksites_smoke.gd
-          pass_marker: "STAFF WORKSITES TSCN SMOKE TEST: PASS"
-          log_name: staff-worksites-smoke.log
+          version: 4.8.0
+          use-dotnet: false
+          include-templates: false
+      - name: Set up Android platform tools for Run reusable Godot smoke test
+        uses: android-actions/setup-android@v4
+      - name: Run reusable Godot smoke test
+        env:
+          TEST_NAME: "Authored Staff Market and Management scenes"
+          TEST_SCRIPT: scripts/tests/staff_worksites_smoke.gd
+          PASS_MARKER: "STAFF WORKSITES TSCN SMOKE TEST: PASS"
+          TEST_LOG: staff-worksites-smoke.log
+        run: bash scripts/ci/run_godot_smoke_test.sh
+      - name: Upload smoke-test diagnostics for Run reusable Godot smoke test
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: godot-smoke-logs-${{ github.run_id }}-${{ github.run_attempt }}-staff-worksites-smoke.log
+          path: |
+            ${{ runner.temp }}/staff-worksites-smoke.log
+            godot-smoke-import.log
+          if-no-files-found: ignore
+          retention-days: 7
   main-scene-startup:
     needs: test-selection
     if: ${{ needs.test-selection.outputs.run_main_scene == 'true' }}
