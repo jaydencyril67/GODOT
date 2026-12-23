@@ -447,6 +447,7 @@ func set_floor_change_mode(ground_id: String) -> bool:
 	if is_instance_valid(floor_controls_layer):
 		floor_controls_layer.visible = true
 	set_meta("selected_floor_ground_id", _selected_floor_ground_id)
+	set_meta("floor_change_mode_armed", true)
 	_update_floor_change_button_state()
 	return true
 
@@ -480,6 +481,8 @@ func _update_floor_change_button_state() -> void:
 	if can_change_floor:
 		var plot_id := str(current_plot.get_meta("plot_id", current_plot.name))
 		_change_floor_button.tooltip_text = "Apply this floor finish to %s." % plot_id
+	elif _selected_floor_ground_id.is_empty():
+		_change_floor_button.tooltip_text = "Select a floor finish in Plot Worksite to enable another change."
 	else:
 		_change_floor_button.tooltip_text = "Enter a plot to enable floor changes."
 
@@ -504,6 +507,16 @@ func _on_change_floor_button_pressed() -> void:
 	current_plot.set_meta("floor_finish_changed", true)
 	set_meta("last_floor_changed_plot_id", plot_id)
 	set_meta("last_floor_changed_ground_id", _selected_floor_ground_id)
+
+	# A selected finish is a one-plot action. Clear and hide it immediately
+	# after a successful change; another plot requires a fresh Worksite choice.
+	_selected_floor_ground_id = ""
+	set_meta("selected_floor_ground_id", "")
+	set_meta("floor_change_mode_armed", false)
+	_floor_change_panel.visible = false
+	var floor_controls_layer := get_node_or_null("WorldFloorChangeControls") as CanvasLayer
+	if is_instance_valid(floor_controls_layer):
+		floor_controls_layer.visible = false
 	_update_floor_change_button_state()
 
 
