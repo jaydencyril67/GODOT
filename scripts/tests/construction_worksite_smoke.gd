@@ -31,7 +31,7 @@ func _run_test() -> void:
 	if header == null or header.text != "CONSTRUCTION WORKSITE" or back_button == null:
 		_fail("The page header or Back to World button is missing.")
 		return
-	var primary_button := page.get_node_or_null("ContentMargin/PageLayout/WorksiteGrid/FenceCard/CardContent/OpenWorksiteButton") as Button
+	var primary_button := page.get_node_or_null("ContentMargin/PageLayout/WorksiteGrid/BuildingCard/CardContent/OpenWorksiteButton") as Button
 	if primary_button == null or back_button.get_theme_stylebox("normal") != primary_button.get_theme_stylebox("normal") or back_button.get_theme_stylebox("hover") != primary_button.get_theme_stylebox("hover") or back_button.get_theme_stylebox("pressed") != primary_button.get_theme_stylebox("pressed"):
 		_fail("Back to World must use the same normal, hover and pressed button design as the worksite actions.")
 		return
