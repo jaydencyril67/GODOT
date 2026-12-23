@@ -70,4 +70,4 @@ The DigitalWorld Godot Checks GitHub Actions workflow imports the project and sm
 
 The ten-level headquarters progression and its associated building/rent economy are no longer part of the career. World is the current 3D environment; career features remain accessible through the phone launcher. Products, Marketing, Media, and Statistics have phone entry screens ready for their future feature implementations.
 
-The R&D workflow uses the existing technology components as its research catalogue. The 3D campus and other workspaces are built with Godot-native nodes and materials.
+The R&D workflow uses the existing technology components as its research catalogue. The 3D World and other workspaces are built with Godot-native nodes and materials.
