@@ -245,6 +245,25 @@ func _build_controls() -> void:
 
 
 
+func set_world_controls_visible(controls_visible: bool) -> void:
+	# CanvasLayer visibility is independent of its Node3D parent. Explicitly
+	# control this layer whenever another full-screen page covers the World.
+	var controls_layer := get_node_or_null("WorldControlsLayer") as CanvasLayer
+	if not is_instance_valid(controls_layer):
+		push_warning("[World] WorldControlsLayer is unavailable.")
+		return
+	controls_layer.visible = controls_visible
+	if not controls_visible:
+		move_axis = Vector2.ZERO
+		sprinting = false
+		if is_instance_valid(run_button):
+			run_button.set_pressed_no_signal(false)
+		if is_instance_valid(joystick):
+			joystick.axis = Vector2.ZERO
+			joystick.knob_position = joystick.size * 0.5
+			joystick.queue_redraw()
+
+
 func _ensure_movement_input_actions() -> void:
 	var bindings := {
 		"move_left": KEY_A,
