@@ -39,6 +39,7 @@ func _run_test() -> void:
 	var floor_previous_button := floor_selector.get_node_or_null("PreviousFloorSurfaceButton") as Button if floor_selector != null else null
 	var floor_heading := floor_selector.get_node_or_null("FloorSurfaceHeading") as Label if floor_selector != null else null
 	var floor_next_button := floor_selector.get_node_or_null("NextFloorSurfaceButton") as Button if floor_selector != null else null
+	var floor_select_button := controls_host.get_node_or_null("SelectFloorSurfaceButton") as Button if controls_host != null else null
 	var gate_selector := controls_host.get_node_or_null("GateTypeSelector") as HBoxContainer if controls_host != null else null
 	var gate_previous_button := gate_selector.get_node_or_null("PreviousGateTypeButton") as Button if gate_selector != null else null
 	var gate_heading := gate_selector.get_node_or_null("GateTypeHeading") as Label if gate_selector != null else null
@@ -54,7 +55,7 @@ func _run_test() -> void:
 	if background == null or workspace == null or preview_region == null or controls_region == null or section_heading == null or section_counter == null or controls_host == null:
 		_fail("The Plot Worksite must contain its background, preview, controls region, section header and controls host.")
 		return
-	if floor_selector == null or floor_previous_button == null or floor_heading == null or floor_next_button == null:
+	if floor_selector == null or floor_previous_button == null or floor_heading == null or floor_next_button == null or floor_select_button == null:
 		_fail("The authored floor surface selector and its controls are missing.")
 		return
 	if gate_selector == null or gate_previous_button == null or gate_heading == null or gate_next_button == null:
@@ -72,16 +73,16 @@ func _run_test() -> void:
 	if workspace.get_child_count() != 2 or workspace.get_child(0) != preview_region or workspace.get_child(1) != controls_region:
 		_fail("The workspace must remain split into exactly the preview and controls regions.")
 		return
-	if preview_region.get_child_count() != 0 or controls_host.get_child_count() != 3:
-		_fail("The preview must remain empty and the controls host must contain exactly the three authored selectors.")
+	if preview_region.get_child_count() != 0 or controls_host.get_child_count() != 4:
+		_fail("The preview must remain empty and the controls host must contain the three selectors plus the authored floor Select button.")
 		return
-	if floor_selector.get_parent() != controls_host or gate_selector.get_parent() != controls_host or fence_selector.get_parent() != controls_host:
+	if floor_selector.get_parent() != controls_host or gate_selector.get_parent() != controls_host or fence_selector.get_parent() != controls_host or floor_select_button.get_parent() != controls_host:
 		_fail("All three selectors must be authored directly inside PlotSectionContentHost.")
 		return
 	if section_heading.text != "FENCE" or section_counter.text != "01  /  03":
 		_fail("The Plot Worksite must open on FENCE and show the first of three sections.")
 		return
-	if not fence_selector.visible or gate_selector.visible or floor_selector.visible:
+	if not fence_selector.visible or gate_selector.visible or floor_selector.visible or floor_select_button.visible:
 		_fail("Only the Fence selector must be visible when Plot Worksite opens on FENCE.")
 		return
 	if not _check_selector(fence_selector, fence_previous_button, fence_heading, fence_next_button, "Wood", 0, 4, "Fence"):
@@ -139,12 +140,16 @@ func _run_test() -> void:
 	page.floor_surface_changed.connect(func(surface_name: String, _surface_index: int) -> void:
 		changed_floor_surfaces.append(surface_name)
 	)
+	var selected_floor_surfaces: Array[String] = []
+	page.floor_surface_selected.connect(func(surface_name: String, _surface_index: int) -> void:
+		selected_floor_surfaces.append(surface_name)
+	)
 
 	next_button.pressed.emit()
 	if section_heading.text != "GATE" or section_counter.text != "02  /  03" or previous_button.disabled or next_button.disabled:
 		_fail("Next must navigate from FENCE to GATE and update the section header.")
 		return
-	if not gate_selector.visible or fence_selector.visible or floor_selector.visible:
+	if not gate_selector.visible or fence_selector.visible or floor_selector.visible or floor_select_button.visible:
 		_fail("Only the Gate selector must be visible in the GATE section.")
 		return
 	if not _check_selector(gate_selector, gate_previous_button, gate_heading, gate_next_button, "Wood", 0, 4, "Gate"):
@@ -181,7 +186,7 @@ func _run_test() -> void:
 	if section_heading.text != "FLOOR" or section_counter.text != "03  /  03" or not next_button.disabled:
 		_fail("Next must navigate from GATE to FLOOR and disable at the final section.")
 		return
-	if not floor_selector.visible or gate_selector.visible or fence_selector.visible:
+	if not floor_selector.visible or gate_selector.visible or fence_selector.visible or not floor_select_button.visible:
 		_fail("Only the Floor selector must be visible in the FLOOR section.")
 		return
 	if not _check_selector_center(floor_selector, controls_host, "Floor"):
@@ -189,9 +194,11 @@ func _run_test() -> void:
 	floor_next_button.pressed.emit()
 	if not _check_selector(floor_selector, floor_previous_button, floor_heading, floor_next_button, "CONCRETE", 1, 3, "Floor"):
 		return
+	floor_select_button.pressed.emit()
 	floor_next_button.pressed.emit()
 	if not _check_selector(floor_selector, floor_previous_button, floor_heading, floor_next_button, "INTERLOCK", 2, 3, "Floor"):
 		return
+	floor_select_button.pressed.emit()
 	floor_next_button.pressed.emit()
 	if floor_heading.text != "INTERLOCK":
 		_fail("Floor selection must not move beyond INTERLOCK.")
@@ -206,6 +213,9 @@ func _run_test() -> void:
 		return
 	if changed_floor_surfaces != ["CONCRETE", "INTERLOCK", "CONCRETE", "GRASS"]:
 		_fail("Floor surface changes must emit the matching names in order.")
+		return
+	if selected_floor_surfaces != ["CONCRETE", "INTERLOCK"]:
+		_fail("The Floor Select button must emit the currently displayed finish without changing it.")
 		return
 
 	previous_button.pressed.emit()
