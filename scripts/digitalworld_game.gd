@@ -946,7 +946,7 @@ func _open_plot_worksite_from_construction() -> void:
 
 func _on_plot_floor_surface_selected(surface_name: String, _surface_index: int) -> void:
 	var ground_id := ""
-	match surface_name.to_upper():
+	match surface_name.strip_edges().to_upper():
 		"GRASS":
 			ground_id = "natural_grass"
 		"CONCRETE":
