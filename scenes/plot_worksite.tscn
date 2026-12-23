@@ -239,6 +239,7 @@ script = ExtResource("3_glass_arrow")
 points_right = true
 
 [node name="SelectFloorSurfaceButton" type="Button" parent="PlotWorksite/ContentMargin/PageLayout/PlotWorksiteWorkspace/PlotControlsRegion/PlotSectionContentHost"]
+metadata/button_visual_design = "plot_worksite_glass_panel"
 custom_minimum_size = Vector2(120, 48)
 layout_mode = 1
 anchors_preset = 8
@@ -256,7 +257,9 @@ visible = false
 focus_mode = 0
 text = "SELECT"
 theme_override_font_sizes/font_size = 15
-theme_override_colors/font_color = Color(0.94902, 0.929412, 0.894118, 1)
+theme_override_colors/font_color = Color(0.945098, 0.933333, 0.910784, 1)
+theme_override_colors/font_hover_color = Color(1, 1, 1, 1)
+theme_override_colors/font_pressed_color = Color(0.94902, 0.85098, 0.713725, 1)
 theme_override_styles/normal = SubResource("PlotWorksiteButtonNormal")
 theme_override_styles/hover = SubResource("PlotWorksiteButtonHover")
 theme_override_styles/pressed = SubResource("PlotWorksiteButtonPressed")
