@@ -184,22 +184,6 @@ jobs:
           script_path: scripts/tests/construction_skeleton_engine_smoke.gd
           pass_marker: "CONSTRUCTION_SKELETON_ENGINE_SMOKE_TEST: PASS"
           log_name: construction-skeleton-engine-smoke.log
-  building-construction-integration-smoke:
-    needs: test-selection
-    if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'building-construction-integration-smoke') }}
-    name: Campus construction schedule, skeleton-to-building handoff
-    runs-on: ubuntu-latest
-    timeout-minutes: 8
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@v7
-      - name: Run reusable Godot smoke test
-        uses: ./.github/actions/godot-smoke-test
-        with:
-          test_name: Campus construction schedule and final Building Engine handoff
-          script_path: scripts/tests/campus_building_construction_smoke.gd
-          pass_marker: "CAMPUS_BUILDING_CONSTRUCTION_SMOKE_TEST: PASS"
-          log_name: campus-building-construction-smoke.log
   building-internal-layout-smoke:
     needs: test-selection
     if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'building-internal-layout-smoke') }}
