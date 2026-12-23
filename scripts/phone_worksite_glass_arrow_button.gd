@@ -2,10 +2,14 @@ extends Button
 class_name WorksiteGlassArrowButton
 
 @export var points_right := true
+@export var show_arrow := true
+@export var caption := ""
+@export var caption_font_size := 14
+@export var button_diameter := 54.0
 
 func _ready() -> void:
 	focus_mode = Control.FOCUS_NONE
-	custom_minimum_size = Vector2(54, 54)
+	custom_minimum_size = Vector2.ONE * button_diameter
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	queue_redraw()
 	mouse_entered.connect(queue_redraw)
@@ -23,10 +27,25 @@ func _draw() -> void:
 	draw_circle(centre, radius, fill)
 	draw_arc(centre, radius - 1.0, PI * 1.08, PI * 1.92, 48, Color(0.94, 0.91, 0.84, 0.78), 1.5, true)
 	draw_arc(centre, radius - 1.5, -PI * 0.08, PI * 0.88, 48, Color(0.79, 0.61, 0.35, 0.36), 1.0, true)
-	var direction := 1.0 if points_right else -1.0
-	var tip := centre + Vector2(direction * 7.0, 0)
-	var upper := centre + Vector2(-direction * 4.5, -7.0)
-	var lower := centre + Vector2(-direction * 4.5, 7.0)
-	draw_line(upper, tip, Color("#F2EDE4"), 2.8, true)
-	draw_line(tip, lower, Color("#F2EDE4"), 2.8, true)
-	draw_line(centre + Vector2(-direction * 5.0, 0), centre + Vector2(direction * 6.0, 0), Color("#F2EDE4"), 2.8, true)
+
+	if show_arrow:
+		var direction := 1.0 if points_right else -1.0
+		var tip := centre + Vector2(direction * 7.0, 0)
+		var upper := centre + Vector2(-direction * 4.5, -7.0)
+		var lower := centre + Vector2(-direction * 4.5, 7.0)
+		draw_line(upper, tip, Color("#F2EDE4"), 2.8, true)
+		draw_line(tip, lower, Color("#F2EDE4"), 2.8, true)
+		draw_line(centre + Vector2(-direction * 5.0, 0), centre + Vector2(direction * 6.0, 0), Color("#F2EDE4"), 2.8, true)
+	elif not caption.is_empty():
+		var font := get_theme_font("font")
+		var text_size := font.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1.0, caption_font_size)
+		var baseline_y := centre.y + (font.get_ascent(caption_font_size) - font.get_descent(caption_font_size)) * 0.5
+		draw_string(
+			font,
+			Vector2(centre.x - text_size.x * 0.5, baseline_y),
+			caption,
+			HORIZONTAL_ALIGNMENT_LEFT,
+			-1.0,
+			caption_font_size,
+			Color("#F2EDE4")
+		)
