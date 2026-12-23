@@ -836,9 +836,9 @@ func _open_create_from_world() -> void:
 	local_world_tool.set_physics_process(false)
 	_show_create_scene()
 	if is_instance_valid(create_ui_layer) and create_ui_layer.is_visible_in_tree():
-		# The World owns its own CanvasLayer controls. Hide the whole World while
-		# the Product Studio is open so its Back, joystick, Jump and Run controls
-		# cannot remain drawn over this separate screen.
+		# CanvasLayer controls do not inherit Node3D visibility. Hide the
+		# World-owned HUD explicitly as well as the 3D World itself.
+		local_world_tool.call("set_world_controls_visible", false)
 		local_world_tool.hide()
 	else:
 		local_world_tool.set_process_input(true)
@@ -854,6 +854,7 @@ func _return_to_world_from_create() -> void:
 	current_screen = "world"
 	if is_instance_valid(local_world_tool):
 		local_world_tool.show()
+		local_world_tool.call("set_world_controls_visible", true)
 		local_world_tool.set_process_input(true)
 		local_world_tool.set_physics_process(true)
 		if not OS.has_feature("mobile"):
