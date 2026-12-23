@@ -14,6 +14,7 @@ from pathlib import Path
 ALL_TEST_JOBS = (
     "camera-worksite-smoke",
     "construction-worksite-layout-smoke",
+    "plot-worksite-layout-smoke",
     "building-worksite-square-only-smoke",
     "facade-opening-clearance-smoke",
     "building-internal-layout-smoke",
@@ -67,6 +68,11 @@ RULES: dict[str, tuple[str, ...]] = {
         "scenes/construction_worksite.tscn",
         "scripts/construction_worksite.gd",
         "scripts/tests/construction_worksite_smoke.gd",
+    ),
+    "plot-worksite-layout-smoke": (
+        "scripts/world/plot_worksite.gd",
+        "scenes/plot_worksite.tscn",
+        "scripts/tests/plot_worksite_smoke.gd",
     ),
     "building-worksite-square-only-smoke": (
         "scripts/world/building_cost_engine.gd",
@@ -632,6 +638,10 @@ def run_self_tests() -> None:
         (
             ["scripts/tests/construction_worksite_smoke.gd"],
             {"construction-worksite-layout-smoke"},
+        ),
+        (
+            ["scripts/world/plot_worksite.gd", "scenes/plot_worksite.tscn", "scripts/tests/plot_worksite_smoke.gd"],
+            {"plot-worksite-layout-smoke"},
         ),
         (
             ["scenes/construction_worksite.tscn", "scripts/construction_worksite.gd"],
