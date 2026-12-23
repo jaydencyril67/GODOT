@@ -191,6 +191,11 @@ func _run_test() -> void:
 		return
 	if not _check_selector_center(floor_selector, controls_host, "Floor"):
 		return
+	var floor_selector_rect := floor_selector.get_global_rect()
+	var floor_select_rect := floor_select_button.get_global_rect()
+	if absf(floor_selector_rect.get_center().x - floor_select_rect.get_center().x) > 2.0 or floor_select_rect.position.y < floor_selector_rect.position.y + floor_selector_rect.size.y:
+		_fail("The Floor Select button must be centered directly below the Floor option row.")
+		return
 	floor_next_button.pressed.emit()
 	if not _check_selector(floor_selector, floor_previous_button, floor_heading, floor_next_button, "CONCRETE", 1, 3, "Floor"):
 		return
