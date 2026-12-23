@@ -313,6 +313,13 @@ func _run_smoke_test() -> void:
 	if floor_controls == null or floor_panel == null or floor_label == null or change_floor_button == null or floor_panel.visible:
 		_fail("The authored World floor-change panel must exist and start hidden.")
 		return
+	if change_floor_button.get_meta("button_visual_design", "") != "plot_worksite_glass_panel":
+		_fail("The World Change button must use the same rounded glass-panel design as Worksite Select.")
+		return
+	var change_floor_style := change_floor_button.get_theme_stylebox("normal") as StyleBoxFlat
+	if change_floor_style == null or change_floor_style.corner_radius_top_left != 11 or change_floor_style.border_width_left != 1 or change_floor_style.border_width_top != 2:
+		_fail("The World Change button must keep the same rounded, clearly bordered panel treatment.")
+		return
 	if not bool(_world.call("set_floor_change_mode", "concrete_ground")) or not floor_controls.visible or not floor_panel.visible or floor_label.text != "CONCRETE":
 		_fail("Selecting Concrete must reveal the authored World floor-change control.")
 		return
@@ -347,8 +354,18 @@ func _run_smoke_test() -> void:
 		return
 	if str(plot_one_ground.get_meta("ground_type", "")) != "concrete_ground" or str(plot_two_ground.get_meta("ground_type", "natural_grass")) != "natural_grass":
 		_fail("A Concrete floor change must affect only the plot the player is standing inside.")
+		return
+	if floor_controls.visible or floor_panel.visible or not change_floor_button.disabled or not str(_world.get("_selected_floor_ground_id")).is_empty() or bool(_world.get_meta("floor_change_mode_armed", true)):
+		_fail("After one successful plot change, the Change control must disappear and the selected finish must be consumed.")
+		return
+	if not bool(_world.call("transport_to_world_plot", 1)):
+		_fail("World must still allow travel to another plot after the one-time floor change.")
+		return
+	if floor_controls.visible or floor_panel.visible or not change_floor_button.disabled or str(plot_two_ground.get_meta("ground_type", "natural_grass")) != "natural_grass":
+		_fail("A second plot must remain unchanged until a new finish is selected in Plot Worksite.")
+		return
 
-	if not bool(_world.call("set_floor_change_mode", "interlock_tiles")) or floor_label.text != "INTERLOCK":
+	if not bool(_world.call("set_floor_change_mode", "interlock_tiles")) or floor_label.text != "INTERLOCK" or not floor_controls.visible or not floor_panel.visible:
 		_fail("Selecting Interlock must update the active World floor finish.")
 		return
 	if not bool(_world.call("transport_to_world_plot", 1)):
@@ -367,6 +384,9 @@ func _run_smoke_test() -> void:
 		return
 	if str(plot_one_ground.get_meta("ground_type", "")) != "concrete_ground" or str(plot_two_ground.get_meta("ground_type", "")) != "interlock_tiles" or str(plot_three_ground.get_meta("ground_type", "natural_grass")) != "natural_grass":
 		_fail("Interlock must change only Plot_02 while preserving the finish on the first and third plots.")
+		return
+	if floor_controls.visible or floor_panel.visible or not change_floor_button.disabled or not str(_world.get("_selected_floor_ground_id")).is_empty():
+		_fail("The second successful change must also consume its selection and hide the Change control.")
 		return
 
 	player.global_position = Vector3.ZERO
