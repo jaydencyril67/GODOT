@@ -1,0 +1,317 @@
+[gd_scene load_steps=10 format=3]
+
+[sub_resource type="StandardMaterial3D" id="BoardClay"]
+albedo_color = Color(0.78, 0.79, 0.8, 1)
+roughness = 0.94
+metallic = 0.0
+
+[sub_resource type="StandardMaterial3D" id="RailClay"]
+albedo_color = Color(0.7, 0.72, 0.74, 1)
+roughness = 0.95
+metallic = 0.0
+
+[sub_resource type="StandardMaterial3D" id="PostClay"]
+albedo_color = Color(0.74, 0.76, 0.77, 1)
+roughness = 0.94
+metallic = 0.0
+
+[sub_resource type="StandardMaterial3D" id="CapClay"]
+albedo_color = Color(0.82, 0.83, 0.84, 1)
+roughness = 0.93
+metallic = 0.0
+
+[sub_resource type="BoxMesh" id="BoardMesh"]
+material = SubResource("BoardClay")
+size = Vector3(0.13, 1.72, 0.045)
+
+[sub_resource type="BoxMesh" id="RailMesh"]
+material = SubResource("RailClay")
+size = Vector3(3.86, 0.105, 0.075)
+
+[sub_resource type="BoxMesh" id="TopCapMesh"]
+material = SubResource("CapClay")
+size = Vector3(4.16, 0.085, 0.12)
+
+[sub_resource type="CylinderMesh" id="PostMesh"]
+material = SubResource("PostClay")
+top_radius = 0.11
+bottom_radius = 0.11
+height = 2.02
+radial_segments = 8
+rings = 1
+
+[sub_resource type="CylinderMesh" id="PostCapMesh"]
+material = SubResource("CapClay")
+top_radius = 0.073
+bottom_radius = 0.125
+height = 0.12
+radial_segments = 8
+rings = 1
+
+[node name="WoodenFenceStep1" type="Node3D"]
+
+[node name="FenceGeometry" type="Node3D" parent="."]
+
+[node name="Posts" type="Node3D" parent="FenceGeometry"]
+
+[node name="Post_Left" type="MeshInstance3D" parent="FenceGeometry/Posts"]
+position = Vector3(-1.980, 1.01, 0)
+rotation_degrees = Vector3(0, 22.5, 0)
+mesh = SubResource("PostMesh")
+cast_shadow = 0
+gi_mode = 0
+
+[node name="PostCap_Left" type="MeshInstance3D" parent="FenceGeometry/Posts"]
+position = Vector3(-1.980, 2.08, 0)
+rotation_degrees = Vector3(0, 22.5, 0)
+mesh = SubResource("PostCapMesh")
+cast_shadow = 0
+gi_mode = 0
+
+[node name="Post_Right" type="MeshInstance3D" parent="FenceGeometry/Posts"]
+position = Vector3(1.980, 1.01, 0)
+rotation_degrees = Vector3(0, 22.5, 0)
+mesh = SubResource("PostMesh")
+cast_shadow = 0
+gi_mode = 0
+
+[node name="PostCap_Right" type="MeshInstance3D" parent="FenceGeometry/Posts"]
+position = Vector3(1.980, 2.08, 0)
+rotation_degrees = Vector3(0, 22.5, 0)
+mesh = SubResource("PostCapMesh")
+cast_shadow = 0
+gi_mode = 0
+
+[node name="RearRails" type="Node3D" parent="FenceGeometry"]
+
+[node name="Lower_Rail" type="MeshInstance3D" parent="FenceGeometry/RearRails"]
+position = Vector3(0, 0.400, 0.055)
+mesh = SubResource("RailMesh")
+cast_shadow = 0
+gi_mode = 0
+
+[node name="Middle_Rail" type="MeshInstance3D" parent="FenceGeometry/RearRails"]
+position = Vector3(0, 0.960, 0.055)
+mesh = SubResource("RailMesh")
+cast_shadow = 0
+gi_mode = 0
+
+[node name="Upper_Rail" type="MeshInstance3D" parent="FenceGeometry/RearRails"]
+position = Vector3(0, 1.520, 0.055)
+mesh = SubResource("RailMesh")
+cast_shadow = 0
+gi_mode = 0
+
+[node name="VerticalBoards" type="Node3D" parent="FenceGeometry"]
+
+[node name="Board_1" type="MeshInstance3D" parent="FenceGeometry/VerticalBoards"]
+position = Vector3(-1.85000, 0.91500, -0.06)
+rotation_degrees = Vector3(0, 0, -0.120)
+scale = Vector3(1.000, 1.00000, 1)
+mesh = SubResource("BoardMesh")
+cast_shadow = 0
+gi_mode = 0
+
+[node name="Board_2" type="MeshInstance3D" parent="FenceGeometry/VerticalBoards"]
+position = Vector3(-1.68913, 0.92500, -0.06)
+rotation_degrees = Vector3(0, 0, 0.080)
+scale = Vector3(0.985, 1.01163, 1)
+mesh = SubResource("BoardMesh")
+cast_shadow = 0
+gi_mode = 0
+
+[node name="Board_3" type="MeshInstance3D" parent="FenceGeometry/VerticalBoards"]
+position = Vector3(-1.52826, 0.91000, -0.06)
+rotation_degrees = Vector3(0, 0, -0.050)
+scale = Vector3(1.015, 0.99419, 1)
+mesh = SubResource("BoardMesh")
+cast_shadow = 0
+gi_mode = 0
+
+[node name="Board_4" type="MeshInstance3D" parent="FenceGeometry/VerticalBoards"]
+position = Vector3(-1.36739, 0.92000, -0.06)
+rotation_degrees = Vector3(0, 0, 0.100)
+scale = Vector3(0.995, 1.00581, 1)
+mesh = SubResource("BoardMesh")
+cast_shadow = 0
+gi_mode = 0
+
+[node name="Board_5" type="MeshInstance3D" parent="FenceGeometry/VerticalBoards"]
+position = Vector3(-1.20652, 0.90500, -0.06)
+rotation_degrees = Vector3(0, 0, -0.080)
+scale = Vector3(1.010, 0.98837, 1)
+mesh = SubResource("BoardMesh")
+cast_shadow = 0
+gi_mode = 0
+
+[node name="Board_6" type="MeshInstance3D" parent="FenceGeometry/VerticalBoards"]
+position = Vector3(-1.04565, 0.93000, -0.06)
+rotation_degrees = Vector3(0, 0, 0.030)
+scale = Vector3(0.990, 1.01744, 1)
+mesh = SubResource("BoardMesh")
+cast_shadow = 0
+gi_mode = 0
+
+[node name="Board_7" type="MeshInstance3D" parent="FenceGeometry/VerticalBoards"]
+position = Vector3(-0.88478, 0.91500, -0.06)
+rotation_degrees = Vector3(0, 0, -0.120)
+scale = Vector3(1.000, 1.00000, 1)
+mesh = SubResource("BoardMesh")
+cast_shadow = 0
+gi_mode = 0
+
+[node name="Board_8" type="MeshInstance3D" parent="FenceGeometry/VerticalBoards"]
+position = Vector3(-0.72391, 0.91000, -0.06)
+rotation_degrees = Vector3(0, 0, 0.080)
+scale = Vector3(0.985, 0.99419, 1)
+mesh = SubResource("BoardMesh")
+cast_shadow = 0
+gi_mode = 0
+
+[node name="Board_9" type="MeshInstance3D" parent="FenceGeometry/VerticalBoards"]
+position = Vector3(-0.56304, 0.92500, -0.06)
+rotation_degrees = Vector3(0, 0, -0.050)
+scale = Vector3(1.015, 1.01163, 1)
+mesh = SubResource("BoardMesh")
+cast_shadow = 0
+gi_mode = 0
+
+[node name="Board_10" type="MeshInstance3D" parent="FenceGeometry/VerticalBoards"]
+position = Vector3(-0.40217, 0.91500, -0.06)
+rotation_degrees = Vector3(0, 0, 0.100)
+scale = Vector3(0.995, 1.00000, 1)
+mesh = SubResource("BoardMesh")
+cast_shadow = 0
+gi_mode = 0
+
+[node name="Board_11" type="MeshInstance3D" parent="FenceGeometry/VerticalBoards"]
+position = Vector3(-0.24130, 0.90500, -0.06)
+rotation_degrees = Vector3(0, 0, -0.080)
+scale = Vector3(1.010, 0.98837, 1)
+mesh = SubResource("BoardMesh")
+cast_shadow = 0
+gi_mode = 0
+
+[node name="Board_12" type="MeshInstance3D" parent="FenceGeometry/VerticalBoards"]
+position = Vector3(-0.08043, 0.92000, -0.06)
+rotation_degrees = Vector3(0, 0, 0.030)
+scale = Vector3(0.990, 1.00581, 1)
+mesh = SubResource("BoardMesh")
+cast_shadow = 0
+gi_mode = 0
+
+[node name="Board_13" type="MeshInstance3D" parent="FenceGeometry/VerticalBoards"]
+position = Vector3(0.08043, 0.93000, -0.06)
+rotation_degrees = Vector3(0, 0, -0.120)
+scale = Vector3(1.000, 1.01744, 1)
+mesh = SubResource("BoardMesh")
+cast_shadow = 0
+gi_mode = 0
+
+[node name="Board_14" type="MeshInstance3D" parent="FenceGeometry/VerticalBoards"]
+position = Vector3(0.24130, 0.91000, -0.06)
+rotation_degrees = Vector3(0, 0, 0.080)
+scale = Vector3(0.985, 0.99419, 1)
+mesh = SubResource("BoardMesh")
+cast_shadow = 0
+gi_mode = 0
+
+[node name="Board_15" type="MeshInstance3D" parent="FenceGeometry/VerticalBoards"]
+position = Vector3(0.40217, 0.91500, -0.06)
+rotation_degrees = Vector3(0, 0, -0.050)
+scale = Vector3(1.015, 1.00000, 1)
+mesh = SubResource("BoardMesh")
+cast_shadow = 0
+gi_mode = 0
+
+[node name="Board_16" type="MeshInstance3D" parent="FenceGeometry/VerticalBoards"]
+position = Vector3(0.56304, 0.92500, -0.06)
+rotation_degrees = Vector3(0, 0, 0.100)
+scale = Vector3(0.995, 1.01163, 1)
+mesh = SubResource("BoardMesh")
+cast_shadow = 0
+gi_mode = 0
+
+[node name="Board_17" type="MeshInstance3D" parent="FenceGeometry/VerticalBoards"]
+position = Vector3(0.72391, 0.90500, -0.06)
+rotation_degrees = Vector3(0, 0, -0.080)
+scale = Vector3(1.010, 0.98837, 1)
+mesh = SubResource("BoardMesh")
+cast_shadow = 0
+gi_mode = 0
+
+[node name="Board_18" type="MeshInstance3D" parent="FenceGeometry/VerticalBoards"]
+position = Vector3(0.88478, 0.92000, -0.06)
+rotation_degrees = Vector3(0, 0, 0.030)
+scale = Vector3(0.990, 1.00581, 1)
+mesh = SubResource("BoardMesh")
+cast_shadow = 0
+gi_mode = 0
+
+[node name="Board_19" type="MeshInstance3D" parent="FenceGeometry/VerticalBoards"]
+position = Vector3(1.04565, 0.91500, -0.06)
+rotation_degrees = Vector3(0, 0, -0.120)
+scale = Vector3(1.000, 1.00000, 1)
+mesh = SubResource("BoardMesh")
+cast_shadow = 0
+gi_mode = 0
+
+[node name="Board_20" type="MeshInstance3D" parent="FenceGeometry/VerticalBoards"]
+position = Vector3(1.20652, 0.93000, -0.06)
+rotation_degrees = Vector3(0, 0, 0.080)
+scale = Vector3(0.985, 1.01744, 1)
+mesh = SubResource("BoardMesh")
+cast_shadow = 0
+gi_mode = 0
+
+[node name="Board_21" type="MeshInstance3D" parent="FenceGeometry/VerticalBoards"]
+position = Vector3(1.36739, 0.91000, -0.06)
+rotation_degrees = Vector3(0, 0, -0.050)
+scale = Vector3(1.015, 0.99419, 1)
+mesh = SubResource("BoardMesh")
+cast_shadow = 0
+gi_mode = 0
+
+[node name="Board_22" type="MeshInstance3D" parent="FenceGeometry/VerticalBoards"]
+position = Vector3(1.52826, 0.92000, -0.06)
+rotation_degrees = Vector3(0, 0, 0.100)
+scale = Vector3(0.995, 1.00581, 1)
+mesh = SubResource("BoardMesh")
+cast_shadow = 0
+gi_mode = 0
+
+[node name="Board_23" type="MeshInstance3D" parent="FenceGeometry/VerticalBoards"]
+position = Vector3(1.68913, 0.90500, -0.06)
+rotation_degrees = Vector3(0, 0, -0.080)
+scale = Vector3(1.010, 0.98837, 1)
+mesh = SubResource("BoardMesh")
+cast_shadow = 0
+gi_mode = 0
+
+[node name="Board_24" type="MeshInstance3D" parent="FenceGeometry/VerticalBoards"]
+position = Vector3(1.85000, 0.91500, -0.06)
+rotation_degrees = Vector3(0, 0, 0.030)
+scale = Vector3(0.990, 1.00000, 1)
+mesh = SubResource("BoardMesh")
+cast_shadow = 0
+gi_mode = 0
+
+[node name="TopCap" type="Node3D" parent="FenceGeometry"]
+
+[node name="Top_Capping_Rail" type="MeshInstance3D" parent="FenceGeometry/TopCap"]
+position = Vector3(0, 1.82, -0.005)
+mesh = SubResource("TopCapMesh")
+cast_shadow = 0
+gi_mode = 0
+
+[node name="DesignNotes" type="Node3D" parent="."]
+visible = false
+metadata/phase = "step_1_geometry_only"
+metadata/finish = "white_grey_clay"
+metadata/textures_applied = false
+metadata/authored_scene = true
+metadata/section_width_metres = 4.16
+metadata/section_height_metres = 2.14
+metadata/vertical_board_count = 24
+metadata/support_rail_count = 3
+metadata/description = "Standalone authored prototype; not instanced in World.tscn."
