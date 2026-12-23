@@ -3,9 +3,10 @@ extends SceneTree
 const WORLD_SCENE := "res://scenes/World.tscn"
 const GRASS_COLOR := "res://Textures/Grass/Grass002_1K-JPG_Color.jpg"
 const ASPHALT_COLOR := "res://Textures/Asphalt/Asphalt026C_1K-JPG_Color.jpg"
-const CONCRETE_COLOR := "res://Textures/Concrete/Asphalt023S_1K-JPG_Color.jpg"
-const CONCRETE_NORMAL := "res://Textures/Concrete/Asphalt023S_1K-JPG_NormalGL.jpg"
-const CONCRETE_ROUGHNESS := "res://Textures/Concrete/Asphalt023S_1K-JPG_Roughness.jpg"
+const CONCRETE_COLOR := "res://Textures/Concrete/Concrete031_1K-JPG_Color.jpg"
+const CONCRETE_NORMAL := "res://Textures/Concrete/Concrete031_1K-JPG_NormalGL.jpg"
+const CONCRETE_ROUGHNESS := "res://Textures/Concrete/Concrete031_1K-JPG_Roughness.jpg"
+const CONCRETE_AO := "res://Textures/Concrete/Concrete031_1K-JPG_AmbientOcclusion.jpg"
 const INTERLOCK_COLOR := "res://Textures/Interlock/PavingStones071_1K-JPG_Color.jpg"
 const INTERLOCK_NORMAL := "res://Textures/Interlock/PavingStones071_1K-JPG_NormalGL.jpg"
 const INTERLOCK_ROUGHNESS := "res://Textures/Interlock/PavingStones071_1K-JPG_Roughness.jpg"
@@ -350,8 +351,8 @@ func _run_smoke_test() -> void:
 	if concrete_material == null or concrete_material.albedo_texture == null or concrete_material.albedo_texture.resource_path != CONCRETE_COLOR:
 		_fail("Changing Plot_01 to Concrete must use the uploaded concrete color texture.")
 		return
-	if not concrete_material.normal_enabled or concrete_material.normal_texture == null or concrete_material.normal_texture.resource_path != CONCRETE_NORMAL or concrete_material.roughness_texture == null or concrete_material.roughness_texture.resource_path != CONCRETE_ROUGHNESS:
-		_fail("Concrete floor changes must apply the uploaded normal and roughness maps too.")
+	if not concrete_material.normal_enabled or concrete_material.normal_texture == null or concrete_material.normal_texture.resource_path != CONCRETE_NORMAL or concrete_material.roughness_texture == null or concrete_material.roughness_texture.resource_path != CONCRETE_ROUGHNESS or not concrete_material.ao_enabled or concrete_material.ao_texture == null or concrete_material.ao_texture.resource_path != CONCRETE_AO:
+		_fail("Concrete floor changes must apply the uploaded normal, roughness and ambient-occlusion maps too.")
 		return
 	if str(plot_one_ground.get_meta("ground_type", "")) != "concrete_ground" or str(plot_two_ground.get_meta("ground_type", "natural_grass")) != "natural_grass":
 		_fail("A Concrete floor change must affect only the plot the player is standing inside.")
