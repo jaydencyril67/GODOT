@@ -3,6 +3,19 @@ extends SceneTree
 const WORLD := "res://scenes/World.tscn"
 const FENCE_STEP_1 := "res://scenes/world/wooden_fence_step_1.tscn"
 const FENCE_WORLD_BATCH := "res://scenes/world/world_plot_fence_geometry.tscn"
+const FENCE_WOOD_MATERIAL := "res://scenes/world/world_wood_fence_material.tres"
+const WOOD_TEXTURES := [
+	"res://Textures/Wood/WoodFloor034_1K-JPG_Color.jpg",
+	"res://Textures/Wood/WoodFloor034_1K-JPG_NormalGL.jpg",
+	"res://Textures/Wood/WoodFloor034_1K-JPG_Roughness.jpg",
+	"res://Textures/Wood/WoodFloor034_1K-JPG_AmbientOcclusion.jpg"
+]
+const WOOD_IMPORTS := [
+	"res://Textures/Wood/WoodFloor034_1K-JPG_Color.jpg.import",
+	"res://Textures/Wood/WoodFloor034_1K-JPG_NormalGL.jpg.import",
+	"res://Textures/Wood/WoodFloor034_1K-JPG_Roughness.jpg.import",
+	"res://Textures/Wood/WoodFloor034_1K-JPG_AmbientOcclusion.jpg.import"
+]
 const SIDE := 707.1067811865476
 const COLUMNS := 6
 const ROWS := 5
@@ -45,17 +58,54 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	# Stage 2 shares one imported PBR wood material across both fence scenes.
+	var wood_material_source := FileAccess.get_file_as_string(FENCE_WOOD_MATERIAL)
+	var wood_material := load(FENCE_WOOD_MATERIAL) as StandardMaterial3D
+	if wood_material_source.is_empty() or wood_material == null:
+		_fail("The shared WoodFloor034 fence material failed to load.")
+		return
+	if wood_material.albedo_texture == null or wood_material.albedo_texture.resource_path != WOOD_TEXTURES[0]:
+		_fail("The WoodFloor034 color map is not assigned to the fence material.")
+		return
+	if not wood_material.normal_enabled or wood_material.normal_texture == null or wood_material.normal_texture.resource_path != WOOD_TEXTURES[1]:
+		_fail("The WoodFloor034 normal map is not assigned or enabled.")
+		return
+	if wood_material.roughness_texture == null or wood_material.roughness_texture.resource_path != WOOD_TEXTURES[2]:
+		_fail("The WoodFloor034 roughness map is not assigned.")
+		return
+	if not wood_material.ao_enabled or wood_material.ao_texture == null or wood_material.ao_texture.resource_path != WOOD_TEXTURES[3]:
+		_fail("The WoodFloor034 ambient-occlusion map is not assigned or enabled.")
+		return
+	if not is_equal_approx(wood_material.roughness, 0.86) or not is_equal_approx(wood_material.normal_scale, 0.6) or not is_zero_approx(wood_material.metallic):
+		_fail("The shared wood material lost its non-metallic, rough timber response.")
+		return
+	if wood_material_source.contains("Displacement") or wood_material_source.contains("heightmap"):
+		_fail("The fence material must not enable displacement or height mapping on the mobile renderer.")
+		return
+	for index in range(WOOD_TEXTURES.size()):
+		var wood_texture := load(WOOD_TEXTURES[index]) as Texture2D
+		if wood_texture == null or not FileAccess.file_exists(WOOD_IMPORTS[index]):
+			_fail("A WoodFloor034 PBR texture or its import settings are missing: " + WOOD_TEXTURES[index])
+			return
+		var import_source := FileAccess.get_file_as_string(WOOD_IMPORTS[index])
+		if not import_source.contains("path.etc2=") or not import_source.contains('"vram_texture": true') or not import_source.contains("compress/mode=2") or not import_source.contains("mipmaps/generate=true"):
+			_fail("A wood texture is not using GPU compression and mipmaps: " + WOOD_IMPORTS[index])
+			return
+		if index == 1 and not import_source.contains("compress/normal_map=1"):
+			_fail("The WoodFloor034 NormalGL map is not imported as a normal map.")
+			return
+
 	var fence_source := FileAccess.get_file_as_string(FENCE_STEP_1)
-	if fence_source.is_empty() or fence_source.contains("Texture") or fence_source.contains("ext_resource") or fence_source.contains("Script"):
-		_fail("Step 1 wooden fence must be a self-contained, script-free, texture-free authored TSCN.")
+	if fence_source.is_empty() or not fence_source.contains(FENCE_WOOD_MATERIAL) or fence_source.contains("Script"):
+		_fail("The standalone fence prototype must reference the shared PBR material and remain script-free.")
 		return
 	var fence_packed := load(FENCE_STEP_1) as PackedScene
 	if fence_packed == null:
-		_fail("The Step 1 wooden fence TSCN failed to load.")
+		_fail("The Stage 2 wooden fence prototype failed to load.")
 		return
 	var fence_instance := fence_packed.instantiate() as Node3D
 	if fence_instance == null:
-		_fail("The Step 1 wooden fence TSCN did not instantiate as Node3D.")
+		_fail("The Stage 2 wooden fence prototype did not instantiate as Node3D.")
 		return
 	var fence_geometry := fence_instance.get_node_or_null("FenceGeometry") as Node3D
 	var boards := fence_instance.get_node_or_null("FenceGeometry/VerticalBoards") as Node3D
@@ -64,13 +114,13 @@ func _run() -> void:
 	var top_cap := fence_instance.get_node_or_null("FenceGeometry/TopCap") as Node3D
 	var design_notes := fence_instance.get_node_or_null("DesignNotes") as Node3D
 	if fence_geometry == null or boards == null or rails == null or posts == null or top_cap == null or design_notes == null:
-		_fail("The authored fence is missing one or more structural geometry groups.")
+		_fail("The authored fence prototype is missing one or more structural geometry groups.")
 		return
 	if boards.get_child_count() != 24 or rails.get_child_count() != 3 or posts.get_child_count() != 4 or top_cap.get_child_count() != 1:
-		_fail("The Step 1 fence must contain 24 boards, three support rails, two posts with caps, and one top cap rail.")
+		_fail("The fence prototype must retain 24 boards, three support rails, two posts with caps, and one top cap rail.")
 		return
-	if design_notes.visible or bool(design_notes.get_meta("textures_applied", true)) or str(design_notes.get_meta("phase", "")) != "step_1_geometry_only":
-		_fail("The Step 1 design notes must identify a hidden, geometry-only, texture-free prototype.")
+	if design_notes.visible or not bool(design_notes.get_meta("textures_applied", false)) or str(design_notes.get_meta("phase", "")) != "step_2_textured_geometry" or str(design_notes.get_meta("material", "")) != FENCE_WOOD_MATERIAL:
+		_fail("The fence prototype design notes must identify the hidden Stage 2 WoodFloor034 PBR finish.")
 		return
 	var fence_meshes := fence_instance.find_children("*", "MeshInstance3D", true, false)
 	if fence_meshes.size() != 32:
@@ -79,21 +129,21 @@ func _run() -> void:
 	for mesh_node in fence_meshes:
 		var mesh_instance := mesh_node as MeshInstance3D
 		if mesh_instance == null or mesh_instance.mesh == null or not (mesh_instance.mesh is BoxMesh or mesh_instance.mesh is CylinderMesh):
-			_fail("Every Step 1 fence component must use an authored primitive mesh.")
+			_fail("Every fence prototype component must use an authored primitive mesh.")
 			return
-		var clay_material := mesh_instance.get_active_material(0) as StandardMaterial3D
-		if clay_material == null or clay_material.albedo_texture != null or clay_material.normal_texture != null or clay_material.roughness_texture != null or clay_material.ao_texture != null or clay_material.metallic_texture != null:
-			_fail("The fence prototype must use untextured StandardMaterial3D clay materials only.")
+		var assigned_material := mesh_instance.get_active_material(0) as StandardMaterial3D
+		if assigned_material == null or assigned_material.albedo_texture != wood_material.albedo_texture or assigned_material.normal_texture != wood_material.normal_texture or assigned_material.roughness_texture != wood_material.roughness_texture or assigned_material.ao_texture != wood_material.ao_texture:
+			_fail("A standalone fence component is not using all four shared WoodFloor034 PBR maps.")
 			return
 		if mesh_instance.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or mesh_instance.gi_mode != GeometryInstance3D.GI_MODE_DISABLED:
-			_fail("The isolated Step 1 fence prototype must retain low-overhead mobile rendering settings.")
+			_fail("The standalone fence prototype lost its low-overhead mobile rendering settings.")
 			return
 	fence_instance.free()
 
-	# Validate side-level frustum partitions, board-density LOD and mobile-safe settings.
+	# Validate side-level frustum partitions, board-density LOD, and shared PBR material.
 	var perimeter_source := FileAccess.get_file_as_string(FENCE_WORLD_BATCH)
-	if perimeter_source.is_empty() or perimeter_source.contains("Texture") or perimeter_source.contains("ext_resource") or perimeter_source.contains("Script"):
-		_fail("The World plot-fence geometry must remain self-contained, script-free, and texture-free.")
+	if perimeter_source.is_empty() or not perimeter_source.contains(FENCE_WOOD_MATERIAL) or perimeter_source.contains("Script"):
+		_fail("The World plot-fence batch must reference the shared PBR material and remain script-free.")
 		return
 	var perimeter_packed := load(FENCE_WORLD_BATCH) as PackedScene
 	if perimeter_packed == null:
@@ -104,8 +154,8 @@ func _run() -> void:
 		_fail("The authored World plot-fence geometry scene did not instantiate as Node3D.")
 		return
 	var perimeter_notes := perimeter_instance.get_node_or_null("DesignNotes") as Node3D
-	if perimeter_notes == null or perimeter_notes.visible or bool(perimeter_notes.get_meta("textures_applied", true)) or str(perimeter_notes.get_meta("source_design_scene", "")) != FENCE_STEP_1:
-		_fail("The World plot-fence batch must retain hidden texture-free Step 1 source metadata.")
+	if perimeter_notes == null or perimeter_notes.visible or not bool(perimeter_notes.get_meta("textures_applied", false)) or str(perimeter_notes.get_meta("phase", "")) != "step_2_textured_geometry" or str(perimeter_notes.get_meta("source_design_scene", "")) != FENCE_STEP_1:
+		_fail("The World plot-fence batch must retain hidden Stage 2 PBR source metadata.")
 		return
 	var expected_batches := {
 		"NorthBoardsNear": 552, "NorthBoardsFar": 184, "NorthRails": 69, "NorthPosts": 24, "NorthPostCaps": 24, "NorthTopCaps": 23,
@@ -150,9 +200,9 @@ func _run() -> void:
 		if mesh == null or mesh.get_surface_count() != 1:
 			_fail("A World fence batch is missing its single shared primitive mesh: " + batch_name)
 			return
-		var clay_material := mesh.surface_get_material(0) as StandardMaterial3D
-		if clay_material == null or clay_material.albedo_texture != null or clay_material.normal_texture != null or clay_material.roughness_texture != null or clay_material.ao_texture != null or clay_material.metallic_texture != null:
-			_fail("A World fence batch must retain untextured clay materials only: " + batch_name)
+		var assigned_material := mesh.surface_get_material(0) as StandardMaterial3D
+		if assigned_material == null or assigned_material.albedo_texture != wood_material.albedo_texture or assigned_material.normal_texture != wood_material.normal_texture or assigned_material.roughness_texture != wood_material.roughness_texture or assigned_material.ao_texture != wood_material.ao_texture:
+			_fail("A World fence batch does not use all four shared WoodFloor034 PBR maps: " + batch_name)
 			return
 	perimeter_instance.free()
 
@@ -306,7 +356,7 @@ func _run() -> void:
 			_fail("An unrequested World ground or fence node remains: " + node_name)
 			return
 
-	print("WORLD_RENDERING_OPTIMIZATION_SMOKE_TEST: PASS (30 authored grass plots, 30 textureless batched fence perimeters, asphalt road grid)")
+	print("WORLD_RENDERING_OPTIMIZATION_SMOKE_TEST: PASS (30 authored grass plots, 30 WoodFloor034 PBR-textured batched fence perimeters, side-level frustum culling, near/far LOD, asphalt road grid)")
 	_finish(0)
 
 
