@@ -504,7 +504,6 @@ def run_self_tests() -> None:
             },
         ),
         (
-        (
             ["scripts/world/fence_worker_actor.gd"],
             {
                                 "ground-construction-smoke",
@@ -635,12 +634,6 @@ def run_self_tests() -> None:
         (
             [
             ],
-        ),
-        (
-            [
-            ],
-        ),
-        (
         ),
         (
             [
