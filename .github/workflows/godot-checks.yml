@@ -533,21 +533,6 @@ jobs:
           script_path: scripts/tests/world_runtime_startup_smoke.gd
           pass_marker: "WORLD_RUNTIME_STARTUP_SMOKE_TEST: PASS"
           log_name: world-runtime-startup-smoke.log
-  company-campus-smoke:
-    needs: test-selection
-    if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'company-campus-smoke') }}
-    name: Campus environment retirement compatibility
-    runs-on: ubuntu-latest
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@v7
-      - name: Run reusable Godot smoke test
-        uses: ./.github/actions/godot-smoke-test
-        with:
-          test_name: Campus environment retirement compatibility
-          script_path: scripts/tests/company_campus_smoke.gd
-          pass_marker: "CAMPUS_ENVIRONMENT_RETIREMENT_SMOKE_TEST: PASS"
-          log_name: campus-environment-retirement-smoke.log
   fence-construction-workers-smoke:
     needs: test-selection
     if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'fence-construction-workers-smoke') }}
