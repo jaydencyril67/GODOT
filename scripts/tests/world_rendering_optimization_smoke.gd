@@ -14,6 +14,11 @@ const BRICK_TEXTURES := [
 	"res://Textures/Bricks/Bricks104_1K-JPG_Roughness.jpg",
 	"res://Textures/Bricks/Bricks104_1K-JPG_AmbientOcclusion.jpg"
 ]
+const BRICK_UV_SCALES := [
+	Vector3(40.0, 5.0, 1.0),
+	Vector3(110.0, 5.0, 1.0),
+	Vector3(0.75, 5.0, 1.0)
+]
 const FENCE_WORLD_BATCH := "res://scenes/world/world_plot_fence_geometry.tscn"
 const FENCE_WOOD_MATERIAL := "res://scenes/world/world_wood_fence_material.tres"
 const WOOD_TEXTURES := [
@@ -158,7 +163,8 @@ func _run() -> void:
 		if not FileAccess.file_exists(texture_path):
 			_fail("A required Bricks104 texture map is missing: " + texture_path)
 			return
-	for material_path in FENCE_BRICK_MATERIALS:
+	for material_index in range(FENCE_BRICK_MATERIALS.size()):
+		var material_path: String = FENCE_BRICK_MATERIALS[material_index]
 		if not FileAccess.file_exists(material_path):
 			_fail("An optimized Brick fence material is missing: " + material_path)
 			return
@@ -168,6 +174,12 @@ func _run() -> void:
 			return
 		if brick_material.albedo_texture.resource_path != BRICK_TEXTURES[0] or brick_material.normal_texture.resource_path != BRICK_TEXTURES[1] or brick_material.roughness_texture.resource_path != BRICK_TEXTURES[2] or brick_material.ao_texture.resource_path != BRICK_TEXTURES[3] or not brick_material.normal_enabled or not brick_material.ao_enabled or brick_material.roughness_texture_channel != 4 or brick_material.ao_texture_channel != 4:
 			_fail("The Brick fence material does not reference the correct Bricks104 Color, NormalGL, Roughness and AO maps.")
+			return
+		if not brick_material.uv1_scale.is_equal_approx(BRICK_UV_SCALES[material_index]):
+			_fail("The Brick fence material must use the enlarged, consistent real-world brick repeat scale.")
+			return
+		if brick_material.texture_filter != BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS:
+			_fail("The Brick fence material must keep linear mipmap filtering for stable close and distance rendering.")
 			return
 		if brick_material.roughness < 0.8 or brick_material.metallic > 0.01:
 			_fail("The Brick fence must retain a realistic, non-metallic masonry finish.")
