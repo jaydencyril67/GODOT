@@ -30,7 +30,7 @@ metadata/vertical_bar_count = 24
 metadata/support_rail_count = 2
 metadata/material = "res://scenes/world/world_metal_fence_material.tres"
 metadata/textureless = false
-metadata/description = "Step 2: authored square-section steel pickets with two rectangular support rails, square partition posts and the shared Metal052A PBR finish."
+metadata/description = "Step 2: authored square-section steel pickets with two rectangular support rails, square partition posts and the shared MetalPlates002 PBR finish."
 
 [node name="FenceGeometry" type="Node3D" parent="."]
 
@@ -233,4 +233,4 @@ metadata/section_height_metres = 2.14
 metadata/vertical_bar_count = 24
 metadata/support_rail_count = 2
 metadata/material = "res://scenes/world/world_metal_fence_material.tres"
-metadata/description = "Textured Step 2 square-section steel fence prototype using the shared Metal052A PBR finish and two rectangular support rails."
+metadata/description = "Textured Step 2 square-section steel fence prototype using the shared MetalPlates002 PBR finish and two rectangular support rails."
