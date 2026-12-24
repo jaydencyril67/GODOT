@@ -1,0 +1,254 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="StandardMaterial3D" path="res://scenes/world/world_metal_fence_material.tres" id="1_metal_material"]
+
+[sub_resource type="BoxMesh" id="SquareBarMesh"]
+material = ExtResource("1_metal_material")
+size = Vector3(0.055, 1.72, 0.055)
+
+[sub_resource type="BoxMesh" id="HorizontalRailMesh"]
+material = ExtResource("1_metal_material")
+size = Vector3(3.86, 0.105, 0.09)
+
+[sub_resource type="BoxMesh" id="SquareSupportPostMesh"]
+material = ExtResource("1_metal_material")
+size = Vector3(0.20, 2.02, 0.20)
+
+[sub_resource type="BoxMesh" id="SquarePostCapMesh"]
+material = ExtResource("1_metal_material")
+size = Vector3(0.25, 0.12, 0.25)
+
+[sub_resource type="BoxMesh" id="TopRailMesh"]
+material = ExtResource("1_metal_material")
+size = Vector3(4.16, 0.085, 0.12)
+
+[node name="MetalFenceStep1" type="Node3D"]
+metadata/fence_type = "metal_fence"
+metadata/design = "modular_square_section_vertical_square_steel_bars_three_horizontal_rails"
+metadata/phase = "step_1_geometry_only"
+metadata/textures_applied = false
+metadata/authored_scene = true
+metadata/section_width_metres = 4.16
+metadata/section_height_metres = 2.14
+metadata/vertical_bar_count = 24
+metadata/support_rail_count = 3
+metadata/material = "res://scenes/world/world_metal_fence_material.tres"
+metadata/textureless = true
+metadata/description = "Step 1: authored square-section steel picket geometry; textures intentionally deferred to Step 2."
+
+[node name="FenceGeometry" type="Node3D" parent="."]
+
+[node name="SupportPosts" type="Node3D" parent="FenceGeometry"]
+
+[node name="Post_Left" type="MeshInstance3D" parent="FenceGeometry/SupportPosts"]
+position = Vector3(-1.98, 1.01, 0)
+mesh = SubResource("SquareSupportPostMesh")
+cast_shadow = 0
+gi_mode = 0
+
+[node name="Post_Right" type="MeshInstance3D" parent="FenceGeometry/SupportPosts"]
+position = Vector3(1.98, 1.01, 0)
+mesh = SubResource("SquareSupportPostMesh")
+cast_shadow = 0
+gi_mode = 0
+
+[node name="PostCaps" type="Node3D" parent="FenceGeometry"]
+
+[node name="PostCap_Left" type="MeshInstance3D" parent="FenceGeometry/PostCaps"]
+position = Vector3(-1.98, 2.08, 0)
+mesh = SubResource("SquarePostCapMesh")
+cast_shadow = 0
+gi_mode = 0
+
+[node name="PostCap_Right" type="MeshInstance3D" parent="FenceGeometry/PostCaps"]
+position = Vector3(1.98, 2.08, 0)
+mesh = SubResource("SquarePostCapMesh")
+cast_shadow = 0
+gi_mode = 0
+
+[node name="HorizontalRails" type="Node3D" parent="FenceGeometry"]
+
+[node name="Lower_Rail" type="MeshInstance3D" parent="FenceGeometry/HorizontalRails"]
+position = Vector3(0, 0.40, 0.055)
+mesh = SubResource("HorizontalRailMesh")
+cast_shadow = 0
+gi_mode = 0
+
+[node name="Middle_Rail" type="MeshInstance3D" parent="FenceGeometry/HorizontalRails"]
+position = Vector3(0, 0.96, 0.055)
+mesh = SubResource("HorizontalRailMesh")
+cast_shadow = 0
+gi_mode = 0
+
+[node name="Upper_Rail" type="MeshInstance3D" parent="FenceGeometry/HorizontalRails"]
+position = Vector3(0, 1.52, 0.055)
+mesh = SubResource("HorizontalRailMesh")
+cast_shadow = 0
+gi_mode = 0
+
+[node name="VerticalBars" type="Node3D" parent="FenceGeometry"]
+
+[node name="Bar_01" type="MeshInstance3D" parent="FenceGeometry/VerticalBars"]
+position = Vector3(-1.84000, 0.915, 0)
+mesh = SubResource("SquareBarMesh")
+cast_shadow = 0
+gi_mode = 0
+
+[node name="Bar_02" type="MeshInstance3D" parent="FenceGeometry/VerticalBars"]
+position = Vector3(-1.68000, 0.915, 0)
+mesh = SubResource("SquareBarMesh")
+cast_shadow = 0
+gi_mode = 0
+
+[node name="Bar_03" type="MeshInstance3D" parent="FenceGeometry/VerticalBars"]
+position = Vector3(-1.52000, 0.915, 0)
+mesh = SubResource("SquareBarMesh")
+cast_shadow = 0
+gi_mode = 0
+
+[node name="Bar_04" type="MeshInstance3D" parent="FenceGeometry/VerticalBars"]
+position = Vector3(-1.36000, 0.915, 0)
+mesh = SubResource("SquareBarMesh")
+cast_shadow = 0
+gi_mode = 0
+
+[node name="Bar_05" type="MeshInstance3D" parent="FenceGeometry/VerticalBars"]
+position = Vector3(-1.20000, 0.915, 0)
+mesh = SubResource("SquareBarMesh")
+cast_shadow = 0
+gi_mode = 0
+
+[node name="Bar_06" type="MeshInstance3D" parent="FenceGeometry/VerticalBars"]
+position = Vector3(-1.04000, 0.915, 0)
+mesh = SubResource("SquareBarMesh")
+cast_shadow = 0
+gi_mode = 0
+
+[node name="Bar_07" type="MeshInstance3D" parent="FenceGeometry/VerticalBars"]
+position = Vector3(-0.88000, 0.915, 0)
+mesh = SubResource("SquareBarMesh")
+cast_shadow = 0
+gi_mode = 0
+
+[node name="Bar_08" type="MeshInstance3D" parent="FenceGeometry/VerticalBars"]
+position = Vector3(-0.72000, 0.915, 0)
+mesh = SubResource("SquareBarMesh")
+cast_shadow = 0
+gi_mode = 0
+
+[node name="Bar_09" type="MeshInstance3D" parent="FenceGeometry/VerticalBars"]
+position = Vector3(-0.56000, 0.915, 0)
+mesh = SubResource("SquareBarMesh")
+cast_shadow = 0
+gi_mode = 0
+
+[node name="Bar_10" type="MeshInstance3D" parent="FenceGeometry/VerticalBars"]
+position = Vector3(-0.40000, 0.915, 0)
+mesh = SubResource("SquareBarMesh")
+cast_shadow = 0
+gi_mode = 0
+
+[node name="Bar_11" type="MeshInstance3D" parent="FenceGeometry/VerticalBars"]
+position = Vector3(-0.24000, 0.915, 0)
+mesh = SubResource("SquareBarMesh")
+cast_shadow = 0
+gi_mode = 0
+
+[node name="Bar_12" type="MeshInstance3D" parent="FenceGeometry/VerticalBars"]
+position = Vector3(-0.08000, 0.915, 0)
+mesh = SubResource("SquareBarMesh")
+cast_shadow = 0
+gi_mode = 0
+
+[node name="Bar_13" type="MeshInstance3D" parent="FenceGeometry/VerticalBars"]
+position = Vector3(0.08000, 0.915, 0)
+mesh = SubResource("SquareBarMesh")
+cast_shadow = 0
+gi_mode = 0
+
+[node name="Bar_14" type="MeshInstance3D" parent="FenceGeometry/VerticalBars"]
+position = Vector3(0.24000, 0.915, 0)
+mesh = SubResource("SquareBarMesh")
+cast_shadow = 0
+gi_mode = 0
+
+[node name="Bar_15" type="MeshInstance3D" parent="FenceGeometry/VerticalBars"]
+position = Vector3(0.40000, 0.915, 0)
+mesh = SubResource("SquareBarMesh")
+cast_shadow = 0
+gi_mode = 0
+
+[node name="Bar_16" type="MeshInstance3D" parent="FenceGeometry/VerticalBars"]
+position = Vector3(0.56000, 0.915, 0)
+mesh = SubResource("SquareBarMesh")
+cast_shadow = 0
+gi_mode = 0
+
+[node name="Bar_17" type="MeshInstance3D" parent="FenceGeometry/VerticalBars"]
+position = Vector3(0.72000, 0.915, 0)
+mesh = SubResource("SquareBarMesh")
+cast_shadow = 0
+gi_mode = 0
+
+[node name="Bar_18" type="MeshInstance3D" parent="FenceGeometry/VerticalBars"]
+position = Vector3(0.88000, 0.915, 0)
+mesh = SubResource("SquareBarMesh")
+cast_shadow = 0
+gi_mode = 0
+
+[node name="Bar_19" type="MeshInstance3D" parent="FenceGeometry/VerticalBars"]
+position = Vector3(1.04000, 0.915, 0)
+mesh = SubResource("SquareBarMesh")
+cast_shadow = 0
+gi_mode = 0
+
+[node name="Bar_20" type="MeshInstance3D" parent="FenceGeometry/VerticalBars"]
+position = Vector3(1.20000, 0.915, 0)
+mesh = SubResource("SquareBarMesh")
+cast_shadow = 0
+gi_mode = 0
+
+[node name="Bar_21" type="MeshInstance3D" parent="FenceGeometry/VerticalBars"]
+position = Vector3(1.36000, 0.915, 0)
+mesh = SubResource("SquareBarMesh")
+cast_shadow = 0
+gi_mode = 0
+
+[node name="Bar_22" type="MeshInstance3D" parent="FenceGeometry/VerticalBars"]
+position = Vector3(1.52000, 0.915, 0)
+mesh = SubResource("SquareBarMesh")
+cast_shadow = 0
+gi_mode = 0
+
+[node name="Bar_23" type="MeshInstance3D" parent="FenceGeometry/VerticalBars"]
+position = Vector3(1.68000, 0.915, 0)
+mesh = SubResource("SquareBarMesh")
+cast_shadow = 0
+gi_mode = 0
+
+[node name="Bar_24" type="MeshInstance3D" parent="FenceGeometry/VerticalBars"]
+position = Vector3(1.84000, 0.915, 0)
+mesh = SubResource("SquareBarMesh")
+cast_shadow = 0
+gi_mode = 0
+
+[node name="TopRail" type="Node3D" parent="FenceGeometry"]
+
+[node name="Top_Rail_Cap" type="MeshInstance3D" parent="FenceGeometry/TopRail"]
+position = Vector3(0, 1.82, 0)
+mesh = SubResource("TopRailMesh")
+cast_shadow = 0
+gi_mode = 0
+
+[node name="DesignNotes" type="Node3D" parent="."]
+visible = false
+metadata/phase = "step_1_geometry_only"
+metadata/textureless = true
+metadata/textures_applied = false
+metadata/authored_scene = true
+metadata/section_width_metres = 4.16
+metadata/section_height_metres = 2.14
+metadata/vertical_bar_count = 24
+metadata/support_rail_count = 3
+metadata/material = "res://scenes/world/world_metal_fence_material.tres"
+metadata/description = "Textureless Step 1 square-section steel fence prototype. Apply PBR textures only in the separately planned Step 2."
