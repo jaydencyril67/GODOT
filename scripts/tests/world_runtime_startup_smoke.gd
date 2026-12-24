@@ -318,9 +318,9 @@ func _run_smoke_test() -> void:
 	if change_floor_button.get_meta("button_visual_design", "") != "plot_worksite_glass_panel":
 		_fail("The World Change button must use the same rounded glass-panel design as Worksite Select.")
 		return
-	var change_floor_style := change_floor_button.get_theme_stylebox("normal") as StyleBoxFlat
-	if change_floor_style == null or change_floor_style.corner_radius_top_left != 11 or change_floor_style.border_width_left != 1 or change_floor_style.border_width_top != 2:
-		_fail("The World Change button must keep the same rounded, clearly bordered panel treatment.")
+	var change_floor_script := change_floor_button.get_script() as Script
+	if change_floor_script == null or change_floor_script.resource_path != "res://scripts/plot_worksite_glass_panel_button.gd":
+		_fail("The World Change button must use the shared glossy glass-panel drawing script.")
 		return
 	if not bool(_world.call("set_floor_change_mode", "concrete_ground")) or not floor_controls.visible or not floor_panel.visible or floor_label.text != "CONCRETE":
 		_fail("Selecting Concrete must reveal the authored World floor-change control.")
