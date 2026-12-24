@@ -827,6 +827,39 @@ jobs:
             godot-smoke-import.log
           if-no-files-found: ignore
           retention-days: 7
+  wood-gate-physics-smoke:
+    needs: test-selection
+    if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'wood-gate-physics-smoke') }}
+    name: Wooden gate shortest-swing animation and synchronized physics
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Install Godot 4.8.0
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.8.0
+          use-dotnet: false
+          include-templates: false
+      - name: Set up Android platform tools
+        uses: android-actions/setup-android@v4
+      - name: Run wooden gate physics smoke test
+        env:
+          TEST_NAME: "Wooden double-swing gate shortest-arc opening/closing and moving leaf collisions"
+          TEST_SCRIPT: scripts/tests/wood_gate_physics_smoke.gd
+          PASS_MARKER: "WOOD_GATE_PHYSICS_SMOKE_TEST: PASS"
+          TEST_LOG: wood-gate-physics-smoke.log
+        run: bash scripts/ci/run_godot_smoke_test.sh
+      - name: Upload wooden gate diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: godot-smoke-logs-${{ github.run_id }}-${{ github.run_attempt }}-wood-gate-physics-smoke.log
+          path: |
+            ${{ runner.temp }}/wood-gate-physics-smoke.log
+            godot-smoke-import.log
+          if-no-files-found: ignore
+          retention-days: 7
   world-grass-spawn-smoke:
     needs: test-selection
     if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'world-grass-spawn-smoke') }}
