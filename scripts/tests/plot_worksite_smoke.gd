@@ -28,6 +28,11 @@ func _run_test() -> void:
 	if page == null:
 		_fail("The authored Plot Worksite page is missing.")
 		return
+
+	var authored_fence_types: Array = page.get_meta("worksite_fence_types", [])
+	if authored_fence_types != ["Wood", "Bricks", "Metal", "Glass"]:
+		_fail("Plot Worksite must offer Wood, Bricks, Metal and Glass in the agreed selector order.")
+		return
 	var background := page.get_node_or_null("DarkBackground") as ColorRect
 	var workspace := page.get_node_or_null("ContentMargin/PageLayout/PlotWorksiteWorkspace") as HBoxContainer
 	var preview_region := workspace.get_node_or_null("PlotPreviewRegion") as Control if workspace != null else null
