@@ -19,7 +19,8 @@ const GRASS_NORMAL := "res://Textures/Grass/Grass002_1K-JPG_NormalGL.jpg"
 const GRASS_ROUGHNESS := "res://Textures/Grass/Grass002_1K-JPG_Roughness.jpg"
 const GRASS_AO := "res://Textures/Grass/Grass002_1K-JPG_AmbientOcclusion.jpg"
 const ASPHALT_COLOR := "res://Textures/Asphalt/Asphalt026C_1K-JPG_Color.jpg"
-const WOOD_GATE_MATERIAL := "res://scenes/world/world_wood_fence_material.tres"
+const WOOD_FENCE_MATERIAL := "res://scenes/world/world_wood_fence_material.tres"
+const WOOD_GATE_MATERIAL := "res://scenes/world/world_wood_gate_material.tres"
 const ASPHALT_NORMAL := "res://Textures/Asphalt/Asphalt026C_1K-JPG_NormalGL.jpg"
 const ASPHALT_ROUGHNESS := "res://Textures/Asphalt/Asphalt026C_1K-JPG_Roughness.jpg"
 const ASPHALT_AO := "res://Textures/Asphalt/Asphalt026C_1K-JPG_AmbientOcclusion.jpg"
@@ -98,13 +99,14 @@ func _run() -> void:
 	if world_fences == null or world_fences.get_child_count() != PLOT_COUNT:
 		_fail("World must keep one textureless authored fence perimeter for each of its 30 plots.")
 		return
-	if str(world_fences.get_meta("source_design_scene", "")) != "res://scenes/world/wooden_fence_step_1.tscn" or not bool(world_fences.get_meta("textures_applied", false)) or str(world_fences.get_meta("material", "")) != WOOD_GATE_MATERIAL:
+	if str(world_fences.get_meta("source_design_scene", "")) != "res://scenes/world/wooden_fence_step_1.tscn" or not bool(world_fences.get_meta("textures_applied", false)) or str(world_fences.get_meta("material", "")) != WOOD_FENCE_MATERIAL:
 		_fail("World plot fences must retain the Stage 2 Wood PBR material.")
 		return
 
-	var expected_wood_material := load(WOOD_GATE_MATERIAL) as StandardMaterial3D
-	if expected_wood_material == null:
-		_fail("The shared Wood PBR material for the wooden gates failed to load.")
+	var expected_wood_material := load(WOOD_FENCE_MATERIAL) as StandardMaterial3D
+	var expected_gate_material := load(WOOD_GATE_MATERIAL) as StandardMaterial3D
+	if expected_wood_material == null or expected_gate_material == null:
+		_fail("The Wood PBR fence or dedicated gate material failed to load.")
 		return
 	var gate_count := 0
 	for plot_fence_value in world_fences.get_children():
@@ -134,8 +136,8 @@ func _run() -> void:
 	if gate_count != PLOT_COUNT * 2 or int(world_fences.get_meta("wood_gate_count", 0)) != gate_count:
 		_fail("All thirty plots must retain exactly sixty authored wooden gates.")
 		return
-	if timber_material == null or timber_material.albedo_texture != expected_wood_material.albedo_texture or timber_material.normal_texture != expected_wood_material.normal_texture or timber_material.roughness_texture != expected_wood_material.roughness_texture or timber_material.ao_texture != expected_wood_material.ao_texture:
-		_fail("The wooden gate boards must use the same four Wood PBR texture maps as the wood fence.")
+	if timber_material == null or timber_material.albedo_texture != expected_wood_material.albedo_texture or timber_material.normal_texture != expected_wood_material.normal_texture or timber_material.roughness_texture != expected_wood_material.roughness_texture or timber_material.ao_texture != expected_wood_material.ao_texture or timber_material.albedo_color != expected_gate_material.albedo_color or timber_material.albedo_color == expected_wood_material.albedo_color:
+		_fail("The wooden gate must use the same four Wood PBR maps with its own darker tint, leaving the fence material unchanged.")
 		return
 
 	var interaction_manager := _world.get_node_or_null("WorldInteractionManager") as Node
