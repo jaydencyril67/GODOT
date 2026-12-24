@@ -255,6 +255,26 @@ func _run() -> void:
 		if detail_box == null or not detail_box.size.is_equal_approx(expected_detail_size):
 			_fail("Brick fence partitions must use projecting piers and wider masonry caps: " + batch_name)
 			return
+		var transform_buffer: PackedFloat32Array = batch.multimesh.buffer
+		var expected_pier_y := 2.13 if batch_name.ends_with("Cap") else 1.04
+		for instance_index in range(batch.multimesh.instance_count):
+			var transform_offset := instance_index * 12
+			if not is_equal_approx(transform_buffer[transform_offset], 1.0) or not is_zero_approx(transform_buffer[transform_offset + 1]) or not is_zero_approx(transform_buffer[transform_offset + 2]) or not is_zero_approx(transform_buffer[transform_offset + 4]) or not is_equal_approx(transform_buffer[transform_offset + 5], 1.0) or not is_zero_approx(transform_buffer[transform_offset + 6]) or not is_zero_approx(transform_buffer[transform_offset + 8]) or not is_zero_approx(transform_buffer[transform_offset + 9]) or not is_equal_approx(transform_buffer[transform_offset + 10], 1.0):
+				_fail("A Brick fence pier transform is not serialized in Godot's expected row-major Transform3D format: " + batch_name)
+				return
+			var pier_origin := Vector3(transform_buffer[transform_offset + 3], transform_buffer[transform_offset + 7], transform_buffer[transform_offset + 11])
+			var side_position_valid := false
+			if batch_name.begins_with("North"):
+				side_position_valid = absf(pier_origin.z + 55.110678) < 0.02 and absf(pier_origin.x) <= 39.1
+			elif batch_name.begins_with("South"):
+				side_position_valid = absf(pier_origin.z - 55.110678) < 0.02 and absf(pier_origin.x) <= 39.1
+			elif batch_name.begins_with("West"):
+				side_position_valid = absf(pier_origin.x + 43.925565) < 0.02 and absf(pier_origin.z) <= 54.8
+			else:
+				side_position_valid = absf(pier_origin.x - 43.925565) < 0.02 and absf(pier_origin.z) <= 54.8
+			if not side_position_valid or not is_equal_approx(pier_origin.y, expected_pier_y):
+				_fail("A Brick fence pier/cap is not positioned on its assigned perimeter side: " + batch_name)
+				return
 		var side_bounds: AABB = batch.multimesh.custom_aabb
 		if (batch_name.begins_with("North") or batch_name.begins_with("South")) and side_bounds.size.z >= 2.0:
 			_fail("North/South Brick detail batches must use narrow side bounds for camera-frustum culling.")
