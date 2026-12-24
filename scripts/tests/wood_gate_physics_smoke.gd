@@ -158,7 +158,111 @@ func _run() -> void:
 		_fail("Closing the gate must return its physics collision to the closed position.")
 		return
 
-	print("WOOD_GATE_PHYSICS_SMOKE_TEST: PASS (all-wood geometry, fitted per-leaf meshes, no lock hardware, synchronized moving collision)")
+	_gate.queue_free()
+	await process_frame
+	await physics_frame
+
+	const standard_scene := load("res://scenes/world/standard_gate_step_1.tscn") as PackedScene
+	if standard_scene == null:
+		_fail("The authored Standard gate scene could not be loaded.")
+		return
+	var standard_gate := standard_scene.instantiate() as Node3D
+	if standard_gate == null:
+		_fail("The Standard gate scene did not instantiate as Node3D.")
+		return
+	root.add_child(standard_gate)
+	await process_frame
+	await physics_frame
+
+	if str(standard_gate.get_meta("gate_type", "")) != "standard" or not bool(standard_gate.get_meta("geometry_only", false)):
+		_fail("The Standard gate must identify itself as textureless geometry-only Stage 1 content.")
+		return
+	var standard_geometry := standard_gate.find_children("*", "GeometryInstance3D", true, false)
+	if standard_geometry.size() < 40:
+		_fail("The Standard gate must contain a detailed, scene-authored geometry assembly on both leaves.")
+		return
+	for geometry_value in standard_geometry:
+		var geometry := geometry_value as GeometryInstance3D
+		if geometry.material_override != null:
+			_fail("The Standard gate must not have a material override before its texture pass.")
+			return
+		var mesh: Mesh
+		if geometry is MeshInstance3D:
+			mesh = (geometry as MeshInstance3D).mesh
+		elif geometry is MultiMeshInstance3D:
+			var multi := (geometry as MultiMeshInstance3D).multimesh
+			mesh = multi.mesh if multi != null else null
+		if mesh == null:
+			_fail("Every Standard gate visual must be a real authored Mesh or MultiMesh resource.")
+			return
+		for surface_index in range(mesh.get_surface_count()):
+			if mesh.surface_get_material(surface_index) != null:
+				_fail("The Standard gate mesh must not contain embedded materials or textures in Stage 1.")
+				return
+
+	for leaf_name in ["LeftLeaf", "RightLeaf"]:
+		var leaf := standard_gate.get_node_or_null(leaf_name) as AnimatableBody3D
+		if leaf == null or not leaf.sync_to_physics or leaf.collision_layer != 1 or leaf.collision_mask != 1:
+			_fail("Both Standard gate leaves must have independent physics-synchronized collision bodies.")
+			return
+		var leaf_collision := leaf.get_node_or_null("LeafCollision") as CollisionShape3D
+		var leaf_box := leaf_collision.shape as BoxShape3D if leaf_collision != null else null
+		if leaf_box == null or leaf_box.size != Vector3(3.82, 1.86, 0.18):
+			_fail("Each Standard gate leaf must retain the same fitted collision envelope as the Wood gate.")
+			return
+		var bars := leaf.get_node_or_null("VerticalIronBars") as MultiMeshInstance3D
+		var finials := leaf.get_node_or_null("Finials") as MultiMeshInstance3D
+		if bars == null or bars.multimesh == null or bars.multimesh.instance_count != 13:
+			_fail("Each Standard gate leaf must contain thirteen vertical iron bars.")
+			return
+		if finials == null or finials.multimesh == null or finials.multimesh.instance_count != 13:
+			_fail("Each Standard gate leaf must contain thirteen rounded-profile finials.")
+			return
+		if leaf.find_children("ArchedCrestSegment_*", "MeshInstance3D", true, false).size() != 12:
+			_fail("Each Standard gate leaf must have a segmented curved crest rather than a square top.")
+			return
+		if leaf.find_children("*HorizontalRail", "MeshInstance3D", true, false).size() != 3:
+			_fail("Each Standard gate leaf must have three horizontal round-iron rails.")
+			return
+
+	for target_name in ["OutsideInteractionTarget", "InsideInteractionTarget"]:
+		var target := standard_gate.get_node_or_null(target_name) as Area3D
+		if target == null or target.collision_layer != 8 or str(target.get_meta("interaction_type", "")) != "plot_gate":
+			_fail("The Standard gate must expose active two-sided generic gate interaction targets.")
+			return
+
+	standard_gate.call("set_gate_enabled", false)
+	if bool(standard_gate.call("is_gate_enabled")) or str(standard_gate.call("get_interaction_action")) != "":
+		_fail("A disabled Standard gate must not offer an Open/Close interaction.")
+		return
+	for leaf_name in ["LeftLeaf", "RightLeaf"]:
+		var disabled_leaf := standard_gate.get_node(leaf_name) as AnimatableBody3D
+		var disabled_collision := disabled_leaf.get_node("LeafCollision") as CollisionShape3D
+		if disabled_leaf.collision_layer != 0 or not disabled_collision.disabled:
+			_fail("Inactive Standard gate physics must be fully disabled when Wood is selected.")
+			return
+	for target_name in ["OutsideInteractionTarget", "InsideInteractionTarget"]:
+		var disabled_target := standard_gate.get_node(target_name) as Area3D
+		if disabled_target.collision_layer != 0:
+			_fail("Inactive Standard gate interaction targets must be removed from the World raycast layer.")
+			return
+
+	standard_gate.call("set_gate_enabled", true)
+	if not bool(standard_gate.call("is_gate_enabled")) or str(standard_gate.call("get_interaction_action")) != "Open":
+		_fail("Enabling the Standard gate must restore its Open interaction.")
+		return
+	var standard_left := standard_gate.get_node("LeftLeaf") as AnimatableBody3D
+	var standard_right := standard_gate.get_node("RightLeaf") as AnimatableBody3D
+	standard_gate.call("set_gate_open", true, false)
+	if standard_left.quaternion.angle_to(Quaternion(Vector3.UP, -PI * 0.5)) > 0.02 or standard_right.quaternion.angle_to(Quaternion(Vector3.UP, PI * 1.5)) > 0.02:
+		_fail("The Standard gate leaves must open through the same controlled 90-degree opposing swing.")
+		return
+	standard_gate.call("set_gate_open", false, false)
+	if standard_left.quaternion.angle_to(Quaternion(Vector3.UP, 0.0)) > 0.02 or standard_right.quaternion.angle_to(Quaternion(Vector3.UP, PI)) > 0.02:
+		_fail("The Standard gate leaves must return to their exact closed rotations.")
+		return
+
+	print("WOOD_GATE_PHYSICS_SMOKE_TEST: PASS (Wood regression plus detailed textureless Standard gate geometry, per-leaf physics, enable/disable switching and shortest-arc swing)")
 	quit(0)
 
 
