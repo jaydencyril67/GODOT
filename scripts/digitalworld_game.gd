@@ -942,6 +942,10 @@ func _open_plot_worksite_from_construction() -> void:
 		var selection_callback := Callable(self, "_on_plot_floor_surface_selected")
 		if not page.is_connected("floor_surface_selected", selection_callback):
 			page.connect("floor_surface_selected", selection_callback)
+	if is_instance_valid(page) and page.has_signal("fence_type_selected"):
+		var fence_selection_callback := Callable(self, "_on_plot_fence_type_selected")
+		if not page.is_connected("fence_type_selected", fence_selection_callback):
+			page.connect("fence_type_selected", fence_selection_callback)
 
 
 func _on_plot_floor_surface_selected(surface_name: String, _surface_index: int) -> void:
@@ -958,6 +962,37 @@ func _on_plot_floor_surface_selected(surface_name: String, _surface_index: int) 
 		return
 	if not bool(local_world_tool.call("set_floor_change_mode", ground_id)):
 		push_warning("[DigitalWorld] The World floor-change controls could not be opened.")
+		return
+
+	if is_instance_valid(plot_worksite_overlay):
+		plot_worksite_overlay.queue_free()
+	plot_worksite_overlay = null
+	if is_instance_valid(construction_worksite_overlay):
+		construction_worksite_overlay.queue_free()
+	construction_worksite_overlay = null
+	current_screen = "world"
+	local_world_tool.show()
+	local_world_tool.call("set_world_controls_visible", true)
+	local_world_tool.set_process_input(true)
+	local_world_tool.set_physics_process(true)
+	if not OS.has_feature("mobile"):
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	else:
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+
+func _on_plot_fence_type_selected(fence_name: String, _fence_index: int) -> void:
+	var fence_id := ""
+	match fence_name.strip_edges().to_upper():
+		"WOOD":
+			fence_id = "wood_fence"
+		"BRICKS":
+			fence_id = "brick_fence"
+	if fence_id.is_empty() or not is_instance_valid(local_world_tool) or not local_world_tool.has_method("set_fence_change_mode"):
+		push_warning("[DigitalWorld] Only Wood and Bricks fence selections are available in this stage.")
+		return
+	if not bool(local_world_tool.call("set_fence_change_mode", fence_id)):
+		push_warning("[DigitalWorld] The World fence-change controls could not be opened.")
 		return
 
 	if is_instance_valid(plot_worksite_overlay):
