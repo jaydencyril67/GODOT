@@ -625,13 +625,9 @@ func _run() -> void:
 			_fail("Both Wood and Brick fences must be 1.4x taller while preserving each plot's original footprint.")
 			return
 		var glass_fence := fence_plot.get_node_or_null("GlassFence") as Node3D
-		var fence_batches: Array[Node] = []
-		for batch_value in fence_plot.find_children("*", "MultiMeshInstance3D", true, false):
-			var batch := batch_value as Node
-			if batch != null and (glass_fence == null or not glass_fence.is_ancestor_of(batch)):
-				fence_batches.append(batch)
-		if fence_batches.size() != 52:
-			_fail("Each Wood/Brick/Metal perimeter must retain 24 Wood, eight Brick and 20 Metal side/LOD batches; Glass batches are validated separately.")
+		var fence_batches := fence_plot.find_children("*", "MultiMeshInstance3D", true, false)
+		if fence_batches.size() != 65:
+			_fail("Each four-option fence assembly must retain 24 Wood, eight Brick, 20 Metal and 13 Glass side/LOD batches.")
 			return
 		var brick_fence := fence_plot.get_node_or_null("BrickFence") as Node3D
 		var brick_fence_physics := brick_fence.get_node_or_null("FencePhysics") as StaticBody3D if brick_fence != null else null
@@ -656,8 +652,8 @@ func _run() -> void:
 			_fail("Every World plot fence must block the player with six static box-collision segments.")
 			return
 		total_fence_batches += fence_batches.size()
-	if total_fence_batches != 1560:
-		_fail("The World fence partition count does not match 30 plots times 24 Wood, eight Brick and 20 Metal batches.")
+	if total_fence_batches != 1950:
+		_fail("The World fence partition count does not match 30 plots times 24 Wood, eight Brick, 20 Metal and 13 Glass batches.")
 		return
 
 	# Physics regression: both centered gate passages stay clear, while the
