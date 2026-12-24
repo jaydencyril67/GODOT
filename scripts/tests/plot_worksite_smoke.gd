@@ -258,10 +258,10 @@ func _run_test() -> void:
 		return
 	fence_select_button.pressed.emit()
 	fence_next_button.pressed.emit()
-	if not _check_selector(fence_selector, fence_previous_button, fence_heading, fence_next_button, "Concrete", 2, 4, "Fence"):
+	if not _check_selector(fence_selector, fence_previous_button, fence_heading, fence_next_button, "Metal", 2, 4, "Fence"):
 		return
-	if not fence_select_button.disabled:
-		_fail("Concrete fence selection must remain unavailable until a later stage.")
+	if fence_select_button.disabled:
+		_fail("The Metal fence must be selectable in this stage.")
 		return
 	fence_select_button.pressed.emit()
 	fence_next_button.pressed.emit()
@@ -284,11 +284,11 @@ func _run_test() -> void:
 	if fence_heading.text != "Wood":
 		_fail("Fence selection must not move before Wood.")
 		return
-	if changed_fence_types != ["Bricks", "Concrete", "Glass", "Concrete", "Bricks", "Wood"]:
+	if changed_fence_types != ["Bricks", "Metal", "Glass", "Metal", "Bricks", "Wood"]:
 		_fail("Fence selection must emit each changed type in the correct order.")
 		return
-	if selected_fence_types != ["Wood", "Bricks"]:
-		_fail("Only Wood and Bricks must be emitted by the Fence Select button in this stage.")
+	if selected_fence_types != ["Wood", "Bricks", "Metal"]:
+		_fail("Wood, Bricks and Metal must be emitted by the Fence Select button in this stage.")
 		return
 	if changed_sections != ["GATE", "FLOOR", "GATE", "FENCE"]:
 		_fail("Section navigation must emit the matching section-changed events in order.")
