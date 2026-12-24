@@ -13,8 +13,11 @@ var _gate_tween: Tween
 
 
 func _ready() -> void:
-	_left_leaf.rotation = Vector3.ZERO
-	_right_leaf.rotation = Vector3(0.0, PI, 0.0)
+	# Keep each leaf's closed orientation explicit. The right leaf begins at
+	# 180 degrees so its timber faces inward, but its opening motion is only a
+	# 90-degree swing from this orientation.
+	_left_leaf.quaternion = Quaternion(Vector3.UP, 0.0)
+	_right_leaf.quaternion = Quaternion(Vector3.UP, PI)
 	_left_leaf.sync_to_physics = true
 	_right_leaf.sync_to_physics = true
 	_gate_open = false
@@ -24,11 +27,16 @@ func _ready() -> void:
 	set_meta("gate_default_for_plot_openings", true)
 	set_meta("gate_hardware", "none_all_wooden")
 	set_meta("gate_physics_mode", "one_physics_synced_animatable_body_per_leaf")
+	set_meta("gate_animation_interpolation", "shortest_arc_quaternion_slerp")
 	set_meta("gate_open", false)
 
 
 func is_gate_open() -> bool:
 	return _gate_open
+
+
+func get_interaction_action() -> String:
+	return "Close" if _gate_open else "Open"
 
 
 func toggle_gate() -> bool:
@@ -43,11 +51,14 @@ func set_gate_open(should_open: bool, animate: bool = true) -> void:
 	if is_instance_valid(_gate_tween) and _gate_tween.is_running():
 		_gate_tween.kill()
 
-	var left_target := -GATE_OPEN_ANGLE if should_open else 0.0
-	var right_target := PI + GATE_OPEN_ANGLE if should_open else PI
+	# The leaves use opposite swing directions. Quaternion slerp guarantees
+	# that both travel the shortest 90-degree arc, including when a new request
+	# reverses an animation that is already in progress.
+	var left_target := Quaternion(Vector3.UP, -GATE_OPEN_ANGLE if should_open else 0.0)
+	var right_target := Quaternion(Vector3.UP, PI + GATE_OPEN_ANGLE if should_open else PI)
 	if not animate or not is_inside_tree():
-		_left_leaf.rotation.y = left_target
-		_right_leaf.rotation.y = right_target
+		_left_leaf.quaternion = left_target
+		_right_leaf.quaternion = right_target
 		return
 
 	# Run the swing in the physics tick. Each leaf is itself an AnimatableBody3D
@@ -58,5 +69,5 @@ func set_gate_open(should_open: bool, animate: bool = true) -> void:
 	_gate_tween.set_parallel(true)
 	_gate_tween.set_trans(Tween.TRANS_SINE)
 	_gate_tween.set_ease(Tween.EASE_IN_OUT)
-	_gate_tween.tween_property(_left_leaf, "rotation:y", left_target, GATE_ANIMATION_SECONDS)
-	_gate_tween.tween_property(_right_leaf, "rotation:y", right_target, GATE_ANIMATION_SECONDS)
+	_gate_tween.tween_property(_left_leaf, "quaternion", left_target, GATE_ANIMATION_SECONDS)
+	_gate_tween.tween_property(_right_leaf, "quaternion", right_target, GATE_ANIMATION_SECONDS)
