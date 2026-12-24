@@ -5,6 +5,7 @@ signal section_changed(section_name: String, section_index: int)
 signal floor_surface_changed(surface_name: String, surface_index: int)
 signal floor_surface_selected(surface_name: String, surface_index: int)
 signal gate_type_changed(gate_name: String, gate_index: int)
+signal gate_type_selected(gate_name: String, gate_index: int)
 signal fence_type_changed(fence_name: String, fence_index: int)
 signal fence_type_selected(fence_name: String, fence_index: int)
 
@@ -12,6 +13,7 @@ const SECTIONS: Array[String] = ["FENCE", "GATE", "FLOOR"]
 const FLOOR_SURFACES: Array[String] = ["GRASS", "CONCRETE", "INTERLOCK"]
 const GATE_TYPES: Array[String] = ["Wood", "Standard", "Premium", "Elite"]
 const FENCE_TYPES: Array[String] = ["Wood", "Bricks", "Metal", "Glass"]
+const MAX_SELECTABLE_GATE_INDEX := 1
 const MAX_SELECTABLE_FENCE_INDEX := 3
 
 @onready var _back_button: Button = $ContentMargin/PageLayout/HeaderRow/BackToWorld
@@ -26,6 +28,7 @@ const MAX_SELECTABLE_FENCE_INDEX := 3
 @onready var _gate_type_previous_button: Button = $ContentMargin/PageLayout/PlotWorksiteWorkspace/PlotControlsRegion/PlotSectionContentHost/GateTypeSelector/PreviousGateTypeButton
 @onready var _gate_type_heading: Label = $ContentMargin/PageLayout/PlotWorksiteWorkspace/PlotControlsRegion/PlotSectionContentHost/GateTypeSelector/GateTypeHeading
 @onready var _gate_type_next_button: Button = $ContentMargin/PageLayout/PlotWorksiteWorkspace/PlotControlsRegion/PlotSectionContentHost/GateTypeSelector/NextGateTypeButton
+@onready var _gate_type_select_button: Button = $ContentMargin/PageLayout/PlotWorksiteWorkspace/PlotControlsRegion/PlotSectionContentHost/SelectGateTypeButton
 @onready var _fence_type_selector: HBoxContainer = $ContentMargin/PageLayout/PlotWorksiteWorkspace/PlotControlsRegion/PlotSectionContentHost/FenceTypeSelector
 @onready var _fence_type_previous_button: Button = $ContentMargin/PageLayout/PlotWorksiteWorkspace/PlotControlsRegion/PlotSectionContentHost/FenceTypeSelector/PreviousFenceTypeButton
 @onready var _fence_type_heading: Label = $ContentMargin/PageLayout/PlotWorksiteWorkspace/PlotControlsRegion/PlotSectionContentHost/FenceTypeSelector/FenceTypeHeading
@@ -57,6 +60,7 @@ func _ready() -> void:
 	_floor_surface_select_button.pressed.connect(_on_floor_surface_select_pressed)
 	_gate_type_previous_button.pressed.connect(_on_previous_gate_type_pressed)
 	_gate_type_next_button.pressed.connect(_on_next_gate_type_pressed)
+	_gate_type_select_button.pressed.connect(_on_gate_type_select_pressed)
 	_fence_type_previous_button.pressed.connect(_on_previous_fence_type_pressed)
 	_fence_type_next_button.pressed.connect(_on_next_fence_type_pressed)
 	_fence_type_select_button.pressed.connect(_on_fence_type_select_pressed)
@@ -133,6 +137,7 @@ func _refresh_section_state() -> void:
 	_floor_surface_selector.visible = current_section_index == SECTIONS.find("FLOOR")
 	_floor_surface_select_button.visible = current_section_index == SECTIONS.find("FLOOR")
 	_gate_type_selector.visible = current_section_index == SECTIONS.find("GATE")
+	_gate_type_select_button.visible = current_section_index == SECTIONS.find("GATE")
 	_fence_type_selector.visible = current_section_index == SECTIONS.find("FENCE")
 	_fence_type_select_button.visible = current_section_index == SECTIONS.find("FENCE")
 
@@ -155,6 +160,9 @@ func _refresh_gate_type_state() -> void:
 	_gate_type_next_button.modulate = Color(0.62, 0.62, 0.62, 0.60) if _gate_type_next_button.disabled else Color.WHITE
 	set_meta("active_gate_type", get_current_gate_type_name())
 	set_meta("active_gate_type_index", current_gate_type_index)
+	_gate_type_select_button.disabled = current_gate_type_index > MAX_SELECTABLE_GATE_INDEX
+	_gate_type_select_button.tooltip_text = "Select this gate for one plot." if current_gate_type_index <= MAX_SELECTABLE_GATE_INDEX else "This gate type will be available in a later stage."
+	set_meta("active_gate_selection_available", current_gate_type_index <= MAX_SELECTABLE_GATE_INDEX)
 
 
 func _refresh_fence_type_state() -> void:
@@ -176,6 +184,12 @@ func _on_previous_gate_type_pressed() -> void:
 
 func _on_next_gate_type_pressed() -> void:
 	set_gate_type_index(current_gate_type_index + 1)
+
+
+func _on_gate_type_select_pressed() -> void:
+	if current_gate_type_index > MAX_SELECTABLE_GATE_INDEX:
+		return
+	gate_type_selected.emit(get_current_gate_type_name(), current_gate_type_index)
 
 
 func _on_previous_fence_type_pressed() -> void:
