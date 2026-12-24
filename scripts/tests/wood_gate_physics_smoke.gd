@@ -186,7 +186,7 @@ func _run() -> void:
 		if geometry.material_override != null:
 			_fail("The Standard gate must not have a material override before its texture pass.")
 			return
-		var mesh: Mesh
+		var mesh: Mesh = null
 		if geometry is MeshInstance3D:
 			mesh = (geometry as MeshInstance3D).mesh
 		elif geometry is MultiMeshInstance3D:
