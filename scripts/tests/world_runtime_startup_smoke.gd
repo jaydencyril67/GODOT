@@ -172,7 +172,10 @@ func _run_smoke_test() -> void:
 		_fail("World Bend, Run and Jump controls must share 64x64 circular hit areas.")
 		return
 	var joystick_control := _world.find_child("MovementJoystick", true, false) as Control
-	var joystick_center := joystick_control.get_global_rect().get_center() if joystick_control != null else Vector2.ZERO
+	if joystick_control == null or joystick_control.get_meta("joystick_visual_design", "") != "world_glossy_glass_button":
+		_fail("World movement joystick must use the same glossy glass visual style as the circular action buttons.")
+		return
+	var joystick_center := joystick_control.get_global_rect().get_center()
 	for action_rect in [bend_rect, run_rect, jump_rect]:
 		if absf(action_rect.get_center().distance_to(joystick_center) - 152.0) > 2.0:
 			_fail("World movement buttons must keep 24 px of clearance while following the joystick arc.")
