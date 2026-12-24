@@ -576,7 +576,7 @@ func _run_smoke_test() -> void:
 	if floor_controls.visible or floor_panel.visible or not change_floor_button.disabled or not str(_world.get("_selected_gate_type_id")).is_empty() or bool(_world.get_meta("gate_change_mode_armed", true)):
 		_fail("A successful Wood Gate change must consume the selection and hide the shared Change control.")
 		return
-	if not plot_two_north_wood_gate.visible or str(plot_two_fence.get_meta("active_fence_type", "")) == "standard_gate":
+	if not plot_two_north_wood_gate.visible or not bool(plot_two_north_wood_gate.get_meta("gate_enabled", false)):
 		_fail("Changing Plot_03 to Wood must not alter the independent gate on Plot_02.")
 		return
 
