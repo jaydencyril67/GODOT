@@ -423,4 +423,4 @@ metadata/near_board_instance_count = 2400
 metadata/far_board_instance_count = 800
 metadata/meshinstance_node_count = 20
 metadata/material = "res://scenes/world/world_metal_fence_material.tres"
-metadata/description = "Step 2: optimized Metal052A PBR square-bar steel perimeter; 20 side/LOD batches, two support rails per section, six static collision segments and two centered gate openings."
+metadata/description = "Step 2: optimized MetalPlates002 PBR square-bar steel perimeter; 20 side/LOD batches, two support rails per section, six static collision segments and two centered gate openings."
