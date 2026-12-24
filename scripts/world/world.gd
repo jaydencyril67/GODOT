@@ -81,10 +81,26 @@ class WorldJoystick extends Control:
 
 	func _draw() -> void:
 		var center := size * 0.5
-		draw_circle(center, base_radius, Color(0.02, 0.025, 0.03, 0.48))
-		draw_arc(center, base_radius, 0.0, TAU, 48, Color(0.78, 0.57, 0.30, 0.72), 2.0, true)
-		draw_circle(knob_position, knob_radius, Color(0.78, 0.57, 0.30, 0.86))
-		draw_arc(knob_position, knob_radius, 0.0, TAU, 32, Color(0.96, 0.88, 0.72, 0.9), 1.5, true)
+		var outer_radius := base_radius
+		var inner_radius := base_radius * 0.72
+
+		# Match the World scene's dark, polished glass buttons: deep charcoal
+		# face, soft shadow, pale metallic rim and restrained bronze detailing.
+		draw_circle(center + Vector2(0.0, 3.0), outer_radius + 1.5, Color(0.0, 0.0, 0.0, 0.42))
+		draw_circle(center, outer_radius, Color(0.055, 0.063, 0.071, 0.82))
+		draw_arc(center, outer_radius - 1.0, PI * 1.08, PI * 1.92, 64, Color(0.94, 0.91, 0.84, 0.78), 2.0, true)
+		draw_arc(center, outer_radius - 2.5, -PI * 0.08, PI * 0.88, 64, Color(0.79, 0.61, 0.35, 0.38), 1.4, true)
+
+		# A subtle inset keeps the joystick readable without giving it a
+		# different visual language from the surrounding circular controls.
+		draw_circle(center, inner_radius, Color(0.16, 0.18, 0.20, 0.34))
+		draw_arc(center, inner_radius, PI * 1.12, PI * 1.88, 56, Color(0.91, 0.88, 0.81, 0.20), 1.2, true)
+
+		# The moving thumb uses the same charcoal glass face and metallic edge.
+		draw_circle(knob_position + Vector2(0.0, 2.0), knob_radius + 1.0, Color(0.0, 0.0, 0.0, 0.36))
+		draw_circle(knob_position, knob_radius, Color(0.10, 0.11, 0.12, 0.96))
+		draw_arc(knob_position, knob_radius - 1.0, PI * 1.08, PI * 1.92, 48, Color(0.96, 0.93, 0.87, 0.88), 1.8, true)
+		draw_arc(knob_position, knob_radius - 2.5, -PI * 0.08, PI * 0.88, 48, Color(0.79, 0.61, 0.35, 0.46), 1.2, true)
 
 	func _gui_input(event: InputEvent) -> void:
 		if event is InputEventScreenTouch:
@@ -217,6 +233,7 @@ func _build_controls() -> void:
 
 	joystick = WorldJoystick.new()
 	joystick.name = "MovementJoystick"
+	joystick.set_meta("joystick_visual_design", "world_glossy_glass_button")
 	joystick.anchor_left = 0.0
 	joystick.anchor_top = 1.0
 	joystick.anchor_right = 0.0
