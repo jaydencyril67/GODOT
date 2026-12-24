@@ -221,7 +221,6 @@ metadata/far_lod_end_metres = 260.0
 metadata/spatial_side_count = 4
 metadata/render_batch_count = 24
 metadata/material = "res://scenes/world/world_metal_fence_material.tres"
-metadata/textureless = true
 metadata/description = "Step 1: side-partitioned authored square-section metal pickets with near/far board LOD, side frustum bounds and two centered gate openings; texture maps deferred to Step 2."
 
 [node name="NorthBoardsNear" type="MultiMeshInstance3D" parent="."]
@@ -466,5 +465,4 @@ metadata/near_board_instance_count = 2400
 metadata/far_board_instance_count = 800
 metadata/meshinstance_node_count = 24
 metadata/material = "res://scenes/world/world_metal_fence_material.tres"
-metadata/textureless = true
 metadata/description = "Step 1: optimized textureless square-bar steel perimeter; 24 side/LOD batches, six static collision segments and two centered gate openings."
