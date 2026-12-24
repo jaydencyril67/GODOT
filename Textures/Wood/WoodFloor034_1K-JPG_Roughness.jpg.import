@@ -11,7 +11,7 @@ metadata={
 
 [deps]
 
-source_file="res://Textures/Wood/WoodFloor034_1K-JPG_Roughness.jpg.import"
+source_file="res://Textures/Wood/WoodFloor034_1K-JPG_Roughness.jpg"
 dest_files=["res://.godot/imported/WoodFloor034_1K-JPG_Roughness.jpg-2f73599834a1ef0f4133ae127f0faf87.etc2.ctex"]
 
 [params]

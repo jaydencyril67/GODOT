@@ -11,7 +11,7 @@ metadata={
 
 [deps]
 
-source_file="res://Textures/Wood/WoodFloor034_1K-JPG_Color.jpg.import"
+source_file="res://Textures/Wood/WoodFloor034_1K-JPG_Color.jpg"
 dest_files=["res://.godot/imported/WoodFloor034_1K-JPG_Color.jpg-52ae3350e35b4096b69565c586283862.etc2.ctex"]
 
 [params]
