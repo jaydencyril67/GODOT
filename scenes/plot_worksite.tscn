@@ -269,6 +269,34 @@ theme_override_styles/hover = SubResource("PlotWorksiteButtonHover")
 theme_override_styles/pressed = SubResource("PlotWorksiteButtonPressed")
 theme_override_styles/focus = SubResource("PlotWorksiteButtonNormal")
 
+[node name="SelectFenceTypeButton" type="Button" parent="PlotWorksite/ContentMargin/PageLayout/PlotWorksiteWorkspace/PlotControlsRegion/PlotSectionContentHost"]
+metadata/button_visual_design = "plot_worksite_glass_panel"
+script = ExtResource("4_glass_panel")
+custom_minimum_size = Vector2(120, 48)
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -60.0
+offset_top = 43.0
+offset_right = 60.0
+offset_bottom = 91.0
+grow_horizontal = 2
+grow_vertical = 2
+visible = false
+focus_mode = 0
+text = "SELECT"
+theme_override_font_sizes/font_size = 15
+theme_override_colors/font_color = Color(0.945098, 0.933333, 0.909804, 1)
+theme_override_colors/font_hover_color = Color(1, 1, 1, 1)
+theme_override_colors/font_pressed_color = Color(0.94902, 0.85098, 0.713725, 1)
+theme_override_styles/normal = SubResource("PlotWorksiteButtonNormal")
+theme_override_styles/hover = SubResource("PlotWorksiteButtonHover")
+theme_override_styles/pressed = SubResource("PlotWorksiteButtonPressed")
+theme_override_styles/focus = SubResource("PlotWorksiteButtonNormal")
+
 [node name="GateTypeSelector" type="HBoxContainer" parent="PlotWorksite/ContentMargin/PageLayout/PlotWorksiteWorkspace/PlotControlsRegion/PlotSectionContentHost"]
 custom_minimum_size = Vector2(244, 54)
 layout_mode = 1
