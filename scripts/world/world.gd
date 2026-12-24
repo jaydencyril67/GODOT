@@ -61,6 +61,7 @@ var sprinting := false
 var look_touch_index := -1
 var last_look_position := Vector2.ZERO
 var _selected_floor_ground_id := ""
+var _selected_fence_type_id := ""
 @onready var _floor_change_panel: PanelContainer = get_node_or_null("WorldFloorChangeControls/FloorChangePanel") as PanelContainer
 @onready var _floor_selection_label: Label = get_node_or_null("WorldFloorChangeControls/FloorChangePanel/FloorChangeContent/FloorSelectionLabel") as Label
 @onready var _change_floor_button: Button = get_node_or_null("WorldFloorChangeControls/FloorChangePanel/FloorChangeContent/ChangeFloorButton") as Button
@@ -282,7 +283,7 @@ func set_world_controls_visible(controls_visible: bool) -> void:
 	controls_layer.visible = controls_visible
 	var floor_controls_layer := get_node_or_null("WorldFloorChangeControls") as CanvasLayer
 	if is_instance_valid(floor_controls_layer):
-		floor_controls_layer.visible = controls_visible and not _selected_floor_ground_id.is_empty()
+		floor_controls_layer.visible = controls_visible and (not _selected_floor_ground_id.is_empty() or not _selected_fence_type_id.is_empty())
 	_update_floor_change_button_state()
 	if not controls_visible:
 		move_axis = Vector2.ZERO
@@ -454,6 +455,7 @@ func set_floor_change_mode(ground_id: String) -> bool:
 		push_warning("[World] The authored floor-change controls are unavailable.")
 		return false
 	_selected_floor_ground_id = ground_id
+	_selected_fence_type_id = ""
 	match ground_id:
 		"natural_grass":
 			_floor_selection_label.text = "NATURAL GRASS"
@@ -467,6 +469,29 @@ func set_floor_change_mode(ground_id: String) -> bool:
 		floor_controls_layer.visible = true
 	set_meta("selected_floor_ground_id", _selected_floor_ground_id)
 	set_meta("floor_change_mode_armed", true)
+	set_meta("selected_fence_type_id", "")
+	set_meta("fence_change_mode_armed", false)
+	_update_floor_change_button_state()
+	return true
+
+
+func set_fence_change_mode(fence_type_id: String) -> bool:
+	if fence_type_id not in ["wood_fence", "brick_fence"]:
+		return false
+	if not is_instance_valid(_floor_change_panel) or not is_instance_valid(_floor_selection_label) or not is_instance_valid(_change_floor_button):
+		push_warning("[World] The authored plot-change controls are unavailable.")
+		return false
+	_selected_floor_ground_id = ""
+	_selected_fence_type_id = fence_type_id
+	_floor_selection_label.text = "BRICK FENCE" if fence_type_id == "brick_fence" else "WOOD FENCE"
+	_floor_change_panel.visible = true
+	var floor_controls_layer := get_node_or_null("WorldFloorChangeControls") as CanvasLayer
+	if is_instance_valid(floor_controls_layer):
+		floor_controls_layer.visible = true
+	set_meta("selected_floor_ground_id", "")
+	set_meta("floor_change_mode_armed", false)
+	set_meta("selected_fence_type_id", _selected_fence_type_id)
+	set_meta("fence_change_mode_armed", true)
 	_update_floor_change_button_state()
 	return true
 
@@ -495,19 +520,40 @@ func _update_floor_change_button_state() -> void:
 	if not is_instance_valid(_change_floor_button):
 		return
 	var current_plot := get_current_world_plot()
-	var can_change_floor := not _selected_floor_ground_id.is_empty() and is_instance_valid(current_plot)
-	_change_floor_button.disabled = not can_change_floor
-	if can_change_floor:
+	var has_selected_finish := not _selected_floor_ground_id.is_empty() or not _selected_fence_type_id.is_empty()
+	var can_change_plot := has_selected_finish and is_instance_valid(current_plot)
+	_change_floor_button.disabled = not can_change_plot
+	if can_change_plot:
 		var plot_id := str(current_plot.get_meta("plot_id", current_plot.name))
-		_change_floor_button.tooltip_text = "Apply this floor finish to %s." % plot_id
-	elif _selected_floor_ground_id.is_empty():
-		_change_floor_button.tooltip_text = "Select a floor finish in Plot Worksite to enable another change."
-	else:
+		var action_name := "fence" if not _selected_fence_type_id.is_empty() else "floor finish"
+		_change_floor_button.tooltip_text = "Apply this %s to %s." % [action_name, plot_id]
+	elif not _selected_fence_type_id.is_empty():
+		_change_floor_button.tooltip_text = "Enter a plot to change its fence."
+	elif not _selected_floor_ground_id.is_empty():
 		_change_floor_button.tooltip_text = "Enter a plot to enable floor changes."
+	else:
+		_change_floor_button.tooltip_text = "Select a floor finish or fence in Plot Worksite to enable a change."
 
 
 func _on_change_floor_button_pressed() -> void:
 	var current_plot := get_current_world_plot()
+	if not _selected_fence_type_id.is_empty():
+		if not is_instance_valid(current_plot) or not _apply_fence_type_to_plot(current_plot, _selected_fence_type_id):
+			_update_floor_change_button_state()
+			return
+		var fence_plot_id := str(current_plot.get_meta("plot_id", current_plot.name))
+		current_plot.set_meta("fence_type", _selected_fence_type_id)
+		set_meta("last_fence_changed_plot_id", fence_plot_id)
+		set_meta("last_fence_changed_type", _selected_fence_type_id)
+		_selected_fence_type_id = ""
+		set_meta("selected_fence_type_id", "")
+		set_meta("fence_change_mode_armed", false)
+		_floor_change_panel.visible = false
+		var fence_controls_layer := get_node_or_null("WorldFloorChangeControls") as CanvasLayer
+		if is_instance_valid(fence_controls_layer):
+			fence_controls_layer.visible = false
+		_update_floor_change_button_state()
+		return
 	if _selected_floor_ground_id.is_empty() or not is_instance_valid(current_plot):
 		_update_floor_change_button_state()
 		return
@@ -537,6 +583,44 @@ func _on_change_floor_button_pressed() -> void:
 	if is_instance_valid(floor_controls_layer):
 		floor_controls_layer.visible = false
 	_update_floor_change_button_state()
+
+
+func _apply_fence_type_to_plot(current_plot: Node3D, fence_type_id: String) -> bool:
+	if fence_type_id not in ["wood_fence", "brick_fence"]:
+		return false
+	var plot_suffix := current_plot.name.trim_prefix("Plot_")
+	if plot_suffix == current_plot.name or plot_suffix.is_empty():
+		return false
+	var world_fences := get_node_or_null("WorldPlotFences") as Node3D
+	var wood_fence := world_fences.get_node_or_null("PlotFence_" + plot_suffix) as Node3D if is_instance_valid(world_fences) else null
+	var brick_fence := wood_fence.get_node_or_null("BrickFence") as Node3D if is_instance_valid(wood_fence) else null
+	if not is_instance_valid(wood_fence) or not is_instance_valid(brick_fence):
+		push_warning("[World] The authored Wood/Brick fence pair is missing for %s." % current_plot.name)
+		return false
+	var wood_physics := wood_fence.get_node_or_null("FencePhysics") as StaticBody3D
+	var brick_physics := brick_fence.get_node_or_null("FencePhysics") as StaticBody3D
+	if not is_instance_valid(wood_physics) or not is_instance_valid(brick_physics):
+		push_warning("[World] A fence collision body is missing for %s." % current_plot.name)
+		return false
+	var brick_visuals := brick_fence.find_children("*", "GeometryInstance3D", true, false)
+	for visual_value in wood_fence.find_children("*", "GeometryInstance3D", true, false):
+		var wood_visual := visual_value as GeometryInstance3D
+		if wood_visual != null and not brick_fence.is_ancestor_of(wood_visual):
+			wood_visual.visible = fence_type_id == "wood_fence"
+	for visual_value in brick_visuals:
+		var brick_visual := visual_value as GeometryInstance3D
+		if brick_visual != null:
+			brick_visual.visible = fence_type_id == "brick_fence"
+	brick_fence.visible = fence_type_id == "brick_fence"
+	wood_physics.collision_layer = 1 if fence_type_id == "wood_fence" else 0
+	wood_physics.collision_mask = 1 if fence_type_id == "wood_fence" else 0
+	brick_physics.collision_layer = 1 if fence_type_id == "brick_fence" else 0
+	brick_physics.collision_mask = 1 if fence_type_id == "brick_fence" else 0
+	wood_fence.set_meta("active_fence_type", fence_type_id)
+	brick_fence.set_meta("active_fence_type", fence_type_id)
+	current_plot.set_meta("fence_type", fence_type_id)
+	current_plot.set_meta("fence_finish_changed", true)
+	return true
 
 
 func _get_plot_floor_material(ground_id: String) -> StandardMaterial3D:
