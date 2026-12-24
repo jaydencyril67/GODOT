@@ -946,6 +946,10 @@ func _open_plot_worksite_from_construction() -> void:
 		var fence_selection_callback := Callable(self, "_on_plot_fence_type_selected")
 		if not page.is_connected("fence_type_selected", fence_selection_callback):
 			page.connect("fence_type_selected", fence_selection_callback)
+	if is_instance_valid(page) and page.has_signal("gate_type_selected"):
+		var gate_selection_callback := Callable(self, "_on_plot_gate_type_selected")
+		if not page.is_connected("gate_type_selected", gate_selection_callback):
+			page.connect("gate_type_selected", gate_selection_callback)
 
 
 func _on_plot_floor_surface_selected(surface_name: String, _surface_index: int) -> void:
@@ -997,6 +1001,37 @@ func _on_plot_fence_type_selected(fence_name: String, _fence_index: int) -> void
 		return
 	if not bool(local_world_tool.call("set_fence_change_mode", fence_id)):
 		push_warning("[DigitalWorld] The World fence-change controls could not be opened.")
+		return
+
+	if is_instance_valid(plot_worksite_overlay):
+		plot_worksite_overlay.queue_free()
+	plot_worksite_overlay = null
+	if is_instance_valid(construction_worksite_overlay):
+		construction_worksite_overlay.queue_free()
+	construction_worksite_overlay = null
+	current_screen = "world"
+	local_world_tool.show()
+	local_world_tool.call("set_world_controls_visible", true)
+	local_world_tool.set_process_input(true)
+	local_world_tool.set_physics_process(true)
+	if not OS.has_feature("mobile"):
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	else:
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+
+func _on_plot_gate_type_selected(gate_name: String, _gate_index: int) -> void:
+	var gate_id := ""
+	match gate_name.strip_edges().to_upper():
+		"WOOD":
+			gate_id = "wood_gate"
+		"STANDARD":
+			gate_id = "standard_gate"
+	if gate_id.is_empty() or not is_instance_valid(local_world_tool) or not local_world_tool.has_method("set_gate_change_mode"):
+		push_warning("[DigitalWorld] Wood and Standard are the available gate selections.")
+		return
+	if not bool(local_world_tool.call("set_gate_change_mode", gate_id)):
+		push_warning("[DigitalWorld] The World gate-change controls could not be opened.")
 		return
 
 	if is_instance_valid(plot_worksite_overlay):
