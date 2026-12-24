@@ -1,4 +1,6 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scripts/plot_worksite_glass_panel_button.gd" id="1_glass_panel"]
 
 [sub_resource type="StyleBoxFlat" id="FloorChangePanelStyle"]
 bg_color = Color(0.075, 0.082, 0.09, 0.96)
@@ -130,6 +132,7 @@ vertical_alignment = 1
 
 [node name="ChangeFloorButton" type="Button" parent="FloorChangePanel/FloorChangeContent"]
 metadata/button_visual_design = "plot_worksite_glass_panel"
+script = ExtResource("1_glass_panel")
 custom_minimum_size = Vector2(0, 46)
 layout_mode = 2
 focus_mode = 0
