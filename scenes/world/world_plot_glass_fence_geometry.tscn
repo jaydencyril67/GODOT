@@ -1,6 +1,6 @@
 [gd_scene load_steps=23 format=3]
 
-[ext_resource type="StandardMaterial3D" path="res://scenes/world/world_glass_fence_material.tres" id="1_glass_material"]
+[ext_resource type="StandardMaterial3D" path="res://Textures/BlackGlass/Facade023A_1K-JPG.tres" id="1_glass_material"]
 [ext_resource type="StandardMaterial3D" path="res://scenes/world/world_glass_fence_concrete_material.tres" id="2_concrete_material"]
 [ext_resource type="StandardMaterial3D" path="res://scenes/world/world_metal_fence_material.tres" id="3_support_material"]
 
