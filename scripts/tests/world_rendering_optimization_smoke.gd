@@ -188,12 +188,21 @@ func _run() -> void:
 	if brick_panels == null or brick_panels.get_child_count() != 6 or brick_design_notes == null or brick_physics == null:
 		_fail("The Brick fence must contain six solid wall panels, design notes and physics.")
 		return
+	if brick_instance.get_node_or_null("FenceGeometry/BaseCourse") != null:
+		_fail("The Brick fence must not render a separate perimeter base strip at floor level.")
+		return
+	for wall_name in ["NorthWallLeft", "NorthWallRight", "SouthWallLeft", "SouthWallRight", "WestWall", "EastWall"]:
+		var wall := brick_panels.get_node_or_null(wall_name) as MeshInstance3D
+		var wall_box := wall.mesh as BoxMesh if wall != null else null
+		if wall == null or wall_box == null or not is_equal_approx(wall_box.size.y, 1.76) or not is_zero_approx(wall.position.y - wall_box.size.y * 0.5):
+			_fail("Every Brick wall panel must continue flush to ground without a separate floor-level strip: " + wall_name)
+			return
 	if brick_design_notes.visible or str(brick_instance.get_meta("phase", "")) != "step_2_textured_geometry" or not bool(brick_instance.get_meta("textures_applied", false)):
 		_fail("The Brick fence design metadata must identify the finished Bricks058 PBR state.")
 		return
 	var brick_meshes := brick_instance.find_children("*", "MeshInstance3D", true, false)
-	if brick_meshes.size() != 24:
-		_fail("The Brick fence must keep its 24 authored wall, base, belt and coping meshes.")
+	if brick_meshes.size() != 18:
+		_fail("The Brick fence must contain 18 authored wall, belt and coping meshes with no separate ground-level base strip.")
 		return
 	for brick_mesh_value in brick_meshes:
 		var brick_mesh := brick_mesh_value as MeshInstance3D
