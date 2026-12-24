@@ -537,6 +537,71 @@ func _run_smoke_test() -> void:
 		_fail("Fence changes must stay isolated to the selected plot and preserve the Glass fence on Plot_02.")
 		return
 
+	# Gate selection must survive the Worksite-to-World handoff and reuse the
+	# exact same one-plot Change control as floor and fence selections.
+	var plot_three_north_wood_gate := plot_three_fence.get_node_or_null("NorthWoodGate") as Node3D if plot_three_fence != null else null
+	var plot_three_south_wood_gate := plot_three_fence.get_node_or_null("SouthWoodGate") as Node3D if plot_three_fence != null else null
+	var plot_three_north_standard_gate := plot_three_fence.get_node_or_null("NorthStandardGate") as Node3D if plot_three_fence != null else null
+	var plot_three_south_standard_gate := plot_three_fence.get_node_or_null("SouthStandardGate") as Node3D if plot_three_fence != null else null
+	var plot_two_north_wood_gate := plot_two_fence.get_node_or_null("NorthWoodGate") as Node3D if plot_two_fence != null else null
+	if plot_three_north_wood_gate == null or plot_three_south_wood_gate == null or plot_three_north_standard_gate == null or plot_three_south_standard_gate == null or plot_two_north_wood_gate == null:
+		_fail("Plot_03 must contain both authored gate options on both openings, and Plot_02 must retain its own Wood gate.")
+		return
+
+	if not bool(_world.call("set_gate_change_mode", "wood_gate")) or not floor_controls.visible or not floor_panel.visible or floor_label.text != "WOOD GATE":
+		_fail("Selecting Wood Gate must reveal the shared World Change control with the Wood Gate label.")
+		return
+	# This is the same visibility handoff performed after the Worksite overlay
+	# closes. Gate selection must not be lost while restoring World controls.
+	_world.call("set_world_controls_visible", false)
+	_world.call("set_world_controls_visible", true)
+	if not floor_controls.visible or not floor_panel.visible or floor_label.text != "WOOD GATE":
+		_fail("Restoring World controls after selecting Wood Gate must keep the Change panel visible.")
+		return
+	player.global_position = Vector3.ZERO
+	_world.call("_update_floor_change_button_state")
+	if not change_floor_button.disabled:
+		_fail("The selected Wood Gate Change button must be disabled while the player is on a road.")
+		return
+	if not bool(_world.call("transport_to_world_plot", 2)) or change_floor_button.disabled:
+		_fail("The Wood Gate Change button must enable again when entering Plot_03.")
+		return
+	change_floor_button.pressed.emit()
+	if not plot_three_north_wood_gate.visible or not plot_three_south_wood_gate.visible or plot_three_north_standard_gate.visible or plot_three_south_standard_gate.visible:
+		_fail("Changing Plot_03 to Wood must show both Wood gates and hide both Standard gates.")
+		return
+	if not bool(plot_three_north_wood_gate.get_meta("gate_enabled", false)) or not bool(plot_three_south_wood_gate.get_meta("gate_enabled", false)) or bool(plot_three_north_standard_gate.get_meta("gate_enabled", true)) or bool(plot_three_south_standard_gate.get_meta("gate_enabled", true)):
+		_fail("Wood Gate selection must enable only the Wood gate physics and interactions.")
+		return
+	if floor_controls.visible or floor_panel.visible or not change_floor_button.disabled or not str(_world.get("_selected_gate_type_id")).is_empty() or bool(_world.get_meta("gate_change_mode_armed", true)):
+		_fail("A successful Wood Gate change must consume the selection and hide the shared Change control.")
+		return
+	if not plot_two_north_wood_gate.visible or str(plot_two_fence.get_meta("active_fence_type", "")) == "standard_gate":
+		_fail("Changing Plot_03 to Wood must not alter the independent gate on Plot_02.")
+		return
+
+	# Switch the same plot from Wood to Standard using a fresh Worksite-style
+	# selection. Both gate types must use the exact same one-shot workflow.
+	if not bool(_world.call("set_gate_change_mode", "standard_gate")) or not floor_controls.visible or not floor_panel.visible or floor_label.text != "STANDARD GATE" or change_floor_button.disabled:
+		_fail("Selecting Standard Gate must arm the shared Change control inside Plot_03.")
+		return
+	change_floor_button.pressed.emit()
+	if plot_three_north_wood_gate.visible or plot_three_south_wood_gate.visible or not plot_three_north_standard_gate.visible or not plot_three_south_standard_gate.visible:
+		_fail("Changing Plot_03 to Standard must show both Standard gates and hide both Wood gates.")
+		return
+	if bool(plot_three_north_wood_gate.get_meta("gate_enabled", true)) or bool(plot_three_south_wood_gate.get_meta("gate_enabled", true)) or not bool(plot_three_north_standard_gate.get_meta("gate_enabled", false)) or not bool(plot_three_south_standard_gate.get_meta("gate_enabled", false)):
+		_fail("Standard Gate selection must disable Wood collision and enable Standard gate physics and interactions.")
+		return
+	if str(plot_three.get_meta("gate_type", "")) != "standard_gate" or str(_world.get_meta("last_gate_changed_type", "")) != "standard_gate" or str(_world.get_meta("last_gate_changed_plot_id", "")) != "WORLD-03":
+		_fail("The applied Standard Gate must be recorded against Plot_03 only.")
+		return
+	if not plot_two_north_wood_gate.visible or not bool(plot_two_north_wood_gate.get_meta("gate_enabled", false)):
+		_fail("Changing Plot_03 to Standard must leave Plot_02's default Wood gate active.")
+		return
+	if floor_controls.visible or floor_panel.visible or not change_floor_button.disabled or not str(_world.get("_selected_gate_type_id")).is_empty():
+		_fail("A successful Standard Gate change must also consume the selection and hide the Change control.")
+		return
+
 	if _world.get_node_or_null("GrassShrubField") != null or _world.get_node_or_null("RockyGround") != null:
 		_fail("World still contains legacy shrubs or alternate ground scenes.")
 		return
