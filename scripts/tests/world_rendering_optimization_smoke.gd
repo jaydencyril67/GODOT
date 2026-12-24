@@ -62,6 +62,14 @@ const ASPHALT_TEXTURES := [
 	"res://Textures/Asphalt/Asphalt026C_1K-JPG_Roughness.jpg",
 	"res://Textures/Asphalt/Asphalt026C_1K-JPG_AmbientOcclusion.jpg"
 ]
+const INTERLOCK_MATERIAL := "res://scenes/world/world_interlock_plot_material.tres"
+const INTERLOCK_TEXTURES := [
+	"res://Textures/Interlock/Albedo.jpg",
+	"res://Textures/Interlock/Normal.jpg",
+	"res://Textures/Interlock/Roughness.jpg",
+	"res://Textures/Interlock/Ao.jpg"
+]
+
 const REMOVED := [
 	"res://scenes/world_ground_rocky.tscn",
 	"res://scenes/world_ground_asphalt.tscn",
@@ -565,6 +573,19 @@ func _run() -> void:
 		if FileAccess.file_exists(path):
 			_fail("Legacy World ground resource still exists: " + path)
 			return
+	# The authored plot interlock material must use the current four-map PBR set.
+	var interlock_material := load(INTERLOCK_MATERIAL) as StandardMaterial3D
+	if interlock_material == null or interlock_material.albedo_texture == null or interlock_material.normal_texture == null or interlock_material.roughness_texture == null or interlock_material.ao_texture == null:
+		_fail("The updated Interlock plot material failed to load its complete PBR map set.")
+		return
+	if interlock_material.albedo_texture.resource_path != INTERLOCK_TEXTURES[0] or interlock_material.normal_texture.resource_path != INTERLOCK_TEXTURES[1] or interlock_material.roughness_texture.resource_path != INTERLOCK_TEXTURES[2] or interlock_material.ao_texture.resource_path != INTERLOCK_TEXTURES[3] or not interlock_material.normal_enabled or not interlock_material.ao_enabled:
+		_fail("The Interlock plot material does not reference the current Albedo, Normal, Roughness and AO maps.")
+		return
+	for path in INTERLOCK_TEXTURES:
+		if not FileAccess.file_exists(path) or load(path) == null:
+			_fail("An updated Interlock PBR texture is missing or failed to import: " + path)
+			return
+
 	for path in GRASS_TEXTURES + ASPHALT_TEXTURES:
 		if not FileAccess.file_exists(path) or load(path) == null:
 			_fail("Ground PBR texture is missing or failed to import: " + path)
