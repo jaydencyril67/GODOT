@@ -624,9 +624,14 @@ func _run() -> void:
 		if not is_equal_approx(fence_plot.scale.x, 1.0) or not is_equal_approx(fence_plot.scale.y, 1.4) or not is_equal_approx(fence_plot.scale.z, 1.0):
 			_fail("Both Wood and Brick fences must be 1.4x taller while preserving each plot's original footprint.")
 			return
-		var fence_batches := fence_plot.find_children("*", "MultiMeshInstance3D", true, false)
+		var glass_fence := fence_plot.get_node_or_null("GlassFence") as Node3D
+		var fence_batches: Array[Node] = []
+		for batch_value in fence_plot.find_children("*", "MultiMeshInstance3D", true, false):
+			var batch := batch_value as Node
+			if batch != null and (glass_fence == null or not glass_fence.is_ancestor_of(batch)):
+				fence_batches.append(batch)
 		if fence_batches.size() != 52:
-			_fail("Each World plot perimeter must retain 24 Wood, eight Brick and 20 Metal side/LOD batches.")
+			_fail("Each Wood/Brick/Metal perimeter must retain 24 Wood, eight Brick and 20 Metal side/LOD batches; Glass batches are validated separately.")
 			return
 		var brick_fence := fence_plot.get_node_or_null("BrickFence") as Node3D
 		var brick_fence_physics := brick_fence.get_node_or_null("FencePhysics") as StaticBody3D if brick_fence != null else null
@@ -639,6 +644,11 @@ func _run() -> void:
 		var metal_fence_batches := metal_fence.find_children("*", "MultiMeshInstance3D", true, false) if metal_fence != null else []
 		if metal_fence == null or metal_fence.visible or metal_fence_physics == null or metal_fence_physics.collision_layer != 0 or metal_fence_physics.collision_mask != 0 or metal_fence_batches.size() != 20:
 			_fail("Every World plot must have a hidden, inactive 20-batch Metal fence beside Wood and Brick.")
+			return
+		var glass_fence_physics := glass_fence.get_node_or_null("FencePhysics") as StaticBody3D if glass_fence != null else null
+		var glass_fence_batches := glass_fence.find_children("*", "MultiMeshInstance3D", true, false) if glass_fence != null else []
+		if glass_fence == null or glass_fence.visible or glass_fence_physics == null or glass_fence_physics.collision_layer != 0 or glass_fence_physics.collision_mask != 0 or glass_fence_batches.size() != 13:
+			_fail("Every World plot must retain its hidden, inactive authored 13-batch Glass fence separately from Wood, Brick and Metal.")
 			return
 		var fence_physics := fence_plot.get_node_or_null("FencePhysics") as StaticBody3D
 		var fence_collisions := fence_physics.find_children("*", "CollisionShape3D", true, false) if fence_physics != null else []
