@@ -115,8 +115,8 @@ metadata/pilaster_count = 80
 metadata/gate_opening_count = 2
 metadata/gate_opening_sides = "north,south"
 metadata/gate_opening_nominal_width_metres = 7.639228
-metadata/material_style = "Bricks058_1K_PBR"
-metadata/description = "Hybrid masonry perimeter with continuous wall-to-ground panels; separate protruding ground-level base strip removed. Bricks058 PBR textures, per-side frustum culling and 260m visibility distance."
+metadata/material_style = "Bricks104_1K_PBR"
+metadata/description = "Hybrid masonry perimeter with continuous wall-to-ground panels; separate protruding ground-level base strip removed. Bricks104 PBR textures, per-side frustum culling and 260m visibility distance."
 
 [node name="FenceGeometry" type="Node3D" parent="."]
 
@@ -389,4 +389,4 @@ metadata/textures_applied = true
 metadata/pilaster_count = 80
 metadata/material = "res://scenes/world/world_brick_fence_north_south_material.tres"
 metadata/pbr_maps = "color_normal_roughness_ambient_occlusion"
-metadata/description = "Bricks058 textured geometry; independent side batches use distance visibility and automatic frustum culling."
+metadata/description = "Bricks104 textured geometry; independent side batches use distance visibility and automatic frustum culling."
