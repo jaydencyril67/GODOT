@@ -988,8 +988,10 @@ func _on_plot_fence_type_selected(fence_name: String, _fence_index: int) -> void
 			fence_id = "wood_fence"
 		"BRICKS":
 			fence_id = "brick_fence"
+		"METAL":
+			fence_id = "metal_fence"
 	if fence_id.is_empty() or not is_instance_valid(local_world_tool) or not local_world_tool.has_method("set_fence_change_mode"):
-		push_warning("[DigitalWorld] Only Wood and Bricks fence selections are available in this stage.")
+		push_warning("[DigitalWorld] Wood, Bricks and Metal are the currently available fence selections.")
 		return
 	if not bool(local_world_tool.call("set_fence_change_mode", fence_id)):
 		push_warning("[DigitalWorld] The World fence-change controls could not be opened.")
