@@ -1,22 +1,22 @@
 [gd_scene load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/plot_wood_gate.gd" id="1_gate_script"]
-[ext_resource type="StandardMaterial3D" path="res://scenes/world/world_wood_fence_material.tres" id="2_wood_material"]
+[ext_resource type="StandardMaterial3D" path="res://scenes/world/world_wood_gate_material.tres" id="2_gate_material"]
 
 [sub_resource type="BoxMesh" id="BoardMesh"]
-material = ExtResource("2_wood_material")
+material = ExtResource("2_gate_material")
 size = Vector3(0.17, 1.78, 0.075)
 
 [sub_resource type="BoxMesh" id="RailMesh"]
-material = ExtResource("2_wood_material")
+material = ExtResource("2_gate_material")
 size = Vector3(3.82, 0.14, 0.11)
 
 [sub_resource type="BoxMesh" id="StileMesh"]
-material = ExtResource("2_wood_material")
+material = ExtResource("2_gate_material")
 size = Vector3(0.16, 1.86, 0.12)
 
 [sub_resource type="BoxMesh" id="BraceMesh"]
-material = ExtResource("2_wood_material")
+material = ExtResource("2_gate_material")
 size = Vector3(3.64, 0.14, 0.10)
 
 [sub_resource type="BoxShape3D" id="GateLeafCollision"]
