@@ -328,6 +328,14 @@ func _run() -> void:
 	brick_instance.free()
 
 	# Step 2 Metal: authored square-bar geometry with the project's Metal052A PBR maps.
+	for texture_path in METAL_TEXTURES:
+		if not FileAccess.file_exists(texture_path):
+			_fail("A required Metal052A texture file is missing: " + texture_path)
+			return
+		var texture_resource := load(texture_path) as Texture2D
+		if texture_resource == null:
+			_fail("A required Metal052A texture could not be imported or loaded: " + texture_path)
+			return
 	var metal_material := load(METAL_FENCE_MATERIAL) as StandardMaterial3D
 	if metal_material == null or metal_material.albedo_texture == null or metal_material.albedo_texture.resource_path != METAL_TEXTURES[0]:
 		_fail("The Metal052A color map is not assigned to the shared metal fence material.")
@@ -338,7 +346,7 @@ func _run() -> void:
 	if not metal_material.normal_enabled or metal_material.normal_texture == null or metal_material.normal_texture.resource_path != METAL_TEXTURES[2]:
 		_fail("The Metal052A normal map is not assigned and enabled.")
 		return
-	if metal_material.roughness_texture == null or metal_material.roughness_texture.resource_path != METAL_TEXTURES[3] or metal_material.heightmap_enabled or not is_equal_approx(metal_material.roughness, 0.68):
+	if metal_material.roughness_texture == null or metal_material.roughness_texture.resource_path != METAL_TEXTURES[3] or metal_material.heightmap_enabled or not is_equal_approx(metal_material.roughness, 0.68) or not metal_material.uv1_triplanar or not metal_material.uv1_world_triplanar or not metal_material.uv1_scale.is_equal_approx(Vector3(3.0, 3.0, 3.0)):
 		_fail("The Metal052A roughness map must be assigned and height/parallax mapping must remain disabled for the thin bars.")
 		return
 	var metal_prototype_source := FileAccess.get_file_as_string(METAL_FENCE_STEP_1)
@@ -386,7 +394,7 @@ func _run() -> void:
 	var metal_batches := metal_perimeter.find_children("*", "MultiMeshInstance3D", true, false)
 	var metal_physics := metal_perimeter.get_node_or_null("FencePhysics") as StaticBody3D
 	var metal_collisions := metal_physics.find_children("*", "CollisionShape3D", true, false) if metal_physics != null else []
-	if metal_batches.size() != 20 or int(metal_perimeter.get_meta("render_batch_count", 0)) != 20 or bool(metal_perimeter.get_meta("textureless", true)) or not bool(metal_perimeter.get_meta("textures_applied", false)) or metal_physics == null or metal_physics.collision_layer != 0 or metal_physics.collision_mask != 0 or metal_collisions.size() != 6:
+	if metal_batches.size() != 20 or int(metal_perimeter.get_meta("render_batch_count", 0)) != 20 or bool(metal_perimeter.get_meta("textureless", true)) or not bool(metal_perimeter.get_meta("textures_applied", false)) or str(metal_perimeter.get_meta("material", "")) != METAL_FENCE_MATERIAL or metal_physics == null or metal_physics.collision_layer != 0 or metal_physics.collision_mask != 0 or metal_collisions.size() != 6:
 		_fail("The optimized Metal perimeter must keep 20 side/LOD batches, textured material and six inactive collision segments.")
 		return
 	var expected_metal_batches := {
@@ -404,7 +412,8 @@ func _run() -> void:
 	for metal_batch_value in metal_batches:
 		var metal_batch := metal_batch_value as MultiMeshInstance3D
 		var metal_batch_material := metal_batch.multimesh.mesh.surface_get_material(0) as StandardMaterial3D if metal_batch != null and metal_batch.multimesh != null and metal_batch.multimesh.mesh != null else null
-		if metal_batch == null or metal_batch.multimesh == null or metal_batch.multimesh.transform_format != MultiMesh.TRANSFORM_3D or metal_batch_material == null or metal_batch_material.resource_path != METAL_FENCE_MATERIAL:
+		var metal_override_material := metal_batch.material_override as StandardMaterial3D if metal_batch != null else null
+		if metal_batch == null or metal_batch.multimesh == null or metal_batch.multimesh.transform_format != MultiMesh.TRANSFORM_3D or metal_batch_material == null or metal_batch_material.resource_path != METAL_FENCE_MATERIAL or metal_override_material == null or metal_override_material.resource_path != METAL_FENCE_MATERIAL or metal_override_material.albedo_texture != metal_material.albedo_texture or metal_override_material.normal_texture != metal_material.normal_texture or metal_override_material.roughness_texture != metal_material.roughness_texture or metal_override_material.metallic_texture != metal_material.metallic_texture:
 			_fail("Every optimized Metal batch must retain authored 3D transforms and the shared textured PBR material.")
 			return
 		var expected_range_end := 140.0 if metal_batch.name.ends_with("BoardsNear") else 260.0
