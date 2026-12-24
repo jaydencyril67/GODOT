@@ -8,6 +8,7 @@
 [resource]
 texture_filter = 3
 uv1_triplanar = true
+uv1_world_triplanar = true
 albedo_texture = ExtResource("1_brick_color")
 roughness = 0.92
 roughness_texture = ExtResource("3_brick_roughness")
@@ -20,4 +21,4 @@ normal_texture = ExtResource("2_brick_normal")
 ao_enabled = true
 ao_texture = ExtResource("4_brick_ao")
 ao_texture_channel = 4
-uv1_scale = Vector3(110.0, 5.0, 1.0)
+uv1_scale = Vector3(0.25, 0.625, 0.25)
