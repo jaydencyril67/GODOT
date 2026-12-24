@@ -1,6 +1,6 @@
 [gd_scene load_steps=23 format=3]
 
-[ext_resource type="StandardMaterial3D" path="res://Textures/BlackGlass/Facade023A_1K-JPG.tres" id="1_glass_material"]
+[ext_resource type="StandardMaterial3D" path="res://scenes/world/world_glass_fence_material.tres" id="1_glass_material"]
 [ext_resource type="StandardMaterial3D" path="res://scenes/world/world_glass_fence_concrete_material.tres" id="2_concrete_material"]
 [ext_resource type="StandardMaterial3D" path="res://scenes/world/world_metal_fence_material.tres" id="3_support_material"]
 
@@ -123,11 +123,11 @@ metadata/fence_type = "glass_fence"
 metadata/phase = "authored_glass_geometry"
 metadata/authored_scene = true
 metadata/runtime_generated_geometry = false
-metadata/texture_collection = "res://Textures/BlackGlass"
-metadata/glass_material = "res://Textures/BlackGlass/Facade023A_1K-JPG.tres"
+metadata/texture_collection = "res://Textures/Glass"
+metadata/glass_material = "res://scenes/world/world_glass_fence_material.tres"
 metadata/concrete_material = "res://scenes/world/world_glass_fence_concrete_material.tres"
 metadata/support_material = "res://scenes/world/world_metal_fence_material.tres"
-metadata/pbr_maps = "glass_color_normal_roughness;concrete_color_normal_roughness_ambient_occlusion"
+metadata/pbr_maps = "glass_albedo_normal_roughness_ambient_occlusion;concrete_albedo_normal_roughness_ambient_occlusion"
 metadata/pavement_style = "low_concrete_perimeter_pavement_with_open_gate_thresholds"
 metadata/gate_opening_count = 2
 metadata/gate_opening_sides = "north,south"
