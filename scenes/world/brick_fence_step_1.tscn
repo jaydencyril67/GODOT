@@ -1,4 +1,4 @@
-[gd_scene load_steps=24 format=3]
+[gd_scene load_steps=22 format=3]
 
 [ext_resource type="StandardMaterial3D" path="res://scenes/world/world_brick_fence_north_south_material.tres" id="1_brick_ns"]
 [ext_resource type="StandardMaterial3D" path="res://scenes/world/world_brick_fence_east_west_material.tres" id="2_brick_ew"]
@@ -7,19 +7,11 @@
 
 [sub_resource type="BoxMesh" id="NorthSouthWallMesh"]
 material = ExtResource("1_brick_ns")
-size = Vector3(40.105951, 1.44, 0.40)
+size = Vector3(40.105951, 1.76, 0.40)
 
 [sub_resource type="BoxMesh" id="EastWestWallMesh"]
 material = ExtResource("2_brick_ew")
-size = Vector3(0.40, 1.44, 110.221356)
-
-[sub_resource type="BoxMesh" id="NorthSouthBaseMesh"]
-material = ExtResource("1_brick_ns")
-size = Vector3(40.105951, 0.32, 0.58)
-
-[sub_resource type="BoxMesh" id="EastWestBaseMesh"]
-material = ExtResource("2_brick_ew")
-size = Vector3(0.58, 0.32, 110.221356)
+size = Vector3(0.40, 1.76, 110.221356)
 
 [sub_resource type="BoxMesh" id="NorthSouthBeltMesh"]
 material = ExtResource("1_brick_ns")
@@ -124,7 +116,7 @@ metadata/gate_opening_count = 2
 metadata/gate_opening_sides = "north,south"
 metadata/gate_opening_nominal_width_metres = 7.639228
 metadata/material_style = "Bricks058_1K_PBR"
-metadata/description = "Hybrid masonry perimeter using Bricks058 PBR textures, per-side frustum culling and 260m visibility distance."
+metadata/description = "Hybrid masonry perimeter with continuous wall-to-ground panels; separate protruding ground-level base strip removed. Bricks058 PBR textures, per-side frustum culling and 260m visibility distance."
 
 [node name="FenceGeometry" type="Node3D" parent="."]
 
@@ -137,7 +129,7 @@ visibility_range_end = 260.0
 visibility_range_end_margin = 12.0
 visibility_range_fade_mode = 0
 mesh = SubResource("NorthSouthWallMesh")
-position = Vector3(-23.8725895, 1.04, -55.110678)
+position = Vector3(-23.8725895, 0.88, -55.110678)
 
 [node name="NorthWallRight" type="MeshInstance3D" parent="FenceGeometry/WallPanels"]
 cast_shadow = 0
@@ -146,7 +138,7 @@ visibility_range_end = 260.0
 visibility_range_end_margin = 12.0
 visibility_range_fade_mode = 0
 mesh = SubResource("NorthSouthWallMesh")
-position = Vector3(23.8725895, 1.04, -55.110678)
+position = Vector3(23.8725895, 0.88, -55.110678)
 
 [node name="SouthWallLeft" type="MeshInstance3D" parent="FenceGeometry/WallPanels"]
 cast_shadow = 0
@@ -155,7 +147,7 @@ visibility_range_end = 260.0
 visibility_range_end_margin = 12.0
 visibility_range_fade_mode = 0
 mesh = SubResource("NorthSouthWallMesh")
-position = Vector3(-23.8725895, 1.04, 55.110678)
+position = Vector3(-23.8725895, 0.88, 55.110678)
 
 [node name="SouthWallRight" type="MeshInstance3D" parent="FenceGeometry/WallPanels"]
 cast_shadow = 0
@@ -164,7 +156,7 @@ visibility_range_end = 260.0
 visibility_range_end_margin = 12.0
 visibility_range_fade_mode = 0
 mesh = SubResource("NorthSouthWallMesh")
-position = Vector3(23.8725895, 1.04, 55.110678)
+position = Vector3(23.8725895, 0.88, 55.110678)
 
 [node name="WestWall" type="MeshInstance3D" parent="FenceGeometry/WallPanels"]
 cast_shadow = 0
@@ -173,7 +165,7 @@ visibility_range_end = 260.0
 visibility_range_end_margin = 12.0
 visibility_range_fade_mode = 0
 mesh = SubResource("EastWestWallMesh")
-position = Vector3(-43.925565, 1.04, 0.0)
+position = Vector3(-43.925565, 0.88, 0.0)
 
 [node name="EastWall" type="MeshInstance3D" parent="FenceGeometry/WallPanels"]
 cast_shadow = 0
@@ -182,63 +174,7 @@ visibility_range_end = 260.0
 visibility_range_end_margin = 12.0
 visibility_range_fade_mode = 0
 mesh = SubResource("EastWestWallMesh")
-position = Vector3(43.925565, 1.04, 0.0)
-
-[node name="BaseCourse" type="Node3D" parent="FenceGeometry"]
-
-[node name="NorthBaseLeft" type="MeshInstance3D" parent="FenceGeometry/BaseCourse"]
-cast_shadow = 0
-gi_mode = 0
-visibility_range_end = 260.0
-visibility_range_end_margin = 12.0
-visibility_range_fade_mode = 0
-mesh = SubResource("NorthSouthBaseMesh")
-position = Vector3(-23.8725895, 0.16, -55.110678)
-
-[node name="NorthBaseRight" type="MeshInstance3D" parent="FenceGeometry/BaseCourse"]
-cast_shadow = 0
-gi_mode = 0
-visibility_range_end = 260.0
-visibility_range_end_margin = 12.0
-visibility_range_fade_mode = 0
-mesh = SubResource("NorthSouthBaseMesh")
-position = Vector3(23.8725895, 0.16, -55.110678)
-
-[node name="SouthBaseLeft" type="MeshInstance3D" parent="FenceGeometry/BaseCourse"]
-cast_shadow = 0
-gi_mode = 0
-visibility_range_end = 260.0
-visibility_range_end_margin = 12.0
-visibility_range_fade_mode = 0
-mesh = SubResource("NorthSouthBaseMesh")
-position = Vector3(-23.8725895, 0.16, 55.110678)
-
-[node name="SouthBaseRight" type="MeshInstance3D" parent="FenceGeometry/BaseCourse"]
-cast_shadow = 0
-gi_mode = 0
-visibility_range_end = 260.0
-visibility_range_end_margin = 12.0
-visibility_range_fade_mode = 0
-mesh = SubResource("NorthSouthBaseMesh")
-position = Vector3(23.8725895, 0.16, 55.110678)
-
-[node name="WestBase" type="MeshInstance3D" parent="FenceGeometry/BaseCourse"]
-cast_shadow = 0
-gi_mode = 0
-visibility_range_end = 260.0
-visibility_range_end_margin = 12.0
-visibility_range_fade_mode = 0
-mesh = SubResource("EastWestBaseMesh")
-position = Vector3(-43.925565, 0.16, 0.0)
-
-[node name="EastBase" type="MeshInstance3D" parent="FenceGeometry/BaseCourse"]
-cast_shadow = 0
-gi_mode = 0
-visibility_range_end = 260.0
-visibility_range_end_margin = 12.0
-visibility_range_fade_mode = 0
-mesh = SubResource("EastWestBaseMesh")
-position = Vector3(43.925565, 0.16, 0.0)
+position = Vector3(43.925565, 0.88, 0.0)
 
 [node name="BeltCourse" type="Node3D" parent="FenceGeometry"]
 
