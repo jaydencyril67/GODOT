@@ -403,6 +403,9 @@ func _run_smoke_test() -> void:
 
 	# Fence selection reuses the one-plot Change control, preserves the gate
 	# passages, and switches both rendering and collision for only the entered plot.
+	if not bool(_world.call("transport_to_world_plot", 1)):
+		_fail("World must enter Plot_02 before testing its Brick fence selection.")
+		return
 	var world_fences := _world.get_node_or_null("WorldPlotFences") as Node3D
 	var plot_two_fence := world_fences.get_node_or_null("PlotFence_02") as Node3D if world_fences != null else null
 	var plot_two_brick_fence := plot_two_fence.get_node_or_null("BrickFence") as Node3D if plot_two_fence != null else null
