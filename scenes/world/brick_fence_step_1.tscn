@@ -31,11 +31,11 @@ size = Vector3(0.78, 0.22, 110.221356)
 
 [sub_resource type="BoxMesh" id="MasonryPilasterMesh"]
 material = ExtResource("3_brick_detail")
-size = Vector3(0.72, 2.08, 0.72)
+size = Vector3(0.96, 2.08, 0.96)
 
 [sub_resource type="BoxMesh" id="PilasterCapMesh"]
 material = ExtResource("3_brick_detail")
-size = Vector3(0.94, 0.16, 0.94)
+size = Vector3(1.12, 0.16, 1.12)
 
 [sub_resource type="MultiMesh" id="NorthPilasterInstances"]
 transform_format = 1
@@ -101,7 +101,7 @@ size = Vector3(0.24, 2.14, 110.221356)
 
 [node name="BrickFenceStep1" type="Node3D"]
 metadata/fence_type = "brick_fence"
-metadata/design = "hybrid_solid_masonry_pilasters_belt_course_and_coping"
+metadata/design = "real_world_partitioned_masonry_bays_with_projecting_piers_belt_course_and_coping"
 metadata/phase = "step_2_textured_geometry"
 metadata/textures_applied = true
 metadata/material = "res://scenes/world/world_brick_fence_north_south_material.tres"
@@ -111,12 +111,14 @@ metadata/lod_strategy = "authored_mesh_sides_and_side_partitioned_pilaster_multi
 metadata/height_scale = 1.4
 metadata/authored_scene = true
 metadata/panel_count = 6
+metadata/partition_bay_count = 74
+metadata/partition_style = "recessed_wall_bays_between_projecting_brick_piers"
 metadata/pilaster_count = 80
 metadata/gate_opening_count = 2
 metadata/gate_opening_sides = "north,south"
 metadata/gate_opening_nominal_width_metres = 7.639228
 metadata/material_style = "Bricks104_1K_PBR"
-metadata/description = "Hybrid masonry perimeter with continuous wall-to-ground panels; separate protruding ground-level base strip removed. Bricks104 PBR textures, per-side frustum culling and 260m visibility distance."
+metadata/description = "Partitioned masonry perimeter with distinct wall bays divided by projecting brick piers and caps; continuous wall-to-ground panels, no separate ground-level base strip. Bricks104 PBR textures, per-side frustum culling and 260m visibility distance."
 
 [node name="FenceGeometry" type="Node3D" parent="."]
 
@@ -383,10 +385,10 @@ shape = SubResource("FenceEastWestCollisionShape")
 
 [node name="DesignNotes" type="Node3D" parent="."]
 visible = false
-metadata/design = "hybrid_solid_masonry_pilasters_belt_course_and_coping"
+metadata/design = "real_world_partitioned_masonry_bays_with_projecting_piers_belt_course_and_coping"
 metadata/phase = "step_2_textured_geometry"
 metadata/textures_applied = true
 metadata/pilaster_count = 80
 metadata/material = "res://scenes/world/world_brick_fence_north_south_material.tres"
 metadata/pbr_maps = "color_normal_roughness_ambient_occlusion"
-metadata/description = "Bricks104 textured geometry; independent side batches use distance visibility and automatic frustum culling."
+metadata/description = "Bricks104 textured partitioned bays; projecting piers and caps divide the wall into 74 distinct masonry sections. Independent side batches use distance visibility and automatic frustum culling."
