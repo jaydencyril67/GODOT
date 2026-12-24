@@ -7,6 +7,7 @@
 
 [resource]
 texture_filter = 3
+uv1_triplanar = true
 albedo_texture = ExtResource("1_brick_color")
 roughness = 0.92
 roughness_texture = ExtResource("3_brick_roughness")
