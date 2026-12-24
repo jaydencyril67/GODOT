@@ -295,8 +295,8 @@ func _run_test() -> void:
 	if changed_fence_types != ["Bricks", "Metal", "Glass", "Metal", "Bricks", "Wood"]:
 		_fail("Fence selection must emit each changed type in the correct order.")
 		return
-	if selected_fence_types != ["Wood", "Bricks", "Metal"]:
-		_fail("Wood, Bricks and Metal must be emitted by the Fence Select button in this stage.")
+	if selected_fence_types != ["Wood", "Bricks", "Metal", "Glass"]:
+		_fail("Wood, Bricks, Metal and Glass must be emitted by the Fence Select button in this stage.")
 		return
 	if changed_sections != ["GATE", "FLOOR", "GATE", "FENCE"]:
 		_fail("Section navigation must emit the matching section-changed events in order.")
