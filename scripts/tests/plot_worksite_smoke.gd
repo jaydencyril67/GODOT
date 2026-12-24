@@ -50,6 +50,7 @@ func _run_test() -> void:
 	var gate_previous_button := gate_selector.get_node_or_null("PreviousGateTypeButton") as Button if gate_selector != null else null
 	var gate_heading := gate_selector.get_node_or_null("GateTypeHeading") as Label if gate_selector != null else null
 	var gate_next_button := gate_selector.get_node_or_null("NextGateTypeButton") as Button if gate_selector != null else null
+	var gate_select_button := controls_host.get_node_or_null("SelectGateTypeButton") as Button if controls_host != null else null
 	var fence_selector := controls_host.get_node_or_null("FenceTypeSelector") as HBoxContainer if controls_host != null else null
 	var fence_previous_button := fence_selector.get_node_or_null("PreviousFenceTypeButton") as Button if fence_selector != null else null
 	var fence_heading := fence_selector.get_node_or_null("FenceTypeHeading") as Label if fence_selector != null else null
@@ -61,7 +62,7 @@ func _run_test() -> void:
 	if background == null or workspace == null or preview_region == null or controls_region == null or section_heading == null or section_counter == null or controls_host == null:
 		_fail("The Plot Worksite must contain its background, preview, controls region, section header and controls host.")
 		return
-	if floor_selector == null or floor_previous_button == null or floor_heading == null or floor_next_button == null or floor_select_button == null or fence_select_button == null:
+	if floor_selector == null or floor_previous_button == null or floor_heading == null or floor_next_button == null or floor_select_button == null or fence_select_button == null or gate_select_button == null:
 		_fail("The authored floor surface selector and its controls are missing.")
 		return
 	if floor_select_button.get_meta("button_visual_design", "") != "plot_worksite_glass_panel":
@@ -72,6 +73,9 @@ func _run_test() -> void:
 		return
 	if fence_select_button.get_meta("button_visual_design", "") != "plot_worksite_glass_panel" or fence_select_button.get_script() == null or fence_select_button.get_script().resource_path != "res://scripts/plot_worksite_glass_panel_button.gd":
 		_fail("The Fence Select button must reuse the shared glossy glass-panel button style.")
+		return
+	if gate_select_button.get_meta("button_visual_design", "") != "plot_worksite_glass_panel" or gate_select_button.get_script() == null or gate_select_button.get_script().resource_path != "res://scripts/plot_worksite_glass_panel_button.gd":
+		_fail("The Gate Select button must reuse the shared glossy glass-panel button style.")
 		return
 	if gate_selector == null or gate_previous_button == null or gate_heading == null or gate_next_button == null:
 		_fail("The authored gate type selector and its controls are missing.")
@@ -88,16 +92,16 @@ func _run_test() -> void:
 	if workspace.get_child_count() != 2 or workspace.get_child(0) != preview_region or workspace.get_child(1) != controls_region:
 		_fail("The workspace must remain split into exactly the preview and controls regions.")
 		return
-	if preview_region.get_child_count() != 0 or controls_host.get_child_count() != 5:
-		_fail("The preview must remain empty and the controls host must contain three selectors plus the Floor and Fence Select buttons.")
+	if preview_region.get_child_count() != 0 or controls_host.get_child_count() != 6:
+		_fail("The preview must remain empty and the controls host must contain three selectors plus the Floor, Gate and Fence Select buttons.")
 		return
-	if floor_selector.get_parent() != controls_host or gate_selector.get_parent() != controls_host or fence_selector.get_parent() != controls_host or floor_select_button.get_parent() != controls_host or fence_select_button.get_parent() != controls_host:
+	if floor_selector.get_parent() != controls_host or gate_selector.get_parent() != controls_host or fence_selector.get_parent() != controls_host or floor_select_button.get_parent() != controls_host or gate_select_button.get_parent() != controls_host or fence_select_button.get_parent() != controls_host:
 		_fail("All three selectors must be authored directly inside PlotSectionContentHost.")
 		return
 	if section_heading.text != "FENCE" or section_counter.text != "01  /  03":
 		_fail("The Plot Worksite must open on FENCE and show the first of three sections.")
 		return
-	if not fence_selector.visible or gate_selector.visible or floor_selector.visible or floor_select_button.visible or not fence_select_button.visible or fence_select_button.disabled:
+	if not fence_selector.visible or gate_selector.visible or gate_select_button.visible or floor_selector.visible or floor_select_button.visible or not fence_select_button.visible or fence_select_button.disabled:
 		_fail("Only the Fence selector must be visible when Plot Worksite opens on FENCE.")
 		return
 	if not _check_selector(fence_selector, fence_previous_button, fence_heading, fence_next_button, "Wood", 0, 4, "Fence"):
@@ -129,7 +133,7 @@ func _run_test() -> void:
 	if not scene_source.contains('[node name="PlotWorksiteOverlay" type="CanvasLayer"]') or not scene_source.contains('[node name="PlotWorksite" type="Control" parent="."]'):
 		_fail("Plot Worksite UI must remain an authored CanvasLayer and page in the TSCN.")
 		return
-	if not scene_source.contains('[node name="FloorSurfaceSelector"') or not scene_source.contains('[node name="GateTypeSelector"') or not scene_source.contains('[node name="FenceTypeSelector"') or not scene_source.contains('[node name="SelectFenceTypeButton"'):
+	if not scene_source.contains('[node name="FloorSurfaceSelector"') or not scene_source.contains('[node name="GateTypeSelector"') or not scene_source.contains('[node name="FenceTypeSelector"') or not scene_source.contains('[node name="SelectGateTypeButton"') or not scene_source.contains('[node name="SelectFenceTypeButton"'):
 		_fail("Floor, Gate and Fence selectors must all be authored in the TSCN.")
 		return
 	if scene_source.count("[node name=") < 30:
@@ -155,6 +159,10 @@ func _run_test() -> void:
 	page.floor_surface_changed.connect(func(surface_name: String, _surface_index: int) -> void:
 		changed_floor_surfaces.append(surface_name)
 	)
+	var selected_gate_types: Array[String] = []
+	page.gate_type_selected.connect(func(gate_name: String, _gate_index: int) -> void:
+		selected_gate_types.append(gate_name)
+	)
 	var selected_fence_types: Array[String] = []
 	page.fence_type_selected.connect(func(fence_name: String, _fence_index: int) -> void:
 		selected_fence_types.append(fence_name)
@@ -168,21 +176,29 @@ func _run_test() -> void:
 	if section_heading.text != "GATE" or section_counter.text != "02  /  03" or previous_button.disabled or next_button.disabled:
 		_fail("Next must navigate from FENCE to GATE and update the section header.")
 		return
-	if not gate_selector.visible or fence_selector.visible or floor_selector.visible or floor_select_button.visible or fence_select_button.visible:
+	if not gate_selector.visible or not gate_select_button.visible or gate_select_button.disabled or fence_selector.visible or floor_selector.visible or floor_select_button.visible or fence_select_button.visible:
 		_fail("Only the Gate selector must be visible in the GATE section.")
 		return
 	if not _check_selector(gate_selector, gate_previous_button, gate_heading, gate_next_button, "Wood", 0, 4, "Gate"):
 		return
 	if not _check_selector_center(gate_selector, controls_host, "Gate"):
 		return
+	gate_select_button.pressed.emit()
 	gate_next_button.pressed.emit()
 	if not _check_selector(gate_selector, gate_previous_button, gate_heading, gate_next_button, "Standard", 1, 4, "Gate"):
 		return
+	gate_select_button.pressed.emit()
 	gate_next_button.pressed.emit()
 	if not _check_selector(gate_selector, gate_previous_button, gate_heading, gate_next_button, "Premium", 2, 4, "Gate"):
 		return
+	if not gate_select_button.disabled or bool(page.get_meta("active_gate_selection_available", true)):
+		_fail("Premium must remain visible but unavailable until its gate model is implemented.")
+		return
 	gate_next_button.pressed.emit()
 	if not _check_selector(gate_selector, gate_previous_button, gate_heading, gate_next_button, "Elite", 3, 4, "Gate"):
+		return
+	if not gate_select_button.disabled:
+		_fail("Elite must remain visible but unavailable until its gate model is implemented.")
 		return
 	gate_next_button.pressed.emit()
 	if gate_heading.text != "Elite":
@@ -200,12 +216,15 @@ func _run_test() -> void:
 	if changed_gate_types != ["Standard", "Premium", "Elite", "Premium", "Standard", "Wood"]:
 		_fail("Gate selection must emit each changed type in the correct order.")
 		return
+	if selected_gate_types != ["Wood", "Standard"]:
+		_fail("The Gate Select button must emit only the currently displayed, implemented gate types.")
+		return
 
 	next_button.pressed.emit()
 	if section_heading.text != "FLOOR" or section_counter.text != "03  /  03" or not next_button.disabled:
 		_fail("Next must navigate from GATE to FLOOR and disable at the final section.")
 		return
-	if not floor_selector.visible or gate_selector.visible or fence_selector.visible or not floor_select_button.visible or fence_select_button.visible:
+	if not floor_selector.visible or gate_selector.visible or gate_select_button.visible or fence_selector.visible or not floor_select_button.visible or fence_select_button.visible:
 		_fail("Only the Floor selector must be visible in the FLOOR section.")
 		return
 	if not _check_selector_center(floor_selector, controls_host, "Floor"):
@@ -243,11 +262,11 @@ func _run_test() -> void:
 		return
 
 	previous_button.pressed.emit()
-	if section_heading.text != "GATE" or not gate_selector.visible or floor_selector.visible or fence_selector.visible:
+	if section_heading.text != "GATE" or not gate_selector.visible or not gate_select_button.visible or floor_selector.visible or fence_selector.visible:
 		_fail("Previous must return from FLOOR to GATE and show only the Gate selector.")
 		return
 	previous_button.pressed.emit()
-	if section_heading.text != "FENCE" or not fence_selector.visible or gate_selector.visible or floor_selector.visible or not fence_select_button.visible:
+	if section_heading.text != "FENCE" or not fence_selector.visible or gate_selector.visible or gate_select_button.visible or floor_selector.visible or not fence_select_button.visible:
 		_fail("Previous must return from GATE to FENCE and show only the Fence selector.")
 		return
 	if not _check_selector(fence_selector, fence_previous_button, fence_heading, fence_next_button, "Wood", 0, 4, "Fence"):
