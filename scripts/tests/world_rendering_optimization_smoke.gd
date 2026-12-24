@@ -9,10 +9,10 @@ const FENCE_BRICK_MATERIALS := [
 	"res://scenes/world/world_brick_fence_detail_material.tres"
 ]
 const BRICK_TEXTURES := [
-	"res://Textures/Bricks/Bricks058_1K-JPG_Color.jpg",
-	"res://Textures/Bricks/Bricks058_1K-JPG_NormalGL.jpg",
-	"res://Textures/Bricks/Bricks058_1K-JPG_Roughness.jpg",
-	"res://Textures/Bricks/Bricks058_1K-JPG_AmbientOcclusion.jpg"
+	"res://Textures/Bricks/Bricks104_1K-JPG_Color.jpg",
+	"res://Textures/Bricks/Bricks104_1K-JPG_NormalGL.jpg",
+	"res://Textures/Bricks/Bricks104_1K-JPG_Roughness.jpg",
+	"res://Textures/Bricks/Bricks104_1K-JPG_AmbientOcclusion.jpg"
 ]
 const FENCE_WORLD_BATCH := "res://scenes/world/world_plot_fence_geometry.tscn"
 const FENCE_WOOD_MATERIAL := "res://scenes/world/world_wood_fence_material.tres"
@@ -152,11 +152,11 @@ func _run() -> void:
 			return
 	fence_instance.free()
 
-	# Bricks058 is shared by three authored materials so each fence side keeps
+	# Bricks104 is shared by three authored materials so each fence side keeps
 	# realistic brick repeat density while retaining the same PBR maps.
 	for texture_path in BRICK_TEXTURES:
 		if not FileAccess.file_exists(texture_path):
-			_fail("A required Bricks058 texture map is missing: " + texture_path)
+			_fail("A required Bricks104 texture map is missing: " + texture_path)
 			return
 	for material_path in FENCE_BRICK_MATERIALS:
 		if not FileAccess.file_exists(material_path):
@@ -164,10 +164,10 @@ func _run() -> void:
 			return
 		var brick_material := load(material_path) as StandardMaterial3D
 		if brick_material == null or brick_material.albedo_texture == null or brick_material.normal_texture == null or brick_material.roughness_texture == null or brick_material.ao_texture == null:
-			_fail("The Brick fence material must load the complete Bricks058 PBR texture set.")
+			_fail("The Brick fence material must load the complete Bricks104 PBR texture set.")
 			return
-		if brick_material.albedo_texture.resource_path != BRICK_TEXTURES[0] or brick_material.normal_texture.resource_path != BRICK_TEXTURES[1] or brick_material.roughness_texture.resource_path != BRICK_TEXTURES[2] or brick_material.ao_texture.resource_path != BRICK_TEXTURES[3] or not brick_material.normal_enabled or not brick_material.ao_enabled:
-			_fail("The Brick fence material does not reference the correct Bricks058 Color, NormalGL, Roughness and AO maps.")
+		if brick_material.albedo_texture.resource_path != BRICK_TEXTURES[0] or brick_material.normal_texture.resource_path != BRICK_TEXTURES[1] or brick_material.roughness_texture.resource_path != BRICK_TEXTURES[2] or brick_material.ao_texture.resource_path != BRICK_TEXTURES[3] or not brick_material.normal_enabled or not brick_material.ao_enabled or brick_material.roughness_texture_channel != 4 or brick_material.ao_texture_channel != 4:
+			_fail("The Brick fence material does not reference the correct Bricks104 Color, NormalGL, Roughness and AO maps.")
 			return
 		if brick_material.roughness < 0.8 or brick_material.metallic > 0.01:
 			_fail("The Brick fence must retain a realistic, non-metallic masonry finish.")
@@ -175,7 +175,7 @@ func _run() -> void:
 
 	var brick_source := FileAccess.get_file_as_string(FENCE_BRICK_STEP_1)
 	if brick_source.is_empty() or not brick_source.contains('metadata/phase = "step_2_textured_geometry"') or not brick_source.contains("metadata/textures_applied = true"):
-		_fail("The Brick fence must identify its completed Bricks058 textured geometry stage.")
+		_fail("The Brick fence must identify its completed Bricks104 textured geometry stage.")
 		return
 	var brick_packed := load(FENCE_BRICK_STEP_1) as PackedScene
 	var brick_instance := brick_packed.instantiate() as Node3D if brick_packed != null else null
@@ -198,7 +198,7 @@ func _run() -> void:
 			_fail("Every Brick wall panel must continue flush to ground without a separate floor-level strip: " + wall_name)
 			return
 	if brick_design_notes.visible or str(brick_instance.get_meta("phase", "")) != "step_2_textured_geometry" or not bool(brick_instance.get_meta("textures_applied", false)):
-		_fail("The Brick fence design metadata must identify the finished Bricks058 PBR state.")
+		_fail("The Brick fence design metadata must identify the finished Bricks104 PBR state.")
 		return
 	var brick_meshes := brick_instance.find_children("*", "MeshInstance3D", true, false)
 	if brick_meshes.size() != 18:
@@ -208,7 +208,7 @@ func _run() -> void:
 		var brick_mesh := brick_mesh_value as MeshInstance3D
 		var brick_material := brick_mesh.mesh.surface_get_material(0) as StandardMaterial3D if brick_mesh != null and brick_mesh.mesh != null else null
 		if brick_material == null or brick_material.albedo_texture == null or brick_material.normal_texture == null or brick_material.roughness_texture == null or brick_material.ao_texture == null:
-			_fail("Every Brick fence mesh must use the Bricks058 PBR material maps.")
+			_fail("Every Brick fence mesh must use the Bricks104 PBR material maps.")
 			return
 		if brick_mesh.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or brick_mesh.gi_mode != GeometryInstance3D.GI_MODE_DISABLED or not is_equal_approx(brick_mesh.visibility_range_end, 260.0):
 			_fail("Every Brick fence wall/trim mesh must disable shadow/GI cost and use the 260m distance cull.")
