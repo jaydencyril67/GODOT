@@ -63,6 +63,7 @@ var look_touch_index := -1
 var last_look_position := Vector2.ZERO
 var _selected_floor_ground_id := ""
 var _selected_fence_type_id := ""
+var _selected_gate_type_id := ""
 @onready var _floor_change_panel: PanelContainer = get_node_or_null("WorldFloorChangeControls/FloorChangePanel") as PanelContainer
 @onready var _floor_selection_label: Label = get_node_or_null("WorldFloorChangeControls/FloorChangePanel/FloorChangeContent/FloorSelectionLabel") as Label
 @onready var _change_floor_button: Button = get_node_or_null("WorldFloorChangeControls/FloorChangePanel/FloorChangeContent/ChangeFloorButton") as Button
@@ -372,7 +373,7 @@ func _make_worksite_glass_button(
 
 
 func _get_world_interaction_action(target: Node, _shape_index: int) -> String:
-	if not is_instance_valid(target) or str(target.get_meta("interaction_type", "")) != "plot_wood_gate":
+	if not is_instance_valid(target) or str(target.get_meta("interaction_type", "")) not in ["plot_wood_gate", "plot_gate"]:
 		return ""
 	var gate := target.get_parent() as Node3D
 	if not is_instance_valid(gate) or not gate.has_method("get_interaction_action"):
@@ -381,7 +382,7 @@ func _get_world_interaction_action(target: Node, _shape_index: int) -> String:
 
 
 func _handle_world_component_interaction(target: Node, _shape_index: int) -> bool:
-	if not is_instance_valid(target) or str(target.get_meta("interaction_type", "")) != "plot_wood_gate":
+	if not is_instance_valid(target) or str(target.get_meta("interaction_type", "")) not in ["plot_wood_gate", "plot_gate"]:
 		return false
 	var gate := target.get_parent() as Node3D
 	if not is_instance_valid(gate) or not gate.has_method("toggle_gate"):
@@ -513,6 +514,7 @@ func set_floor_change_mode(ground_id: String) -> bool:
 		return false
 	_selected_floor_ground_id = ground_id
 	_selected_fence_type_id = ""
+	_selected_gate_type_id = ""
 	match ground_id:
 		"natural_grass":
 			_floor_selection_label.text = "NATURAL GRASS"
@@ -540,6 +542,7 @@ func set_fence_change_mode(fence_type_id: String) -> bool:
 		return false
 	_selected_floor_ground_id = ""
 	_selected_fence_type_id = fence_type_id
+	_selected_gate_type_id = ""
 	_floor_selection_label.text = "BRICK FENCE" if fence_type_id == "brick_fence" else ("METAL FENCE" if fence_type_id == "metal_fence" else ("GLASS FENCE" if fence_type_id == "glass_fence" else "WOOD FENCE"))
 	_floor_change_panel.visible = true
 	var floor_controls_layer := get_node_or_null("WorldFloorChangeControls") as CanvasLayer
@@ -549,6 +552,30 @@ func set_fence_change_mode(fence_type_id: String) -> bool:
 	set_meta("floor_change_mode_armed", false)
 	set_meta("selected_fence_type_id", _selected_fence_type_id)
 	set_meta("fence_change_mode_armed", true)
+	_update_floor_change_button_state()
+	return true
+
+
+func set_gate_change_mode(gate_type_id: String) -> bool:
+	if gate_type_id not in ["wood_gate", "standard_gate"]:
+		return false
+	if not is_instance_valid(_floor_change_panel) or not is_instance_valid(_floor_selection_label) or not is_instance_valid(_change_floor_button):
+		push_warning("[World] The authored plot-change controls are unavailable.")
+		return false
+	_selected_floor_ground_id = ""
+	_selected_fence_type_id = ""
+	_selected_gate_type_id = gate_type_id
+	_floor_selection_label.text = "STANDARD GATE" if gate_type_id == "standard_gate" else "WOOD GATE"
+	_floor_change_panel.visible = true
+	var floor_controls_layer := get_node_or_null("WorldFloorChangeControls") as CanvasLayer
+	if is_instance_valid(floor_controls_layer):
+		floor_controls_layer.visible = true
+	set_meta("selected_floor_ground_id", "")
+	set_meta("floor_change_mode_armed", false)
+	set_meta("selected_fence_type_id", "")
+	set_meta("fence_change_mode_armed", false)
+	set_meta("selected_gate_type_id", _selected_gate_type_id)
+	set_meta("gate_change_mode_armed", true)
 	_update_floor_change_button_state()
 	return true
 
@@ -577,13 +604,15 @@ func _update_floor_change_button_state() -> void:
 	if not is_instance_valid(_change_floor_button):
 		return
 	var current_plot := get_current_world_plot()
-	var has_selected_finish := not _selected_floor_ground_id.is_empty() or not _selected_fence_type_id.is_empty()
+	var has_selected_finish := not _selected_floor_ground_id.is_empty() or not _selected_fence_type_id.is_empty() or not _selected_gate_type_id.is_empty()
 	var can_change_plot := has_selected_finish and is_instance_valid(current_plot)
 	_change_floor_button.disabled = not can_change_plot
 	if can_change_plot:
 		var plot_id := str(current_plot.get_meta("plot_id", current_plot.name))
-		var action_name := "fence" if not _selected_fence_type_id.is_empty() else "floor finish"
+		var action_name := "gate" if not _selected_gate_type_id.is_empty() else ("fence" if not _selected_fence_type_id.is_empty() else "floor finish")
 		_change_floor_button.tooltip_text = "Apply this %s to %s." % [action_name, plot_id]
+	elif not _selected_gate_type_id.is_empty():
+		_change_floor_button.tooltip_text = "Enter a plot to change its gate."
 	elif not _selected_fence_type_id.is_empty():
 		_change_floor_button.tooltip_text = "Enter a plot to change its fence."
 	elif not _selected_floor_ground_id.is_empty():
@@ -594,6 +623,24 @@ func _update_floor_change_button_state() -> void:
 
 func _on_change_floor_button_pressed() -> void:
 	var current_plot := get_current_world_plot()
+	if not _selected_gate_type_id.is_empty():
+		if not is_instance_valid(current_plot) or not _apply_gate_type_to_plot(current_plot, _selected_gate_type_id):
+			_update_floor_change_button_state()
+			return
+		var gate_plot_id := str(current_plot.get_meta("plot_id", current_plot.name))
+		current_plot.set_meta("gate_type", _selected_gate_type_id)
+		current_plot.set_meta("gate_finish_changed", true)
+		set_meta("last_gate_changed_plot_id", gate_plot_id)
+		set_meta("last_gate_changed_type", _selected_gate_type_id)
+		_selected_gate_type_id = ""
+		set_meta("selected_gate_type_id", "")
+		set_meta("gate_change_mode_armed", false)
+		_floor_change_panel.visible = false
+		var gate_controls_layer := get_node_or_null("WorldFloorChangeControls") as CanvasLayer
+		if is_instance_valid(gate_controls_layer):
+			gate_controls_layer.visible = false
+		_update_floor_change_button_state()
+		return
 	if not _selected_fence_type_id.is_empty():
 		if not is_instance_valid(current_plot) or not _apply_fence_type_to_plot(current_plot, _selected_fence_type_id):
 			_update_floor_change_button_state()
@@ -708,6 +755,43 @@ func _apply_fence_type_to_plot(current_plot: Node3D, fence_type_id: String) -> b
 	glass_fence.set_meta("active_fence_type", fence_type_id)
 	current_plot.set_meta("fence_type", fence_type_id)
 	current_plot.set_meta("fence_finish_changed", true)
+	return true
+
+
+func _apply_gate_type_to_plot(current_plot: Node3D, gate_type_id: String) -> bool:
+	if gate_type_id not in ["wood_gate", "standard_gate"]:
+		return false
+	var plot_suffix := current_plot.name.trim_prefix("Plot_")
+	if plot_suffix == current_plot.name or plot_suffix.is_empty():
+		return false
+	var world_fences := get_node_or_null("WorldPlotFences") as Node3D
+	var plot_fence := world_fences.get_node_or_null("PlotFence_" + plot_suffix) as Node3D if is_instance_valid(world_fences) else null
+	if not is_instance_valid(plot_fence):
+		push_warning("[World] The authored gate assembly is missing for %s." % current_plot.name)
+		return false
+
+	var gate_nodes: Array[Node3D] = []
+	for side in ["North", "South"]:
+		var gate_name := side + ("WoodGate" if gate_type_id == "wood_gate" else "StandardGate")
+		var gate := plot_fence.get_node_or_null(gate_name) as Node3D
+		if not is_instance_valid(gate) or not gate.has_method("set_gate_enabled"):
+			push_warning("[World] The %s gate is missing or has no enable control on %s." % [side.to_lower(), current_plot.name])
+			return false
+		gate_nodes.append(gate)
+
+	for side_index in range(2):
+		var side := "North" if side_index == 0 else "South"
+		var wood_gate := plot_fence.get_node_or_null(side + "WoodGate") as Node3D
+		var standard_gate := plot_fence.get_node_or_null(side + "StandardGate") as Node3D
+		wood_gate.visible = gate_type_id == "wood_gate"
+		standard_gate.visible = gate_type_id == "standard_gate"
+		wood_gate.call("set_gate_enabled", gate_type_id == "wood_gate")
+		standard_gate.call("set_gate_enabled", gate_type_id == "standard_gate")
+		wood_gate.set_meta("active_gate_type", gate_type_id)
+		standard_gate.set_meta("active_gate_type", gate_type_id)
+
+	current_plot.set_meta("gate_type", gate_type_id)
+	current_plot.set_meta("gate_finish_changed", true)
 	return true
 
 
