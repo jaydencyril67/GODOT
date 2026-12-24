@@ -6,6 +6,12 @@ const FENCE_BRICK_STEP_1 := "res://scenes/world/brick_fence_step_1.tscn"
 const METAL_FENCE_STEP_1 := "res://scenes/world/metal_fence_step_1.tscn"
 const METAL_FENCE_WORLD_BATCH := "res://scenes/world/world_plot_metal_fence_geometry.tscn"
 const METAL_FENCE_MATERIAL := "res://scenes/world/world_metal_fence_material.tres"
+const METAL_TEXTURES := [
+	"res://Textures/Metal/Metal052A_1K-JPG_Color.jpg",
+	"res://Textures/Metal/Metal052A_1K-JPG_Metalness.jpg",
+	"res://Textures/Metal/Metal052A_1K-JPG_NormalGL.jpg",
+	"res://Textures/Metal/Metal052A_1K-JPG_Roughness.jpg"
+]
 const FENCE_BRICK_MATERIALS := [
 	"res://scenes/world/world_brick_fence_north_south_material.tres",
 	"res://scenes/world/world_brick_fence_east_west_material.tres",
@@ -321,42 +327,56 @@ func _run() -> void:
 		return
 	brick_instance.free()
 
-	# Step 1 Metal: authored geometry only, with no texture maps.
+	# Step 2 Metal: authored square-bar geometry with the project's Metal052A PBR maps.
 	var metal_material := load(METAL_FENCE_MATERIAL) as StandardMaterial3D
-	if metal_material == null or metal_material.albedo_texture != null or metal_material.normal_texture != null or metal_material.roughness_texture != null or metal_material.ao_texture != null or metal_material.metallic < 0.7:
-		_fail("The Step 1 Metal fence must use one textureless charcoal metal material.")
+	if metal_material == null or metal_material.albedo_texture == null or metal_material.albedo_texture.resource_path != METAL_TEXTURES[0]:
+		_fail("The Metal052A color map is not assigned to the shared metal fence material.")
+		return
+	if metal_material.metallic_texture == null or metal_material.metallic_texture.resource_path != METAL_TEXTURES[1] or metal_material.metallic < 0.95:
+		_fail("The Metal052A metalness map is not assigned or the fence is no longer metallic.")
+		return
+	if not metal_material.normal_enabled or metal_material.normal_texture == null or metal_material.normal_texture.resource_path != METAL_TEXTURES[2]:
+		_fail("The Metal052A normal map is not assigned and enabled.")
+		return
+	if metal_material.roughness_texture == null or metal_material.roughness_texture.resource_path != METAL_TEXTURES[3] or metal_material.heightmap_enabled:
+		_fail("The Metal052A roughness map must be assigned and height/parallax mapping must remain disabled for the thin bars.")
 		return
 	var metal_prototype_source := FileAccess.get_file_as_string(METAL_FENCE_STEP_1)
-	if metal_prototype_source.is_empty() or not metal_prototype_source.contains('metadata/phase = "step_1_geometry_only"') or not metal_prototype_source.contains("metadata/vertical_bar_count = 24") or metal_prototype_source.contains("Texture2D"):
-		_fail("The authored Metal prototype must contain square-bar geometry only, with textures deferred.")
+	if metal_prototype_source.is_empty() or not metal_prototype_source.contains('metadata/phase = "step_2_textured_geometry"') or not metal_prototype_source.contains("metadata/vertical_bar_count = 24") or not metal_prototype_source.contains("metadata/support_rail_count = 2") or metal_prototype_source.contains("Texture2D"):
+		_fail("The authored Metal prototype must contain square-bar geometry, two supports and the shared textured material reference.")
 		return
 	var metal_prototype_packed := load(METAL_FENCE_STEP_1) as PackedScene
 	var metal_prototype := metal_prototype_packed.instantiate() as Node3D if metal_prototype_packed != null else null
 	if metal_prototype == null:
-		_fail("The authored Step 1 Metal prototype failed to instantiate.")
+		_fail("The authored Metal prototype failed to instantiate.")
 		return
 	var metal_prototype_bars := metal_prototype.get_node_or_null("FenceGeometry/VerticalBars")
 	var metal_prototype_posts := metal_prototype.get_node_or_null("FenceGeometry/SupportPosts")
 	var metal_prototype_rails := metal_prototype.get_node_or_null("FenceGeometry/HorizontalRails")
-	if metal_prototype_bars == null or metal_prototype_bars.get_child_count() != 24 or metal_prototype_posts == null or metal_prototype_posts.get_child_count() != 2 or metal_prototype_rails == null or metal_prototype_rails.get_child_count() != 3:
-		_fail("The Metal prototype must contain 24 square bars, two square support posts and three rails.")
+	if metal_prototype_bars == null or metal_prototype_bars.get_child_count() != 24 or metal_prototype_posts == null or metal_prototype_posts.get_child_count() != 2 or metal_prototype_rails == null or metal_prototype_rails.get_child_count() != 2:
+		_fail("The Metal prototype must contain 24 square bars, two square support posts and exactly two horizontal rails.")
 		return
 	var first_metal_bar := metal_prototype_bars.get_child(0) as MeshInstance3D
 	var first_metal_bar_mesh := first_metal_bar.mesh as BoxMesh if first_metal_bar != null else null
 	if first_metal_bar_mesh == null or not first_metal_bar_mesh.size.is_equal_approx(Vector3(0.055, 1.72, 0.055)):
 		_fail("The Metal pickets must use genuine square-section steel geometry.")
 		return
+	var lower_metal_rail := metal_prototype.get_node_or_null("FenceGeometry/HorizontalRails/Lower_Rail") as MeshInstance3D
+	var upper_metal_rail := metal_prototype.get_node_or_null("FenceGeometry/HorizontalRails/Upper_Rail") as MeshInstance3D
+	if lower_metal_rail == null or upper_metal_rail == null or not is_equal_approx(lower_metal_rail.position.y, 0.40) or not is_equal_approx(upper_metal_rail.position.y, 1.52) or metal_prototype.get_node_or_null("FenceGeometry/TopRail") != null:
+		_fail("The Metal fence must keep only its lower and upper support rails, leaving flat picket tops exposed.")
+		return
 	for component_value in metal_prototype.find_children("*", "MeshInstance3D", true, false):
 		var component := component_value as MeshInstance3D
 		var assigned := component.get_active_material(0) as StandardMaterial3D if component != null else null
 		if assigned == null or assigned.resource_path != METAL_FENCE_MATERIAL or component.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or component.gi_mode != GeometryInstance3D.GI_MODE_DISABLED:
-			_fail("Every Metal prototype component must use the shared textureless material and mobile-friendly render settings.")
+			_fail("Every Metal prototype component must use the shared textured PBR material and mobile-friendly render settings.")
 			return
 	metal_prototype.free()
 
 	var metal_perimeter_source := FileAccess.get_file_as_string(METAL_FENCE_WORLD_BATCH)
-	if metal_perimeter_source.is_empty() or not metal_perimeter_source.contains('metadata/phase = "step_1_geometry_only"') or not metal_perimeter_source.contains("metadata/textures_applied = false") or metal_perimeter_source.contains("WoodFloor034") or metal_perimeter_source.contains("Texture2D"):
-		_fail("The optimized Metal perimeter must remain a textureless Step 1 authored scene.")
+	if metal_perimeter_source.is_empty() or not metal_perimeter_source.contains('metadata/phase = "step_2_textured_geometry"') or not metal_perimeter_source.contains("metadata/textures_applied = true") or not metal_perimeter_source.contains("metadata/render_batch_count = 20") or metal_perimeter_source.contains("TopCaps") or metal_perimeter_source.contains("WoodFloor034") or metal_perimeter_source.contains("Texture2D"):
+		_fail("The optimized Metal perimeter must be the textured Step 2 authored scene with only two support rails.")
 		return
 	var metal_perimeter_packed := load(METAL_FENCE_WORLD_BATCH) as PackedScene
 	var metal_perimeter := metal_perimeter_packed.instantiate() as Node3D if metal_perimeter_packed != null else null
@@ -366,14 +386,26 @@ func _run() -> void:
 	var metal_batches := metal_perimeter.find_children("*", "MultiMeshInstance3D", true, false)
 	var metal_physics := metal_perimeter.get_node_or_null("FencePhysics") as StaticBody3D
 	var metal_collisions := metal_physics.find_children("*", "CollisionShape3D", true, false) if metal_physics != null else []
-	if metal_batches.size() != 24 or metal_physics == null or metal_physics.collision_layer != 0 or metal_physics.collision_mask != 0 or metal_collisions.size() != 6:
-		_fail("The optimized Metal perimeter must keep 24 side/LOD batches and six inactive collision segments.")
+	if metal_batches.size() != 20 or int(metal_perimeter.get_meta("render_batch_count", 0)) != 20 or bool(metal_perimeter.get_meta("textureless", true)) or not bool(metal_perimeter.get_meta("textures_applied", false)) or metal_physics == null or metal_physics.collision_layer != 0 or metal_physics.collision_mask != 0 or metal_collisions.size() != 6:
+		_fail("The optimized Metal perimeter must keep 20 side/LOD batches, textured material and six inactive collision segments.")
 		return
+	var expected_metal_batches := {
+		"NorthBoardsNear": 504, "NorthBoardsFar": 168, "NorthRails": 44, "NorthPosts": 24, "NorthPostCaps": 24,
+		"SouthBoardsNear": 504, "SouthBoardsFar": 168, "SouthRails": 44, "SouthPosts": 24, "SouthPostCaps": 24,
+		"WestBoardsNear": 672, "WestBoardsFar": 224, "WestRails": 56, "WestPosts": 27, "WestPostCaps": 27,
+		"EastBoardsNear": 672, "EastBoardsFar": 224, "EastRails": 56, "EastPosts": 27, "EastPostCaps": 27
+	}
+	for batch_name in expected_metal_batches:
+		var expected_instance_count: int = expected_metal_batches[batch_name]
+		var metal_batch := metal_perimeter.get_node_or_null(batch_name) as MultiMeshInstance3D
+		if metal_batch == null or metal_batch.multimesh == null or metal_batch.multimesh.transform_format != MultiMesh.TRANSFORM_3D or metal_batch.multimesh.instance_count != expected_instance_count or metal_batch.multimesh.buffer.size() != expected_instance_count * 12:
+			_fail("A Metal side/LOD batch has an incorrect count or transform buffer: " + batch_name)
+			return
 	for metal_batch_value in metal_batches:
 		var metal_batch := metal_batch_value as MultiMeshInstance3D
 		var metal_batch_material := metal_batch.multimesh.mesh.surface_get_material(0) as StandardMaterial3D if metal_batch != null and metal_batch.multimesh != null and metal_batch.multimesh.mesh != null else null
 		if metal_batch == null or metal_batch.multimesh == null or metal_batch.multimesh.transform_format != MultiMesh.TRANSFORM_3D or metal_batch_material == null or metal_batch_material.resource_path != METAL_FENCE_MATERIAL:
-			_fail("Every optimized Metal batch must retain authored 3D transforms and the shared textureless material.")
+			_fail("Every optimized Metal batch must retain authored 3D transforms and the shared textured PBR material.")
 			return
 		var expected_range_end := 140.0 if metal_batch.name.ends_with("BoardsNear") else 260.0
 		if metal_batch.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or metal_batch.gi_mode != GeometryInstance3D.GI_MODE_DISABLED or not is_equal_approx(metal_batch.visibility_range_end, expected_range_end):
@@ -588,8 +620,8 @@ func _run() -> void:
 		var metal_fence := fence_plot.get_node_or_null("MetalFence") as Node3D
 		var metal_fence_physics := metal_fence.get_node_or_null("FencePhysics") as StaticBody3D if metal_fence != null else null
 		var metal_fence_batches := metal_fence.find_children("*", "MultiMeshInstance3D", true, false) if metal_fence != null else []
-		if metal_fence == null or metal_fence.visible or metal_fence_physics == null or metal_fence_physics.collision_layer != 0 or metal_fence_physics.collision_mask != 0 or metal_fence_batches.size() != 24:
-			_fail("Every World plot must have a hidden, inactive 24-batch Metal fence beside Wood and Brick.")
+		if metal_fence == null or metal_fence.visible or metal_fence_physics == null or metal_fence_physics.collision_layer != 0 or metal_fence_physics.collision_mask != 0 or metal_fence_batches.size() != 20:
+			_fail("Every World plot must have a hidden, inactive 20-batch Metal fence beside Wood and Brick.")
 			return
 		var fence_physics := fence_plot.get_node_or_null("FencePhysics") as StaticBody3D
 		var fence_collisions := fence_physics.find_children("*", "CollisionShape3D", true, false) if fence_physics != null else []
