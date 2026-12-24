@@ -182,7 +182,7 @@ mesh = SubResource("RailMesh")
 cast_shadow = 0
 gi_mode = 0
 
-[node name="HingeStile" type="MeshInstance3D" parent="LeftLeaf"]
+[node name="OuterStile" type="MeshInstance3D" parent="LeftLeaf"]
 position = Vector3(0.09, 0.93, 0.015)
 mesh = SubResource("StileMesh")
 cast_shadow = 0
@@ -353,7 +353,7 @@ mesh = SubResource("RailMesh")
 cast_shadow = 0
 gi_mode = 0
 
-[node name="HingeStile" type="MeshInstance3D" parent="RightLeaf"]
+[node name="OuterStile" type="MeshInstance3D" parent="RightLeaf"]
 position = Vector3(0.09, 0.93, -0.015)
 mesh = SubResource("StileMesh")
 cast_shadow = 0
