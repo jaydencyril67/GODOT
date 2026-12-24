@@ -288,6 +288,9 @@ RULES: dict[str, tuple[str, ...]] = {
         "scripts/tests/world_runtime_startup_smoke.gd",
         "scenes/world/world_plot_fence_geometry.tscn",
         "scenes/world/brick_fence_step_1.tscn",
+        "scenes/world/metal_fence_step_1.tscn",
+        "scenes/world/world_plot_metal_fence_geometry.tscn",
+        "scenes/world/world_metal_fence_material.tres",
         "scripts/world/world_plot_fence_geometry.gd",
     ),
     "api-client-session-smoke": (
