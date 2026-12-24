@@ -6,6 +6,7 @@ signal floor_surface_changed(surface_name: String, surface_index: int)
 signal floor_surface_selected(surface_name: String, surface_index: int)
 signal gate_type_changed(gate_name: String, gate_index: int)
 signal fence_type_changed(fence_name: String, fence_index: int)
+signal fence_type_selected(fence_name: String, fence_index: int)
 
 const SECTIONS: Array[String] = ["FENCE", "GATE", "FLOOR"]
 const FLOOR_SURFACES: Array[String] = ["GRASS", "CONCRETE", "INTERLOCK"]
@@ -28,6 +29,7 @@ const FENCE_TYPES: Array[String] = ["Wood", "Bricks", "Concrete", "Glass"]
 @onready var _fence_type_previous_button: Button = $ContentMargin/PageLayout/PlotWorksiteWorkspace/PlotControlsRegion/PlotSectionContentHost/FenceTypeSelector/PreviousFenceTypeButton
 @onready var _fence_type_heading: Label = $ContentMargin/PageLayout/PlotWorksiteWorkspace/PlotControlsRegion/PlotSectionContentHost/FenceTypeSelector/FenceTypeHeading
 @onready var _fence_type_next_button: Button = $ContentMargin/PageLayout/PlotWorksiteWorkspace/PlotControlsRegion/PlotSectionContentHost/FenceTypeSelector/NextFenceTypeButton
+@onready var _fence_type_select_button: Button = $ContentMargin/PageLayout/PlotWorksiteWorkspace/PlotControlsRegion/PlotSectionContentHost/SelectFenceTypeButton
 @onready var _previous_button: Button = $ContentMargin/PageLayout/WorksiteFooter/PreviousSectionButton
 @onready var _next_button: Button = $ContentMargin/PageLayout/WorksiteFooter/NextSectionButton
 
@@ -56,6 +58,7 @@ func _ready() -> void:
 	_gate_type_next_button.pressed.connect(_on_next_gate_type_pressed)
 	_fence_type_previous_button.pressed.connect(_on_previous_fence_type_pressed)
 	_fence_type_next_button.pressed.connect(_on_next_fence_type_pressed)
+	_fence_type_select_button.pressed.connect(_on_fence_type_select_pressed)
 	_previous_button.set_meta("worksite_navigation_role", "previous_section")
 	_next_button.set_meta("worksite_navigation_role", "next_section")
 
@@ -130,6 +133,7 @@ func _refresh_section_state() -> void:
 	_floor_surface_select_button.visible = current_section_index == SECTIONS.find("FLOOR")
 	_gate_type_selector.visible = current_section_index == SECTIONS.find("GATE")
 	_fence_type_selector.visible = current_section_index == SECTIONS.find("FENCE")
+	_fence_type_select_button.visible = current_section_index == SECTIONS.find("FENCE")
 
 
 func _refresh_floor_surface_state() -> void:
@@ -160,6 +164,9 @@ func _refresh_fence_type_state() -> void:
 	_fence_type_next_button.modulate = Color(0.62, 0.62, 0.62, 0.60) if _fence_type_next_button.disabled else Color.WHITE
 	set_meta("active_fence_type", get_current_fence_type_name())
 	set_meta("active_fence_type_index", current_fence_type_index)
+	_fence_type_select_button.disabled = current_fence_type_index > 1
+	_fence_type_select_button.tooltip_text = "Select this fence for one plot." if current_fence_type_index <= 1 else "This fence type will be available in a later stage."
+	set_meta("active_fence_selection_available", current_fence_type_index <= 1)
 
 
 func _on_previous_gate_type_pressed() -> void:
@@ -176,6 +183,12 @@ func _on_previous_fence_type_pressed() -> void:
 
 func _on_next_fence_type_pressed() -> void:
 	set_fence_type_index(current_fence_type_index + 1)
+
+
+func _on_fence_type_select_pressed() -> void:
+	if current_fence_type_index > 1:
+		return
+	fence_type_selected.emit(get_current_fence_type_name(), current_fence_type_index)
 
 
 func _on_previous_floor_surface_pressed() -> void:
