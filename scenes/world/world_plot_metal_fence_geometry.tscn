@@ -181,6 +181,8 @@ metadata/phase = "step_2_textured_geometry"
 metadata/source_design_scene = "res://scenes/world/metal_fence_step_1.tscn"
 metadata/textures_applied = true
 metadata/textureless = false
+metadata/material = "res://scenes/world/world_metal_fence_material.tres"
+metadata/pbr_maps = "color_metalness_normal_roughness"
 metadata/authored_scene = true
 metadata/culling_strategy = "per_plot_per_side_multimesh_aabb_frustum_culling"
 metadata/lod_strategy = "full_board_detail_to_140m_eight_board_far_lod_to_260m"
@@ -193,6 +195,7 @@ metadata/description = "Step 2: textured square-section metal pickets with two r
 
 [node name="NorthBoardsNear" type="MultiMeshInstance3D" parent="."]
 multimesh = SubResource("NorthBoardsNearMultiMesh")
+material_override = ExtResource("1_metal_material")
 cast_shadow = 0
 gi_mode = 0
 visibility_range_end = 140.0
@@ -201,6 +204,7 @@ visibility_range_fade_mode = 0
 
 [node name="NorthBoardsFar" type="MultiMeshInstance3D" parent="."]
 multimesh = SubResource("NorthBoardsFarMultiMesh")
+material_override = ExtResource("1_metal_material")
 cast_shadow = 0
 gi_mode = 0
 visibility_range_begin = 140.0
@@ -211,6 +215,7 @@ visibility_range_fade_mode = 0
 
 [node name="NorthRails" type="MultiMeshInstance3D" parent="."]
 multimesh = SubResource("NorthRailsMultiMesh")
+material_override = ExtResource("1_metal_material")
 cast_shadow = 0
 gi_mode = 0
 visibility_range_end = 260.0
@@ -219,6 +224,7 @@ visibility_range_fade_mode = 0
 
 [node name="NorthPosts" type="MultiMeshInstance3D" parent="."]
 multimesh = SubResource("NorthPostsMultiMesh")
+material_override = ExtResource("1_metal_material")
 cast_shadow = 0
 gi_mode = 0
 visibility_range_end = 260.0
@@ -227,6 +233,7 @@ visibility_range_fade_mode = 0
 
 [node name="NorthPostCaps" type="MultiMeshInstance3D" parent="."]
 multimesh = SubResource("NorthPostCapsMultiMesh")
+material_override = ExtResource("1_metal_material")
 cast_shadow = 0
 gi_mode = 0
 visibility_range_end = 260.0
@@ -235,6 +242,7 @@ visibility_range_fade_mode = 0
 
 [node name="SouthBoardsNear" type="MultiMeshInstance3D" parent="."]
 multimesh = SubResource("SouthBoardsNearMultiMesh")
+material_override = ExtResource("1_metal_material")
 cast_shadow = 0
 gi_mode = 0
 visibility_range_end = 140.0
@@ -243,6 +251,7 @@ visibility_range_fade_mode = 0
 
 [node name="SouthBoardsFar" type="MultiMeshInstance3D" parent="."]
 multimesh = SubResource("SouthBoardsFarMultiMesh")
+material_override = ExtResource("1_metal_material")
 cast_shadow = 0
 gi_mode = 0
 visibility_range_begin = 140.0
@@ -253,6 +262,7 @@ visibility_range_fade_mode = 0
 
 [node name="SouthRails" type="MultiMeshInstance3D" parent="."]
 multimesh = SubResource("SouthRailsMultiMesh")
+material_override = ExtResource("1_metal_material")
 cast_shadow = 0
 gi_mode = 0
 visibility_range_end = 260.0
@@ -261,6 +271,7 @@ visibility_range_fade_mode = 0
 
 [node name="SouthPosts" type="MultiMeshInstance3D" parent="."]
 multimesh = SubResource("SouthPostsMultiMesh")
+material_override = ExtResource("1_metal_material")
 cast_shadow = 0
 gi_mode = 0
 visibility_range_end = 260.0
@@ -269,6 +280,7 @@ visibility_range_fade_mode = 0
 
 [node name="SouthPostCaps" type="MultiMeshInstance3D" parent="."]
 multimesh = SubResource("SouthPostCapsMultiMesh")
+material_override = ExtResource("1_metal_material")
 cast_shadow = 0
 gi_mode = 0
 visibility_range_end = 260.0
@@ -277,6 +289,7 @@ visibility_range_fade_mode = 0
 
 [node name="WestBoardsNear" type="MultiMeshInstance3D" parent="."]
 multimesh = SubResource("WestBoardsNearMultiMesh")
+material_override = ExtResource("1_metal_material")
 cast_shadow = 0
 gi_mode = 0
 visibility_range_end = 140.0
@@ -285,6 +298,7 @@ visibility_range_fade_mode = 0
 
 [node name="WestBoardsFar" type="MultiMeshInstance3D" parent="."]
 multimesh = SubResource("WestBoardsFarMultiMesh")
+material_override = ExtResource("1_metal_material")
 cast_shadow = 0
 gi_mode = 0
 visibility_range_begin = 140.0
@@ -295,6 +309,7 @@ visibility_range_fade_mode = 0
 
 [node name="WestRails" type="MultiMeshInstance3D" parent="."]
 multimesh = SubResource("WestRailsMultiMesh")
+material_override = ExtResource("1_metal_material")
 cast_shadow = 0
 gi_mode = 0
 visibility_range_end = 260.0
@@ -303,6 +318,7 @@ visibility_range_fade_mode = 0
 
 [node name="WestPosts" type="MultiMeshInstance3D" parent="."]
 multimesh = SubResource("WestPostsMultiMesh")
+material_override = ExtResource("1_metal_material")
 cast_shadow = 0
 gi_mode = 0
 visibility_range_end = 260.0
@@ -311,6 +327,7 @@ visibility_range_fade_mode = 0
 
 [node name="WestPostCaps" type="MultiMeshInstance3D" parent="."]
 multimesh = SubResource("WestPostCapsMultiMesh")
+material_override = ExtResource("1_metal_material")
 cast_shadow = 0
 gi_mode = 0
 visibility_range_end = 260.0
@@ -319,6 +336,7 @@ visibility_range_fade_mode = 0
 
 [node name="EastBoardsNear" type="MultiMeshInstance3D" parent="."]
 multimesh = SubResource("EastBoardsNearMultiMesh")
+material_override = ExtResource("1_metal_material")
 cast_shadow = 0
 gi_mode = 0
 visibility_range_end = 140.0
@@ -327,6 +345,7 @@ visibility_range_fade_mode = 0
 
 [node name="EastBoardsFar" type="MultiMeshInstance3D" parent="."]
 multimesh = SubResource("EastBoardsFarMultiMesh")
+material_override = ExtResource("1_metal_material")
 cast_shadow = 0
 gi_mode = 0
 visibility_range_begin = 140.0
@@ -337,6 +356,7 @@ visibility_range_fade_mode = 0
 
 [node name="EastRails" type="MultiMeshInstance3D" parent="."]
 multimesh = SubResource("EastRailsMultiMesh")
+material_override = ExtResource("1_metal_material")
 cast_shadow = 0
 gi_mode = 0
 visibility_range_end = 260.0
@@ -345,6 +365,7 @@ visibility_range_fade_mode = 0
 
 [node name="EastPosts" type="MultiMeshInstance3D" parent="."]
 multimesh = SubResource("EastPostsMultiMesh")
+material_override = ExtResource("1_metal_material")
 cast_shadow = 0
 gi_mode = 0
 visibility_range_end = 260.0
@@ -353,6 +374,7 @@ visibility_range_fade_mode = 0
 
 [node name="EastPostCaps" type="MultiMeshInstance3D" parent="."]
 multimesh = SubResource("EastPostCapsMultiMesh")
+material_override = ExtResource("1_metal_material")
 cast_shadow = 0
 gi_mode = 0
 visibility_range_end = 260.0
