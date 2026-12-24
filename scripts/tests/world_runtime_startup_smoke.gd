@@ -295,7 +295,14 @@ func _run_smoke_test() -> void:
 	if not is_equal_approx(float(player.get_meta("run_speed_max_metres_per_second", 0.0)), 11.0):
 		_fail("World running speed must be twice the previous running speed: 11.0 m/s.")
 		return
+	var starting_plot := _world.get_node_or_null("WorldPlots/Plot_15") as Node3D
+	if starting_plot == null:
+		_fail("The authored starting plot is missing.")
+		return
 	var starting_position := player.global_position
+	if absf(starting_position.x - starting_plot.global_position.x) > PLOT_WIDTH * 0.5 or absf(starting_position.z - starting_plot.global_position.z) > PLOT_DEPTH * 0.5:
+		_fail("The player must spawn inside Plot_15 instead of on the central street.")
+		return
 	_world.set("move_axis", Vector2(0.0, 1.0))
 	for frame_index in range(18):
 		await physics_frame
@@ -305,10 +312,10 @@ func _run_smoke_test() -> void:
 		player.global_position.z - starting_position.z
 	).length()
 	if horizontal_travel < 0.05:
-		_fail("The first-person controller did not move along the World street corridor.")
+		_fail("The first-person controller did not move inside the starting plot.")
 		return
-	if absf(player.global_position.x) > ROAD_WIDTH * 0.5 + 0.1:
-		_fail("The player drifted outside the widened centre asphalt road during the movement smoke test.")
+	if absf(player.global_position.x - starting_plot.global_position.x) > PLOT_WIDTH * 0.5 or absf(player.global_position.z - starting_plot.global_position.z) > PLOT_DEPTH * 0.5:
+		_fail("The player left the starting plot during the movement smoke test.")
 		return
 
 	var floor_controls := _world.get_node_or_null("WorldFloorChangeControls") as CanvasLayer
