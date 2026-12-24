@@ -19,6 +19,7 @@ const GRASS_NORMAL := "res://Textures/Grass/Grass002_1K-JPG_NormalGL.jpg"
 const GRASS_ROUGHNESS := "res://Textures/Grass/Grass002_1K-JPG_Roughness.jpg"
 const GRASS_AO := "res://Textures/Grass/Grass002_1K-JPG_AmbientOcclusion.jpg"
 const ASPHALT_COLOR := "res://Textures/Asphalt/Asphalt026C_1K-JPG_Color.jpg"
+const WOOD_GATE_MATERIAL := "res://scenes/world/world_wood_fence_material.tres"
 const ASPHALT_NORMAL := "res://Textures/Asphalt/Asphalt026C_1K-JPG_NormalGL.jpg"
 const ASPHALT_ROUGHNESS := "res://Textures/Asphalt/Asphalt026C_1K-JPG_Roughness.jpg"
 const ASPHALT_AO := "res://Textures/Asphalt/Asphalt026C_1K-JPG_AmbientOcclusion.jpg"
@@ -97,8 +98,71 @@ func _run() -> void:
 	if world_fences == null or world_fences.get_child_count() != PLOT_COUNT:
 		_fail("World must keep one textureless authored fence perimeter for each of its 30 plots.")
 		return
-	if str(world_fences.get_meta("source_design_scene", "")) != "res://scenes/world/wooden_fence_step_1.tscn" or not bool(world_fences.get_meta("textures_applied", false)) or str(world_fences.get_meta("material", "")) != "res://scenes/world/world_wood_fence_material.tres":
+	if str(world_fences.get_meta("source_design_scene", "")) != "res://scenes/world/wooden_fence_step_1.tscn" or not bool(world_fences.get_meta("textures_applied", false)) or str(world_fences.get_meta("material", "")) != WOOD_GATE_MATERIAL:
 		_fail("World plot fences must retain the Stage 2 WoodFloor034 PBR material.")
+		return
+
+	var expected_wood_material := load(WOOD_GATE_MATERIAL) as StandardMaterial3D
+	if expected_wood_material == null:
+		_fail("The shared WoodFloor034 PBR material for the wooden gates failed to load.")
+		return
+	var gate_count := 0
+	for plot_fence_value in world_fences.get_children():
+		var plot_fence := plot_fence_value as Node3D
+		if plot_fence == null:
+			_fail("An authored plot fence root is not a Node3D.")
+			return
+		var north_gate := plot_fence.get_node_or_null("NorthWoodGate") as Node3D
+		var south_gate := plot_fence.get_node_or_null("SouthWoodGate") as Node3D
+		if north_gate == null or south_gate == null:
+			_fail("Every plot must have default wooden gates fitted into both north and south openings: " + plot_fence.name)
+			return
+		for gate_value in [north_gate, south_gate]:
+			var gate := gate_value as Node3D
+			if str(gate.get_meta("gate_type", "")) != "wood" or not bool(gate.get_meta("gate_default_for_plot_openings", false)) or bool(gate.call("is_gate_open")):
+				_fail("Every plot opening must start with its own closed default wooden gate.")
+				return
+			var outside_target := gate.get_node_or_null("OutsideInteractionTarget") as Area3D
+			var inside_target := gate.get_node_or_null("InsideInteractionTarget") as Area3D
+			if outside_target == null or inside_target == null or outside_target.collision_layer != 8 or inside_target.collision_layer != 8 or str(outside_target.get_meta("interaction_type", "")) != "plot_wood_gate" or str(inside_target.get_meta("interaction_type", "")) != "plot_wood_gate":
+				_fail("Each wooden gate must expose working interaction targets from both sides.")
+				return
+			gate_count += 1
+	var first_gate := world_fences.get_node("PlotFence_01/NorthWoodGate") as Node3D
+	var timber_batch := first_gate.get_node_or_null("LeftHinge/LeftLeaf/Timber") as MultiMeshInstance3D
+	var timber_material := timber_batch.multimesh.mesh.surface_get_material(0) as StandardMaterial3D if timber_batch != null and timber_batch.multimesh != null and timber_batch.multimesh.mesh != null else null
+	if gate_count != PLOT_COUNT * 2 or int(world_fences.get_meta("wood_gate_count", 0)) != gate_count:
+		_fail("All thirty plots must retain exactly sixty authored wooden gates.")
+		return
+	if timber_material == null or timber_material.albedo_texture != expected_wood_material.albedo_texture or timber_material.normal_texture != expected_wood_material.normal_texture or timber_material.roughness_texture != expected_wood_material.roughness_texture or timber_material.ao_texture != expected_wood_material.ao_texture:
+		_fail("The wooden gate boards must use the same four WoodFloor034 PBR texture maps as the wood fence.")
+		return
+
+	var interaction_manager := _world.get_node_or_null("WorldInteractionManager") as Node
+	var interaction_button := _world.get_node_or_null("WorldControlsLayer/WorldControls/WorldInteractionButton") as Button
+	var player := _world.get_node_or_null("PlayerCharacter") as CharacterBody3D
+	var camera_pivot := _world.get_node_or_null("PlayerCharacter/FirstPersonCameraPivot") as Node3D
+	if interaction_manager == null or interaction_button == null or player == null or camera_pivot == null:
+		_fail("World must provide the shared contextual gate interaction manager and its glass action button.")
+		return
+	if interaction_button.get_meta("button_visual_design", "") != "plot_worksite_glass_round" or interaction_button.custom_minimum_size != Vector2(64.0, 64.0) or str(interaction_button.get_meta("control_side", "")) != "right" or interaction_button.visible:
+		_fail("The hidden contextual gate action must use the same 64 px right-side glass button as the World controls.")
+		return
+	player.velocity = Vector3.ZERO
+	player.global_position = first_gate.global_position + Vector3(0.0, 0.0, -2.0)
+	player.reset_physics_interpolation()
+	camera_pivot.rotation = Vector3.ZERO
+	interaction_manager.call("refresh_target")
+	if not interaction_button.visible or interaction_button.text != "Open":
+		_fail("Approaching and looking toward a closed plot gate must reveal the Open action.")
+		return
+	interaction_button.pressed.emit()
+	if not bool(first_gate.call("is_gate_open")) or interaction_button.text != "Close":
+		_fail("The contextual button must animate the two gate leaves open and switch its action to Close.")
+		return
+	interaction_button.pressed.emit()
+	if bool(first_gate.call("is_gate_open")) or interaction_button.text != "Open":
+		_fail("The same contextual button must close the wooden gate and restore the Open action.")
 		return
 
 	var roads := _world.get_node_or_null("World_Asphalt_Road_Network") as Node3D
@@ -150,7 +214,7 @@ func _run() -> void:
 		_fail("An old full-field grass or legacy ground node remains.")
 		return
 
-	print("WORLD_GRASS_SPAWN_SMOKE_TEST: PASS (30 authored grass plots, WoodFloor034 PBR-textured timber fence perimeters, Grass002 PBR maps, 13 asphalt corridors, 41 road segments, 24-metre roads, four-sided perimeter roads, 50-hectare floor collision)")
+	print("WORLD_GRASS_SPAWN_SMOKE_TEST: PASS (30 authored grass plots, 60 default double-swing WoodFloor034 timber gates with two-sided open/close interaction, textured timber fence perimeters, Grass002 PBR maps, 13 asphalt corridors, 41 road segments, 24-metre roads, 50-hectare floor collision)")
 	_finish(0)
 
 

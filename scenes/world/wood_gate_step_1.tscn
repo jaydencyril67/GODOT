@@ -1,0 +1,128 @@
+[gd_scene load_steps=12 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/plot_wood_gate.gd" id="1_gate_script"]
+[ext_resource type="StandardMaterial3D" path="res://scenes/world/world_wood_fence_material.tres" id="2_wood_material"]
+
+[sub_resource type="BoxMesh" id="TimberUnitMesh"]
+material = ExtResource("2_wood_material")
+size = Vector3(1, 1, 1)
+
+[sub_resource type="StandardMaterial3D" id="HingeHardwareMaterial"]
+albedo_color = Color(0.105, 0.12, 0.135, 1)
+metallic = 0.72
+roughness = 0.46
+
+[sub_resource type="BoxMesh" id="HardwareUnitMesh"]
+material = SubResource("HingeHardwareMaterial")
+size = Vector3(1, 1, 1)
+
+[sub_resource type="CylinderMesh" id="HingeBarrelMesh"]
+material = SubResource("HingeHardwareMaterial")
+top_radius = 0.045
+bottom_radius = 0.045
+height = 0.32
+radial_segments = 12
+
+[sub_resource type="BoxShape3D" id="GateLeafCollision"]
+size = Vector3(3.82, 1.86, 0.18)
+
+[sub_resource type="BoxShape3D" id="GateInteractionShape"]
+size = Vector3(7.5, 2.2, 0.14)
+
+[sub_resource type="MultiMesh" id="TimberMultiMesh"]
+transform_format = 1
+instance_count = 31
+mesh = SubResource("TimberUnitMesh")
+custom_aabb = AABB(-0.2, -0.15, -0.2, 4.1, 2.1, 0.5)
+buffer = PackedFloat32Array(0.12, 0, 0, 0.2, 0, 1.7, 0, 0.92, 0, 0, 0.055, 0, 0.12, 0, 0, 0.355, 0, 1.7, 0, 0.92, 0, 0, 0.055, 0, 0.12, 0, 0, 0.51, 0, 1.7, 0, 0.92, 0, 0, 0.055, 0, 0.12, 0, 0, 0.665, 0, 1.7, 0, 0.92, 0, 0, 0.055, 0, 0.12, 0, 0, 0.82, 0, 1.7, 0, 0.92, 0, 0, 0.055, 0, 0.12, 0, 0, 0.975, 0, 1.7, 0, 0.92, 0, 0, 0.055, 0, 0.12, 0, 0, 1.13, 0, 1.7, 0, 0.92, 0, 0, 0.055, 0, 0.12, 0, 0, 1.285, 0, 1.7, 0, 0.92, 0, 0, 0.055, 0, 0.12, 0, 0, 1.44, 0, 1.7, 0, 0.92, 0, 0, 0.055, 0, 0.12, 0, 0, 1.595, 0, 1.7, 0, 0.92, 0, 0, 0.055, 0, 0.12, 0, 0, 1.75, 0, 1.7, 0, 0.92, 0, 0, 0.055, 0, 0.12, 0, 0, 1.905, 0, 1.7, 0, 0.92, 0, 0, 0.055, 0, 0.12, 0, 0, 2.06, 0, 1.7, 0, 0.92, 0, 0, 0.055, 0, 0.12, 0, 0, 2.215, 0, 1.7, 0, 0.92, 0, 0, 0.055, 0, 0.12, 0, 0, 2.37, 0, 1.7, 0, 0.92, 0, 0, 0.055, 0, 0.12, 0, 0, 2.525, 0, 1.7, 0, 0.92, 0, 0, 0.055, 0, 0.12, 0, 0, 2.68, 0, 1.7, 0, 0.92, 0, 0, 0.055, 0, 0.12, 0, 0, 2.835, 0, 1.7, 0, 0.92, 0, 0, 0.055, 0, 0.12, 0, 0, 2.99, 0, 1.7, 0, 0.92, 0, 0, 0.055, 0, 0.12, 0, 0, 3.145, 0, 1.7, 0, 0.92, 0, 0, 0.055, 0, 0.12, 0, 0, 3.3, 0, 1.7, 0, 0.92, 0, 0, 0.055, 0, 0.12, 0, 0, 3.455, 0, 1.7, 0, 0.92, 0, 0, 0.055, 0, 0.12, 0, 0, 3.61, 0, 1.7, 0, 0.92, 0, 0, 0.055, 0, 3.82, 0, 0, 1.91, 0, 0.12, 0, 0.26, 0, 0, 0.09, 0.025, 3.82, 0, 0, 1.91, 0, 0.12, 0, 0.92, 0, 0, 0.09, 0.025, 3.82, 0, 0, 1.91, 0, 0.12, 0, 1.58, 0, 0, 0.09, 0.025, 0.14, 0, 0, 0.07, 0, 1.86, 0, 0.93, 0, 0, 0.14, 0, 0.14, 0, 0, 3.75, 0, 1.86, 0, 0.93, 0, 0, 0.14, 0, 3.9, 0, 0, 1.91, 0, 0.1, 0, 1.88, 0, 0, 0.15, 0, 3.402052, 1.23711, 0, 1.91, -0.029048, 0.079882, 0, 0.93, 0, 0, 0.08, 0.085, 3.402052, -1.23711, 0, 1.91, 0.029048, 0.079882, 0, 0.93, 0, 0, 0.08, 0.085)
+
+[sub_resource type="MultiMesh" id="HardwareMultiMesh"]
+transform_format = 1
+instance_count = 4
+mesh = SubResource("HardwareUnitMesh")
+custom_aabb = AABB(-0.2, -0.15, -0.2, 4.1, 2.1, 0.5)
+buffer = PackedFloat32Array(0.46, 0, 0, 0.18, 0, 0.07, 0, 0.38, 0, 0, 0.04, -0.105, 0.46, 0, 0, 0.18, 0, 0.07, 0, 1.48, 0, 0, 0.04, -0.105, 0.46, 0, 0, 3.64, 0, 0.07, 0, 0.38, 0, 0, 0.04, -0.105, 0.46, 0, 0, 3.64, 0, 0.07, 0, 1.48, 0, 0, 0.04, -0.105)
+
+[sub_resource type="MultiMesh" id="HingeBarrelMultiMesh"]
+transform_format = 1
+instance_count = 4
+mesh = SubResource("HingeBarrelMesh")
+custom_aabb = AABB(-4.1, 0.0, -0.3, 8.2, 2.0, 0.6)
+buffer = PackedFloat32Array(1, 0, 0, -3.819614, 0, 1, 0, 0.42, 0, 0, 1, -0.105, 1, 0, 0, -3.819614, 0, 1, 0, 1.48, 0, 0, 1, -0.105, 1, 0, 0, 3.819614, 0, 1, 0, 0.42, 0, 0, 1, -0.105, 1, 0, 0, 3.819614, 0, 1, 0, 1.48, 0, 0, 1, -0.105)
+
+[node name="WoodGate" type="Node3D"]
+script = ExtResource("1_gate_script")
+metadata/gate_type = "wood"
+metadata/gate_opening_width_metres = 7.639228
+metadata/gate_default_closed = true
+metadata/gate_interaction_mode = "camera_aimed_within_2_8m"
+
+[node name="HingeBarrels" type="MultiMeshInstance3D" parent="."]
+multimesh = SubResource("HingeBarrelMultiMesh")
+cast_shadow = 0
+gi_mode = 0
+
+[node name="LeftHinge" type="Node3D" parent="."]
+position = Vector3(-3.819614, 0.0, 0.0)
+
+[node name="LeftLeaf" type="AnimatableBody3D" parent="LeftHinge"]
+sync_to_physics = true
+collision_layer = 1
+collision_mask = 1
+
+[node name="Timber" type="MultiMeshInstance3D" parent="LeftHinge/LeftLeaf"]
+multimesh = SubResource("TimberMultiMesh")
+cast_shadow = 0
+gi_mode = 0
+
+[node name="HingeStraps" type="MultiMeshInstance3D" parent="LeftHinge/LeftLeaf"]
+multimesh = SubResource("HardwareMultiMesh")
+cast_shadow = 0
+gi_mode = 0
+
+[node name="LeafCollision" type="CollisionShape3D" parent="LeftHinge/LeftLeaf"]
+position = Vector3(1.91, 0.93, 0.0)
+shape = SubResource("GateLeafCollision")
+
+[node name="RightHinge" type="Node3D" parent="."]
+position = Vector3(3.819614, 0.0, 0.0)
+rotation = Vector3(0.0, 3.14159265358979, 0.0)
+
+[node name="RightLeaf" type="AnimatableBody3D" parent="RightHinge"]
+sync_to_physics = true
+collision_layer = 1
+collision_mask = 1
+
+[node name="Timber" type="MultiMeshInstance3D" parent="RightHinge/RightLeaf"]
+multimesh = SubResource("TimberMultiMesh")
+cast_shadow = 0
+gi_mode = 0
+
+[node name="HingeStraps" type="MultiMeshInstance3D" parent="RightHinge/RightLeaf"]
+multimesh = SubResource("HardwareMultiMesh")
+cast_shadow = 0
+gi_mode = 0
+
+[node name="LeafCollision" type="CollisionShape3D" parent="RightHinge/RightLeaf"]
+position = Vector3(1.91, 0.93, 0.0)
+shape = SubResource("GateLeafCollision")
+
+[node name="OutsideInteractionTarget" type="Area3D" parent="."]
+position = Vector3(0.0, 1.10, -0.22)
+collision_layer = 8
+collision_mask = 0
+monitoring = false
+metadata/interaction_type = "plot_wood_gate"
+
+[node name="OutsideInteractionShape" type="CollisionShape3D" parent="OutsideInteractionTarget"]
+shape = SubResource("GateInteractionShape")
+
+[node name="InsideInteractionTarget" type="Area3D" parent="."]
+position = Vector3(0.0, 1.10, 0.22)
+collision_layer = 8
+collision_mask = 0
+monitoring = false
+metadata/interaction_type = "plot_wood_gate"
+
+[node name="InsideInteractionShape" type="CollisionShape3D" parent="InsideInteractionTarget"]
+shape = SubResource("GateInteractionShape")

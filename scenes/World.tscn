@@ -1,4 +1,4 @@
-[gd_scene load_steps=14 format=3]
+[gd_scene load_steps=16 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/world.gd" id="1_world"]
 [ext_resource type="Texture2D" path="res://Textures/HDRI Environment/DaySkyHDRI069B_2K_HDR.exr" id="6_world_hdri"]
@@ -9,6 +9,8 @@
 [ext_resource type="PackedScene" path="res://scenes/world/world_plot_fence_geometry.tscn" id="10_world_plot_fence"]
 [ext_resource type="PackedScene" path="res://scenes/world/brick_fence_step_1.tscn" id="12_brick_fence"]
 [ext_resource type="PackedScene" path="res://scenes/world/world_plot_metal_fence_geometry.tscn" id="13_metal_fence"]
+[ext_resource type="PackedScene" path="res://scenes/world/wood_gate_step_1.tscn" id="14_wood_gate"]
+[ext_resource type="Script" path="res://scripts/world/world_interaction_manager.gd" id="15_world_interaction_manager"]
 
 [sub_resource type="BoxShape3D" id="WorldFloorCollision"]
 size = Vector3(707.1067811865476, 0.5, 707.1067811865476)
@@ -74,6 +76,8 @@ metadata/near_lod_end_metres = 140.0
 metadata/far_lod_end_metres = 260.0
 metadata/geometry_instance_batch_count = 1680
 metadata/occlusion_culling = "not_enabled_open_world_frustum_and_distance_culling_preferred"
+metadata/wood_gate_count = 60
+metadata/default_gate_type = "wood"
 
 [node name="PlotFence_01" parent="WorldPlotFences" instance=ExtResource("10_world_plot_fence")]
 position = Vector3(-279.627825494, 0.0, -268.442712475)
@@ -616,9 +620,342 @@ metadata/initially_enabled = false
 metadata/plot_id = "WORLD-30"
 
 
+[node name="NorthWoodGate" parent="WorldPlotFences/PlotFence_01" instance=ExtResource("14_wood_gate")]
+position = Vector3(0.0, 0.0, -55.050678)
+metadata/plot_id = "WORLD-01"
+metadata/gate_side = "north"
+
+[node name="SouthWoodGate" parent="WorldPlotFences/PlotFence_01" instance=ExtResource("14_wood_gate")]
+position = Vector3(0.0, 0.0, 55.050678)
+rotation = Vector3(0.0, 3.14159265358979, 0.0)
+metadata/plot_id = "WORLD-01"
+metadata/gate_side = "south"
+
+[node name="NorthWoodGate" parent="WorldPlotFences/PlotFence_02" instance=ExtResource("14_wood_gate")]
+position = Vector3(0.0, 0.0, -55.050678)
+metadata/plot_id = "WORLD-02"
+metadata/gate_side = "north"
+
+[node name="SouthWoodGate" parent="WorldPlotFences/PlotFence_02" instance=ExtResource("14_wood_gate")]
+position = Vector3(0.0, 0.0, 55.050678)
+rotation = Vector3(0.0, 3.14159265358979, 0.0)
+metadata/plot_id = "WORLD-02"
+metadata/gate_side = "south"
+
+[node name="NorthWoodGate" parent="WorldPlotFences/PlotFence_03" instance=ExtResource("14_wood_gate")]
+position = Vector3(0.0, 0.0, -55.050678)
+metadata/plot_id = "WORLD-03"
+metadata/gate_side = "north"
+
+[node name="SouthWoodGate" parent="WorldPlotFences/PlotFence_03" instance=ExtResource("14_wood_gate")]
+position = Vector3(0.0, 0.0, 55.050678)
+rotation = Vector3(0.0, 3.14159265358979, 0.0)
+metadata/plot_id = "WORLD-03"
+metadata/gate_side = "south"
+
+[node name="NorthWoodGate" parent="WorldPlotFences/PlotFence_04" instance=ExtResource("14_wood_gate")]
+position = Vector3(0.0, 0.0, -55.050678)
+metadata/plot_id = "WORLD-04"
+metadata/gate_side = "north"
+
+[node name="SouthWoodGate" parent="WorldPlotFences/PlotFence_04" instance=ExtResource("14_wood_gate")]
+position = Vector3(0.0, 0.0, 55.050678)
+rotation = Vector3(0.0, 3.14159265358979, 0.0)
+metadata/plot_id = "WORLD-04"
+metadata/gate_side = "south"
+
+[node name="NorthWoodGate" parent="WorldPlotFences/PlotFence_05" instance=ExtResource("14_wood_gate")]
+position = Vector3(0.0, 0.0, -55.050678)
+metadata/plot_id = "WORLD-05"
+metadata/gate_side = "north"
+
+[node name="SouthWoodGate" parent="WorldPlotFences/PlotFence_05" instance=ExtResource("14_wood_gate")]
+position = Vector3(0.0, 0.0, 55.050678)
+rotation = Vector3(0.0, 3.14159265358979, 0.0)
+metadata/plot_id = "WORLD-05"
+metadata/gate_side = "south"
+
+[node name="NorthWoodGate" parent="WorldPlotFences/PlotFence_06" instance=ExtResource("14_wood_gate")]
+position = Vector3(0.0, 0.0, -55.050678)
+metadata/plot_id = "WORLD-06"
+metadata/gate_side = "north"
+
+[node name="SouthWoodGate" parent="WorldPlotFences/PlotFence_06" instance=ExtResource("14_wood_gate")]
+position = Vector3(0.0, 0.0, 55.050678)
+rotation = Vector3(0.0, 3.14159265358979, 0.0)
+metadata/plot_id = "WORLD-06"
+metadata/gate_side = "south"
+
+[node name="NorthWoodGate" parent="WorldPlotFences/PlotFence_07" instance=ExtResource("14_wood_gate")]
+position = Vector3(0.0, 0.0, -55.050678)
+metadata/plot_id = "WORLD-07"
+metadata/gate_side = "north"
+
+[node name="SouthWoodGate" parent="WorldPlotFences/PlotFence_07" instance=ExtResource("14_wood_gate")]
+position = Vector3(0.0, 0.0, 55.050678)
+rotation = Vector3(0.0, 3.14159265358979, 0.0)
+metadata/plot_id = "WORLD-07"
+metadata/gate_side = "south"
+
+[node name="NorthWoodGate" parent="WorldPlotFences/PlotFence_08" instance=ExtResource("14_wood_gate")]
+position = Vector3(0.0, 0.0, -55.050678)
+metadata/plot_id = "WORLD-08"
+metadata/gate_side = "north"
+
+[node name="SouthWoodGate" parent="WorldPlotFences/PlotFence_08" instance=ExtResource("14_wood_gate")]
+position = Vector3(0.0, 0.0, 55.050678)
+rotation = Vector3(0.0, 3.14159265358979, 0.0)
+metadata/plot_id = "WORLD-08"
+metadata/gate_side = "south"
+
+[node name="NorthWoodGate" parent="WorldPlotFences/PlotFence_09" instance=ExtResource("14_wood_gate")]
+position = Vector3(0.0, 0.0, -55.050678)
+metadata/plot_id = "WORLD-09"
+metadata/gate_side = "north"
+
+[node name="SouthWoodGate" parent="WorldPlotFences/PlotFence_09" instance=ExtResource("14_wood_gate")]
+position = Vector3(0.0, 0.0, 55.050678)
+rotation = Vector3(0.0, 3.14159265358979, 0.0)
+metadata/plot_id = "WORLD-09"
+metadata/gate_side = "south"
+
+[node name="NorthWoodGate" parent="WorldPlotFences/PlotFence_10" instance=ExtResource("14_wood_gate")]
+position = Vector3(0.0, 0.0, -55.050678)
+metadata/plot_id = "WORLD-10"
+metadata/gate_side = "north"
+
+[node name="SouthWoodGate" parent="WorldPlotFences/PlotFence_10" instance=ExtResource("14_wood_gate")]
+position = Vector3(0.0, 0.0, 55.050678)
+rotation = Vector3(0.0, 3.14159265358979, 0.0)
+metadata/plot_id = "WORLD-10"
+metadata/gate_side = "south"
+
+[node name="NorthWoodGate" parent="WorldPlotFences/PlotFence_11" instance=ExtResource("14_wood_gate")]
+position = Vector3(0.0, 0.0, -55.050678)
+metadata/plot_id = "WORLD-11"
+metadata/gate_side = "north"
+
+[node name="SouthWoodGate" parent="WorldPlotFences/PlotFence_11" instance=ExtResource("14_wood_gate")]
+position = Vector3(0.0, 0.0, 55.050678)
+rotation = Vector3(0.0, 3.14159265358979, 0.0)
+metadata/plot_id = "WORLD-11"
+metadata/gate_side = "south"
+
+[node name="NorthWoodGate" parent="WorldPlotFences/PlotFence_12" instance=ExtResource("14_wood_gate")]
+position = Vector3(0.0, 0.0, -55.050678)
+metadata/plot_id = "WORLD-12"
+metadata/gate_side = "north"
+
+[node name="SouthWoodGate" parent="WorldPlotFences/PlotFence_12" instance=ExtResource("14_wood_gate")]
+position = Vector3(0.0, 0.0, 55.050678)
+rotation = Vector3(0.0, 3.14159265358979, 0.0)
+metadata/plot_id = "WORLD-12"
+metadata/gate_side = "south"
+
+[node name="NorthWoodGate" parent="WorldPlotFences/PlotFence_13" instance=ExtResource("14_wood_gate")]
+position = Vector3(0.0, 0.0, -55.050678)
+metadata/plot_id = "WORLD-13"
+metadata/gate_side = "north"
+
+[node name="SouthWoodGate" parent="WorldPlotFences/PlotFence_13" instance=ExtResource("14_wood_gate")]
+position = Vector3(0.0, 0.0, 55.050678)
+rotation = Vector3(0.0, 3.14159265358979, 0.0)
+metadata/plot_id = "WORLD-13"
+metadata/gate_side = "south"
+
+[node name="NorthWoodGate" parent="WorldPlotFences/PlotFence_14" instance=ExtResource("14_wood_gate")]
+position = Vector3(0.0, 0.0, -55.050678)
+metadata/plot_id = "WORLD-14"
+metadata/gate_side = "north"
+
+[node name="SouthWoodGate" parent="WorldPlotFences/PlotFence_14" instance=ExtResource("14_wood_gate")]
+position = Vector3(0.0, 0.0, 55.050678)
+rotation = Vector3(0.0, 3.14159265358979, 0.0)
+metadata/plot_id = "WORLD-14"
+metadata/gate_side = "south"
+
+[node name="NorthWoodGate" parent="WorldPlotFences/PlotFence_15" instance=ExtResource("14_wood_gate")]
+position = Vector3(0.0, 0.0, -55.050678)
+metadata/plot_id = "WORLD-15"
+metadata/gate_side = "north"
+
+[node name="SouthWoodGate" parent="WorldPlotFences/PlotFence_15" instance=ExtResource("14_wood_gate")]
+position = Vector3(0.0, 0.0, 55.050678)
+rotation = Vector3(0.0, 3.14159265358979, 0.0)
+metadata/plot_id = "WORLD-15"
+metadata/gate_side = "south"
+
+[node name="NorthWoodGate" parent="WorldPlotFences/PlotFence_16" instance=ExtResource("14_wood_gate")]
+position = Vector3(0.0, 0.0, -55.050678)
+metadata/plot_id = "WORLD-16"
+metadata/gate_side = "north"
+
+[node name="SouthWoodGate" parent="WorldPlotFences/PlotFence_16" instance=ExtResource("14_wood_gate")]
+position = Vector3(0.0, 0.0, 55.050678)
+rotation = Vector3(0.0, 3.14159265358979, 0.0)
+metadata/plot_id = "WORLD-16"
+metadata/gate_side = "south"
+
+[node name="NorthWoodGate" parent="WorldPlotFences/PlotFence_17" instance=ExtResource("14_wood_gate")]
+position = Vector3(0.0, 0.0, -55.050678)
+metadata/plot_id = "WORLD-17"
+metadata/gate_side = "north"
+
+[node name="SouthWoodGate" parent="WorldPlotFences/PlotFence_17" instance=ExtResource("14_wood_gate")]
+position = Vector3(0.0, 0.0, 55.050678)
+rotation = Vector3(0.0, 3.14159265358979, 0.0)
+metadata/plot_id = "WORLD-17"
+metadata/gate_side = "south"
+
+[node name="NorthWoodGate" parent="WorldPlotFences/PlotFence_18" instance=ExtResource("14_wood_gate")]
+position = Vector3(0.0, 0.0, -55.050678)
+metadata/plot_id = "WORLD-18"
+metadata/gate_side = "north"
+
+[node name="SouthWoodGate" parent="WorldPlotFences/PlotFence_18" instance=ExtResource("14_wood_gate")]
+position = Vector3(0.0, 0.0, 55.050678)
+rotation = Vector3(0.0, 3.14159265358979, 0.0)
+metadata/plot_id = "WORLD-18"
+metadata/gate_side = "south"
+
+[node name="NorthWoodGate" parent="WorldPlotFences/PlotFence_19" instance=ExtResource("14_wood_gate")]
+position = Vector3(0.0, 0.0, -55.050678)
+metadata/plot_id = "WORLD-19"
+metadata/gate_side = "north"
+
+[node name="SouthWoodGate" parent="WorldPlotFences/PlotFence_19" instance=ExtResource("14_wood_gate")]
+position = Vector3(0.0, 0.0, 55.050678)
+rotation = Vector3(0.0, 3.14159265358979, 0.0)
+metadata/plot_id = "WORLD-19"
+metadata/gate_side = "south"
+
+[node name="NorthWoodGate" parent="WorldPlotFences/PlotFence_20" instance=ExtResource("14_wood_gate")]
+position = Vector3(0.0, 0.0, -55.050678)
+metadata/plot_id = "WORLD-20"
+metadata/gate_side = "north"
+
+[node name="SouthWoodGate" parent="WorldPlotFences/PlotFence_20" instance=ExtResource("14_wood_gate")]
+position = Vector3(0.0, 0.0, 55.050678)
+rotation = Vector3(0.0, 3.14159265358979, 0.0)
+metadata/plot_id = "WORLD-20"
+metadata/gate_side = "south"
+
+[node name="NorthWoodGate" parent="WorldPlotFences/PlotFence_21" instance=ExtResource("14_wood_gate")]
+position = Vector3(0.0, 0.0, -55.050678)
+metadata/plot_id = "WORLD-21"
+metadata/gate_side = "north"
+
+[node name="SouthWoodGate" parent="WorldPlotFences/PlotFence_21" instance=ExtResource("14_wood_gate")]
+position = Vector3(0.0, 0.0, 55.050678)
+rotation = Vector3(0.0, 3.14159265358979, 0.0)
+metadata/plot_id = "WORLD-21"
+metadata/gate_side = "south"
+
+[node name="NorthWoodGate" parent="WorldPlotFences/PlotFence_22" instance=ExtResource("14_wood_gate")]
+position = Vector3(0.0, 0.0, -55.050678)
+metadata/plot_id = "WORLD-22"
+metadata/gate_side = "north"
+
+[node name="SouthWoodGate" parent="WorldPlotFences/PlotFence_22" instance=ExtResource("14_wood_gate")]
+position = Vector3(0.0, 0.0, 55.050678)
+rotation = Vector3(0.0, 3.14159265358979, 0.0)
+metadata/plot_id = "WORLD-22"
+metadata/gate_side = "south"
+
+[node name="NorthWoodGate" parent="WorldPlotFences/PlotFence_23" instance=ExtResource("14_wood_gate")]
+position = Vector3(0.0, 0.0, -55.050678)
+metadata/plot_id = "WORLD-23"
+metadata/gate_side = "north"
+
+[node name="SouthWoodGate" parent="WorldPlotFences/PlotFence_23" instance=ExtResource("14_wood_gate")]
+position = Vector3(0.0, 0.0, 55.050678)
+rotation = Vector3(0.0, 3.14159265358979, 0.0)
+metadata/plot_id = "WORLD-23"
+metadata/gate_side = "south"
+
+[node name="NorthWoodGate" parent="WorldPlotFences/PlotFence_24" instance=ExtResource("14_wood_gate")]
+position = Vector3(0.0, 0.0, -55.050678)
+metadata/plot_id = "WORLD-24"
+metadata/gate_side = "north"
+
+[node name="SouthWoodGate" parent="WorldPlotFences/PlotFence_24" instance=ExtResource("14_wood_gate")]
+position = Vector3(0.0, 0.0, 55.050678)
+rotation = Vector3(0.0, 3.14159265358979, 0.0)
+metadata/plot_id = "WORLD-24"
+metadata/gate_side = "south"
+
+[node name="NorthWoodGate" parent="WorldPlotFences/PlotFence_25" instance=ExtResource("14_wood_gate")]
+position = Vector3(0.0, 0.0, -55.050678)
+metadata/plot_id = "WORLD-25"
+metadata/gate_side = "north"
+
+[node name="SouthWoodGate" parent="WorldPlotFences/PlotFence_25" instance=ExtResource("14_wood_gate")]
+position = Vector3(0.0, 0.0, 55.050678)
+rotation = Vector3(0.0, 3.14159265358979, 0.0)
+metadata/plot_id = "WORLD-25"
+metadata/gate_side = "south"
+
+[node name="NorthWoodGate" parent="WorldPlotFences/PlotFence_26" instance=ExtResource("14_wood_gate")]
+position = Vector3(0.0, 0.0, -55.050678)
+metadata/plot_id = "WORLD-26"
+metadata/gate_side = "north"
+
+[node name="SouthWoodGate" parent="WorldPlotFences/PlotFence_26" instance=ExtResource("14_wood_gate")]
+position = Vector3(0.0, 0.0, 55.050678)
+rotation = Vector3(0.0, 3.14159265358979, 0.0)
+metadata/plot_id = "WORLD-26"
+metadata/gate_side = "south"
+
+[node name="NorthWoodGate" parent="WorldPlotFences/PlotFence_27" instance=ExtResource("14_wood_gate")]
+position = Vector3(0.0, 0.0, -55.050678)
+metadata/plot_id = "WORLD-27"
+metadata/gate_side = "north"
+
+[node name="SouthWoodGate" parent="WorldPlotFences/PlotFence_27" instance=ExtResource("14_wood_gate")]
+position = Vector3(0.0, 0.0, 55.050678)
+rotation = Vector3(0.0, 3.14159265358979, 0.0)
+metadata/plot_id = "WORLD-27"
+metadata/gate_side = "south"
+
+[node name="NorthWoodGate" parent="WorldPlotFences/PlotFence_28" instance=ExtResource("14_wood_gate")]
+position = Vector3(0.0, 0.0, -55.050678)
+metadata/plot_id = "WORLD-28"
+metadata/gate_side = "north"
+
+[node name="SouthWoodGate" parent="WorldPlotFences/PlotFence_28" instance=ExtResource("14_wood_gate")]
+position = Vector3(0.0, 0.0, 55.050678)
+rotation = Vector3(0.0, 3.14159265358979, 0.0)
+metadata/plot_id = "WORLD-28"
+metadata/gate_side = "south"
+
+[node name="NorthWoodGate" parent="WorldPlotFences/PlotFence_29" instance=ExtResource("14_wood_gate")]
+position = Vector3(0.0, 0.0, -55.050678)
+metadata/plot_id = "WORLD-29"
+metadata/gate_side = "north"
+
+[node name="SouthWoodGate" parent="WorldPlotFences/PlotFence_29" instance=ExtResource("14_wood_gate")]
+position = Vector3(0.0, 0.0, 55.050678)
+rotation = Vector3(0.0, 3.14159265358979, 0.0)
+metadata/plot_id = "WORLD-29"
+metadata/gate_side = "south"
+
+[node name="NorthWoodGate" parent="WorldPlotFences/PlotFence_30" instance=ExtResource("14_wood_gate")]
+position = Vector3(0.0, 0.0, -55.050678)
+metadata/plot_id = "WORLD-30"
+metadata/gate_side = "north"
+
+[node name="SouthWoodGate" parent="WorldPlotFences/PlotFence_30" instance=ExtResource("14_wood_gate")]
+position = Vector3(0.0, 0.0, 55.050678)
+rotation = Vector3(0.0, 3.14159265358979, 0.0)
+metadata/plot_id = "WORLD-30"
+metadata/gate_side = "south"
+
 [node name="World_Asphalt_Road_Network" parent="." instance=ExtResource("8_world_asphalt")]
 
 [node name="WorldPhone" type="Node" parent="."]
 script = ExtResource("9_world_phone")
 
 [node name="WorldFloorChangeControls" parent="." instance=ExtResource("11_floor_change_controls")]
+
+[node name="WorldInteractionManager" type="Node" parent="."]
+script = ExtResource("15_world_interaction_manager")

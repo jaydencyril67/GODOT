@@ -247,6 +247,10 @@ RULES: dict[str, tuple[str, ...]] = {
     ),
     "world-grass-spawn-smoke": (
         "scenes/World.tscn",
+        "scenes/world/wood_gate_step_1.tscn",
+        "scripts/world/plot_wood_gate.gd",
+        "scripts/world/world_interaction_manager.gd",
+        "scenes/world/world_wood_fence_material.tres",
         "scenes/world/world_plots.tscn",
         "scenes/world/world_plot_surface.tscn",
         "scenes/world/world_asphalt_road_network.tscn",
@@ -266,6 +270,9 @@ RULES: dict[str, tuple[str, ...]] = {
     ),
     "world-rendering-optimization-smoke": (
         "scenes/world/wooden_fence_step_1.tscn",
+        "scenes/world/wood_gate_step_1.tscn",
+        "scripts/world/plot_wood_gate.gd",
+        "scripts/world/world_interaction_manager.gd",
         "scenes/World.tscn",
         "scripts/world/world_phone.gd",
         "scenes/world/world_plots.tscn",

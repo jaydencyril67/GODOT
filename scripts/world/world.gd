@@ -51,6 +51,7 @@ var joystick: Control
 var jump_button: Button
 var run_button: Button
 var bend_button: Button
+var interaction_button: Button
 var player_collision_shape: CollisionShape3D
 var player_capsule: CapsuleShape3D
 var bending := false
@@ -65,6 +66,7 @@ var _selected_fence_type_id := ""
 @onready var _floor_change_panel: PanelContainer = get_node_or_null("WorldFloorChangeControls/FloorChangePanel") as PanelContainer
 @onready var _floor_selection_label: Label = get_node_or_null("WorldFloorChangeControls/FloorChangePanel/FloorChangeContent/FloorSelectionLabel") as Label
 @onready var _change_floor_button: Button = get_node_or_null("WorldFloorChangeControls/FloorChangePanel/FloorChangeContent/ChangeFloorButton") as Button
+@onready var _world_interaction_manager: Node = get_node_or_null("WorldInteractionManager")
 
 
 class WorldJoystick extends Control:
@@ -161,6 +163,20 @@ func _ready() -> void:
 	_build_player()
 	_build_controls()
 	_ensure_movement_input_actions()
+	if is_instance_valid(_world_interaction_manager) and _world_interaction_manager.has_method("configure") and is_instance_valid(interaction_button):
+		_world_interaction_manager.call(
+			"configure",
+			camera,
+			player,
+			interaction_button,
+			Callable(self, "_get_world_interaction_action"),
+			Callable(self, "_handle_world_component_interaction"),
+			2.8,
+			8,
+			1
+		)
+	else:
+		push_error("[World] The authored contextual gate interaction system is unavailable.")
 	set_process(true)
 	set_process_input(true)
 	set_physics_process(true)
@@ -263,6 +279,20 @@ func _build_controls() -> void:
 	jump_button.pressed.connect(_request_jump)
 	root.add_child(jump_button)
 
+	interaction_button = _make_worksite_glass_button("WorldInteractionButton", "OPEN", ACTION_BUTTON_SIZE, 12)
+	interaction_button.anchor_left = 1.0
+	interaction_button.anchor_right = 1.0
+	interaction_button.anchor_top = 0.0
+	interaction_button.anchor_bottom = 0.0
+	interaction_button.offset_left = -82.0
+	interaction_button.offset_right = -18.0
+	interaction_button.offset_top = 18.0
+	interaction_button.offset_bottom = 82.0
+	interaction_button.set_meta("control_side", "right")
+	interaction_button.tooltip_text = "Open or close the wooden plot gate."
+	interaction_button.visible = false
+	root.add_child(interaction_button)
+
 	var world_phone := get_node_or_null("WorldPhone")
 	if is_instance_valid(world_phone):
 		world_phone.worksite_launch_requested.connect(_on_world_phone_worksite_launch_requested)
@@ -281,6 +311,8 @@ func set_world_controls_visible(controls_visible: bool) -> void:
 		push_warning("[World] WorldControlsLayer is unavailable.")
 		return
 	controls_layer.visible = controls_visible
+	if is_instance_valid(_world_interaction_manager):
+		_world_interaction_manager.call("set_interaction_suppressed", not controls_visible)
 	var floor_controls_layer := get_node_or_null("WorldFloorChangeControls") as CanvasLayer
 	if is_instance_valid(floor_controls_layer):
 		floor_controls_layer.visible = controls_visible and (not _selected_floor_ground_id.is_empty() or not _selected_fence_type_id.is_empty())
@@ -330,6 +362,24 @@ func _make_worksite_glass_button(
 	button.add_theme_font_override("font", WorksiteGlassStyle.make_strong_font())
 	button.focus_mode = Control.FOCUS_NONE
 	return button
+
+
+func _get_world_interaction_action(target: Node, _shape_index: int) -> String:
+	if not is_instance_valid(target) or str(target.get_meta("interaction_type", "")) != "plot_wood_gate":
+		return ""
+	var gate := target.get_parent() as Node3D
+	if not is_instance_valid(gate) or not gate.has_method("is_gate_open"):
+		return ""
+	return "Close" if bool(gate.call("is_gate_open")) else "Open"
+
+
+func _handle_world_component_interaction(target: Node, _shape_index: int) -> bool:
+	if not is_instance_valid(target) or str(target.get_meta("interaction_type", "")) != "plot_wood_gate":
+		return false
+	var gate := target.get_parent() as Node3D
+	if not is_instance_valid(gate) or not gate.has_method("toggle_gate"):
+		return false
+	return bool(gate.call("toggle_gate"))
 
 
 func _position_action_button_on_joystick_arc(button: Button, angle_degrees: float) -> void:
