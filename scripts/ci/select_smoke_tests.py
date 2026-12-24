@@ -31,6 +31,7 @@ ALL_TEST_JOBS = (
     "xmorph-lock-screen-smoke",
     "home-screen-smoke",
     "world-globe-smoke",
+    "wood-gate-physics-smoke",
     "world-grass-spawn-smoke",
     "world-rendering-optimization-smoke",
     "api-client-session-smoke",
@@ -244,6 +245,11 @@ RULES: dict[str, tuple[str, ...]] = {
         "scripts/world/world_globe.gd",
         "scenes/world_globe.tscn",
         "scripts/tests/world_globe_smoke.gd",
+    ),
+    "wood-gate-physics-smoke": (
+        "scenes/world/wood_gate_step_1.tscn",
+        "scripts/world/plot_wood_gate.gd",
+        "scripts/tests/wood_gate_physics_smoke.gd",
     ),
     "world-grass-spawn-smoke": (
         "scenes/World.tscn",
@@ -613,6 +619,14 @@ def run_self_tests() -> None:
                 "construction-skeleton-engine-smoke",
                 "worker-character-assets-animation-smoke",
             },
+        ),
+        (
+            [
+                "scenes/world/wood_gate_step_1.tscn",
+                "scripts/world/plot_wood_gate.gd",
+                "scripts/tests/wood_gate_physics_smoke.gd",
+            ],
+            {"wood-gate-physics-smoke", "world-grass-spawn-smoke", "world-rendering-optimization-smoke"},
         ),
         (
             ["scenes/world/world_plots.tscn"],
