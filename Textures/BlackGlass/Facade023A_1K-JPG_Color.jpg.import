@@ -2,8 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://0148rfqmffle"
-path.etc2="res://.godot/imported/WoodFloor034_1K-JPG_NormalGL.jpg-09b29339de11db82d0397fa5dd30083d.etc2.ctex"
+uid="uid://bxecx58t3d8lr"
+path.etc2="res://.godot/imported/Facade023A_1K-JPG_Color.jpg-ad1e02c97dc3df52341c4b572550a148.etc2.ctex"
 metadata={
 "imported_formats": ["etc2_astc"],
 "vram_texture": true
@@ -11,8 +11,8 @@ metadata={
 
 [deps]
 
-source_file="res://Textures/Wood/WoodFloor034_1K-JPG_NormalGL.jpg"
-dest_files=["res://.godot/imported/WoodFloor034_1K-JPG_NormalGL.jpg-09b29339de11db82d0397fa5dd30083d.etc2.ctex"]
+source_file="res://Textures/BlackGlass/Facade023A_1K-JPG_Color.jpg"
+dest_files=["res://.godot/imported/Facade023A_1K-JPG_Color.jpg-ad1e02c97dc3df52341c4b572550a148.etc2.ctex"]
 
 [params]
 
@@ -23,7 +23,7 @@ compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=1
+compress/normal_map=0
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1

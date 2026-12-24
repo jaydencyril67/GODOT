@@ -2,8 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://buts5dcnqssie"
-path.etc2="res://.godot/imported/WoodFloor034_1K-JPG_Roughness.jpg-2f73599834a1ef0f4133ae127f0faf87.etc2.ctex"
+uid="uid://bpfxknq8w5e2c"
+path.etc2="res://.godot/imported/Facade023A_1K-JPG_Metalness.jpg-d28d3b2edbc62fb4a8c6a9e3fbff0490.etc2.ctex"
 metadata={
 "imported_formats": ["etc2_astc"],
 "vram_texture": true
@@ -11,8 +11,8 @@ metadata={
 
 [deps]
 
-source_file="res://Textures/Wood/WoodFloor034_1K-JPG_Roughness.jpg"
-dest_files=["res://.godot/imported/WoodFloor034_1K-JPG_Roughness.jpg-2f73599834a1ef0f4133ae127f0faf87.etc2.ctex"]
+source_file="res://Textures/BlackGlass/Facade023A_1K-JPG_Metalness.jpg"
+dest_files=["res://.godot/imported/Facade023A_1K-JPG_Metalness.jpg-d28d3b2edbc62fb4a8c6a9e3fbff0490.etc2.ctex"]
 
 [params]
 

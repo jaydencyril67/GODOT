@@ -2,8 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b2uij4re6ccc6"
-path.etc2="res://.godot/imported/WoodFloor034_1K-JPG_AmbientOcclusion.jpg-1f82c2add1a1692feefab555dd6011e0.etc2.ctex"
+uid="uid://dky8f6tpmryks"
+path.etc2="res://.godot/imported/Facade023A_1K-JPG_AmbientOcclusion.jpg-bbf6aa86de7b1e5d27f59252d1b8ce51.etc2.ctex"
 metadata={
 "imported_formats": ["etc2_astc"],
 "vram_texture": true
@@ -11,8 +11,8 @@ metadata={
 
 [deps]
 
-source_file="res://Textures/Wood/WoodFloor034_1K-JPG_AmbientOcclusion.jpg"
-dest_files=["res://.godot/imported/WoodFloor034_1K-JPG_AmbientOcclusion.jpg-1f82c2add1a1692feefab555dd6011e0.etc2.ctex"]
+source_file="res://Textures/BlackGlass/Facade023A_1K-JPG_AmbientOcclusion.jpg"
+dest_files=["res://.godot/imported/Facade023A_1K-JPG_AmbientOcclusion.jpg-bbf6aa86de7b1e5d27f59252d1b8ce51.etc2.ctex"]
 
 [params]
 
@@ -29,8 +29,8 @@ mipmaps/generate=true
 mipmaps/limit=-1
 mipmaps/preserve_alpha_test_coverage=false
 mipmaps/alpha_test_threshold=0.5
-roughness/mode=0
-roughness/src_normal=""
+roughness/mode=8
+roughness/src_normal="res://Textures/BlackGlass/Facade023A_1K-JPG_NormalGL.jpg"
 process/channel_remap/red=0
 process/channel_remap/green=1
 process/channel_remap/blue=2
