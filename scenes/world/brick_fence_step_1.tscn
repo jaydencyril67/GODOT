@@ -119,8 +119,8 @@ metadata/pilaster_count = 80
 metadata/gate_opening_count = 2
 metadata/gate_opening_sides = "north,south"
 metadata/gate_opening_nominal_width_metres = 7.639228
-metadata/material_style = "Bricks104_1K_PBR"
-metadata/description = "Partitioned Bricks104 masonry bays divided by projecting brick piers, finished with continuous graphite concrete coping and matching pier capstones. Wall panels meet the brick belt course cleanly; no separate ground-level base strip. Per-side frustum culling and 260m visibility distance."
+metadata/material_style = "Bricks_PBR"
+metadata/description = "Partitioned Bricks masonry bays divided by projecting brick piers, finished with continuous graphite concrete coping and matching pier capstones. Wall panels meet the brick belt course cleanly; no separate ground-level base strip. Per-side frustum culling and 260m visibility distance."
 
 [node name="FenceGeometry" type="Node3D" parent="."]
 
@@ -393,4 +393,4 @@ metadata/textures_applied = true
 metadata/pilaster_count = 80
 metadata/material = "res://scenes/world/world_brick_fence_north_south_material.tres"
 metadata/pbr_maps = "color_normal_roughness_ambient_occlusion"
-metadata/description = "Bricks104 world-mapped partitioned bays; projecting piers divide the wall into 74 distinct masonry sections. Dark graphite concrete coping and pier capstones finish the top. Independent side batches use distance visibility and automatic frustum culling."
+metadata/description = "Bricks world-mapped partitioned bays; projecting piers divide the wall into 74 distinct masonry sections. Dark graphite concrete coping and pier capstones finish the top. Independent side batches use distance visibility and automatic frustum culling."

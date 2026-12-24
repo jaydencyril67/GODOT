@@ -99,12 +99,12 @@ func _run() -> void:
 		_fail("World must keep one textureless authored fence perimeter for each of its 30 plots.")
 		return
 	if str(world_fences.get_meta("source_design_scene", "")) != "res://scenes/world/wooden_fence_step_1.tscn" or not bool(world_fences.get_meta("textures_applied", false)) or str(world_fences.get_meta("material", "")) != WOOD_GATE_MATERIAL:
-		_fail("World plot fences must retain the Stage 2 WoodFloor034 PBR material.")
+		_fail("World plot fences must retain the Stage 2 Wood PBR material.")
 		return
 
 	var expected_wood_material := load(WOOD_GATE_MATERIAL) as StandardMaterial3D
 	if expected_wood_material == null:
-		_fail("The shared WoodFloor034 PBR material for the wooden gates failed to load.")
+		_fail("The shared Wood PBR material for the wooden gates failed to load.")
 		return
 	var gate_count := 0
 	for plot_fence_value in world_fences.get_children():
@@ -135,7 +135,7 @@ func _run() -> void:
 		_fail("All thirty plots must retain exactly sixty authored wooden gates.")
 		return
 	if timber_material == null or timber_material.albedo_texture != expected_wood_material.albedo_texture or timber_material.normal_texture != expected_wood_material.normal_texture or timber_material.roughness_texture != expected_wood_material.roughness_texture or timber_material.ao_texture != expected_wood_material.ao_texture:
-		_fail("The wooden gate boards must use the same four WoodFloor034 PBR texture maps as the wood fence.")
+		_fail("The wooden gate boards must use the same four Wood PBR texture maps as the wood fence.")
 		return
 
 	var interaction_manager := _world.get_node_or_null("WorldInteractionManager") as Node
@@ -219,7 +219,7 @@ func _run() -> void:
 		_fail("An old full-field grass or legacy ground node remains.")
 		return
 
-	print("WORLD_GRASS_SPAWN_SMOKE_TEST: PASS (30 authored grass plots, 60 default double-swing WoodFloor034 timber gates with two-sided open/close interaction, textured timber fence perimeters, Grass002 PBR maps, 13 asphalt corridors, 41 road segments, 24-metre roads, 50-hectare floor collision)")
+	print("WORLD_GRASS_SPAWN_SMOKE_TEST: PASS (30 authored grass plots, 60 default double-swing Wood timber gates with two-sided open/close interaction, textured timber fence perimeters, Grass002 PBR maps, 13 asphalt corridors, 41 road segments, 24-metre roads, 50-hectare floor collision)")
 	_finish(0)
 
 

@@ -293,7 +293,7 @@ gi_mode = 0
 [node name="DesignNotes" type="Node3D" parent="."]
 visible = false
 metadata/phase = "step_2_textured_geometry"
-metadata/finish = "WoodFloor034_1K_PBR"
+metadata/finish = "Wood_1K_PBR"
 metadata/textures_applied = true
 metadata/authored_scene = true
 metadata/section_width_metres = 4.16
@@ -302,4 +302,4 @@ metadata/vertical_board_count = 24
 metadata/support_rail_count = 3
 metadata/material = "res://scenes/world/world_wood_fence_material.tres"
 metadata/pbr_maps = "color_normal_roughness_ambient_occlusion"
-metadata/description = "Stage 2: authored fence geometry textured with the shared WoodFloor034 PBR material."
+metadata/description = "Stage 2: authored fence geometry textured with the shared Wood PBR material."

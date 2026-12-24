@@ -19,10 +19,10 @@ const FENCE_BRICK_MATERIALS := [
 ]
 const FENCE_BRICK_COPING_MATERIAL := "res://scenes/world/world_brick_fence_coping_material.tres"
 const BRICK_TEXTURES := [
-	"res://Textures/Bricks/Bricks104_1K-JPG_Color.jpg",
-	"res://Textures/Bricks/Bricks104_1K-JPG_NormalGL.jpg",
-	"res://Textures/Bricks/Bricks104_1K-JPG_Roughness.jpg",
-	"res://Textures/Bricks/Bricks104_1K-JPG_AmbientOcclusion.jpg"
+	"res://Textures/Bricks/Albedo.jpg",
+	"res://Textures/Bricks/Normal.jpg",
+	"res://Textures/Bricks/Roughness.jpg",
+	"res://Textures/Bricks/Ao.jpg"
 ]
 const BRICK_UV_SCALES := [
 	Vector3(0.25, 0.625, 0.25),
@@ -32,16 +32,16 @@ const BRICK_UV_SCALES := [
 const FENCE_WORLD_BATCH := "res://scenes/world/world_plot_fence_geometry.tscn"
 const FENCE_WOOD_MATERIAL := "res://scenes/world/world_wood_fence_material.tres"
 const WOOD_TEXTURES := [
-	"res://Textures/Wood/WoodFloor034_1K-JPG_Color.jpg",
-	"res://Textures/Wood/WoodFloor034_1K-JPG_NormalGL.jpg",
-	"res://Textures/Wood/WoodFloor034_1K-JPG_Roughness.jpg",
-	"res://Textures/Wood/WoodFloor034_1K-JPG_AmbientOcclusion.jpg"
+	"res://Textures/Wood/Albedo.jpg",
+	"res://Textures/Wood/Normal.jpg",
+	"res://Textures/Wood/Roughness.jpg",
+	"res://Textures/Wood/Ao.jpg"
 ]
 const WOOD_IMPORTS := [
-	"res://Textures/Wood/WoodFloor034_1K-JPG_Color.jpg.import",
-	"res://Textures/Wood/WoodFloor034_1K-JPG_NormalGL.jpg.import",
-	"res://Textures/Wood/WoodFloor034_1K-JPG_Roughness.jpg.import",
-	"res://Textures/Wood/WoodFloor034_1K-JPG_AmbientOcclusion.jpg.import"
+	"res://Textures/Wood/Albedo.jpg.import",
+	"res://Textures/Wood/Normal.jpg.import",
+	"res://Textures/Wood/Roughness.jpg.import",
+	"res://Textures/Wood/Ao.jpg.import"
 ]
 const SIDE := 707.1067811865476
 const COLUMNS := 6
@@ -89,19 +89,19 @@ func _run() -> void:
 	var wood_material_source := FileAccess.get_file_as_string(FENCE_WOOD_MATERIAL)
 	var wood_material := load(FENCE_WOOD_MATERIAL) as StandardMaterial3D
 	if wood_material_source.is_empty() or wood_material == null:
-		_fail("The shared WoodFloor034 fence material failed to load.")
+		_fail("The shared Wood fence material failed to load.")
 		return
 	if wood_material.albedo_texture == null or wood_material.albedo_texture.resource_path != WOOD_TEXTURES[0]:
-		_fail("The WoodFloor034 color map is not assigned to the fence material.")
+		_fail("The Wood color map is not assigned to the fence material.")
 		return
 	if not wood_material.normal_enabled or wood_material.normal_texture == null or wood_material.normal_texture.resource_path != WOOD_TEXTURES[1]:
-		_fail("The WoodFloor034 normal map is not assigned or enabled.")
+		_fail("The Wood normal map is not assigned or enabled.")
 		return
 	if wood_material.roughness_texture == null or wood_material.roughness_texture.resource_path != WOOD_TEXTURES[2]:
-		_fail("The WoodFloor034 roughness map is not assigned.")
+		_fail("The Wood roughness map is not assigned.")
 		return
 	if not wood_material.ao_enabled or wood_material.ao_texture == null or wood_material.ao_texture.resource_path != WOOD_TEXTURES[3]:
-		_fail("The WoodFloor034 ambient-occlusion map is not assigned or enabled.")
+		_fail("The Wood ambient-occlusion map is not assigned or enabled.")
 		return
 	if not is_equal_approx(wood_material.roughness, 0.86) or not is_equal_approx(wood_material.normal_scale, 0.6) or not is_zero_approx(wood_material.metallic):
 		_fail("The shared wood material lost its non-metallic, rough timber response.")
@@ -112,14 +112,14 @@ func _run() -> void:
 	for index in range(WOOD_TEXTURES.size()):
 		var wood_texture := load(WOOD_TEXTURES[index]) as Texture2D
 		if wood_texture == null or not FileAccess.file_exists(WOOD_IMPORTS[index]):
-			_fail("A WoodFloor034 PBR texture or its import settings are missing: " + WOOD_TEXTURES[index])
+			_fail("A Wood PBR texture or its import settings are missing: " + WOOD_TEXTURES[index])
 			return
 		var import_source := FileAccess.get_file_as_string(WOOD_IMPORTS[index])
 		if not import_source.contains("path.etc2=") or not import_source.contains('"vram_texture": true') or not import_source.contains("compress/mode=2") or not import_source.contains("mipmaps/generate=true"):
 			_fail("A wood texture is not using GPU compression and mipmaps: " + WOOD_IMPORTS[index])
 			return
 		if index == 1 and not import_source.contains("compress/normal_map=1"):
-			_fail("The WoodFloor034 NormalGL map is not imported as a normal map.")
+			_fail("The Wood NormalGL map is not imported as a normal map.")
 			return
 
 	var fence_source := FileAccess.get_file_as_string(FENCE_STEP_1)
@@ -147,7 +147,7 @@ func _run() -> void:
 		_fail("The fence prototype must retain 24 boards, three support rails, two posts with caps, and one top cap rail.")
 		return
 	if design_notes.visible or not bool(design_notes.get_meta("textures_applied", false)) or str(design_notes.get_meta("phase", "")) != "step_2_textured_geometry" or str(design_notes.get_meta("material", "")) != FENCE_WOOD_MATERIAL:
-		_fail("The fence prototype design notes must identify the hidden Stage 2 WoodFloor034 PBR finish.")
+		_fail("The fence prototype design notes must identify the hidden Stage 2 Wood PBR finish.")
 		return
 	var fence_meshes := fence_instance.find_children("*", "MeshInstance3D", true, false)
 	if fence_meshes.size() != 32:
@@ -160,18 +160,18 @@ func _run() -> void:
 			return
 		var assigned_material := mesh_instance.get_active_material(0) as StandardMaterial3D
 		if assigned_material == null or assigned_material.albedo_texture != wood_material.albedo_texture or assigned_material.normal_texture != wood_material.normal_texture or assigned_material.roughness_texture != wood_material.roughness_texture or assigned_material.ao_texture != wood_material.ao_texture:
-			_fail("A standalone fence component is not using all four shared WoodFloor034 PBR maps.")
+			_fail("A standalone fence component is not using all four shared Wood PBR maps.")
 			return
 		if mesh_instance.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or mesh_instance.gi_mode != GeometryInstance3D.GI_MODE_DISABLED:
 			_fail("The standalone fence prototype lost its low-overhead mobile rendering settings.")
 			return
 	fence_instance.free()
 
-	# Bricks104 is shared by three authored materials so each fence side keeps
+	# Bricks is shared by three authored materials so each fence side keeps
 	# realistic brick repeat density while retaining the same PBR maps.
 	for texture_path in BRICK_TEXTURES:
 		if not FileAccess.file_exists(texture_path):
-			_fail("A required Bricks104 texture map is missing: " + texture_path)
+			_fail("A required Bricks texture map is missing: " + texture_path)
 			return
 	for material_index in range(FENCE_BRICK_MATERIALS.size()):
 		var material_path: String = FENCE_BRICK_MATERIALS[material_index]
@@ -180,10 +180,10 @@ func _run() -> void:
 			return
 		var brick_material := load(material_path) as StandardMaterial3D
 		if brick_material == null or brick_material.albedo_texture == null or brick_material.normal_texture == null or brick_material.roughness_texture == null or brick_material.ao_texture == null:
-			_fail("The Brick fence material must load the complete Bricks104 PBR texture set.")
+			_fail("The Brick fence material must load the complete Bricks PBR texture set.")
 			return
 		if brick_material.albedo_texture.resource_path != BRICK_TEXTURES[0] or brick_material.normal_texture.resource_path != BRICK_TEXTURES[1] or brick_material.roughness_texture.resource_path != BRICK_TEXTURES[2] or brick_material.ao_texture.resource_path != BRICK_TEXTURES[3] or not brick_material.normal_enabled or not brick_material.ao_enabled or brick_material.roughness_texture_channel != 4 or brick_material.ao_texture_channel != 4:
-			_fail("The Brick fence material does not reference the correct Bricks104 Color, NormalGL, Roughness and AO maps.")
+			_fail("The Brick fence material does not reference the correct Bricks Color, NormalGL, Roughness and AO maps.")
 			return
 		if not brick_material.uv1_scale.is_equal_approx(BRICK_UV_SCALES[material_index]):
 			_fail("The Brick fence material must use the enlarged, consistent real-world brick repeat scale.")
@@ -192,7 +192,7 @@ func _run() -> void:
 			_fail("The Brick fence material must keep linear mipmap filtering for stable close and distance rendering.")
 			return
 		if not brick_material.uv1_triplanar or not brick_material.uv1_world_triplanar:
-			_fail("The Brick fence material must use shared world-space triplanar Bricks104 mapping across separate mesh faces.")
+			_fail("The Brick fence material must use shared world-space triplanar Bricks mapping across separate mesh faces.")
 			return
 		if brick_material.roughness < 0.8 or brick_material.metallic > 0.01:
 			_fail("The Brick fence must retain a realistic, non-metallic masonry finish.")
@@ -205,7 +205,7 @@ func _run() -> void:
 
 	var brick_source := FileAccess.get_file_as_string(FENCE_BRICK_STEP_1)
 	if brick_source.is_empty() or not brick_source.contains('metadata/phase = "step_2_textured_geometry"') or not brick_source.contains("metadata/textures_applied = true") or not brick_source.contains("metadata/partition_bay_count = 74") or not brick_source.contains("recessed_wall_bays_between_projecting_brick_piers"):
-		_fail("The Brick fence must identify its completed Bricks104 partitioned masonry geometry.")
+		_fail("The Brick fence must identify its completed Bricks partitioned masonry geometry.")
 		return
 	var brick_packed := load(FENCE_BRICK_STEP_1) as PackedScene
 	var brick_instance := brick_packed.instantiate() as Node3D if brick_packed != null else null
@@ -244,7 +244,7 @@ func _run() -> void:
 			return
 
 	if brick_design_notes.visible or str(brick_instance.get_meta("phase", "")) != "step_2_textured_geometry" or not bool(brick_instance.get_meta("textures_applied", false)):
-		_fail("The Brick fence design metadata must identify the finished Bricks104 PBR state.")
+		_fail("The Brick fence design metadata must identify the finished Bricks PBR state.")
 		return
 	var brick_meshes := brick_instance.find_children("*", "MeshInstance3D", true, false)
 	if brick_meshes.size() != 18:
@@ -258,7 +258,7 @@ func _run() -> void:
 				_fail("Every continuous Brick fence coping segment must use the dedicated graphite concrete finish.")
 				return
 		elif brick_material == null or brick_material.albedo_texture == null or brick_material.normal_texture == null or brick_material.roughness_texture == null or brick_material.ao_texture == null:
-			_fail("Every Brick fence wall and belt mesh must retain the complete Bricks104 PBR material maps.")
+			_fail("Every Brick fence wall and belt mesh must retain the complete Bricks PBR material maps.")
 			return
 		if brick_mesh.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or brick_mesh.gi_mode != GeometryInstance3D.GI_MODE_DISABLED or not is_equal_approx(brick_mesh.visibility_range_end, 260.0):
 			_fail("Every Brick fence wall/trim mesh must disable shadow/GI cost and use the 260m distance cull.")
@@ -287,7 +287,7 @@ func _run() -> void:
 				_fail("Every brick pier cap batch must use the graphite concrete capstone material.")
 				return
 		elif batch_material == null or batch_material.albedo_texture == null or batch_material.albedo_texture.resource_path != BRICK_TEXTURES[0] or batch_material.normal_texture == null or batch_material.normal_texture.resource_path != BRICK_TEXTURES[1] or batch_material.roughness_texture == null or batch_material.roughness_texture.resource_path != BRICK_TEXTURES[2] or batch_material.ao_texture == null or batch_material.ao_texture.resource_path != BRICK_TEXTURES[3] or not batch_material.uv1_triplanar or not batch_material.uv1_world_triplanar:
-			_fail("Every brick pier body batch must use complete Bricks104 PBR maps with shared world-space triplanar mapping.")
+			_fail("Every brick pier body batch must use complete Bricks PBR maps with shared world-space triplanar mapping.")
 			return
 		var detail_box := batch.multimesh.mesh as BoxMesh
 		var expected_detail_size := Vector3(1.12, 0.16, 1.12) if batch_name.ends_with("Cap") else Vector3(0.96, 2.08, 0.96)
@@ -391,7 +391,7 @@ func _run() -> void:
 	metal_prototype.free()
 
 	var metal_perimeter_source := FileAccess.get_file_as_string(METAL_FENCE_WORLD_BATCH)
-	if metal_perimeter_source.is_empty() or not metal_perimeter_source.contains('metadata/phase = "step_2_textured_geometry"') or not metal_perimeter_source.contains("metadata/textures_applied = true") or not metal_perimeter_source.contains("metadata/render_batch_count = 20") or metal_perimeter_source.contains("TopCaps") or metal_perimeter_source.contains("WoodFloor034") or metal_perimeter_source.contains("Texture2D"):
+	if metal_perimeter_source.is_empty() or not metal_perimeter_source.contains('metadata/phase = "step_2_textured_geometry"') or not metal_perimeter_source.contains("metadata/textures_applied = true") or not metal_perimeter_source.contains("metadata/render_batch_count = 20") or metal_perimeter_source.contains("TopCaps") or metal_perimeter_source.contains("Wood") or metal_perimeter_source.contains("Texture2D"):
 		_fail("The optimized Metal perimeter must be the textured Step 2 authored scene with only two support rails.")
 		return
 	var metal_perimeter_packed := load(METAL_FENCE_WORLD_BATCH) as PackedScene
@@ -505,7 +505,7 @@ func _run() -> void:
 			return
 		var assigned_material := mesh.surface_get_material(0) as StandardMaterial3D
 		if assigned_material == null or assigned_material.albedo_texture != wood_material.albedo_texture or assigned_material.normal_texture != wood_material.normal_texture or assigned_material.roughness_texture != wood_material.roughness_texture or assigned_material.ao_texture != wood_material.ao_texture:
-			_fail("A World fence batch does not use all four shared WoodFloor034 PBR maps: " + batch_name)
+			_fail("A World fence batch does not use all four shared Wood PBR maps: " + batch_name)
 			return
 	# The widened gate passage ends at two real gate posts on each open side.
 	# Short transition rails connect those posts to the first full fence bay.

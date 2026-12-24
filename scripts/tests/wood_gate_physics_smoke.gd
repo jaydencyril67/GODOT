@@ -27,7 +27,7 @@ func _run() -> void:
 
 	var wood_material := load(WOOD_MATERIAL) as StandardMaterial3D
 	if wood_material == null:
-		_fail("The shared WoodFloor034 material could not be loaded.")
+		_fail("The shared Wood material could not be loaded.")
 		return
 
 	var left := _gate.get_node_or_null("LeftLeaf") as AnimatableBody3D
