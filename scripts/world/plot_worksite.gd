@@ -13,7 +13,7 @@ const SECTIONS: Array[String] = ["FENCE", "GATE", "FLOOR"]
 const FLOOR_SURFACES: Array[String] = ["GRASS", "CONCRETE", "INTERLOCK"]
 const GATE_TYPES: Array[String] = ["Wood", "Standard", "Premium", "Elite"]
 const FENCE_TYPES: Array[String] = ["Wood", "Bricks", "Metal", "Glass"]
-const MAX_SELECTABLE_GATE_INDEX := 1
+const IMPLEMENTED_GATE_TYPES: Array[String] = ["Wood", "Standard"]
 const MAX_SELECTABLE_FENCE_INDEX := 3
 
 @onready var _back_button: Button = $ContentMargin/PageLayout/HeaderRow/BackToWorld
@@ -50,6 +50,7 @@ func _ready() -> void:
 	set_meta("worksite_sections", SECTIONS.duplicate())
 	set_meta("worksite_floor_surfaces", FLOOR_SURFACES.duplicate())
 	set_meta("worksite_gate_types", GATE_TYPES.duplicate())
+	set_meta("implemented_gate_types", IMPLEMENTED_GATE_TYPES.duplicate())
 	set_meta("worksite_fence_types", FENCE_TYPES.duplicate())
 
 	_back_button.pressed.connect(_on_back_pressed)
@@ -158,11 +159,13 @@ func _refresh_gate_type_state() -> void:
 	_gate_type_next_button.disabled = current_gate_type_index == GATE_TYPES.size() - 1
 	_gate_type_previous_button.modulate = Color(0.62, 0.62, 0.62, 0.60) if _gate_type_previous_button.disabled else Color.WHITE
 	_gate_type_next_button.modulate = Color(0.62, 0.62, 0.62, 0.60) if _gate_type_next_button.disabled else Color.WHITE
-	set_meta("active_gate_type", get_current_gate_type_name())
+	var active_gate_type_name := get_current_gate_type_name()
+	var can_select_gate := IMPLEMENTED_GATE_TYPES.has(active_gate_type_name)
+	set_meta("active_gate_type", active_gate_type_name)
 	set_meta("active_gate_type_index", current_gate_type_index)
-	_gate_type_select_button.disabled = current_gate_type_index > MAX_SELECTABLE_GATE_INDEX
-	_gate_type_select_button.tooltip_text = "Select this gate for one plot." if current_gate_type_index <= MAX_SELECTABLE_GATE_INDEX else "This gate type will be available in a later stage."
-	set_meta("active_gate_selection_available", current_gate_type_index <= MAX_SELECTABLE_GATE_INDEX)
+	_gate_type_select_button.disabled = not can_select_gate
+	_gate_type_select_button.tooltip_text = "Select this gate for one plot." if can_select_gate else "This gate type will be available in a later stage."
+	set_meta("active_gate_selection_available", can_select_gate)
 
 
 func _refresh_fence_type_state() -> void:

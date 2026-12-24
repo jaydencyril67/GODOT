@@ -2,7 +2,7 @@ extends SceneTree
 ## Regression coverage for the authored wooden gate visuals and moving physics.
 
 const GATE_SCENE := "res://scenes/world/wood_gate_step_1.tscn"
-const WOOD_MATERIAL := "res://scenes/world/world_wood_fence_material.tres"
+const WOOD_MATERIAL := "res://scenes/world/world_wood_gate_material.tres"
 
 var _gate: Node3D
 
@@ -194,6 +194,9 @@ func _run() -> void:
 			mesh = multi.mesh if multi != null else null
 		if mesh == null:
 			_fail("Every Standard gate visual must be a real authored Mesh or MultiMesh resource.")
+			return
+		if not (mesh is CylinderMesh or mesh is SphereMesh):
+			_fail("Standard gate visual geometry must use rounded or tapered profiles, not square box-shaped meshes.")
 			return
 		for surface_index in range(mesh.get_surface_count()):
 			if mesh.surface_get_material(surface_index) != null:

@@ -646,10 +646,24 @@ func _run() -> void:
 			_fail("Both Wood and Brick fences must be 1.4x taller while preserving each plot's original footprint.")
 			return
 		var glass_fence := fence_plot.get_node_or_null("GlassFence") as Node3D
-		var fence_batches := fence_plot.find_children("*", "MultiMeshInstance3D", true, false)
+		var fence_batches: Array[Node] = []
+		var standard_gate_batches: Array[Node] = []
+		for batch_value in fence_plot.find_children("*", "MultiMeshInstance3D", true, false):
+			if str(batch_value.get_path()).contains("StandardGate"):
+				standard_gate_batches.append(batch_value)
+			else:
+				fence_batches.append(batch_value)
 		if fence_batches.size() != 65:
 			_fail("Each four-option fence assembly must retain 24 Wood, eight Brick, 20 Metal and 13 Glass side/LOD batches.")
 			return
+		if standard_gate_batches.size() != 8:
+			_fail("Each plot must keep the eight Standard gate bar/finial MultiMesh batches separate from fence LOD accounting.")
+			return
+		for gate_side in ["North", "South"]:
+			var standard_gate := fence_plot.get_node_or_null(gate_side + "StandardGate") as Node3D
+			if standard_gate == null or standard_gate.visible or bool(standard_gate.call("is_gate_enabled")):
+				_fail("Standard gate geometry must exist on both openings but remain inactive beside the default Wood gates.")
+				return
 		var brick_fence := fence_plot.get_node_or_null("BrickFence") as Node3D
 		var brick_fence_physics := brick_fence.get_node_or_null("FencePhysics") as StaticBody3D if brick_fence != null else null
 		var brick_fence_batches := brick_fence.find_children("*", "MultiMeshInstance3D", true, false) if brick_fence != null else []
