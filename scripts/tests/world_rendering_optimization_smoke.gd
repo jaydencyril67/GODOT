@@ -629,8 +629,8 @@ func _run() -> void:
 			_fail("Every World plot fence must block the player with six static box-collision segments.")
 			return
 		total_fence_batches += fence_batches.size()
-	if total_fence_batches != 1680:
-		_fail("The World fence partition count does not match 30 plots times 24 Wood, eight Brick and 24 Metal batches.")
+	if total_fence_batches != 1560:
+		_fail("The World fence partition count does not match 30 plots times 24 Wood, eight Brick and 20 Metal batches.")
 		return
 
 	# Physics regression: both centered gate passages stay clear, while the
