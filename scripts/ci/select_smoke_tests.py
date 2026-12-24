@@ -71,6 +71,7 @@ RULES: dict[str, tuple[str, ...]] = {
     ),
     "plot-worksite-layout-smoke": (
         "scripts/world/plot_worksite.gd",
+        "scripts/digitalworld_game.gd",
         "scenes/plot_worksite.tscn",
         "scripts/tests/plot_worksite_smoke.gd",
     ),
@@ -286,6 +287,7 @@ RULES: dict[str, tuple[str, ...]] = {
         "scripts/tests/world_rendering_optimization_smoke.gd",
         "scripts/tests/world_runtime_startup_smoke.gd",
         "scenes/world/world_plot_fence_geometry.tscn",
+        "scenes/world/brick_fence_step_1.tscn",
         "scripts/world/world_plot_fence_geometry.gd",
     ),
     "api-client-session-smoke": (
