@@ -8,6 +8,7 @@ const FENCE_BRICK_MATERIALS := [
 	"res://scenes/world/world_brick_fence_east_west_material.tres",
 	"res://scenes/world/world_brick_fence_detail_material.tres"
 ]
+const FENCE_BRICK_COPING_MATERIAL := "res://scenes/world/world_brick_fence_coping_material.tres"
 const BRICK_TEXTURES := [
 	"res://Textures/Bricks/Bricks104_1K-JPG_Color.jpg",
 	"res://Textures/Bricks/Bricks104_1K-JPG_NormalGL.jpg",
@@ -15,9 +16,9 @@ const BRICK_TEXTURES := [
 	"res://Textures/Bricks/Bricks104_1K-JPG_AmbientOcclusion.jpg"
 ]
 const BRICK_UV_SCALES := [
-	Vector3(40.0, 5.0, 1.0),
-	Vector3(110.0, 5.0, 1.0),
-	Vector3(0.75, 5.0, 1.0)
+	Vector3(0.25, 0.625, 0.25),
+	Vector3(0.25, 0.625, 0.25),
+	Vector3(0.25, 0.625, 0.25)
 ]
 const FENCE_WORLD_BATCH := "res://scenes/world/world_plot_fence_geometry.tscn"
 const FENCE_WOOD_MATERIAL := "res://scenes/world/world_wood_fence_material.tres"
@@ -181,12 +182,17 @@ func _run() -> void:
 		if brick_material.texture_filter != BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS:
 			_fail("The Brick fence material must keep linear mipmap filtering for stable close and distance rendering.")
 			return
-		if not brick_material.uv1_triplanar:
-			_fail("The Brick fence material must wrap Bricks104 across every face, including tops, sides and edges.")
+		if not brick_material.uv1_triplanar or not brick_material.uv1_world_triplanar:
+			_fail("The Brick fence material must use shared world-space triplanar Bricks104 mapping across separate mesh faces.")
 			return
 		if brick_material.roughness < 0.8 or brick_material.metallic > 0.01:
 			_fail("The Brick fence must retain a realistic, non-metallic masonry finish.")
 			return
+
+	var coping_material := load(FENCE_BRICK_COPING_MATERIAL) as StandardMaterial3D
+	if coping_material == null or coping_material.albedo_texture != null or coping_material.metallic > 0.01 or coping_material.roughness < 0.75 or coping_material.albedo_color.r > 0.35 or coping_material.albedo_color.g > 0.38 or coping_material.albedo_color.b > 0.40:
+		_fail("The Brick fence coping and pier caps must use the dark, matte graphite concrete material.")
+		return
 
 	var brick_source := FileAccess.get_file_as_string(FENCE_BRICK_STEP_1)
 	if brick_source.is_empty() or not brick_source.contains('metadata/phase = "step_2_textured_geometry"') or not brick_source.contains("metadata/textures_applied = true") or not brick_source.contains("metadata/partition_bay_count = 74") or not brick_source.contains("recessed_wall_bays_between_projecting_brick_piers"):
@@ -212,6 +218,22 @@ func _run() -> void:
 		if wall == null or wall_box == null or not is_equal_approx(wall_box.size.y, 1.76) or not is_zero_approx(wall.position.y - wall_box.size.y * 0.5):
 			_fail("Every Brick wall panel must continue flush to ground without a separate floor-level strip: " + wall_name)
 			return
+	var coping_group := brick_instance.get_node_or_null("FenceGeometry/Coping") as Node3D
+	var belt_group := brick_instance.get_node_or_null("FenceGeometry/BeltCourse") as Node3D
+	if coping_group == null or coping_group.get_child_count() != 6 or belt_group == null or belt_group.get_child_count() != 6:
+		_fail("The Brick fence must retain six continuous top coping pieces and six brick belt-course pieces.")
+		return
+	for coping_value in coping_group.get_children():
+		var coping_mesh := coping_value as MeshInstance3D
+		var coping_box := coping_mesh.mesh as BoxMesh if coping_mesh != null else null
+		var coping_assigned := coping_mesh.mesh.surface_get_material(0) as StandardMaterial3D if coping_mesh != null and coping_mesh.mesh != null else null
+		if coping_box == null or not is_equal_approx(coping_box.size.y, 0.14) or not is_equal_approx(coping_mesh.position.y, 1.89) or coping_assigned == null or coping_assigned.resource_path != FENCE_BRICK_COPING_MATERIAL:
+			_fail("Every Brick fence top coping segment must use the thin graphite capstone and align to the brick belt course.")
+			return
+		if not is_equal_approx(coping_mesh.position.y - coping_box.size.y * 0.5, 1.82):
+			_fail("The graphite coping must sit directly on the brick belt course without a visible gap.")
+			return
+
 	if brick_design_notes.visible or str(brick_instance.get_meta("phase", "")) != "step_2_textured_geometry" or not bool(brick_instance.get_meta("textures_applied", false)):
 		_fail("The Brick fence design metadata must identify the finished Bricks104 PBR state.")
 		return
@@ -222,8 +244,12 @@ func _run() -> void:
 	for brick_mesh_value in brick_meshes:
 		var brick_mesh := brick_mesh_value as MeshInstance3D
 		var brick_material := brick_mesh.mesh.surface_get_material(0) as StandardMaterial3D if brick_mesh != null and brick_mesh.mesh != null else null
-		if brick_material == null or brick_material.albedo_texture == null or brick_material.normal_texture == null or brick_material.roughness_texture == null or brick_material.ao_texture == null:
-			_fail("Every Brick fence mesh must use the Bricks104 PBR material maps.")
+		if brick_mesh != null and brick_mesh.name.contains("Coping"):
+			if brick_material == null or brick_material.resource_path != FENCE_BRICK_COPING_MATERIAL:
+				_fail("Every continuous Brick fence coping segment must use the dedicated graphite concrete finish.")
+				return
+		elif brick_material == null or brick_material.albedo_texture == null or brick_material.normal_texture == null or brick_material.roughness_texture == null or brick_material.ao_texture == null:
+			_fail("Every Brick fence wall and belt mesh must retain the complete Bricks104 PBR material maps.")
 			return
 		if brick_mesh.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or brick_mesh.gi_mode != GeometryInstance3D.GI_MODE_DISABLED or not is_equal_approx(brick_mesh.visibility_range_end, 260.0):
 			_fail("Every Brick fence wall/trim mesh must disable shadow/GI cost and use the 260m distance cull.")
@@ -247,8 +273,12 @@ func _run() -> void:
 			_fail("Brick fence detail batches must use 260m distance culling and skip shadow/GI rendering.")
 			return
 		var batch_material := batch.multimesh.mesh.surface_get_material(0) as StandardMaterial3D if batch.multimesh.mesh != null else null
-		if batch_material == null or batch_material.albedo_texture == null or batch_material.albedo_texture.resource_path != BRICK_TEXTURES[0] or batch_material.normal_texture == null or batch_material.normal_texture.resource_path != BRICK_TEXTURES[1] or batch_material.roughness_texture == null or batch_material.roughness_texture.resource_path != BRICK_TEXTURES[2] or batch_material.ao_texture == null or batch_material.ao_texture.resource_path != BRICK_TEXTURES[3] or not batch_material.uv1_triplanar:
-			_fail("Every brick pilaster and cap batch must use the complete wrapped Bricks104 PBR material.")
+		if batch_name.ends_with("Cap"):
+			if batch_material == null or batch_material.resource_path != FENCE_BRICK_COPING_MATERIAL:
+				_fail("Every brick pier cap batch must use the graphite concrete capstone material.")
+				return
+		elif batch_material == null or batch_material.albedo_texture == null or batch_material.albedo_texture.resource_path != BRICK_TEXTURES[0] or batch_material.normal_texture == null or batch_material.normal_texture.resource_path != BRICK_TEXTURES[1] or batch_material.roughness_texture == null or batch_material.roughness_texture.resource_path != BRICK_TEXTURES[2] or batch_material.ao_texture == null or batch_material.ao_texture.resource_path != BRICK_TEXTURES[3] or not batch_material.uv1_triplanar or not batch_material.uv1_world_triplanar:
+			_fail("Every brick pier body batch must use complete Bricks104 PBR maps with shared world-space triplanar mapping.")
 			return
 		var detail_box := batch.multimesh.mesh as BoxMesh
 		var expected_detail_size := Vector3(1.12, 0.16, 1.12) if batch_name.ends_with("Cap") else Vector3(0.96, 2.08, 0.96)
