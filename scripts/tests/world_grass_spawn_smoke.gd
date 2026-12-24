@@ -14,10 +14,10 @@ const PLOT_WIDTH := (WIDTH - 2.0 * EDGE_MARGIN - (COLUMNS + 1) * ROAD_WIDTH) / C
 const PLOT_DEPTH := (DEPTH - 2.0 * EDGE_MARGIN - (ROWS + 1) * ROAD_WIDTH) / ROWS
 const COLUMN_PITCH := PLOT_WIDTH + ROAD_WIDTH
 const ROW_PITCH := PLOT_DEPTH + ROAD_WIDTH
-const GRASS_COLOR := "res://Textures/Grass/Grass002_1K-JPG_Color.jpg"
-const GRASS_NORMAL := "res://Textures/Grass/Grass002_1K-JPG_NormalGL.jpg"
-const GRASS_ROUGHNESS := "res://Textures/Grass/Grass002_1K-JPG_Roughness.jpg"
-const GRASS_AO := "res://Textures/Grass/Grass002_1K-JPG_AmbientOcclusion.jpg"
+const GRASS_COLOR := "res://Textures/Grass/Albedo.jpg"
+const GRASS_NORMAL := "res://Textures/Grass/Normal.jpg"
+const GRASS_ROUGHNESS := "res://Textures/Grass/Roughness.jpg"
+const GRASS_AO := "res://Textures/Grass/Ao.jpg"
 const ASPHALT_COLOR := "res://Textures/Asphalt/Asphalt026C_1K-JPG_Color.jpg"
 const WOOD_FENCE_MATERIAL := "res://scenes/world/world_wood_fence_material.tres"
 const WOOD_GATE_MATERIAL := "res://scenes/world/world_wood_gate_material.tres"
@@ -78,13 +78,13 @@ func _run() -> void:
 			return
 		var material := ground.material_override as StandardMaterial3D
 		if material == null or material.albedo_texture != load(GRASS_COLOR):
-			_fail("The Grass002 color map is missing from " + plot_id)
+			_fail("The Grass Albedo map is missing from " + plot_id)
 			return
 		if not material.normal_enabled or material.normal_texture != load(GRASS_NORMAL):
-			_fail("The Grass002 normal map is missing from " + plot_id)
+			_fail("The Grass Normal map is missing from " + plot_id)
 			return
 		if material.roughness_texture != load(GRASS_ROUGHNESS) or not material.ao_enabled or material.ao_texture != load(GRASS_AO):
-			_fail("The Grass002 roughness or AO map is missing from " + plot_id)
+			_fail("The Grass Roughness or AO map is missing from " + plot_id)
 			return
 		if not is_equal_approx(plot.scale.x, PLOT_WIDTH) or not is_equal_approx(plot.scale.z, PLOT_DEPTH):
 			_fail("Plot dimensions do not match the enlarged 6 x 5 layout: " + plot_id)
