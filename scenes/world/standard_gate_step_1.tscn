@@ -9,7 +9,8 @@ height = 1.0
 radial_segments = 12
 rings = 2
 
-[sub_resource type="ConeMesh" id="FinialMesh"]
+[sub_resource type="CylinderMesh" id="FinialMesh"]
+top_radius = 0.0
 bottom_radius = 0.055
 height = 0.13
 radial_segments = 12
