@@ -3,10 +3,15 @@ extends SceneTree
 const WORLD_SCENE := "res://scenes/World.tscn"
 const GRASS_COLOR := "res://Textures/Grass/Grass002_1K-JPG_Color.jpg"
 const ASPHALT_COLOR := "res://Textures/Asphalt/Asphalt026C_1K-JPG_Color.jpg"
-const CONCRETE_COLOR := "res://Textures/Concrete/Concrete031_1K-JPG_Color.jpg"
-const CONCRETE_NORMAL := "res://Textures/Concrete/Concrete031_1K-JPG_NormalGL.jpg"
-const CONCRETE_ROUGHNESS := "res://Textures/Concrete/Concrete031_1K-JPG_Roughness.jpg"
-const CONCRETE_AO := "res://Textures/Concrete/Concrete031_1K-JPG_AmbientOcclusion.jpg"
+const CONCRETE_COLOR := "res://Textures/Concrete/Albedo.jpg"
+const CONCRETE_NORMAL := "res://Textures/Concrete/Normal.jpg"
+const CONCRETE_ROUGHNESS := "res://Textures/Concrete/Roughness.jpg"
+const CONCRETE_AO := "res://Textures/Concrete/Ao.jpg"
+const GLASS_MATERIAL := "res://scenes/world/world_glass_fence_material.tres"
+const GLASS_ALBEDO := "res://Textures/Glass/Albedo.jpg"
+const GLASS_NORMAL := "res://Textures/Glass/Normal.jpg"
+const GLASS_ROUGHNESS := "res://Textures/Glass/Roughness.jpg"
+const GLASS_AO := "res://Textures/Glass/Ao.jpg"
 const INTERLOCK_COLOR := "res://Textures/Interlock/PavingStones071_1K-JPG_Color.jpg"
 const INTERLOCK_NORMAL := "res://Textures/Interlock/PavingStones071_1K-JPG_NormalGL.jpg"
 const INTERLOCK_ROUGHNESS := "res://Textures/Interlock/PavingStones071_1K-JPG_Roughness.jpg"
@@ -484,8 +489,19 @@ func _run_smoke_test() -> void:
 	if not plot_two_glass_fence.visible or glass_visuals.is_empty() or plot_two_glass_physics.collision_layer != 1 or plot_two_glass_physics.collision_mask != 1 or plot_two_wood_physics.collision_layer != 0 or plot_two_brick_physics.collision_layer != 0 or plot_two_metal_physics.collision_layer != 0 or str(plot_two_fence.get_meta("active_fence_type", "")) != "glass_fence":
 		_fail("Changing Plot_02 to Glass must show its authored geometry and activate only Glass collision.")
 		return
-	if str(plot_two_glass_fence.get_meta("glass_material", "")) != "res://Textures/BlackGlass/Facade023A_1K-JPG.tres" or str(plot_two_glass_fence.get_meta("concrete_material", "")) != "res://scenes/world/world_glass_fence_concrete_material.tres":
-		_fail("Glass must use the authored BlackGlass and Concrete texture materials.")
+	if str(plot_two_glass_fence.get_meta("glass_material", "")) != GLASS_MATERIAL or str(plot_two_glass_fence.get_meta("concrete_material", "")) != "res://scenes/world/world_glass_fence_concrete_material.tres":
+		_fail("Glass must use the authored Glass and updated Concrete texture materials.")
+		return
+	var glass_material_source := FileAccess.get_file_as_string(GLASS_MATERIAL)
+	var glass_material := load(GLASS_MATERIAL) as StandardMaterial3D
+	if glass_material == null or glass_material.albedo_texture == null or glass_material.albedo_texture.resource_path != GLASS_ALBEDO:
+		_fail("The Glass fence must load the new Albedo texture.")
+		return
+	if not glass_material.normal_enabled or glass_material.normal_texture == null or glass_material.normal_texture.resource_path != GLASS_NORMAL or glass_material.roughness_texture == null or glass_material.roughness_texture.resource_path != GLASS_ROUGHNESS or not glass_material.ao_enabled or glass_material.ao_texture == null or glass_material.ao_texture.resource_path != GLASS_AO:
+		_fail("The Glass fence must use the new Normal, Roughness and AO maps.")
+		return
+	if glass_material_source.contains("Displacement") or glass_material_source.contains("heightmap"):
+		_fail("The Glass fence material must not reference displacement or height mapping.")
 		return
 	for visual_value in glass_visuals:
 		var visual := visual_value as GeometryInstance3D
