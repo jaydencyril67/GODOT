@@ -151,7 +151,8 @@ func _run() -> void:
 	player.velocity = Vector3.ZERO
 	player.global_position = first_gate.global_position + Vector3(0.0, 0.0, -2.0)
 	player.reset_physics_interpolation()
-	camera_pivot.rotation = Vector3.ZERO
+	var outside_gate_target := first_gate.get_node("OutsideInteractionTarget") as Area3D
+	camera_pivot.look_at(outside_gate_target.global_position, Vector3.UP)
 	interaction_manager.call("refresh_target")
 	if not interaction_button.visible or interaction_button.text != "Open":
 		_fail("Approaching and looking toward a closed plot gate must reveal the Open action.")
