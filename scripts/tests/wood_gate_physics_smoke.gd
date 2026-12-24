@@ -88,11 +88,27 @@ func _run() -> void:
 		_fail("A closed leaf must block the gate opening with its own physics body.")
 		return
 
+	if str(_gate.call("get_interaction_action")) != "Open":
+		_fail("A closed wooden gate must advertise the Open action.")
+		return
+
 	_gate.call("set_gate_open", true)
-	await create_timer(0.8).timeout
+	if str(_gate.call("get_interaction_action")) != "Close":
+		_fail("As soon as opening is requested, the expected next action must become Close.")
+		return
+	await create_timer(0.325).timeout
 	await physics_frame
-	if absf(left.rotation.y + PI * 0.5) > 0.02 or absf(right.rotation.y - PI * 1.5) > 0.02:
-		_fail("Both gate leaves must complete the expected open swing.")
+	var left_open_rotation := Quaternion(Vector3.UP, -PI * 0.5)
+	var right_open_rotation := Quaternion(Vector3.UP, PI * 1.5)
+	var left_open_midpoint := Quaternion(Vector3.UP, 0.0).slerp(left_open_rotation, 0.5)
+	var right_open_midpoint := Quaternion(Vector3.UP, PI).slerp(right_open_rotation, 0.5)
+	if left.quaternion.angle_to(left_open_midpoint) > 0.22 or right.quaternion.angle_to(right_open_midpoint) > 0.22:
+		_fail("Both leaves must follow the smooth shortest 90-degree opening arc at mid-transition.")
+		return
+	await create_timer(0.4).timeout
+	await physics_frame
+	if left.quaternion.angle_to(left_open_rotation) > 0.02 or right.quaternion.angle_to(right_open_rotation) > 0.02:
+		_fail("Both gate leaves must complete the expected open swing without a long rotation.")
 		return
 
 	var open_left_query := PhysicsRayQueryParameters3D.create(
@@ -125,7 +141,17 @@ func _run() -> void:
 		return
 
 	_gate.call("set_gate_open", false)
-	await create_timer(0.8).timeout
+	if str(_gate.call("get_interaction_action")) != "Open":
+		_fail("As soon as closing is requested, the expected next action must become Open.")
+		return
+	await create_timer(0.325).timeout
+	await physics_frame
+	var left_close_midpoint := left_open_rotation.slerp(Quaternion(Vector3.UP, 0.0), 0.5)
+	var right_close_midpoint := right_open_rotation.slerp(Quaternion(Vector3.UP, PI), 0.5)
+	if left.quaternion.angle_to(left_close_midpoint) > 0.22 or right.quaternion.angle_to(right_close_midpoint) > 0.22:
+		_fail("Both leaves must follow the smooth shortest 90-degree closing arc at mid-transition.")
+		return
+	await create_timer(0.4).timeout
 	await physics_frame
 	var reclosed_hit := world.direct_space_state.intersect_ray(closed_query)
 	if reclosed_hit.is_empty() or reclosed_hit.get("collider") != left:
