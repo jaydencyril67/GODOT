@@ -1,8 +1,9 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/plot_worksite.gd" id="1_plot_worksite"]
 [ext_resource type="FontFile" path="res://assets/fonts/STIXTwoText[wght].ttf" id="2_stix_font"]
 [ext_resource type="Script" path="res://scripts/phone_worksite_glass_arrow_button.gd" id="3_glass_arrow"]
+[ext_resource type="Script" path="res://scripts/plot_worksite_glass_panel_button.gd" id="4_glass_panel"]
 
 [sub_resource type="FontVariation" id="PlotWorksiteFont"]
 base_font = ExtResource("2_stix_font")
@@ -242,6 +243,7 @@ points_right = true
 
 [node name="SelectFloorSurfaceButton" type="Button" parent="PlotWorksite/ContentMargin/PageLayout/PlotWorksiteWorkspace/PlotControlsRegion/PlotSectionContentHost"]
 metadata/button_visual_design = "plot_worksite_glass_panel"
+script = ExtResource("4_glass_panel")
 custom_minimum_size = Vector2(120, 48)
 layout_mode = 1
 anchors_preset = 8
