@@ -140,6 +140,7 @@ metadata/description = "Frameless translucent glass panels on low textured concr
 
 [node name="NorthGlassPanels" type="MultiMeshInstance3D" parent="."]
 multimesh = SubResource("NorthGlassPanelsMultiMesh")
+visible = false
 cast_shadow = 0
 gi_mode = 0
 visibility_range_end = 260.0
@@ -147,6 +148,7 @@ visibility_range_end_margin = 12.0
 
 [node name="SouthGlassPanels" type="MultiMeshInstance3D" parent="."]
 multimesh = SubResource("SouthGlassPanelsMultiMesh")
+visible = false
 cast_shadow = 0
 gi_mode = 0
 visibility_range_end = 260.0
@@ -154,6 +156,7 @@ visibility_range_end_margin = 12.0
 
 [node name="EastGlassPanels" type="MultiMeshInstance3D" parent="."]
 multimesh = SubResource("EastGlassPanelsMultiMesh")
+visible = false
 cast_shadow = 0
 gi_mode = 0
 visibility_range_end = 260.0
@@ -161,6 +164,7 @@ visibility_range_end_margin = 12.0
 
 [node name="WestGlassPanels" type="MultiMeshInstance3D" parent="."]
 multimesh = SubResource("WestGlassPanelsMultiMesh")
+visible = false
 cast_shadow = 0
 gi_mode = 0
 visibility_range_end = 260.0
@@ -168,6 +172,7 @@ visibility_range_end_margin = 12.0
 
 [node name="NorthSupportPosts" type="MultiMeshInstance3D" parent="."]
 multimesh = SubResource("NorthSupportPostsMultiMesh")
+visible = false
 cast_shadow = 0
 gi_mode = 0
 visibility_range_end = 260.0
@@ -175,6 +180,7 @@ visibility_range_end_margin = 12.0
 
 [node name="SouthSupportPosts" type="MultiMeshInstance3D" parent="."]
 multimesh = SubResource("SouthSupportPostsMultiMesh")
+visible = false
 cast_shadow = 0
 gi_mode = 0
 visibility_range_end = 260.0
@@ -182,6 +188,7 @@ visibility_range_end_margin = 12.0
 
 [node name="EastSupportPosts" type="MultiMeshInstance3D" parent="."]
 multimesh = SubResource("EastSupportPostsMultiMesh")
+visible = false
 cast_shadow = 0
 gi_mode = 0
 visibility_range_end = 260.0
@@ -189,6 +196,7 @@ visibility_range_end_margin = 12.0
 
 [node name="WestSupportPosts" type="MultiMeshInstance3D" parent="."]
 multimesh = SubResource("WestSupportPostsMultiMesh")
+visible = false
 cast_shadow = 0
 gi_mode = 0
 visibility_range_end = 260.0
@@ -196,6 +204,7 @@ visibility_range_end_margin = 12.0
 
 [node name="NorthPanelClamps" type="MultiMeshInstance3D" parent="."]
 multimesh = SubResource("NorthPanelClampsMultiMesh")
+visible = false
 cast_shadow = 0
 gi_mode = 0
 visibility_range_end = 260.0
@@ -203,6 +212,7 @@ visibility_range_end_margin = 12.0
 
 [node name="SouthPanelClamps" type="MultiMeshInstance3D" parent="."]
 multimesh = SubResource("SouthPanelClampsMultiMesh")
+visible = false
 cast_shadow = 0
 gi_mode = 0
 visibility_range_end = 260.0
@@ -210,6 +220,7 @@ visibility_range_end_margin = 12.0
 
 [node name="EastPanelClamps" type="MultiMeshInstance3D" parent="."]
 multimesh = SubResource("EastPanelClampsMultiMesh")
+visible = false
 cast_shadow = 0
 gi_mode = 0
 visibility_range_end = 260.0
@@ -217,6 +228,7 @@ visibility_range_end_margin = 12.0
 
 [node name="WestPanelClamps" type="MultiMeshInstance3D" parent="."]
 multimesh = SubResource("WestPanelClampsMultiMesh")
+visible = false
 cast_shadow = 0
 gi_mode = 0
 visibility_range_end = 260.0
@@ -224,6 +236,7 @@ visibility_range_end_margin = 12.0
 
 [node name="ConcretePavement" type="MultiMeshInstance3D" parent="."]
 multimesh = SubResource("ConcretePavementMultiMesh")
+visible = false
 cast_shadow = 0
 gi_mode = 0
 visibility_range_end = 260.0
