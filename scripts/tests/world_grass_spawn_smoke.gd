@@ -116,9 +116,18 @@ func _run() -> void:
 			return
 		var north_gate := plot_fence.get_node_or_null("NorthWoodGate") as Node3D
 		var south_gate := plot_fence.get_node_or_null("SouthWoodGate") as Node3D
+		var north_standard_gate := plot_fence.get_node_or_null("NorthStandardGate") as Node3D
+		var south_standard_gate := plot_fence.get_node_or_null("SouthStandardGate") as Node3D
 		if north_gate == null or south_gate == null:
 			_fail("Every plot must have default wooden gates fitted into both north and south openings: " + plot_fence.name)
 			return
+		if north_standard_gate == null or south_standard_gate == null:
+			_fail("Every plot must have authored Standard gate alternatives at both openings: " + plot_fence.name)
+			return
+		for inactive_standard_gate in [north_standard_gate, south_standard_gate]:
+			if inactive_standard_gate.visible or bool(inactive_standard_gate.call("is_gate_enabled")) or str(inactive_standard_gate.call("get_interaction_action")) != "":
+				_fail("Standard gates must start visually and physically disabled while Wood remains the World default.")
+				return
 		for gate_value in [north_gate, south_gate]:
 			var gate := gate_value as Node3D
 			if str(gate.get_meta("gate_type", "")) != "wood" or not bool(gate.get_meta("gate_default_for_plot_openings", false)) or bool(gate.call("is_gate_open")):
@@ -135,6 +144,9 @@ func _run() -> void:
 	var timber_material := first_board.get_active_material(0) as StandardMaterial3D if first_board != null and first_board.mesh != null else null
 	if gate_count != PLOT_COUNT * 2 or int(world_fences.get_meta("wood_gate_count", 0)) != gate_count:
 		_fail("All thirty plots must retain exactly sixty authored wooden gates.")
+		return
+	if int(world_fences.get_meta("standard_gate_count", 0)) != PLOT_COUNT * 2:
+		_fail("All thirty plots must also retain sixty authored Standard gate alternatives.")
 		return
 	if timber_material == null or timber_material.albedo_texture != expected_wood_material.albedo_texture or timber_material.normal_texture != expected_wood_material.normal_texture or timber_material.roughness_texture != expected_wood_material.roughness_texture or timber_material.ao_texture != expected_wood_material.ao_texture or timber_material.albedo_color != expected_gate_material.albedo_color or timber_material.albedo_color == expected_wood_material.albedo_color:
 		_fail("The wooden gate must use the same four Wood PBR maps with its own darker tint, leaving the fence material unchanged.")
@@ -170,6 +182,68 @@ func _run() -> void:
 	interaction_button.pressed.emit()
 	if bool(first_gate.call("is_gate_open")) or interaction_button.text != "Open":
 		_fail("The same contextual button must close the wooden gate and restore the Open action.")
+		return
+
+	var change_button := _world.get_node_or_null("WorldFloorChangeControls/FloorChangePanel/FloorChangeContent/ChangeFloorButton") as Button
+	var first_plot := _world.get_node_or_null("WorldPlots/Plot_01") as Node3D
+	var first_standard_gate := world_fences.get_node_or_null("PlotFence_01/NorthStandardGate") as Node3D
+	if change_button == null or first_plot == null or first_standard_gate == null:
+		_fail("The shared World Change control or Plot 01 Standard gate is missing.")
+		return
+	if not bool(_world.call("set_gate_change_mode", "standard_gate")):
+		_fail("The World must accept the selected Standard gate from Plot Worksite.")
+		return
+	player.global_position = first_plot.global_position + Vector3(0.0, 0.5, 0.0)
+	player.velocity = Vector3.ZERO
+	await process_frame
+	_world.call("_update_floor_change_button_state")
+	if change_button.disabled:
+		_fail("Selecting Standard Gate must arm the shared Change button while the player is inside Plot 01.")
+		return
+	change_button.pressed.emit()
+	var first_wood_gate := world_fences.get_node_or_null("PlotFence_01/NorthWoodGate") as Node3D
+	if first_standard_gate == null or first_wood_gate == null or not first_standard_gate.visible or first_wood_gate.visible:
+		_fail("Applying Standard Gate must replace Wood on the selected plot only.")
+		return
+	if not bool(first_standard_gate.call("is_gate_enabled")) or first_wood_gate.call("is_gate_enabled"):
+		_fail("Standard gate physics must activate while the replaced Wood gate physics is disabled.")
+		return
+	if not bool(first_plot.get_meta("gate_finish_changed", false)) or str(first_plot.get_meta("gate_type", "")) != "standard_gate":
+		_fail("The changed plot must record its selected Standard gate finish.")
+		return
+
+	player.global_position = first_standard_gate.global_position + Vector3(0.0, 0.0, -2.0)
+	camera_pivot.look_at(first_standard_gate.get_node("OutsideInteractionTarget").global_position, Vector3.UP)
+	await process_frame
+	await physics_frame
+	interaction_manager.call("refresh_target")
+	if not interaction_button.visible or interaction_button.text != "Open":
+		_fail("The active Standard gate must use the existing World contextual Open interaction.")
+		return
+	interaction_button.pressed.emit()
+	if not bool(first_standard_gate.call("is_gate_open")) or interaction_button.text != "Close":
+		_fail("The Standard gate must open and update the shared contextual action to Close.")
+		return
+	interaction_button.pressed.emit()
+	if bool(first_standard_gate.call("is_gate_open")) or interaction_button.text != "Open":
+		_fail("The Standard gate must close and restore the shared contextual action to Open.")
+		return
+
+	if not bool(_world.call("set_gate_change_mode", "wood_gate")):
+		_fail("The World must allow a plot to switch back to Wood.")
+		return
+	player.global_position = first_plot.global_position + Vector3(0.0, 0.5, 0.0)
+	await process_frame
+	_world.call("_update_floor_change_button_state")
+	if change_button.disabled:
+		_fail("Selecting Wood must arm the same one-plot Change control.")
+		return
+	change_button.pressed.emit()
+	if not first_wood_gate.visible or first_standard_gate.visible or not bool(first_wood_gate.call("is_gate_enabled")) or bool(first_standard_gate.call("is_gate_enabled")):
+		_fail("Switching back to Wood must restore its gates and disable the Standard alternative.")
+		return
+	if str(_world.get_meta("last_gate_changed_type", "")) != "wood_gate":
+		_fail("World must record the most recent per-plot gate change.")
 		return
 
 	var roads := _world.get_node_or_null("World_Asphalt_Road_Network") as Node3D
@@ -221,7 +295,7 @@ func _run() -> void:
 		_fail("An old full-field grass or legacy ground node remains.")
 		return
 
-	print("WORLD_GRASS_SPAWN_SMOKE_TEST: PASS (30 authored grass plots, 60 default double-swing Wood timber gates with two-sided open/close interaction, textured timber fence perimeters, Grass002 PBR maps, 13 asphalt corridors, 41 road segments, 24-metre roads, 50-hectare floor collision)")
+	print("WORLD_GRASS_SPAWN_SMOKE_TEST: PASS (30 authored grass plots, 60 default Wood gates and 60 inactive Standard alternatives, one-plot gate switching both ways, contextual Wood and Standard open/close interaction, textured timber fence perimeters, Grass002 PBR maps, 13 asphalt corridors, 41 road segments, 24-metre roads, 50-hectare floor collision)")
 	_finish(0)
 
 
