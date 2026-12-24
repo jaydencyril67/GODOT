@@ -433,10 +433,23 @@ func _run_smoke_test() -> void:
 		return
 	change_floor_button.pressed.emit()
 	var brick_visuals := plot_two_brick_fence.find_children("*", "GeometryInstance3D", true, false)
+	var plot_two_north_gate := plot_two_fence.get_node_or_null("NorthWoodGate") as Node3D
+	var plot_two_south_gate := plot_two_fence.get_node_or_null("SouthWoodGate") as Node3D
 	var original_wood_visuals_hidden := true
+	# The wooden gate leaves remain the plot's default gate even when its
+	# perimeter fence finish changes. Exclude those intentional gate visuals
+	# when checking that the wooden perimeter itself is disabled.
 	for visual_value in plot_two_fence.find_children("*", "GeometryInstance3D", true, false):
 		var visual := visual_value as GeometryInstance3D
-		if visual != null and not plot_two_brick_fence.is_ancestor_of(visual) and not plot_two_metal_fence.is_ancestor_of(visual) and visual.visible:
+		if visual == null:
+			continue
+		if plot_two_brick_fence.is_ancestor_of(visual) or plot_two_metal_fence.is_ancestor_of(visual) or plot_two_glass_fence.is_ancestor_of(visual):
+			continue
+		if is_instance_valid(plot_two_north_gate) and plot_two_north_gate.is_ancestor_of(visual):
+			continue
+		if is_instance_valid(plot_two_south_gate) and plot_two_south_gate.is_ancestor_of(visual):
+			continue
+		if visual.visible:
 			original_wood_visuals_hidden = false
 	for visual_value in brick_visuals:
 		var visual := visual_value as GeometryInstance3D
