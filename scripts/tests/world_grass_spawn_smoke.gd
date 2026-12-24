@@ -187,7 +187,10 @@ func _run() -> void:
 	var change_button := _world.get_node_or_null("WorldFloorChangeControls/FloorChangePanel/FloorChangeContent/ChangeFloorButton") as Button
 	var first_plot := _world.get_node_or_null("WorldPlots/Plot_01") as Node3D
 	var first_standard_gate := world_fences.get_node_or_null("PlotFence_01/NorthStandardGate") as Node3D
-	if change_button == null or first_plot == null or first_standard_gate == null:
+	var first_south_standard_gate := world_fences.get_node_or_null("PlotFence_01/SouthStandardGate") as Node3D
+	var second_plot_wood_gate := world_fences.get_node_or_null("PlotFence_02/NorthWoodGate") as Node3D
+	var second_plot_standard_gate := world_fences.get_node_or_null("PlotFence_02/NorthStandardGate") as Node3D
+	if change_button == null or first_plot == null or first_standard_gate == null or first_south_standard_gate == null or second_plot_wood_gate == null or second_plot_standard_gate == null:
 		_fail("The shared World Change control or Plot 01 Standard gate is missing.")
 		return
 	if not bool(_world.call("set_gate_change_mode", "standard_gate")):
@@ -202,11 +205,15 @@ func _run() -> void:
 		return
 	change_button.pressed.emit()
 	var first_wood_gate := world_fences.get_node_or_null("PlotFence_01/NorthWoodGate") as Node3D
-	if first_standard_gate == null or first_wood_gate == null or not first_standard_gate.visible or first_wood_gate.visible:
-		_fail("Applying Standard Gate must replace Wood on the selected plot only.")
+	var first_south_wood_gate := world_fences.get_node_or_null("PlotFence_01/SouthWoodGate") as Node3D
+	if first_standard_gate == null or first_wood_gate == null or first_south_wood_gate == null or not first_standard_gate.visible or first_wood_gate.visible or not first_south_standard_gate.visible or first_south_wood_gate.visible:
+		_fail("Applying Standard Gate must replace both Wood openings on the selected plot only.")
 		return
-	if not bool(first_standard_gate.call("is_gate_enabled")) or first_wood_gate.call("is_gate_enabled"):
-		_fail("Standard gate physics must activate while the replaced Wood gate physics is disabled.")
+	if not bool(first_standard_gate.call("is_gate_enabled")) or first_wood_gate.call("is_gate_enabled") or not bool(first_south_standard_gate.call("is_gate_enabled")) or first_south_wood_gate.call("is_gate_enabled"):
+		_fail("Standard gate physics must activate on both sides while both replaced Wood gates are disabled.")
+		return
+	if not second_plot_wood_gate.visible or second_plot_standard_gate.visible:
+		_fail("Changing Plot 01 must leave Plot 02's original Wood gates untouched.")
 		return
 	if not bool(first_plot.get_meta("gate_finish_changed", false)) or str(first_plot.get_meta("gate_type", "")) != "standard_gate":
 		_fail("The changed plot must record its selected Standard gate finish.")
@@ -239,8 +246,8 @@ func _run() -> void:
 		_fail("Selecting Wood must arm the same one-plot Change control.")
 		return
 	change_button.pressed.emit()
-	if not first_wood_gate.visible or first_standard_gate.visible or not bool(first_wood_gate.call("is_gate_enabled")) or bool(first_standard_gate.call("is_gate_enabled")):
-		_fail("Switching back to Wood must restore its gates and disable the Standard alternative.")
+	if not first_wood_gate.visible or first_standard_gate.visible or not first_south_wood_gate.visible or first_south_standard_gate.visible or not bool(first_wood_gate.call("is_gate_enabled")) or bool(first_standard_gate.call("is_gate_enabled")) or not bool(first_south_wood_gate.call("is_gate_enabled")) or bool(first_south_standard_gate.call("is_gate_enabled")):
+		_fail("Switching back to Wood must restore both openings and disable both Standard alternatives.")
 		return
 	if str(_world.get_meta("last_gate_changed_type", "")) != "wood_gate":
 		_fail("World must record the most recent per-plot gate change.")
