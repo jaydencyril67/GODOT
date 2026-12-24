@@ -484,7 +484,7 @@ func _run_smoke_test() -> void:
 	if not plot_two_glass_fence.visible or glass_visuals.is_empty() or plot_two_glass_physics.collision_layer != 1 or plot_two_glass_physics.collision_mask != 1 or plot_two_wood_physics.collision_layer != 0 or plot_two_brick_physics.collision_layer != 0 or plot_two_metal_physics.collision_layer != 0 or str(plot_two_fence.get_meta("active_fence_type", "")) != "glass_fence":
 		_fail("Changing Plot_02 to Glass must show its authored geometry and activate only Glass collision.")
 		return
-	if str(plot_two_glass_fence.get_meta("glass_material", "")) != "res://scenes/world/world_glass_fence_material.tres" or str(plot_two_glass_fence.get_meta("concrete_material", "")) != "res://scenes/world/world_glass_fence_concrete_material.tres":
+	if str(plot_two_glass_fence.get_meta("glass_material", "")) != "res://Textures/BlackGlass/Facade023A_1K-JPG.tres" or str(plot_two_glass_fence.get_meta("concrete_material", "")) != "res://scenes/world/world_glass_fence_concrete_material.tres":
 		_fail("Glass must use the authored BlackGlass and Concrete texture materials.")
 		return
 	for visual_value in glass_visuals:
