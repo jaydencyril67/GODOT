@@ -1,0 +1,26 @@
+[gd_resource type="StandardMaterial3D" load_steps=8 format=3 uid="acg_rozqc4d6"]
+
+[ext_resource type="Texture2D" uid="uid://acg_pncsj2r9" id="Color" path="./Facade023A_1K-JPG_Color.jpg"]
+[ext_resource type="Texture2D" uid="uid://acg_povyj9fs" id="AmbientOcclusion" path="./Facade023A_1K-JPG_AmbientOcclusion.jpg"]
+[ext_resource type="Texture2D" uid="uid://acg_7pthjgko" id="Emission" path="./Facade023A_1K-JPG_Emission.jpg"]
+[ext_resource type="Texture2D" uid="uid://acg_z6it128j" id="Metalness" path="./Facade023A_1K-JPG_Metalness.jpg"]
+[ext_resource type="Texture2D" uid="uid://acg_ykwr9sdh" id="Displacement" path="./Facade023A_1K-JPG_Displacement.jpg"]
+[ext_resource type="Texture2D" uid="uid://acg_hw1x59jt" id="Roughness" path="./Facade023A_1K-JPG_Roughness.jpg"]
+[ext_resource type="Texture2D" uid="uid://acg_imd7sj90" id="NormalGL" path="./Facade023A_1K-JPG_NormalGL.jpg"]
+[resource]
+albedo_texture = ExtResource("Color")
+ao_enabled = true
+ao_texture = ExtResource("AmbientOcclusion")
+ao_texture_channel = 4
+metallic_texture = ExtResource("Metalness")
+metallic = 1.0
+metallic_texture_channel = 4
+roughness_texture = ExtResource("Roughness")
+roughness_texture_channel = 4
+emission_texture = ExtResource("Emission")
+emission_enabled = true
+normal_texture = ExtResource("NormalGL")
+normal_enabled = true
+heightmap_texture = ExtResource("Displacement")
+heightmap_scale = 1.0
+heightmap_enabled = true
