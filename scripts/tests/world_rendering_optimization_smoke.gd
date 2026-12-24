@@ -181,6 +181,9 @@ func _run() -> void:
 		if brick_material.texture_filter != BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS:
 			_fail("The Brick fence material must keep linear mipmap filtering for stable close and distance rendering.")
 			return
+		if not brick_material.uv1_triplanar:
+			_fail("The Brick fence material must wrap Bricks104 across every face, including tops, sides and edges.")
+			return
 		if brick_material.roughness < 0.8 or brick_material.metallic > 0.01:
 			_fail("The Brick fence must retain a realistic, non-metallic masonry finish.")
 			return
@@ -242,6 +245,10 @@ func _run() -> void:
 			return
 		if batch.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or batch.gi_mode != GeometryInstance3D.GI_MODE_DISABLED or not is_equal_approx(batch.visibility_range_end, 260.0):
 			_fail("Brick fence detail batches must use 260m distance culling and skip shadow/GI rendering.")
+			return
+		var batch_material := batch.multimesh.mesh.surface_get_material(0) as StandardMaterial3D if batch.multimesh.mesh != null else null
+		if batch_material == null or batch_material.albedo_texture == null or batch_material.albedo_texture.resource_path != BRICK_TEXTURES[0] or batch_material.normal_texture == null or batch_material.normal_texture.resource_path != BRICK_TEXTURES[1] or batch_material.roughness_texture == null or batch_material.roughness_texture.resource_path != BRICK_TEXTURES[2] or batch_material.ao_texture == null or batch_material.ao_texture.resource_path != BRICK_TEXTURES[3] or not batch_material.uv1_triplanar:
+			_fail("Every brick pilaster and cap batch must use the complete wrapped Bricks104 PBR material.")
 			return
 		var side_bounds: AABB = batch.multimesh.custom_aabb
 		if (batch_name.begins_with("North") or batch_name.begins_with("South")) and side_bounds.size.z >= 2.0:
