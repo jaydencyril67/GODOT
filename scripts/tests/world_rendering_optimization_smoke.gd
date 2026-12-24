@@ -189,8 +189,8 @@ func _run() -> void:
 			return
 
 	var brick_source := FileAccess.get_file_as_string(FENCE_BRICK_STEP_1)
-	if brick_source.is_empty() or not brick_source.contains('metadata/phase = "step_2_textured_geometry"') or not brick_source.contains("metadata/textures_applied = true"):
-		_fail("The Brick fence must identify its completed Bricks104 textured geometry stage.")
+	if brick_source.is_empty() or not brick_source.contains('metadata/phase = "step_2_textured_geometry"') or not brick_source.contains("metadata/textures_applied = true") or not brick_source.contains("metadata/partition_bay_count = 74") or not brick_source.contains("recessed_wall_bays_between_projecting_brick_piers"):
+		_fail("The Brick fence must identify its completed Bricks104 partitioned masonry geometry.")
 		return
 	var brick_packed := load(FENCE_BRICK_STEP_1) as PackedScene
 	var brick_instance := brick_packed.instantiate() as Node3D if brick_packed != null else null
@@ -249,6 +249,11 @@ func _run() -> void:
 		var batch_material := batch.multimesh.mesh.surface_get_material(0) as StandardMaterial3D if batch.multimesh.mesh != null else null
 		if batch_material == null or batch_material.albedo_texture == null or batch_material.albedo_texture.resource_path != BRICK_TEXTURES[0] or batch_material.normal_texture == null or batch_material.normal_texture.resource_path != BRICK_TEXTURES[1] or batch_material.roughness_texture == null or batch_material.roughness_texture.resource_path != BRICK_TEXTURES[2] or batch_material.ao_texture == null or batch_material.ao_texture.resource_path != BRICK_TEXTURES[3] or not batch_material.uv1_triplanar:
 			_fail("Every brick pilaster and cap batch must use the complete wrapped Bricks104 PBR material.")
+			return
+		var detail_box := batch.multimesh.mesh as BoxMesh
+		var expected_detail_size := Vector3(1.12, 0.16, 1.12) if batch_name.ends_with("Cap") else Vector3(0.96, 2.08, 0.96)
+		if detail_box == null or not detail_box.size.is_equal_approx(expected_detail_size):
+			_fail("Brick fence partitions must use projecting piers and wider masonry caps: " + batch_name)
 			return
 		var side_bounds: AABB = batch.multimesh.custom_aabb
 		if (batch_name.begins_with("North") or batch_name.begins_with("South")) and side_bounds.size.z >= 2.0:
