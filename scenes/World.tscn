@@ -1135,16 +1135,6 @@ rotation = Vector3(0.0, 3.14159265358979, 0.0)
 metadata/plot_id = "WORLD-30"
 metadata/gate_side = "south"
 
-[node name="World_Asphalt_Road_Network" parent="." instance=ExtResource("8_world_asphalt")]
-
-[node name="WorldPhone" type="Node" parent="."]
-script = ExtResource("9_world_phone")
-
-[node name="WorldFloorChangeControls" parent="." instance=ExtResource("11_floor_change_controls")]
-
-[node name="WorldInteractionManager" type="Node" parent="."]
-script = ExtResource("15_world_interaction_manager")
-
 [node name="NorthStandardGate" parent="WorldPlotFences/PlotFence_01" instance=ExtResource("17_standard_gate")]
 visible = false
 position = Vector3(0.0, 0.0, -55.050678)
@@ -1535,3 +1525,12 @@ rotation = Vector3(0.0, 3.14159265358979, 0.0)
 metadata/plot_id = "WORLD-30"
 metadata/gate_side = "south"
 
+[node name="World_Asphalt_Road_Network" parent="." instance=ExtResource("8_world_asphalt")]
+
+[node name="WorldPhone" type="Node" parent="."]
+script = ExtResource("9_world_phone")
+
+[node name="WorldFloorChangeControls" parent="." instance=ExtResource("11_floor_change_controls")]
+
+[node name="WorldInteractionManager" type="Node" parent="."]
+script = ExtResource("15_world_interaction_manager")
