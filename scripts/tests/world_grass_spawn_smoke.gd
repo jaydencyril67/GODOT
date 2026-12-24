@@ -153,6 +153,10 @@ func _run() -> void:
 	player.reset_physics_interpolation()
 	var outside_gate_target := first_gate.get_node("OutsideInteractionTarget") as Area3D
 	camera_pivot.look_at(outside_gate_target.global_position, Vector3.UP)
+	# Let the teleported player/camera transforms and physics query space settle
+	# before resolving the camera-centre interaction ray.
+	await process_frame
+	await physics_frame
 	interaction_manager.call("refresh_target")
 	if not interaction_button.visible or interaction_button.text != "Open":
 		_fail("Approaching and looking toward a closed plot gate must reveal the Open action.")
