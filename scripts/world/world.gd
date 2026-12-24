@@ -530,6 +530,8 @@ func set_floor_change_mode(ground_id: String) -> bool:
 	set_meta("floor_change_mode_armed", true)
 	set_meta("selected_fence_type_id", "")
 	set_meta("fence_change_mode_armed", false)
+	set_meta("selected_gate_type_id", "")
+	set_meta("gate_change_mode_armed", false)
 	_update_floor_change_button_state()
 	return true
 
@@ -552,6 +554,8 @@ func set_fence_change_mode(fence_type_id: String) -> bool:
 	set_meta("floor_change_mode_armed", false)
 	set_meta("selected_fence_type_id", _selected_fence_type_id)
 	set_meta("fence_change_mode_armed", true)
+	set_meta("selected_gate_type_id", "")
+	set_meta("gate_change_mode_armed", false)
 	_update_floor_change_button_state()
 	return true
 
@@ -618,7 +622,7 @@ func _update_floor_change_button_state() -> void:
 	elif not _selected_floor_ground_id.is_empty():
 		_change_floor_button.tooltip_text = "Enter a plot to enable floor changes."
 	else:
-		_change_floor_button.tooltip_text = "Select a floor finish or fence in Plot Worksite to enable a change."
+		_change_floor_button.tooltip_text = "Select a floor finish, fence or gate in Plot Worksite to enable a change."
 
 
 func _on_change_floor_button_pressed() -> void:
@@ -770,14 +774,15 @@ func _apply_gate_type_to_plot(current_plot: Node3D, gate_type_id: String) -> boo
 		push_warning("[World] The authored gate assembly is missing for %s." % current_plot.name)
 		return false
 
-	var gate_nodes: Array[Node3D] = []
 	for side in ["North", "South"]:
-		var gate_name := side + ("WoodGate" if gate_type_id == "wood_gate" else "StandardGate")
-		var gate := plot_fence.get_node_or_null(gate_name) as Node3D
-		if not is_instance_valid(gate) or not gate.has_method("set_gate_enabled"):
-			push_warning("[World] The %s gate is missing or has no enable control on %s." % [side.to_lower(), current_plot.name])
+		var wood_gate_check := plot_fence.get_node_or_null(side + "WoodGate") as Node3D
+		var standard_gate_check := plot_fence.get_node_or_null(side + "StandardGate") as Node3D
+		if not is_instance_valid(wood_gate_check) or not is_instance_valid(standard_gate_check):
+			push_warning("[World] The %s/Standard gate pair is incomplete on %s." % [side.to_lower(), current_plot.name])
 			return false
-		gate_nodes.append(gate)
+		if not wood_gate_check.has_method("set_gate_enabled") or not standard_gate_check.has_method("set_gate_enabled"):
+			push_warning("[World] The %s gate pair has no enable control on %s." % [side.to_lower(), current_plot.name])
+			return false
 
 	for side_index in range(2):
 		var side := "North" if side_index == 0 else "South"
