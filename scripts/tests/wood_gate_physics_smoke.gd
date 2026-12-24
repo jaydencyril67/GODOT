@@ -257,12 +257,20 @@ func _run() -> void:
 	var standard_left := standard_gate.get_node("LeftLeaf") as AnimatableBody3D
 	var standard_right := standard_gate.get_node("RightLeaf") as AnimatableBody3D
 	standard_gate.call("set_gate_open", true, false)
-	if standard_left.quaternion.angle_to(Quaternion(Vector3.UP, -PI * 0.5)) > 0.02 or standard_right.quaternion.angle_to(Quaternion(Vector3.UP, PI * 1.5)) > 0.02:
-		_fail("The Standard gate leaves must open through the same controlled 90-degree opposing swing.")
+	await process_frame
+	await physics_frame
+	var standard_left_open_error := standard_left.quaternion.angle_to(Quaternion(Vector3.UP, -PI * 0.5))
+	var standard_right_open_error := standard_right.quaternion.angle_to(Quaternion(Vector3.UP, PI * 1.5))
+	if standard_left_open_error > 0.02 or standard_right_open_error > 0.02:
+		_fail("The Standard gate leaves must open through the same controlled 90-degree opposing swing. Left error: %.4f, right error: %.4f." % [standard_left_open_error, standard_right_open_error])
 		return
 	standard_gate.call("set_gate_open", false, false)
-	if standard_left.quaternion.angle_to(Quaternion(Vector3.UP, 0.0)) > 0.02 or standard_right.quaternion.angle_to(Quaternion(Vector3.UP, PI)) > 0.02:
-		_fail("The Standard gate leaves must return to their exact closed rotations.")
+	await process_frame
+	await physics_frame
+	var standard_left_closed_error := standard_left.quaternion.angle_to(Quaternion(Vector3.UP, 0.0))
+	var standard_right_closed_error := standard_right.quaternion.angle_to(Quaternion(Vector3.UP, PI))
+	if standard_left_closed_error > 0.02 or standard_right_closed_error > 0.02:
+		_fail("The Standard gate leaves must return to their exact closed rotations. Left error: %.4f, right error: %.4f." % [standard_left_closed_error, standard_right_closed_error])
 		return
 
 	print("WOOD_GATE_PHYSICS_SMOKE_TEST: PASS (Wood regression plus detailed textureless Standard gate geometry, per-leaf physics, enable/disable switching and shortest-arc swing)")

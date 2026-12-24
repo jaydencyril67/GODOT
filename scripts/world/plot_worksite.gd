@@ -190,7 +190,7 @@ func _on_next_gate_type_pressed() -> void:
 
 
 func _on_gate_type_select_pressed() -> void:
-	if current_gate_type_index > MAX_SELECTABLE_GATE_INDEX:
+	if not IMPLEMENTED_GATE_TYPES.has(get_current_gate_type_name()):
 		return
 	gate_type_selected.emit(get_current_gate_type_name(), current_gate_type_index)
 
