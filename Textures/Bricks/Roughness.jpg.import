@@ -2,6 +2,7 @@
 
 importer="texture"
 type="CompressedTexture2D"
+uid="uid://d23wwvekikhf1"
 path.etc2="res://.godot/imported/Roughness.jpg-c7b66b64fc1784a4366ce671b28b6271.etc2.ctex"
 metadata={
 "imported_formats": ["etc2_astc"],

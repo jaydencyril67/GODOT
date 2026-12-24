@@ -2,21 +2,20 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://d2qgywnvqypo7"
-path.etc2="res://.godot/imported/Grass002_1K-JPG_Color.jpg-45c0217ba4d87d3c2a8befdab27781fd.etc2.ctex"
+uid="uid://d3v1ueritvxir"
+path="res://.godot/imported/Displacement1.jpg-9a3ab3705f4ecf88e3f12b6e705fb564.ctex"
 metadata={
-"imported_formats": ["etc2_astc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
-source_file="res://Textures/Grass/Grass002_1K-JPG_Color.jpg"
-dest_files=["res://.godot/imported/Grass002_1K-JPG_Color.jpg-45c0217ba4d87d3c2a8befdab27781fd.etc2.ctex"]
+source_file="res://Textures/Concrete/Displacement1.jpg"
+dest_files=["res://.godot/imported/Displacement1.jpg-9a3ab3705f4ecf88e3f12b6e705fb564.ctex"]
 
 [params]
 
-compress/mode=2
+compress/mode=0
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
@@ -25,7 +24,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 mipmaps/preserve_alpha_test_coverage=false
 mipmaps/alpha_test_threshold=0.5
@@ -41,4 +40,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=0
+detect_3d/compress_to=1
