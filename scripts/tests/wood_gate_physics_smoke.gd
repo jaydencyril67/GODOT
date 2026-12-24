@@ -162,7 +162,7 @@ func _run() -> void:
 	await process_frame
 	await physics_frame
 
-	const standard_scene := load("res://scenes/world/standard_gate_step_1.tscn") as PackedScene
+	var standard_scene := load("res://scenes/world/standard_gate_step_1.tscn") as PackedScene
 	if standard_scene == null:
 		_fail("The authored Standard gate scene could not be loaded.")
 		return
