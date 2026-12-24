@@ -265,8 +265,8 @@ func _run_test() -> void:
 	fence_next_button.pressed.emit()
 	if not _check_selector(fence_selector, fence_previous_button, fence_heading, fence_next_button, "Metal", 2, 4, "Fence"):
 		return
-	if fence_select_button.disabled:
-		_fail("The Metal fence must be selectable in this stage.")
+	if fence_select_button.disabled or not bool(page.get_meta("active_fence_selection_available", false)):
+		_fail("Metal must be enabled and marked selectable in this stage.")
 		return
 	fence_select_button.pressed.emit()
 	fence_next_button.pressed.emit()
@@ -276,7 +276,7 @@ func _run_test() -> void:
 	if fence_heading.text != "Glass":
 		_fail("Fence selection must stop at Glass.")
 		return
-	if not fence_select_button.disabled:
+	if not fence_select_button.disabled or bool(page.get_meta("active_fence_selection_available", true)):
 		_fail("Glass fence selection must remain unavailable until a later stage.")
 		return
 	fence_select_button.pressed.emit()
