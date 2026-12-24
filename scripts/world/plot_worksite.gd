@@ -12,7 +12,7 @@ const SECTIONS: Array[String] = ["FENCE", "GATE", "FLOOR"]
 const FLOOR_SURFACES: Array[String] = ["GRASS", "CONCRETE", "INTERLOCK"]
 const GATE_TYPES: Array[String] = ["Wood", "Standard", "Premium", "Elite"]
 const FENCE_TYPES: Array[String] = ["Wood", "Bricks", "Metal", "Glass"]
-const MAX_SELECTABLE_FENCE_INDEX := 2
+const MAX_SELECTABLE_FENCE_INDEX := 3
 
 @onready var _back_button: Button = $ContentMargin/PageLayout/HeaderRow/BackToWorld
 @onready var _section_header: Label = $ContentMargin/PageLayout/PlotWorksiteWorkspace/PlotControlsRegion/PlotSectionHeaderRow/PlotSectionHeading
@@ -166,7 +166,7 @@ func _refresh_fence_type_state() -> void:
 	set_meta("active_fence_type", get_current_fence_type_name())
 	set_meta("active_fence_type_index", current_fence_type_index)
 	_fence_type_select_button.disabled = current_fence_type_index > MAX_SELECTABLE_FENCE_INDEX
-	_fence_type_select_button.tooltip_text = "Select this fence for one plot." if current_fence_type_index <= 2 else "This fence type will be available in a later stage."
+	_fence_type_select_button.tooltip_text = "Select this fence for one plot." if current_fence_type_index <= MAX_SELECTABLE_FENCE_INDEX else "This fence type will be available in a later stage."
 	set_meta("active_fence_selection_available", current_fence_type_index <= MAX_SELECTABLE_FENCE_INDEX)
 
 

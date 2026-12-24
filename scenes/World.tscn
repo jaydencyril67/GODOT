@@ -1,4 +1,4 @@
-[gd_scene load_steps=16 format=3]
+[gd_scene load_steps=17 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/world.gd" id="1_world"]
 [ext_resource type="Texture2D" path="res://Textures/HDRI Environment/DaySkyHDRI069B_2K_HDR.exr" id="6_world_hdri"]
@@ -9,6 +9,7 @@
 [ext_resource type="PackedScene" path="res://scenes/world/world_plot_fence_geometry.tscn" id="10_world_plot_fence"]
 [ext_resource type="PackedScene" path="res://scenes/world/brick_fence_step_1.tscn" id="12_brick_fence"]
 [ext_resource type="PackedScene" path="res://scenes/world/world_plot_metal_fence_geometry.tscn" id="13_metal_fence"]
+[ext_resource type="PackedScene" path="res://scenes/world/world_plot_glass_fence_geometry.tscn" id="16_glass_fence"]
 [ext_resource type="PackedScene" path="res://scenes/world/wood_gate_step_1.tscn" id="14_wood_gate"]
 [ext_resource type="Script" path="res://scripts/world/world_interaction_manager.gd" id="15_world_interaction_manager"]
 
@@ -67,6 +68,7 @@ shape = SubResource("WorldFloorCollision")
 metadata/plot_count = 30
 metadata/source_design_scene = "res://scenes/world/wooden_fence_step_1.tscn"
 metadata/metal_fence_scene = "res://scenes/world/world_plot_metal_fence_geometry.tscn"
+metadata/glass_fence_scene = "res://scenes/world/world_plot_glass_fence_geometry.tscn"
 metadata/material = "res://scenes/world/world_wood_fence_material.tres"
 metadata/pbr_maps = "color_normal_roughness_ambient_occlusion"
 metadata/textures_applied = true
@@ -97,6 +99,12 @@ metadata/fence_type = "metal_fence"
 metadata/initially_enabled = false
 metadata/plot_id = "WORLD-01"
 
+[node name="GlassFence" parent="WorldPlotFences/PlotFence_01" instance=ExtResource("16_glass_fence")]
+visible = false
+metadata/fence_type = "glass_fence"
+metadata/initially_enabled = false
+metadata/plot_id = "WORLD-01"
+
 [node name="PlotFence_02" parent="WorldPlotFences" instance=ExtResource("10_world_plot_fence")]
 position = Vector3(-167.776695297, 0.0, -268.442712475)
 scale = Vector3(1.0, 1.4, 1.0)
@@ -112,6 +120,12 @@ metadata/plot_id = "WORLD-02"
 [node name="MetalFence" parent="WorldPlotFences/PlotFence_02" instance=ExtResource("13_metal_fence")]
 visible = false
 metadata/fence_type = "metal_fence"
+metadata/initially_enabled = false
+metadata/plot_id = "WORLD-02"
+
+[node name="GlassFence" parent="WorldPlotFences/PlotFence_02" instance=ExtResource("16_glass_fence")]
+visible = false
+metadata/fence_type = "glass_fence"
 metadata/initially_enabled = false
 metadata/plot_id = "WORLD-02"
 
@@ -133,6 +147,12 @@ metadata/fence_type = "metal_fence"
 metadata/initially_enabled = false
 metadata/plot_id = "WORLD-03"
 
+[node name="GlassFence" parent="WorldPlotFences/PlotFence_03" instance=ExtResource("16_glass_fence")]
+visible = false
+metadata/fence_type = "glass_fence"
+metadata/initially_enabled = false
+metadata/plot_id = "WORLD-03"
+
 [node name="PlotFence_04" parent="WorldPlotFences" instance=ExtResource("10_world_plot_fence")]
 position = Vector3(55.925565099, 0.0, -268.442712475)
 scale = Vector3(1.0, 1.4, 1.0)
@@ -148,6 +168,12 @@ metadata/plot_id = "WORLD-04"
 [node name="MetalFence" parent="WorldPlotFences/PlotFence_04" instance=ExtResource("13_metal_fence")]
 visible = false
 metadata/fence_type = "metal_fence"
+metadata/initially_enabled = false
+metadata/plot_id = "WORLD-04"
+
+[node name="GlassFence" parent="WorldPlotFences/PlotFence_04" instance=ExtResource("16_glass_fence")]
+visible = false
+metadata/fence_type = "glass_fence"
 metadata/initially_enabled = false
 metadata/plot_id = "WORLD-04"
 
@@ -169,6 +195,12 @@ metadata/fence_type = "metal_fence"
 metadata/initially_enabled = false
 metadata/plot_id = "WORLD-05"
 
+[node name="GlassFence" parent="WorldPlotFences/PlotFence_05" instance=ExtResource("16_glass_fence")]
+visible = false
+metadata/fence_type = "glass_fence"
+metadata/initially_enabled = false
+metadata/plot_id = "WORLD-05"
+
 [node name="PlotFence_06" parent="WorldPlotFences" instance=ExtResource("10_world_plot_fence")]
 position = Vector3(279.627825494, 0.0, -268.442712475)
 scale = Vector3(1.0, 1.4, 1.0)
@@ -184,6 +216,12 @@ metadata/plot_id = "WORLD-06"
 [node name="MetalFence" parent="WorldPlotFences/PlotFence_06" instance=ExtResource("13_metal_fence")]
 visible = false
 metadata/fence_type = "metal_fence"
+metadata/initially_enabled = false
+metadata/plot_id = "WORLD-06"
+
+[node name="GlassFence" parent="WorldPlotFences/PlotFence_06" instance=ExtResource("16_glass_fence")]
+visible = false
+metadata/fence_type = "glass_fence"
 metadata/initially_enabled = false
 metadata/plot_id = "WORLD-06"
 
@@ -205,6 +243,12 @@ metadata/fence_type = "metal_fence"
 metadata/initially_enabled = false
 metadata/plot_id = "WORLD-07"
 
+[node name="GlassFence" parent="WorldPlotFences/PlotFence_07" instance=ExtResource("16_glass_fence")]
+visible = false
+metadata/fence_type = "glass_fence"
+metadata/initially_enabled = false
+metadata/plot_id = "WORLD-07"
+
 [node name="PlotFence_08" parent="WorldPlotFences" instance=ExtResource("10_world_plot_fence")]
 position = Vector3(-167.776695297, 0.0, -134.221356237)
 scale = Vector3(1.0, 1.4, 1.0)
@@ -220,6 +264,12 @@ metadata/plot_id = "WORLD-08"
 [node name="MetalFence" parent="WorldPlotFences/PlotFence_08" instance=ExtResource("13_metal_fence")]
 visible = false
 metadata/fence_type = "metal_fence"
+metadata/initially_enabled = false
+metadata/plot_id = "WORLD-08"
+
+[node name="GlassFence" parent="WorldPlotFences/PlotFence_08" instance=ExtResource("16_glass_fence")]
+visible = false
+metadata/fence_type = "glass_fence"
 metadata/initially_enabled = false
 metadata/plot_id = "WORLD-08"
 
@@ -241,6 +291,12 @@ metadata/fence_type = "metal_fence"
 metadata/initially_enabled = false
 metadata/plot_id = "WORLD-09"
 
+[node name="GlassFence" parent="WorldPlotFences/PlotFence_09" instance=ExtResource("16_glass_fence")]
+visible = false
+metadata/fence_type = "glass_fence"
+metadata/initially_enabled = false
+metadata/plot_id = "WORLD-09"
+
 [node name="PlotFence_10" parent="WorldPlotFences" instance=ExtResource("10_world_plot_fence")]
 position = Vector3(55.925565099, 0.0, -134.221356237)
 scale = Vector3(1.0, 1.4, 1.0)
@@ -256,6 +312,12 @@ metadata/plot_id = "WORLD-10"
 [node name="MetalFence" parent="WorldPlotFences/PlotFence_10" instance=ExtResource("13_metal_fence")]
 visible = false
 metadata/fence_type = "metal_fence"
+metadata/initially_enabled = false
+metadata/plot_id = "WORLD-10"
+
+[node name="GlassFence" parent="WorldPlotFences/PlotFence_10" instance=ExtResource("16_glass_fence")]
+visible = false
+metadata/fence_type = "glass_fence"
 metadata/initially_enabled = false
 metadata/plot_id = "WORLD-10"
 
@@ -277,6 +339,12 @@ metadata/fence_type = "metal_fence"
 metadata/initially_enabled = false
 metadata/plot_id = "WORLD-11"
 
+[node name="GlassFence" parent="WorldPlotFences/PlotFence_11" instance=ExtResource("16_glass_fence")]
+visible = false
+metadata/fence_type = "glass_fence"
+metadata/initially_enabled = false
+metadata/plot_id = "WORLD-11"
+
 [node name="PlotFence_12" parent="WorldPlotFences" instance=ExtResource("10_world_plot_fence")]
 position = Vector3(279.627825494, 0.0, -134.221356237)
 scale = Vector3(1.0, 1.4, 1.0)
@@ -292,6 +360,12 @@ metadata/plot_id = "WORLD-12"
 [node name="MetalFence" parent="WorldPlotFences/PlotFence_12" instance=ExtResource("13_metal_fence")]
 visible = false
 metadata/fence_type = "metal_fence"
+metadata/initially_enabled = false
+metadata/plot_id = "WORLD-12"
+
+[node name="GlassFence" parent="WorldPlotFences/PlotFence_12" instance=ExtResource("16_glass_fence")]
+visible = false
+metadata/fence_type = "glass_fence"
 metadata/initially_enabled = false
 metadata/plot_id = "WORLD-12"
 
@@ -313,6 +387,12 @@ metadata/fence_type = "metal_fence"
 metadata/initially_enabled = false
 metadata/plot_id = "WORLD-13"
 
+[node name="GlassFence" parent="WorldPlotFences/PlotFence_13" instance=ExtResource("16_glass_fence")]
+visible = false
+metadata/fence_type = "glass_fence"
+metadata/initially_enabled = false
+metadata/plot_id = "WORLD-13"
+
 [node name="PlotFence_14" parent="WorldPlotFences" instance=ExtResource("10_world_plot_fence")]
 position = Vector3(-167.776695297, 0.0, 0.000000000)
 scale = Vector3(1.0, 1.4, 1.0)
@@ -328,6 +408,12 @@ metadata/plot_id = "WORLD-14"
 [node name="MetalFence" parent="WorldPlotFences/PlotFence_14" instance=ExtResource("13_metal_fence")]
 visible = false
 metadata/fence_type = "metal_fence"
+metadata/initially_enabled = false
+metadata/plot_id = "WORLD-14"
+
+[node name="GlassFence" parent="WorldPlotFences/PlotFence_14" instance=ExtResource("16_glass_fence")]
+visible = false
+metadata/fence_type = "glass_fence"
 metadata/initially_enabled = false
 metadata/plot_id = "WORLD-14"
 
@@ -349,6 +435,12 @@ metadata/fence_type = "metal_fence"
 metadata/initially_enabled = false
 metadata/plot_id = "WORLD-15"
 
+[node name="GlassFence" parent="WorldPlotFences/PlotFence_15" instance=ExtResource("16_glass_fence")]
+visible = false
+metadata/fence_type = "glass_fence"
+metadata/initially_enabled = false
+metadata/plot_id = "WORLD-15"
+
 [node name="PlotFence_16" parent="WorldPlotFences" instance=ExtResource("10_world_plot_fence")]
 position = Vector3(55.925565099, 0.0, 0.000000000)
 scale = Vector3(1.0, 1.4, 1.0)
@@ -364,6 +456,12 @@ metadata/plot_id = "WORLD-16"
 [node name="MetalFence" parent="WorldPlotFences/PlotFence_16" instance=ExtResource("13_metal_fence")]
 visible = false
 metadata/fence_type = "metal_fence"
+metadata/initially_enabled = false
+metadata/plot_id = "WORLD-16"
+
+[node name="GlassFence" parent="WorldPlotFences/PlotFence_16" instance=ExtResource("16_glass_fence")]
+visible = false
+metadata/fence_type = "glass_fence"
 metadata/initially_enabled = false
 metadata/plot_id = "WORLD-16"
 
@@ -385,6 +483,12 @@ metadata/fence_type = "metal_fence"
 metadata/initially_enabled = false
 metadata/plot_id = "WORLD-17"
 
+[node name="GlassFence" parent="WorldPlotFences/PlotFence_17" instance=ExtResource("16_glass_fence")]
+visible = false
+metadata/fence_type = "glass_fence"
+metadata/initially_enabled = false
+metadata/plot_id = "WORLD-17"
+
 [node name="PlotFence_18" parent="WorldPlotFences" instance=ExtResource("10_world_plot_fence")]
 position = Vector3(279.627825494, 0.0, 0.000000000)
 scale = Vector3(1.0, 1.4, 1.0)
@@ -400,6 +504,12 @@ metadata/plot_id = "WORLD-18"
 [node name="MetalFence" parent="WorldPlotFences/PlotFence_18" instance=ExtResource("13_metal_fence")]
 visible = false
 metadata/fence_type = "metal_fence"
+metadata/initially_enabled = false
+metadata/plot_id = "WORLD-18"
+
+[node name="GlassFence" parent="WorldPlotFences/PlotFence_18" instance=ExtResource("16_glass_fence")]
+visible = false
+metadata/fence_type = "glass_fence"
 metadata/initially_enabled = false
 metadata/plot_id = "WORLD-18"
 
@@ -421,6 +531,12 @@ metadata/fence_type = "metal_fence"
 metadata/initially_enabled = false
 metadata/plot_id = "WORLD-19"
 
+[node name="GlassFence" parent="WorldPlotFences/PlotFence_19" instance=ExtResource("16_glass_fence")]
+visible = false
+metadata/fence_type = "glass_fence"
+metadata/initially_enabled = false
+metadata/plot_id = "WORLD-19"
+
 [node name="PlotFence_20" parent="WorldPlotFences" instance=ExtResource("10_world_plot_fence")]
 position = Vector3(-167.776695297, 0.0, 134.221356237)
 scale = Vector3(1.0, 1.4, 1.0)
@@ -436,6 +552,12 @@ metadata/plot_id = "WORLD-20"
 [node name="MetalFence" parent="WorldPlotFences/PlotFence_20" instance=ExtResource("13_metal_fence")]
 visible = false
 metadata/fence_type = "metal_fence"
+metadata/initially_enabled = false
+metadata/plot_id = "WORLD-20"
+
+[node name="GlassFence" parent="WorldPlotFences/PlotFence_20" instance=ExtResource("16_glass_fence")]
+visible = false
+metadata/fence_type = "glass_fence"
 metadata/initially_enabled = false
 metadata/plot_id = "WORLD-20"
 
@@ -457,6 +579,12 @@ metadata/fence_type = "metal_fence"
 metadata/initially_enabled = false
 metadata/plot_id = "WORLD-21"
 
+[node name="GlassFence" parent="WorldPlotFences/PlotFence_21" instance=ExtResource("16_glass_fence")]
+visible = false
+metadata/fence_type = "glass_fence"
+metadata/initially_enabled = false
+metadata/plot_id = "WORLD-21"
+
 [node name="PlotFence_22" parent="WorldPlotFences" instance=ExtResource("10_world_plot_fence")]
 position = Vector3(55.925565099, 0.0, 134.221356237)
 scale = Vector3(1.0, 1.4, 1.0)
@@ -472,6 +600,12 @@ metadata/plot_id = "WORLD-22"
 [node name="MetalFence" parent="WorldPlotFences/PlotFence_22" instance=ExtResource("13_metal_fence")]
 visible = false
 metadata/fence_type = "metal_fence"
+metadata/initially_enabled = false
+metadata/plot_id = "WORLD-22"
+
+[node name="GlassFence" parent="WorldPlotFences/PlotFence_22" instance=ExtResource("16_glass_fence")]
+visible = false
+metadata/fence_type = "glass_fence"
 metadata/initially_enabled = false
 metadata/plot_id = "WORLD-22"
 
@@ -493,6 +627,12 @@ metadata/fence_type = "metal_fence"
 metadata/initially_enabled = false
 metadata/plot_id = "WORLD-23"
 
+[node name="GlassFence" parent="WorldPlotFences/PlotFence_23" instance=ExtResource("16_glass_fence")]
+visible = false
+metadata/fence_type = "glass_fence"
+metadata/initially_enabled = false
+metadata/plot_id = "WORLD-23"
+
 [node name="PlotFence_24" parent="WorldPlotFences" instance=ExtResource("10_world_plot_fence")]
 position = Vector3(279.627825494, 0.0, 134.221356237)
 scale = Vector3(1.0, 1.4, 1.0)
@@ -508,6 +648,12 @@ metadata/plot_id = "WORLD-24"
 [node name="MetalFence" parent="WorldPlotFences/PlotFence_24" instance=ExtResource("13_metal_fence")]
 visible = false
 metadata/fence_type = "metal_fence"
+metadata/initially_enabled = false
+metadata/plot_id = "WORLD-24"
+
+[node name="GlassFence" parent="WorldPlotFences/PlotFence_24" instance=ExtResource("16_glass_fence")]
+visible = false
+metadata/fence_type = "glass_fence"
 metadata/initially_enabled = false
 metadata/plot_id = "WORLD-24"
 
@@ -529,6 +675,12 @@ metadata/fence_type = "metal_fence"
 metadata/initially_enabled = false
 metadata/plot_id = "WORLD-25"
 
+[node name="GlassFence" parent="WorldPlotFences/PlotFence_25" instance=ExtResource("16_glass_fence")]
+visible = false
+metadata/fence_type = "glass_fence"
+metadata/initially_enabled = false
+metadata/plot_id = "WORLD-25"
+
 [node name="PlotFence_26" parent="WorldPlotFences" instance=ExtResource("10_world_plot_fence")]
 position = Vector3(-167.776695297, 0.0, 268.442712475)
 scale = Vector3(1.0, 1.4, 1.0)
@@ -544,6 +696,12 @@ metadata/plot_id = "WORLD-26"
 [node name="MetalFence" parent="WorldPlotFences/PlotFence_26" instance=ExtResource("13_metal_fence")]
 visible = false
 metadata/fence_type = "metal_fence"
+metadata/initially_enabled = false
+metadata/plot_id = "WORLD-26"
+
+[node name="GlassFence" parent="WorldPlotFences/PlotFence_26" instance=ExtResource("16_glass_fence")]
+visible = false
+metadata/fence_type = "glass_fence"
 metadata/initially_enabled = false
 metadata/plot_id = "WORLD-26"
 
@@ -565,6 +723,12 @@ metadata/fence_type = "metal_fence"
 metadata/initially_enabled = false
 metadata/plot_id = "WORLD-27"
 
+[node name="GlassFence" parent="WorldPlotFences/PlotFence_27" instance=ExtResource("16_glass_fence")]
+visible = false
+metadata/fence_type = "glass_fence"
+metadata/initially_enabled = false
+metadata/plot_id = "WORLD-27"
+
 [node name="PlotFence_28" parent="WorldPlotFences" instance=ExtResource("10_world_plot_fence")]
 position = Vector3(55.925565099, 0.0, 268.442712475)
 scale = Vector3(1.0, 1.4, 1.0)
@@ -580,6 +744,12 @@ metadata/plot_id = "WORLD-28"
 [node name="MetalFence" parent="WorldPlotFences/PlotFence_28" instance=ExtResource("13_metal_fence")]
 visible = false
 metadata/fence_type = "metal_fence"
+metadata/initially_enabled = false
+metadata/plot_id = "WORLD-28"
+
+[node name="GlassFence" parent="WorldPlotFences/PlotFence_28" instance=ExtResource("16_glass_fence")]
+visible = false
+metadata/fence_type = "glass_fence"
 metadata/initially_enabled = false
 metadata/plot_id = "WORLD-28"
 
@@ -601,6 +771,12 @@ metadata/fence_type = "metal_fence"
 metadata/initially_enabled = false
 metadata/plot_id = "WORLD-29"
 
+[node name="GlassFence" parent="WorldPlotFences/PlotFence_29" instance=ExtResource("16_glass_fence")]
+visible = false
+metadata/fence_type = "glass_fence"
+metadata/initially_enabled = false
+metadata/plot_id = "WORLD-29"
+
 [node name="PlotFence_30" parent="WorldPlotFences" instance=ExtResource("10_world_plot_fence")]
 position = Vector3(279.627825494, 0.0, 268.442712475)
 scale = Vector3(1.0, 1.4, 1.0)
@@ -616,6 +792,12 @@ metadata/plot_id = "WORLD-30"
 [node name="MetalFence" parent="WorldPlotFences/PlotFence_30" instance=ExtResource("13_metal_fence")]
 visible = false
 metadata/fence_type = "metal_fence"
+metadata/initially_enabled = false
+metadata/plot_id = "WORLD-30"
+
+[node name="GlassFence" parent="WorldPlotFences/PlotFence_30" instance=ExtResource("16_glass_fence")]
+visible = false
+metadata/fence_type = "glass_fence"
 metadata/initially_enabled = false
 metadata/plot_id = "WORLD-30"
 

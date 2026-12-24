@@ -410,11 +410,13 @@ func _run_smoke_test() -> void:
 	var plot_two_fence := world_fences.get_node_or_null("PlotFence_02") as Node3D if world_fences != null else null
 	var plot_two_brick_fence := plot_two_fence.get_node_or_null("BrickFence") as Node3D if plot_two_fence != null else null
 	var plot_two_metal_fence := plot_two_fence.get_node_or_null("MetalFence") as Node3D if plot_two_fence != null else null
+	var plot_two_glass_fence := plot_two_fence.get_node_or_null("GlassFence") as Node3D if plot_two_fence != null else null
 	var plot_two_wood_physics := plot_two_fence.get_node_or_null("FencePhysics") as StaticBody3D if plot_two_fence != null else null
 	var plot_two_brick_physics := plot_two_brick_fence.get_node_or_null("FencePhysics") as StaticBody3D if plot_two_brick_fence != null else null
 	var plot_two_metal_physics := plot_two_metal_fence.get_node_or_null("FencePhysics") as StaticBody3D if plot_two_metal_fence != null else null
-	if plot_two_fence == null or plot_two_brick_fence == null or plot_two_metal_fence == null or plot_two_wood_physics == null or plot_two_brick_physics == null or plot_two_metal_physics == null:
-		_fail("Plot_02 must have its authored Wood, Brick and Metal fence options.")
+	var plot_two_glass_physics := plot_two_glass_fence.get_node_or_null("FencePhysics") as StaticBody3D if plot_two_glass_fence != null else null
+	if plot_two_fence == null or plot_two_brick_fence == null or plot_two_metal_fence == null or plot_two_glass_fence == null or plot_two_wood_physics == null or plot_two_brick_physics == null or plot_two_metal_physics == null or plot_two_glass_physics == null:
+		_fail("Plot_02 must have its authored Wood, Brick, Metal and Glass fence options.")
 		return
 	if not bool(_world.call("set_fence_change_mode", "brick_fence")) or not floor_controls.visible or not floor_panel.visible or floor_label.text != "BRICK FENCE":
 		_fail("Selecting Bricks must reveal the shared World Change control with the Brick Fence label.")
@@ -453,17 +455,40 @@ func _run_smoke_test() -> void:
 		_fail("A successful Metal fence change must consume the selection and hide the Change control.")
 		return
 
+	# Switch Plot_02 from Metal to Glass, checking geometry, materials and collision.
+	if not bool(_world.call("set_fence_change_mode", "glass_fence")) or floor_label.text != "GLASS FENCE" or change_floor_button.disabled:
+		_fail("Selecting Glass must arm the existing one-plot Change workflow.")
+		return
+	change_floor_button.pressed.emit()
+	var glass_visuals := plot_two_glass_fence.find_children("*", "GeometryInstance3D", true, false)
+	if not plot_two_glass_fence.visible or glass_visuals.is_empty() or plot_two_glass_physics.collision_layer != 1 or plot_two_glass_physics.collision_mask != 1 or plot_two_wood_physics.collision_layer != 0 or plot_two_brick_physics.collision_layer != 0 or plot_two_metal_physics.collision_layer != 0 or str(plot_two_fence.get_meta("active_fence_type", "")) != "glass_fence":
+		_fail("Changing Plot_02 to Glass must show its authored geometry and activate only Glass collision.")
+		return
+	if str(plot_two_glass_fence.get_meta("glass_material", "")) != "res://scenes/world/world_glass_fence_material.tres" or str(plot_two_glass_fence.get_meta("concrete_material", "")) != "res://scenes/world/world_glass_fence_concrete_material.tres":
+		_fail("Glass must use the authored BlackGlass and Concrete texture materials.")
+		return
+	for visual_value in glass_visuals:
+		var visual := visual_value as GeometryInstance3D
+		if visual == null or not visual.visible:
+			_fail("Every authored glass fence batch must become visible when Glass is selected.")
+			return
+	if floor_controls.visible or floor_panel.visible or not change_floor_button.disabled or not str(_world.get("_selected_fence_type_id")).is_empty():
+		_fail("A successful Glass fence change must consume the selection and hide the Change control.")
+		return
+
 	if not bool(_world.call("transport_to_world_plot", 2)):
 		_fail("World must still allow travel to Plot_03 after a Brick fence change.")
 		return
 	var plot_three_fence := world_fences.get_node_or_null("PlotFence_03") as Node3D
 	var plot_three_brick_fence := plot_three_fence.get_node_or_null("BrickFence") as Node3D if plot_three_fence != null else null
 	var plot_three_metal_fence := plot_three_fence.get_node_or_null("MetalFence") as Node3D if plot_three_fence != null else null
+	var plot_three_glass_fence := plot_three_fence.get_node_or_null("GlassFence") as Node3D if plot_three_fence != null else null
 	var plot_three_wood_physics := plot_three_fence.get_node_or_null("FencePhysics") as StaticBody3D if plot_three_fence != null else null
 	var plot_three_brick_physics := plot_three_brick_fence.get_node_or_null("FencePhysics") as StaticBody3D if plot_three_brick_fence != null else null
 	var plot_three_metal_physics := plot_three_metal_fence.get_node_or_null("FencePhysics") as StaticBody3D if plot_three_metal_fence != null else null
-	if plot_three_fence == null or plot_three_brick_fence == null or plot_three_metal_fence == null or plot_three_wood_physics == null or plot_three_brick_physics == null or plot_three_metal_physics == null:
-		_fail("Plot_03 must have its own independent Wood, Brick and Metal fence assembly.")
+	var plot_three_glass_physics := plot_three_glass_fence.get_node_or_null("FencePhysics") as StaticBody3D if plot_three_glass_fence != null else null
+	if plot_three_fence == null or plot_three_brick_fence == null or plot_three_metal_fence == null or plot_three_glass_fence == null or plot_three_wood_physics == null or plot_three_brick_physics == null or plot_three_metal_physics == null or plot_three_glass_physics == null:
+		_fail("Plot_03 must have its own independent Wood, Brick, Metal and Glass fence assembly.")
 		return
 	if not bool(_world.call("set_fence_change_mode", "wood_fence")) or floor_label.text != "WOOD FENCE" or change_floor_button.disabled:
 		_fail("Selecting Wood must arm the World Change control while inside Plot_03.")
@@ -472,15 +497,15 @@ func _run_smoke_test() -> void:
 	if plot_three_brick_fence.visible or plot_three_wood_physics.collision_layer != 1 or plot_three_brick_physics.collision_layer != 0 or str(plot_three_fence.get_meta("active_fence_type", "")) != "wood_fence":
 		_fail("Changing Plot_03 to Wood must restore its wooden perimeter and disable Brick collision.")
 		return
-	if str(plot_two_fence.get_meta("active_fence_type", "")) != "metal_fence" or not plot_two_metal_fence.visible or floor_controls.visible or floor_panel.visible or not str(_world.get("_selected_fence_type_id")).is_empty():
-		_fail("Fence changes must stay isolated to the selected plot and consume the Wood selection after one change.")
+	if str(plot_two_fence.get_meta("active_fence_type", "")) != "glass_fence" or not plot_two_glass_fence.visible or plot_two_glass_physics.collision_layer != 1 or floor_controls.visible or floor_panel.visible or not str(_world.get("_selected_fence_type_id")).is_empty():
+		_fail("Fence changes must stay isolated to the selected plot and preserve the Glass fence on Plot_02.")
 		return
 
 	if _world.get_node_or_null("GrassShrubField") != null or _world.get_node_or_null("RockyGround") != null:
 		_fail("World still contains legacy shrubs or alternate ground scenes.")
 		return
 
-	print("WORLD_RUNTIME_STARTUP_SMOKE_TEST: PASS (World loaded; active first-person camera; phone; 30 plots; street traversal; isolated Concrete and Interlock floor changes; one-plot Wood, Brick and Metal fence changes)")
+	print("WORLD_RUNTIME_STARTUP_SMOKE_TEST: PASS (World loaded; active first-person camera; phone; 30 plots; street traversal; isolated Concrete and Interlock floor changes; one-plot Wood, Brick, Metal and Glass fence changes)")
 	call_deferred("_cleanup_and_exit", 0)
 
 

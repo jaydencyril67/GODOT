@@ -276,10 +276,13 @@ func _run_test() -> void:
 	if fence_heading.text != "Glass":
 		_fail("Fence selection must stop at Glass.")
 		return
-	if not fence_select_button.disabled or bool(page.get_meta("active_fence_selection_available", true)):
-		_fail("Glass fence selection must remain unavailable until a later stage.")
+	if fence_select_button.disabled or not bool(page.get_meta("active_fence_selection_available", false)):
+		_fail("Glass must be enabled and marked selectable in this stage.")
 		return
 	fence_select_button.pressed.emit()
+	if selected_fence_types.is_empty() or selected_fence_types[selected_fence_types.size() - 1] != "Glass":
+		_fail("Selecting Glass must emit the Glass fence selection.")
+		return
 	fence_previous_button.pressed.emit()
 	fence_previous_button.pressed.emit()
 	fence_previous_button.pressed.emit()

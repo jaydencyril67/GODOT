@@ -526,14 +526,14 @@ func set_floor_change_mode(ground_id: String) -> bool:
 
 
 func set_fence_change_mode(fence_type_id: String) -> bool:
-	if fence_type_id not in ["wood_fence", "brick_fence", "metal_fence"]:
+	if fence_type_id not in ["wood_fence", "brick_fence", "metal_fence", "glass_fence"]:
 		return false
 	if not is_instance_valid(_floor_change_panel) or not is_instance_valid(_floor_selection_label) or not is_instance_valid(_change_floor_button):
 		push_warning("[World] The authored plot-change controls are unavailable.")
 		return false
 	_selected_floor_ground_id = ""
 	_selected_fence_type_id = fence_type_id
-	_floor_selection_label.text = "BRICK FENCE" if fence_type_id == "brick_fence" else ("METAL FENCE" if fence_type_id == "metal_fence" else "WOOD FENCE")
+	_floor_selection_label.text = "BRICK FENCE" if fence_type_id == "brick_fence" else ("METAL FENCE" if fence_type_id == "metal_fence" else ("GLASS FENCE" if fence_type_id == "glass_fence" else "WOOD FENCE"))
 	_floor_change_panel.visible = true
 	var floor_controls_layer := get_node_or_null("WorldFloorChangeControls") as CanvasLayer
 	if is_instance_valid(floor_controls_layer):
@@ -636,7 +636,7 @@ func _on_change_floor_button_pressed() -> void:
 
 
 func _apply_fence_type_to_plot(current_plot: Node3D, fence_type_id: String) -> bool:
-	if fence_type_id not in ["wood_fence", "brick_fence", "metal_fence"]:
+	if fence_type_id not in ["wood_fence", "brick_fence", "metal_fence", "glass_fence"]:
 		return false
 	var plot_suffix := current_plot.name.trim_prefix("Plot_")
 	if plot_suffix == current_plot.name or plot_suffix.is_empty():
@@ -645,19 +645,32 @@ func _apply_fence_type_to_plot(current_plot: Node3D, fence_type_id: String) -> b
 	var wood_fence := world_fences.get_node_or_null("PlotFence_" + plot_suffix) as Node3D if is_instance_valid(world_fences) else null
 	var brick_fence := wood_fence.get_node_or_null("BrickFence") as Node3D if is_instance_valid(wood_fence) else null
 	var metal_fence := wood_fence.get_node_or_null("MetalFence") as Node3D if is_instance_valid(wood_fence) else null
-	if not is_instance_valid(wood_fence) or not is_instance_valid(brick_fence) or not is_instance_valid(metal_fence):
-		push_warning("[World] The authored Wood/Brick/Metal fence assembly is incomplete for %s." % current_plot.name)
+	var glass_fence := wood_fence.get_node_or_null("GlassFence") as Node3D if is_instance_valid(wood_fence) else null
+	if not is_instance_valid(wood_fence) or not is_instance_valid(brick_fence) or not is_instance_valid(metal_fence) or not is_instance_valid(glass_fence):
+		push_warning("[World] The authored Wood/Brick/Metal/Glass fence assembly is incomplete for %s." % current_plot.name)
 		return false
 	var wood_physics := wood_fence.get_node_or_null("FencePhysics") as StaticBody3D
 	var brick_physics := brick_fence.get_node_or_null("FencePhysics") as StaticBody3D
 	var metal_physics := metal_fence.get_node_or_null("FencePhysics") as StaticBody3D
-	if not is_instance_valid(wood_physics) or not is_instance_valid(brick_physics) or not is_instance_valid(metal_physics):
+	var glass_physics := glass_fence.get_node_or_null("FencePhysics") as StaticBody3D
+	if not is_instance_valid(wood_physics) or not is_instance_valid(brick_physics) or not is_instance_valid(metal_physics) or not is_instance_valid(glass_physics):
 		push_warning("[World] A fence collision body is missing for %s." % current_plot.name)
 		return false
+
+	var north_gate := wood_fence.get_node_or_null("NorthWoodGate") as Node3D
+	var south_gate := wood_fence.get_node_or_null("SouthWoodGate") as Node3D
 	for visual_value in wood_fence.find_children("*", "GeometryInstance3D", true, false):
 		var wood_visual := visual_value as GeometryInstance3D
-		if wood_visual != null and not brick_fence.is_ancestor_of(wood_visual) and not metal_fence.is_ancestor_of(wood_visual):
-			wood_visual.visible = fence_type_id == "wood_fence"
+		if wood_visual == null:
+			continue
+		if brick_fence.is_ancestor_of(wood_visual) or metal_fence.is_ancestor_of(wood_visual) or glass_fence.is_ancestor_of(wood_visual):
+			continue
+		if is_instance_valid(north_gate) and north_gate.is_ancestor_of(wood_visual):
+			continue
+		if is_instance_valid(south_gate) and south_gate.is_ancestor_of(wood_visual):
+			continue
+		wood_visual.visible = fence_type_id == "wood_fence"
+
 	for visual_value in brick_fence.find_children("*", "GeometryInstance3D", true, false):
 		var brick_visual := visual_value as GeometryInstance3D
 		if brick_visual != null:
@@ -666,20 +679,30 @@ func _apply_fence_type_to_plot(current_plot: Node3D, fence_type_id: String) -> b
 		var metal_visual := visual_value as GeometryInstance3D
 		if metal_visual != null:
 			metal_visual.visible = fence_type_id == "metal_fence"
+	for visual_value in glass_fence.find_children("*", "GeometryInstance3D", true, false):
+		var glass_visual := visual_value as GeometryInstance3D
+		if glass_visual != null:
+			glass_visual.visible = fence_type_id == "glass_fence"
+
 	brick_fence.visible = fence_type_id == "brick_fence"
 	metal_fence.visible = fence_type_id == "metal_fence"
+	glass_fence.visible = fence_type_id == "glass_fence"
 	wood_physics.collision_layer = 1 if fence_type_id == "wood_fence" else 0
 	wood_physics.collision_mask = 1 if fence_type_id == "wood_fence" else 0
 	brick_physics.collision_layer = 1 if fence_type_id == "brick_fence" else 0
 	brick_physics.collision_mask = 1 if fence_type_id == "brick_fence" else 0
 	metal_physics.collision_layer = 1 if fence_type_id == "metal_fence" else 0
 	metal_physics.collision_mask = 1 if fence_type_id == "metal_fence" else 0
+	glass_physics.collision_layer = 1 if fence_type_id == "glass_fence" else 0
+	glass_physics.collision_mask = 1 if fence_type_id == "glass_fence" else 0
 	wood_fence.set_meta("active_fence_type", fence_type_id)
 	brick_fence.set_meta("active_fence_type", fence_type_id)
 	metal_fence.set_meta("active_fence_type", fence_type_id)
+	glass_fence.set_meta("active_fence_type", fence_type_id)
 	current_plot.set_meta("fence_type", fence_type_id)
 	current_plot.set_meta("fence_finish_changed", true)
 	return true
+
 
 func _get_plot_floor_material(ground_id: String) -> StandardMaterial3D:
 	match ground_id:
