@@ -2,6 +2,7 @@ extends SceneTree
 
 const WORLD := "res://scenes/World.tscn"
 const FENCE_STEP_1 := "res://scenes/world/wooden_fence_step_1.tscn"
+const FENCE_BRICK_STEP_1 := "res://scenes/world/brick_fence_step_1.tscn"
 const FENCE_WORLD_BATCH := "res://scenes/world/world_plot_fence_geometry.tscn"
 const FENCE_WOOD_MATERIAL := "res://scenes/world/world_wood_fence_material.tres"
 const WOOD_TEXTURES := [
@@ -139,6 +140,47 @@ func _run() -> void:
 			_fail("The standalone fence prototype lost its low-overhead mobile rendering settings.")
 			return
 	fence_instance.free()
+
+	# Stage 1 Brick is deliberately geometry-only: white masonry forms are ready
+	# for the user's brick texture in the next stage.
+	var brick_source := FileAccess.get_file_as_string(FENCE_BRICK_STEP_1)
+	if brick_source.is_empty() or not brick_source.contains('metadata/phase = "step_1_untextured_geometry"') or not brick_source.contains("metadata/textures_applied = false") or brick_source.contains("Texture2D") or brick_source.contains(".tres"):
+		_fail("The Brick fence must remain an authored, untextured white-geometry scene for Stage 1.")
+		return
+	var brick_packed := load(FENCE_BRICK_STEP_1) as PackedScene
+	var brick_instance := brick_packed.instantiate() as Node3D if brick_packed != null else null
+	if brick_instance == null:
+		_fail("The authored Brick fence geometry scene failed to instantiate.")
+		return
+	var brick_panels := brick_instance.get_node_or_null("FenceGeometry/WallPanels") as Node3D
+	var brick_piers := brick_instance.get_node_or_null("FenceGeometry/Pilasters") as MultiMeshInstance3D
+	var brick_pier_caps := brick_instance.get_node_or_null("FenceGeometry/PilasterCaps") as MultiMeshInstance3D
+	var brick_design_notes := brick_instance.get_node_or_null("DesignNotes") as Node3D
+	var brick_physics := brick_instance.get_node_or_null("FencePhysics") as StaticBody3D
+	if brick_panels == null or brick_panels.get_child_count() != 6 or brick_piers == null or brick_pier_caps == null or brick_design_notes == null or brick_physics == null:
+		_fail("The Brick fence must contain six solid wall panels, pilasters, caps, design notes and physics.")
+		return
+	if brick_piers.multimesh == null or brick_pier_caps.multimesh == null or brick_piers.multimesh.instance_count != 80 or brick_pier_caps.multimesh.instance_count != 80:
+		_fail("The Brick fence must keep its complete authored pilaster and cap detailing.")
+		return
+	if brick_design_notes.visible or str(brick_instance.get_meta("phase", "")) != "step_1_untextured_geometry" or bool(brick_instance.get_meta("textures_applied", true)):
+		_fail("The Brick fence design metadata must remain in the untextured Stage 1 state.")
+		return
+	var brick_meshes := brick_instance.find_children("*", "MeshInstance3D", true, false)
+	if brick_meshes.size() != 24:
+		_fail("The Brick fence must keep its 24 authored wall, base, belt and coping meshes.")
+		return
+	for brick_mesh_value in brick_meshes:
+		var brick_mesh := brick_mesh_value as MeshInstance3D
+		var brick_material := brick_mesh.mesh.surface_get_material(0) as StandardMaterial3D if brick_mesh != null and brick_mesh.mesh != null else null
+		if brick_material == null or brick_material.albedo_texture != null or brick_material.normal_texture != null or brick_material.roughness_texture != null or brick_material.albedo_color.r < 0.8 or brick_material.albedo_color.g < 0.8 or brick_material.albedo_color.b < 0.8:
+			_fail("Every Brick fence mesh must use a bright white material without texture maps.")
+			return
+	var brick_collisions := brick_physics.find_children("*", "CollisionShape3D", true, false)
+	if brick_collisions.size() != 6 or brick_physics.collision_layer != 0 or brick_physics.collision_mask != 0:
+		_fail("The inactive Brick fence must contain six gate-preserving collision sections with its collision disabled.")
+		return
+	brick_instance.free()
 
 	# Validate side-level frustum partitions, board-density LOD, and shared PBR material.
 	var perimeter_source := FileAccess.get_file_as_string(FENCE_WORLD_BATCH)
@@ -332,8 +374,14 @@ func _run() -> void:
 			_fail("A World fence perimeter is not centered on its matching plot.")
 			return
 		var fence_batches := fence_plot.find_children("*", "MultiMeshInstance3D", true, false)
-		if fence_batches.size() != 24:
-			_fail("Each World plot perimeter must use 24 side-partitioned batches with two board LOD ranges.")
+		if fence_batches.size() != 26:
+			_fail("Each World plot perimeter must retain 24 Wood LOD batches plus two authored Brick-fence detail batches.")
+			return
+		var brick_fence := fence_plot.get_node_or_null("BrickFence") as Node3D
+		var brick_fence_physics := brick_fence.get_node_or_null("FencePhysics") as StaticBody3D if brick_fence != null else null
+		var brick_fence_batches := brick_fence.find_children("*", "MultiMeshInstance3D", true, false) if brick_fence != null else []
+		if brick_fence == null or brick_fence.visible or brick_fence_physics == null or brick_fence_physics.collision_layer != 0 or brick_fence_physics.collision_mask != 0 or brick_fence_batches.size() != 2:
+			_fail("Every World plot must have a hidden, inactive authored Brick fence ready beside its Wood perimeter.")
 			return
 		var fence_physics := fence_plot.get_node_or_null("FencePhysics") as StaticBody3D
 		var fence_collisions := fence_physics.find_children("*", "CollisionShape3D", true, false) if fence_physics != null else []
@@ -341,8 +389,8 @@ func _run() -> void:
 			_fail("Every World plot fence must block the player with six static box-collision segments.")
 			return
 		total_fence_batches += fence_batches.size()
-	if total_fence_batches != 720:
-		_fail("The World fence partition count does not match 30 plots times 24 side/LOD batches.")
+	if total_fence_batches != 780:
+		_fail("The World fence partition count does not match 30 plots times 24 Wood batches plus two Brick batches.")
 		return
 
 	# Physics regression: both centered gate passages stay clear, while the
