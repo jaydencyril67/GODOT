@@ -375,9 +375,9 @@ func _get_world_interaction_action(target: Node, _shape_index: int) -> String:
 	if not is_instance_valid(target) or str(target.get_meta("interaction_type", "")) != "plot_wood_gate":
 		return ""
 	var gate := target.get_parent() as Node3D
-	if not is_instance_valid(gate) or not gate.has_method("is_gate_open"):
+	if not is_instance_valid(gate) or not gate.has_method("get_interaction_action"):
 		return ""
-	return "Close" if bool(gate.call("is_gate_open")) else "Open"
+	return str(gate.call("get_interaction_action"))
 
 
 func _handle_world_component_interaction(target: Node, _shape_index: int) -> bool:
