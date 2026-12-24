@@ -1,0 +1,506 @@
+[gd_scene load_steps=12 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/plot_standard_gate.gd" id="1_gate_script"]
+
+[sub_resource type="CylinderMesh" id="VerticalIronMesh"]
+top_radius = 0.036
+bottom_radius = 0.036
+height = 1.0
+radial_segments = 12
+rings = 2
+
+[sub_resource type="ConeMesh" id="FinialMesh"]
+bottom_radius = 0.055
+height = 0.13
+radial_segments = 12
+rings = 2
+
+[sub_resource type="CylinderMesh" id="HorizontalRailMesh"]
+top_radius = 0.064
+bottom_radius = 0.064
+height = 3.52
+radial_segments = 16
+rings = 2
+
+[sub_resource type="CylinderMesh" id="OuterPostMesh"]
+top_radius = 0.078
+bottom_radius = 0.078
+height = 1.78
+radial_segments = 16
+rings = 2
+
+[sub_resource type="CylinderMesh" id="ArchRailSegmentMesh"]
+top_radius = 0.045
+bottom_radius = 0.045
+height = 0.30
+radial_segments = 12
+rings = 2
+
+[sub_resource type="SphereMesh" id="RoundCollarMesh"]
+radius = 0.075
+height = 0.14
+radial_segments = 12
+rings = 6
+
+[sub_resource type="SphereMesh" id="MedallionMesh"]
+radius = 0.15
+height = 0.30
+radial_segments = 16
+rings = 8
+
+[sub_resource type="MultiMesh" id="VerticalBarsMultiMesh"]
+transform_format = 1
+instance_count = 13
+mesh = SubResource("VerticalIronMesh")
+buffer = PackedFloat32Array(1, 0, 0, 0.28, 0, 1.22, 0, 0.91, 0, 0, 1, 0, 1, 0, 0, 0.55, 0, 1.297646, 0, 0.948823, 0, 0, 1, 0, 1, 0, 0, 0.82, 0, 1.37, 0, 0.985, 0, 0, 1, 0, 1, 0, 0, 1.09, 0, 1.432132, 0, 1.016066, 0, 0, 1, 0, 1, 0, 0, 1.36, 0, 1.479808, 0, 1.039904, 0, 0, 1, 0, 1, 0, 0, 1.63, 0, 1.509778, 0, 1.054889, 0, 0, 1, 0, 1, 0, 0, 1.9, 0, 1.52, 0, 1.06, 0, 0, 1, 0, 1, 0, 0, 2.17, 0, 1.509778, 0, 1.054889, 0, 0, 1, 0, 1, 0, 0, 2.44, 0, 1.479808, 0, 1.039904, 0, 0, 1, 0, 1, 0, 0, 2.71, 0, 1.432132, 0, 1.016066, 0, 0, 1, 0, 1, 0, 0, 2.98, 0, 1.37, 0, 0.985, 0, 0, 1, 0, 1, 0, 0, 3.25, 0, 1.297646, 0, 0.948823, 0, 0, 1, 0, 1, 0, 0, 3.52, 0, 1.22, 0, 0.91, 0, 0, 1, 0)
+
+[sub_resource type="MultiMesh" id="FinialsMultiMesh"]
+transform_format = 1
+instance_count = 13
+mesh = SubResource("FinialMesh")
+buffer = PackedFloat32Array(1, 0, 0, 0.28, 0, 1, 0, 1.585, 0, 0, 1, 0, 1, 0, 0, 0.55, 0, 1, 0, 1.662646, 0, 0, 1, 0, 1, 0, 0, 0.82, 0, 1, 0, 1.735, 0, 0, 1, 0, 1, 0, 0, 1.09, 0, 1, 0, 1.797132, 0, 0, 1, 0, 1, 0, 0, 1.36, 0, 1, 0, 1.844808, 0, 0, 1, 0, 1, 0, 0, 1.63, 0, 1, 0, 1.874778, 0, 0, 1, 0, 1, 0, 0, 1.9, 0, 1, 0, 1.885, 0, 0, 1, 0, 1, 0, 0, 2.17, 0, 1, 0, 1.874778, 0, 0, 1, 0, 1, 0, 0, 2.44, 0, 1, 0, 1.844808, 0, 0, 1, 0, 1, 0, 0, 2.71, 0, 1, 0, 1.797132, 0, 0, 1, 0, 1, 0, 0, 2.98, 0, 1, 0, 1.735, 0, 0, 1, 0, 1, 0, 0, 3.25, 0, 1, 0, 1.662646, 0, 0, 1, 0, 1, 0, 0, 3.52, 0, 1, 0, 1.585, 0, 0, 1, 0)
+
+[sub_resource type="BoxShape3D" id="GateLeafCollision"]
+size = Vector3(3.82, 1.86, 0.18)
+
+[sub_resource type="BoxShape3D" id="GateInteractionShape"]
+size = Vector3(7.5, 2.2, 0.14)
+
+[node name="StandardGate" type="Node3D"]
+script = ExtResource("1_gate_script")
+metadata/gate_type = "standard"
+metadata/gate_opening_width_metres = 7.639228
+metadata/gate_default_closed = true
+metadata/gate_interaction_mode = "camera_aimed_within_2_8m"
+metadata/gate_leaf_count = 2
+metadata/gate_visual_design = "arched_iron_double_leaf_thirteen_vertical_rods_three_horizontal_round_rails_curved_crest_finials_and_circular_collars"
+metadata/geometry_only = true
+metadata/textureless_stage = 1
+
+[node name="LeftLeaf" type="AnimatableBody3D" parent="."]
+position = Vector3(-3.819614, 0.0, 0.0)
+sync_to_physics = true
+collision_layer = 1
+collision_mask = 1
+metadata/leaf_side = "left"
+metadata/leaf_span_metres = 3.82
+metadata/leaf_height_metres = 1.86
+
+[node name="VerticalIronBars" type="MultiMeshInstance3D" parent="LeftLeaf"]
+position = Vector3(0.0, 0.0, 0.015)
+multimesh = SubResource("VerticalBarsMultiMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="Finials" type="MultiMeshInstance3D" parent="LeftLeaf"]
+position = Vector3(0.0, 0.0, 0.015)
+multimesh = SubResource("FinialsMultiMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="OuterStile" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(0.11, 0.89, 0.02)
+mesh = SubResource("OuterPostMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="MeetingStile" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(3.71, 0.89, 0.02)
+mesh = SubResource("OuterPostMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="LowerHorizontalRail" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(1.91, 0.25, 0.025)
+rotation = Vector3(0.0, 0.0, 1.570796)
+mesh = SubResource("HorizontalRailMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="CentreHorizontalRail" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(1.91, 0.91, 0.025)
+rotation = Vector3(0.0, 0.0, 1.570796)
+mesh = SubResource("HorizontalRailMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="UpperHorizontalRail" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(1.91, 1.49, 0.025)
+rotation = Vector3(0.0, 0.0, 1.570796)
+mesh = SubResource("HorizontalRailMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="ArchedCrestSegment_01" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(0.296667, 1.558823, 0.015)
+rotation = Vector3(0.0, 0.0, -1.31203)
+scale = Vector3(1.0, 1.011453, 1.0)
+mesh = SubResource("ArchRailSegmentMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="ArchedCrestSegment_02" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(0.59, 1.633823, 0.015)
+rotation = Vector3(0.0, 0.0, -1.328961)
+scale = Vector3(1.0, 1.007084, 1.0)
+mesh = SubResource("ArchRailSegmentMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="ArchedCrestSegment_03" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(0.883333, 1.701066, 0.015)
+rotation = Vector3(0.0, 0.0, -1.362068)
+scale = Vector3(1.0, 0.999471, 1.0)
+mesh = SubResource("ArchRailSegmentMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="ArchedCrestSegment_04" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(1.176667, 1.75597, 0.015)
+rotation = Vector3(0.0, 0.0, -1.409675)
+scale = Vector3(1.0, 0.990608, 1.0)
+mesh = SubResource("ArchRailSegmentMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="ArchedCrestSegment_05" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(1.47, 1.794793, 0.015)
+rotation = Vector3(0.0, 0.0, -1.468979)
+scale = Vector3(1.0, 0.982868, 1.0)
+mesh = SubResource("ArchRailSegmentMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="ArchedCrestSegment_06" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(1.763333, 1.814889, 0.015)
+rotation = Vector3(0.0, 0.0, -1.535962)
+scale = Vector3(1.0, 0.978371, 1.0)
+mesh = SubResource("ArchRailSegmentMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="ArchedCrestSegment_07" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(2.056667, 1.814889, 0.015)
+rotation = Vector3(0.0, 0.0, -1.605631)
+scale = Vector3(1.0, 0.978371, 1.0)
+mesh = SubResource("ArchRailSegmentMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="ArchedCrestSegment_08" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(2.35, 1.794793, 0.015)
+rotation = Vector3(0.0, 0.0, -1.672614)
+scale = Vector3(1.0, 0.982868, 1.0)
+mesh = SubResource("ArchRailSegmentMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="ArchedCrestSegment_09" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(2.643333, 1.75597, 0.015)
+rotation = Vector3(0.0, 0.0, -1.731918)
+scale = Vector3(1.0, 0.990608, 1.0)
+mesh = SubResource("ArchRailSegmentMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="ArchedCrestSegment_10" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(2.936667, 1.701066, 0.015)
+rotation = Vector3(0.0, 0.0, -1.779525)
+scale = Vector3(1.0, 0.999471, 1.0)
+mesh = SubResource("ArchRailSegmentMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="ArchedCrestSegment_11" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(3.23, 1.633823, 0.015)
+rotation = Vector3(0.0, 0.0, -1.812631)
+scale = Vector3(1.0, 1.007084, 1.0)
+mesh = SubResource("ArchRailSegmentMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="ArchedCrestSegment_12" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(3.523333, 1.558823, 0.015)
+rotation = Vector3(0.0, 0.0, -1.829563)
+scale = Vector3(1.0, 1.011453, 1.0)
+mesh = SubResource("ArchRailSegmentMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="OuterRailCollar_1" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(0.13, 0.25, 0.075)
+scale = Vector3(1.0, 0.82, 0.45)
+mesh = SubResource("RoundCollarMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="InnerRailCollar_1" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(3.69, 0.25, 0.075)
+scale = Vector3(1.0, 0.82, 0.45)
+mesh = SubResource("RoundCollarMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="OuterRailCollar_2" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(0.13, 0.91, 0.075)
+scale = Vector3(1.0, 0.82, 0.45)
+mesh = SubResource("RoundCollarMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="InnerRailCollar_2" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(3.69, 0.91, 0.075)
+scale = Vector3(1.0, 0.82, 0.45)
+mesh = SubResource("RoundCollarMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="OuterRailCollar_3" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(0.13, 1.49, 0.075)
+scale = Vector3(1.0, 0.82, 0.45)
+mesh = SubResource("RoundCollarMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="InnerRailCollar_3" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(3.69, 1.49, 0.075)
+scale = Vector3(1.0, 0.82, 0.45)
+mesh = SubResource("RoundCollarMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="InnerRosette" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(3.38, 0.91, 0.085)
+scale = Vector3(1.0, 1.0, 0.36)
+mesh = SubResource("MedallionMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="LeafCollision" type="CollisionShape3D" parent="LeftLeaf"]
+position = Vector3(1.91, 0.93, 0.0)
+shape = SubResource("GateLeafCollision")
+
+[node name="RightLeaf" type="AnimatableBody3D" parent="."]
+position = Vector3(3.819614, 0.0, 0.0)
+rotation = Vector3(0.0, 3.141593, 0.0)
+sync_to_physics = true
+collision_layer = 1
+collision_mask = 1
+metadata/leaf_side = "right"
+metadata/leaf_span_metres = 3.82
+metadata/leaf_height_metres = 1.86
+
+[node name="VerticalIronBars" type="MultiMeshInstance3D" parent="RightLeaf"]
+position = Vector3(0.0, 0.0, -0.015)
+multimesh = SubResource("VerticalBarsMultiMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="Finials" type="MultiMeshInstance3D" parent="RightLeaf"]
+position = Vector3(0.0, 0.0, -0.015)
+multimesh = SubResource("FinialsMultiMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="OuterStile" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(0.11, 0.89, -0.02)
+mesh = SubResource("OuterPostMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="MeetingStile" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(3.71, 0.89, -0.02)
+mesh = SubResource("OuterPostMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="LowerHorizontalRail" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(1.91, 0.25, -0.025)
+rotation = Vector3(0.0, 0.0, 1.570796)
+mesh = SubResource("HorizontalRailMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="CentreHorizontalRail" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(1.91, 0.91, -0.025)
+rotation = Vector3(0.0, 0.0, 1.570796)
+mesh = SubResource("HorizontalRailMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="UpperHorizontalRail" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(1.91, 1.49, -0.025)
+rotation = Vector3(0.0, 0.0, 1.570796)
+mesh = SubResource("HorizontalRailMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="ArchedCrestSegment_01" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(0.296667, 1.558823, -0.015)
+rotation = Vector3(0.0, 0.0, -1.31203)
+scale = Vector3(1.0, 1.011453, 1.0)
+mesh = SubResource("ArchRailSegmentMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="ArchedCrestSegment_02" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(0.59, 1.633823, -0.015)
+rotation = Vector3(0.0, 0.0, -1.328961)
+scale = Vector3(1.0, 1.007084, 1.0)
+mesh = SubResource("ArchRailSegmentMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="ArchedCrestSegment_03" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(0.883333, 1.701066, -0.015)
+rotation = Vector3(0.0, 0.0, -1.362068)
+scale = Vector3(1.0, 0.999471, 1.0)
+mesh = SubResource("ArchRailSegmentMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="ArchedCrestSegment_04" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(1.176667, 1.75597, -0.015)
+rotation = Vector3(0.0, 0.0, -1.409675)
+scale = Vector3(1.0, 0.990608, 1.0)
+mesh = SubResource("ArchRailSegmentMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="ArchedCrestSegment_05" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(1.47, 1.794793, -0.015)
+rotation = Vector3(0.0, 0.0, -1.468979)
+scale = Vector3(1.0, 0.982868, 1.0)
+mesh = SubResource("ArchRailSegmentMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="ArchedCrestSegment_06" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(1.763333, 1.814889, -0.015)
+rotation = Vector3(0.0, 0.0, -1.535962)
+scale = Vector3(1.0, 0.978371, 1.0)
+mesh = SubResource("ArchRailSegmentMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="ArchedCrestSegment_07" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(2.056667, 1.814889, -0.015)
+rotation = Vector3(0.0, 0.0, -1.605631)
+scale = Vector3(1.0, 0.978371, 1.0)
+mesh = SubResource("ArchRailSegmentMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="ArchedCrestSegment_08" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(2.35, 1.794793, -0.015)
+rotation = Vector3(0.0, 0.0, -1.672614)
+scale = Vector3(1.0, 0.982868, 1.0)
+mesh = SubResource("ArchRailSegmentMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="ArchedCrestSegment_09" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(2.643333, 1.75597, -0.015)
+rotation = Vector3(0.0, 0.0, -1.731918)
+scale = Vector3(1.0, 0.990608, 1.0)
+mesh = SubResource("ArchRailSegmentMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="ArchedCrestSegment_10" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(2.936667, 1.701066, -0.015)
+rotation = Vector3(0.0, 0.0, -1.779525)
+scale = Vector3(1.0, 0.999471, 1.0)
+mesh = SubResource("ArchRailSegmentMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="ArchedCrestSegment_11" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(3.23, 1.633823, -0.015)
+rotation = Vector3(0.0, 0.0, -1.812631)
+scale = Vector3(1.0, 1.007084, 1.0)
+mesh = SubResource("ArchRailSegmentMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="ArchedCrestSegment_12" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(3.523333, 1.558823, -0.015)
+rotation = Vector3(0.0, 0.0, -1.829563)
+scale = Vector3(1.0, 1.011453, 1.0)
+mesh = SubResource("ArchRailSegmentMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="OuterRailCollar_1" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(0.13, 0.25, -0.075)
+scale = Vector3(1.0, 0.82, 0.45)
+mesh = SubResource("RoundCollarMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="InnerRailCollar_1" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(3.69, 0.25, -0.075)
+scale = Vector3(1.0, 0.82, 0.45)
+mesh = SubResource("RoundCollarMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="OuterRailCollar_2" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(0.13, 0.91, -0.075)
+scale = Vector3(1.0, 0.82, 0.45)
+mesh = SubResource("RoundCollarMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="InnerRailCollar_2" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(3.69, 0.91, -0.075)
+scale = Vector3(1.0, 0.82, 0.45)
+mesh = SubResource("RoundCollarMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="OuterRailCollar_3" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(0.13, 1.49, -0.075)
+scale = Vector3(1.0, 0.82, 0.45)
+mesh = SubResource("RoundCollarMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="InnerRailCollar_3" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(3.69, 1.49, -0.075)
+scale = Vector3(1.0, 0.82, 0.45)
+mesh = SubResource("RoundCollarMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="InnerRosette" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(3.38, 0.91, -0.085)
+scale = Vector3(1.0, 1.0, 0.36)
+mesh = SubResource("MedallionMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="LeafCollision" type="CollisionShape3D" parent="RightLeaf"]
+position = Vector3(1.91, 0.93, 0.0)
+shape = SubResource("GateLeafCollision")
+
+
+[node name="OutsideInteractionTarget" type="Area3D" parent="."]
+position = Vector3(0.0, 1.10, -0.22)
+collision_layer = 8
+collision_mask = 0
+monitoring = false
+metadata/interaction_type = "plot_gate"
+
+[node name="OutsideInteractionShape" type="CollisionShape3D" parent="OutsideInteractionTarget"]
+shape = SubResource("GateInteractionShape")
+
+[node name="InsideInteractionTarget" type="Area3D" parent="."]
+position = Vector3(0.0, 1.10, 0.22)
+collision_layer = 8
+collision_mask = 0
+monitoring = false
+metadata/interaction_type = "plot_gate"
+
+[node name="InsideInteractionShape" type="CollisionShape3D" parent="InsideInteractionTarget"]
+shape = SubResource("GateInteractionShape")
