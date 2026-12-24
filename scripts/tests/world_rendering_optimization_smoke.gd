@@ -608,8 +608,8 @@ func _run() -> void:
 			_fail("Both Wood and Brick fences must be 1.4x taller while preserving each plot's original footprint.")
 			return
 		var fence_batches := fence_plot.find_children("*", "MultiMeshInstance3D", true, false)
-		if fence_batches.size() != 56:
-			_fail("Each World plot perimeter must retain 24 Wood, eight Brick and 24 Metal side/LOD batches.")
+		if fence_batches.size() != 52:
+			_fail("Each World plot perimeter must retain 24 Wood, eight Brick and 20 Metal side/LOD batches.")
 			return
 		var brick_fence := fence_plot.get_node_or_null("BrickFence") as Node3D
 		var brick_fence_physics := brick_fence.get_node_or_null("FencePhysics") as StaticBody3D if brick_fence != null else null
