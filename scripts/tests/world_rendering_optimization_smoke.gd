@@ -332,13 +332,13 @@ func _run() -> void:
 	if metal_material == null or metal_material.albedo_texture == null or metal_material.albedo_texture.resource_path != METAL_TEXTURES[0]:
 		_fail("The Metal052A color map is not assigned to the shared metal fence material.")
 		return
-	if metal_material.metallic_texture == null or metal_material.metallic_texture.resource_path != METAL_TEXTURES[1] or metal_material.metallic < 0.95:
+	if metal_material.metallic_texture == null or metal_material.metallic_texture.resource_path != METAL_TEXTURES[1] or not is_equal_approx(metal_material.metallic, 0.18):
 		_fail("The Metal052A metalness map is not assigned or the fence is no longer metallic.")
 		return
 	if not metal_material.normal_enabled or metal_material.normal_texture == null or metal_material.normal_texture.resource_path != METAL_TEXTURES[2]:
 		_fail("The Metal052A normal map is not assigned and enabled.")
 		return
-	if metal_material.roughness_texture == null or metal_material.roughness_texture.resource_path != METAL_TEXTURES[3] or metal_material.heightmap_enabled:
+	if metal_material.roughness_texture == null or metal_material.roughness_texture.resource_path != METAL_TEXTURES[3] or metal_material.heightmap_enabled or not is_equal_approx(metal_material.roughness, 0.68):
 		_fail("The Metal052A roughness map must be assigned and height/parallax mapping must remain disabled for the thin bars.")
 		return
 	var metal_prototype_source := FileAccess.get_file_as_string(METAL_FENCE_STEP_1)
