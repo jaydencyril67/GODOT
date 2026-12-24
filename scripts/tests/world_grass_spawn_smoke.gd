@@ -129,8 +129,8 @@ func _run() -> void:
 				return
 			gate_count += 1
 	var first_gate := world_fences.get_node("PlotFence_01/NorthWoodGate") as Node3D
-	var timber_batch := first_gate.get_node_or_null("LeftHinge/LeftLeaf/Timber") as MultiMeshInstance3D
-	var timber_material := timber_batch.multimesh.mesh.surface_get_material(0) as StandardMaterial3D if timber_batch != null and timber_batch.multimesh != null and timber_batch.multimesh.mesh != null else null
+	var first_board := first_gate.get_node_or_null("LeftLeaf/Board_01") as MeshInstance3D
+	var timber_material := first_board.get_active_material(0) as StandardMaterial3D if first_board != null and first_board.mesh != null else null
 	if gate_count != PLOT_COUNT * 2 or int(world_fences.get_meta("wood_gate_count", 0)) != gate_count:
 		_fail("All thirty plots must retain exactly sixty authored wooden gates.")
 		return
