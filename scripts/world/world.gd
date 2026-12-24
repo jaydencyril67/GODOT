@@ -193,7 +193,14 @@ func _ready() -> void:
 func _build_player() -> void:
 	player = CharacterBody3D.new()
 	player.name = "PlayerCharacter"
-	player.position = Vector3(0.0, 0.0, 0.0)
+	# Start on the authored surface of Plot_15. The world origin is the
+	# central asphalt intersection between Plot_15 and Plot_16, not a plot.
+	var starting_plot := get_node_or_null("WorldPlots/Plot_15") as Node3D
+	if is_instance_valid(starting_plot):
+		player.position = starting_plot.position
+	else:
+		push_error("[World] Plot_15 is unavailable; cannot place the player on a plot.")
+		player.position = Vector3(-WORLD_PLOT_COLUMN_PITCH * 0.5, 0.0, 0.0)
 	player.collision_layer = 1
 	player.collision_mask = 1
 	player.floor_snap_length = 0.28
