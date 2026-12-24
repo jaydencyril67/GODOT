@@ -323,7 +323,7 @@ func set_world_controls_visible(controls_visible: bool) -> void:
 		_world_interaction_manager.call("set_interaction_suppressed", not controls_visible)
 	var floor_controls_layer := get_node_or_null("WorldFloorChangeControls") as CanvasLayer
 	if is_instance_valid(floor_controls_layer):
-		floor_controls_layer.visible = controls_visible and (not _selected_floor_ground_id.is_empty() or not _selected_fence_type_id.is_empty())
+		floor_controls_layer.visible = controls_visible and (not _selected_floor_ground_id.is_empty() or not _selected_fence_type_id.is_empty() or not _selected_gate_type_id.is_empty())
 	_update_floor_change_button_state()
 	if not controls_visible:
 		move_axis = Vector2.ZERO
