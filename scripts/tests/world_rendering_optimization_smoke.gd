@@ -660,6 +660,17 @@ func _run() -> void:
 	# neighboring fence sections remain solid and block a crossing ray.
 	await physics_frame
 	var first_fence_plot := world_fences.get_child(0) as Node3D
+	# The authored gate leaves are intentionally solid while closed. Open both
+	# gates instantly for this test so the crossing rays isolate the static
+	# perimeter fence collision rather than reporting the gate leaves themselves.
+	var north_gate := first_fence_plot.get_node_or_null("NorthWoodGate") as Node3D
+	var south_gate := first_fence_plot.get_node_or_null("SouthWoodGate") as Node3D
+	if north_gate == null or south_gate == null:
+		_fail("The first World plot must retain both authored wooden gate leaves.")
+		return
+	north_gate.call("set_gate_open", true, false)
+	south_gate.call("set_gate_open", true, false)
+	await physics_frame
 	var first_fence_center := first_fence_plot.global_position
 	var physics_space := _world.get_world_3d().direct_space_state
 	var north_gate_query := PhysicsRayQueryParameters3D.create(
