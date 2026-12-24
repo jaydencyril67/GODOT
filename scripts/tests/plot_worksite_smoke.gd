@@ -62,9 +62,8 @@ func _run_test() -> void:
 	if floor_select_button.get_meta("button_visual_design", "") != "plot_worksite_glass_panel":
 		_fail("The Floor Select button must use the shared rounded glass-panel button design.")
 		return
-	var floor_select_style := floor_select_button.get_theme_stylebox("normal") as StyleBoxFlat
-	if floor_select_style == null or floor_select_style.bg_color != Color(0.12549, 0.137255, 0.14902, 1) or floor_select_style.border_color != Color(0.270588, 0.282353, 0.290196, 1) or floor_select_style.corner_radius_top_left != 11 or floor_select_style.corner_radius_top_right != 11 or floor_select_style.corner_radius_bottom_left != 11 or floor_select_style.corner_radius_bottom_right != 11 or floor_select_style.border_width_left != 1 or floor_select_style.border_width_top != 2:
-		_fail("The Floor Select button must keep the shared charcoal glass face, rounded corners and bright border used by World buttons.")
+	if floor_select_button.get_script() == null or floor_select_button.get_script().resource_path != "res://scripts/plot_worksite_glass_panel_button.gd":
+		_fail("The Floor Select button must use the shared glossy glass-panel drawing script used by World buttons.")
 		return
 	if fence_select_button.get_meta("button_visual_design", "") != "plot_worksite_glass_panel" or fence_select_button.get_script() == null or fence_select_button.get_script().resource_path != "res://scripts/plot_worksite_glass_panel_button.gd":
 		_fail("The Fence Select button must reuse the shared glossy glass-panel button style.")
