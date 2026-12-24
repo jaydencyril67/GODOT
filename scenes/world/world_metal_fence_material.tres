@@ -9,10 +9,10 @@
 resource_name = "WorldMetalFenceMetal052A"
 albedo_color = Color(1, 1, 1, 1)
 albedo_texture = ExtResource("1_color")
-metallic = 1.0
+metallic = 0.18
 metallic_texture = ExtResource("2_metalness")
 metallic_texture_channel = 4
-roughness = 1.0
+roughness = 0.68
 roughness_texture = ExtResource("4_roughness")
 roughness_texture_channel = 4
 normal_enabled = true
