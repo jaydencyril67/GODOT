@@ -6,6 +6,7 @@
 [ext_resource type="Texture2D" path="res://Textures/Bricks/Bricks104_1K-JPG_AmbientOcclusion.jpg" id="4_brick_ao"]
 
 [resource]
+texture_filter = 3
 albedo_texture = ExtResource("1_brick_color")
 roughness = 0.92
 roughness_texture = ExtResource("3_brick_roughness")
@@ -18,4 +19,4 @@ normal_texture = ExtResource("2_brick_normal")
 ao_enabled = true
 ao_texture = ExtResource("4_brick_ao")
 ao_texture_channel = 4
-uv1_scale = Vector3(3.0, 20.0, 1.0)
+uv1_scale = Vector3(0.75, 5.0, 1.0)
