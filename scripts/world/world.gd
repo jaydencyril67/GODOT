@@ -38,7 +38,7 @@ const CAPSULE_RADIUS := 0.29
 const EYE_HEIGHT := 1.62
 const BEND_EYE_HEIGHT := 0.96
 const LOOK_SENSITIVITY := 0.0028
-const ACTION_BUTTON_SIZE := 96.0
+const ACTION_BUTTON_SIZE := 64.0
 const ACTION_BUTTON_ORBIT_CLEARANCE := 24.0
 const ACTION_BUTTON_ARC_ANGLE_DEGREES := 42.0
 
@@ -397,32 +397,32 @@ func _build_controls() -> void:
 	joystick.axis_changed = _on_joystick_changed
 	root.add_child(joystick)
 
-	bend_button = _make_worksite_glass_button("BendButton", "BEND", ACTION_BUTTON_SIZE, 18)
+	bend_button = _make_worksite_glass_button("BendButton", "BEND", ACTION_BUTTON_SIZE, 12)
 	bend_button.toggle_mode = true
 	_position_action_button_on_joystick_arc(bend_button, -ACTION_BUTTON_ARC_ANGLE_DEGREES)
 	bend_button.toggled.connect(_on_bend_toggled)
 	root.add_child(bend_button)
 
-	run_button = _make_worksite_glass_button("RunButton", "RUN", ACTION_BUTTON_SIZE, 18)
+	run_button = _make_worksite_glass_button("RunButton", "RUN", ACTION_BUTTON_SIZE, 12)
 	run_button.toggle_mode = true
 	_position_action_button_on_joystick_arc(run_button, 0.0)
 	run_button.toggled.connect(_on_run_toggled)
 	root.add_child(run_button)
 
-	jump_button = _make_worksite_glass_button("JumpButton", "JUMP", ACTION_BUTTON_SIZE, 18)
+	jump_button = _make_worksite_glass_button("JumpButton", "JUMP", ACTION_BUTTON_SIZE, 12)
 	_position_action_button_on_joystick_arc(jump_button, ACTION_BUTTON_ARC_ANGLE_DEGREES)
 	jump_button.pressed.connect(_request_jump)
 	root.add_child(jump_button)
 
-	interaction_button = _make_worksite_glass_button("WorldInteractionButton", "OPEN", ACTION_BUTTON_SIZE, 18)
+	interaction_button = _make_worksite_glass_button("WorldInteractionButton", "OPEN", ACTION_BUTTON_SIZE, 12)
 	interaction_button.anchor_left = 1.0
 	interaction_button.anchor_right = 1.0
 	interaction_button.anchor_top = 0.0
 	interaction_button.anchor_bottom = 0.0
-	interaction_button.offset_left = -114.0
+	interaction_button.offset_left = -82.0
 	interaction_button.offset_right = -18.0
 	interaction_button.offset_top = 18.0
-	interaction_button.offset_bottom = 114.0
+	interaction_button.offset_bottom = 82.0
 	interaction_button.set_meta("control_side", "right")
 	interaction_button.tooltip_text = "Open or close the wooden plot gate."
 	interaction_button.visible = false
@@ -522,7 +522,7 @@ func _position_action_button_on_joystick_arc(button: Button, angle_degrees: floa
 	if not is_instance_valid(world_joystick):
 		return
 
-	# Maintain a clear 24 px gap from the joystick's drawn outer ring.
+	# Maintain a clear 24 px gap from the joystick's drawn outer ring; the smaller 64 px controls preserve the same spacing.
 	# A slightly tighter 42-degree spread reduces the vertical spacing while
 	# keeping Bend, Run and Jump arranged along one smooth circular arc.
 	var button_radius := ACTION_BUTTON_SIZE * 0.5
