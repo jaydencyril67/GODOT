@@ -94,6 +94,7 @@ var campus_phone_return_active := false
 var world_globe: Node3D
 var local_world_tool: Node3D
 var world_loading_screen: CanvasLayer
+var _world_loading_in_progress := false
 var construction_worksite_overlay: CanvasLayer
 var building_worksite_overlay: CanvasLayer
 var plot_worksite_overlay: CanvasLayer
@@ -828,6 +829,9 @@ func _show_menu() -> void:
 
 
 func _open_world() -> void:
+	if _world_loading_in_progress:
+		return
+	_world_loading_in_progress = true
 	_open_world_with_loading_screen()
 
 
@@ -917,6 +921,7 @@ func _open_world_with_loading_screen() -> void:
 	_set_world_loading_progress(1.0, "World ready.")
 	await get_tree().process_frame
 	_hide_world_loading_screen()
+	_world_loading_in_progress = false
 
 
 func _show_world_loading_screen() -> void:
@@ -952,6 +957,7 @@ func _hide_world_loading_screen() -> void:
 
 
 func _fail_world_loading(message: String) -> void:
+	_world_loading_in_progress = false
 	push_error("[DigitalWorld] " + message)
 	_hide_world_loading_screen()
 	if is_instance_valid(local_world_tool):
