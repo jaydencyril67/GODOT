@@ -1,7 +1,7 @@
 extends SceneTree
 
 const WORLD_SCENE := "res://scenes/World.tscn"
-const GRASS_COLOR := "res://Textures/Grass/Albedo.jpg"
+const GRASS_COLOR := "res://Textures/Grass/Albedo2.jpg"
 const ASPHALT_COLOR := "res://Textures/Asphalt/Asphalt026C_1K-JPG_Color.jpg"
 const CONCRETE_COLOR := "res://Textures/Concrete/Albedo1.jpg"
 const CONCRETE_NORMAL := "res://Textures/Concrete/Normal1.jpg"
