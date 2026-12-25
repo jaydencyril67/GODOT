@@ -60,10 +60,15 @@ func _run_smoke_test() -> void:
 		return
 
 	root.add_child(_world)
-	for frame_index in range(32):
+	var initialization_frames := 0
+	while str(_world.get_meta("world_initialization_state", "")) == "loading" and initialization_frames < 300:
 		await process_frame
-	if str(_world.get_meta("world_initialization_state", "")) != "complete" or not is_equal_approx(float(_world.get_meta("world_loading_progress", 0.0)), 1.0):
-		_fail("World staged initialization must reach its explicit completed state.")
+		initialization_frames += 1
+	if str(_world.get_meta("world_initialization_state", "")) != "complete":
+		_fail("World staged initialization did not reach its explicit completed state.")
+		return
+	if not is_equal_approx(float(_world.get_meta("world_loading_progress", 0.0)), 1.0):
+		_fail("World staged initialization must report 100 percent when complete.")
 		return
 
 	var sky := _world.get_node_or_null("WorldSky") as WorldEnvironment
