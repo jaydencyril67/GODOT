@@ -679,73 +679,27 @@ func _run() -> void:
 		if not is_equal_approx(fence_plot.scale.x, 1.0) or not is_equal_approx(fence_plot.scale.y, 1.4) or not is_equal_approx(fence_plot.scale.z, 1.0):
 			_fail("Both Wood and Brick fences must be 1.4x taller while preserving each plot's original footprint.")
 			return
-		var glass_fence := fence_plot.get_node_or_null("GlassFence") as Node3D
-		var fence_batches: Array[Node] = []
-		var standard_gate_batches: Array[Node] = []
-		var premium_gate_batches: Array[Node] = []
-		var elite_gate_batches: Array[Node] = []
-		for batch_value in fence_plot.find_children("*", "MultiMeshInstance3D", true, false):
-			var batch_path := str(batch_value.get_path())
-			if batch_path.contains("StandardGate"):
-				standard_gate_batches.append(batch_value)
-			elif batch_path.contains("PremiumGate"):
-				premium_gate_batches.append(batch_value)
-			elif batch_path.contains("EliteGate"):
-				elite_gate_batches.append(batch_value)
-			else:
-				fence_batches.append(batch_value)
-		if fence_batches.size() != 65:
-			_fail("Each four-option fence assembly must retain 24 Wood, eight Brick, 20 Metal and 13 Glass side/LOD batches, excluding all gate assemblies.")
+		var fence_batches := fence_plot.find_children("*", "MultiMeshInstance3D", true, false)
+		if fence_batches.size() != 24:
+			_fail("The default World scene must contain only the 24 optimized Wood side/LOD batches per plot.")
 			return
-		if standard_gate_batches.size() != 8:
-			_fail("Each plot must keep the eight Standard gate bar/finial MultiMesh batches separate from fence LOD accounting.")
-			return
-		if premium_gate_batches.size() != 20:
-			_fail("Each plot must keep all twenty Premium sculpted scroll and detail MultiMesh batches separate from fence LOD accounting.")
-			return
-		if not elite_gate_batches.is_empty():
-			_fail("Elite Stage 1 must keep its authored mesh-instance sculpted geometry separate from fence and gate MultiMesh batching.")
-			return
+		for alternate_fence_name in ["BrickFence", "MetalFence", "GlassFence"]:
+			if fence_plot.get_node_or_null(alternate_fence_name) != null:
+				_fail("A non-default fence was eagerly instantiated in the World scene: " + alternate_fence_name)
+				return
 		for gate_side in ["North", "South"]:
-			var standard_gate := fence_plot.get_node_or_null(gate_side + "StandardGate") as Node3D
-			var premium_gate := fence_plot.get_node_or_null(gate_side + "PremiumGate") as Node3D
-			var elite_gate := fence_plot.get_node_or_null(gate_side + "EliteGate") as Node3D
-			if standard_gate == null or standard_gate.visible or bool(standard_gate.call("is_gate_enabled")):
-				_fail("Standard gate geometry must exist on both openings but remain inactive beside the default Wood gates.")
-				return
-			if premium_gate == null or premium_gate.visible or bool(premium_gate.call("is_gate_enabled")):
-				_fail("Premium gate geometry must exist on both openings but remain inactive beside the default Wood gates.")
-				return
-			if elite_gate == null or elite_gate.visible or bool(elite_gate.call("is_gate_enabled")):
-				_fail("Elite gate geometry must exist on both openings but remain inactive beside the default Wood gates.")
-				return
-		var brick_fence := fence_plot.get_node_or_null("BrickFence") as Node3D
-		var brick_fence_physics := brick_fence.get_node_or_null("FencePhysics") as StaticBody3D if brick_fence != null else null
-		var brick_fence_batches := brick_fence.find_children("*", "MultiMeshInstance3D", true, false) if brick_fence != null else []
-		if brick_fence == null or brick_fence.visible or brick_fence_physics == null or brick_fence_physics.collision_layer != 0 or brick_fence_physics.collision_mask != 0 or brick_fence_batches.size() != 8:
-			_fail("Every World plot must have a hidden, inactive authored Brick fence ready beside Wood.")
-			return
-		var metal_fence := fence_plot.get_node_or_null("MetalFence") as Node3D
-		var metal_fence_physics := metal_fence.get_node_or_null("FencePhysics") as StaticBody3D if metal_fence != null else null
-		var metal_fence_batches := metal_fence.find_children("*", "MultiMeshInstance3D", true, false) if metal_fence != null else []
-		if metal_fence == null or metal_fence.visible or metal_fence_physics == null or metal_fence_physics.collision_layer != 0 or metal_fence_physics.collision_mask != 0 or metal_fence_batches.size() != 20:
-			_fail("Every World plot must have a hidden, inactive 20-batch Metal fence beside Wood and Brick.")
-			return
-		var glass_fence_physics := glass_fence.get_node_or_null("FencePhysics") as StaticBody3D if glass_fence != null else null
-		var glass_fence_batches := glass_fence.find_children("*", "MultiMeshInstance3D", true, false) if glass_fence != null else []
-		if glass_fence == null or glass_fence.visible or glass_fence_physics == null or glass_fence_physics.collision_layer != 0 or glass_fence_physics.collision_mask != 0 or glass_fence_batches.size() != 13:
-			_fail("Every World plot must retain its hidden, inactive authored 13-batch Glass fence separately from Wood, Brick and Metal.")
-			return
+			for gate_suffix in ["Standard", "Premium", "Elite"]:
+				if fence_plot.get_node_or_null(gate_side + gate_suffix + "Gate") != null:
+					_fail("A non-default gate was eagerly instantiated in the World scene: " + gate_side + gate_suffix)
+					return
 		var fence_physics := fence_plot.get_node_or_null("FencePhysics") as StaticBody3D
 		var fence_collisions := fence_physics.find_children("*", "CollisionShape3D", true, false) if fence_physics != null else []
 		if fence_physics == null or fence_physics.collision_layer != 1 or fence_physics.collision_mask != 1 or fence_collisions.size() != 6:
-			_fail("Every World plot fence must block the player with six static box-collision segments.")
+			_fail("Every default Wood perimeter must block the player with six static box-collision segments.")
 			return
 		total_fence_batches += fence_batches.size()
-	if total_fence_batches != 1950:
-		_fail("The World fence partition count does not match 30 plots times 24 Wood, eight Brick, 20 Metal and 13 Glass batches.")
-		return
-
+	if total_fence_batches != 720:
+		_fail("The World default scene must retain exactly 30 plots times 24 Wood side/LOD batches.")
 	# Physics regression: both centered gate passages stay clear, while the
 	# neighboring fence sections remain solid and block a crossing ray.
 	await physics_frame
