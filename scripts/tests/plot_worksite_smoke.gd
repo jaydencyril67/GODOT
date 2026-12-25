@@ -146,6 +146,9 @@ func _run_test() -> void:
 	if not scene_source.contains('[node name="PlotPreviewRenderer"') or not scene_source.contains('path="res://scenes/world/plot_worksite_preview.tscn"') or not scene_source.contains('[node name="FloorSurfaceSelector"') or not scene_source.contains('[node name="GateTypeSelector"') or not scene_source.contains('[node name="FenceTypeSelector"') or not scene_source.contains('[node name="SelectGateTypeButton"') or not scene_source.contains('[node name="SelectFenceTypeButton"'):
 		_fail("Floor, Gate and Fence selectors must all be authored in the TSCN.")
 		return
+	if not scene_source.contains('[node name="PreviewWorld" type="Node3D" parent="PreviewViewportContainer/PreviewViewport"]') or not scene_source.contains('[node name="PreviewCamera" type="Camera3D" parent="PreviewViewportContainer/PreviewViewport/PreviewWorld"]'):
+		_fail("The live preview's 3D camera and scene must stay nested under the SubViewport in the authored TSCN.")
+		return
 	if scene_source.count("[node name=") < 30:
 		_fail("The complete Plot Worksite layout and all selector controls must remain authored in the TSCN.")
 		return
