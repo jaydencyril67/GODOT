@@ -13,7 +13,7 @@ const SECTIONS: Array[String] = ["FENCE", "GATE", "FLOOR"]
 const FLOOR_SURFACES: Array[String] = ["GRASS", "CONCRETE", "INTERLOCK"]
 const GATE_TYPES: Array[String] = ["Wood", "Standard", "Premium", "Elite"]
 const FENCE_TYPES: Array[String] = ["Wood", "Bricks", "Metal", "Glass"]
-const IMPLEMENTED_GATE_TYPES: Array[String] = ["Wood", "Standard", "Premium"]
+const IMPLEMENTED_GATE_TYPES: Array[String] = ["Wood", "Standard", "Premium", "Elite"]
 const MAX_SELECTABLE_FENCE_INDEX := 3
 
 @onready var _back_button: Button = $ContentMargin/PageLayout/HeaderRow/BackToWorld
