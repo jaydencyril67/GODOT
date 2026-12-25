@@ -523,7 +523,7 @@ func _run() -> void:
 		_fail("The old cartoon-like oversized crest and scroll-rod assembly must not return to the Elite design.")
 		return
 	for leaf_name in ["LeftLeaf", "RightLeaf"]:
-		var leaf := elite_gate.get_node_or_null(leaf_name) as AnimatableBody3D
+		var leaf := elite_gate.get_node_or_null("RollingAssembly/" + leaf_name) as AnimatableBody3D
 		if leaf == null or not leaf.sync_to_physics or leaf.collision_layer != 1 or leaf.collision_mask != 1:
 			_fail("Both Elite leaves must use independent physics-synchronized collision bodies.")
 			return
