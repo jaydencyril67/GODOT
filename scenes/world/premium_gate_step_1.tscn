@@ -218,7 +218,7 @@ instance_count = 8
 mesh = SubResource("BoltMesh")
 buffer = PackedFloat32Array(1, 0, 0, 0.39, 0, 1, 0, 0.29, 0, 0, 1, 0.205, 1, 0, 0, 0.7, 0, 1, 0, 0.29, 0, 0, 1, 0.205, 1, 0, 0, 3.12, 0, 1, 0, 0.29, 0, 0, 1, 0.205, 1, 0, 0, 3.43, 0, 1, 0, 0.29, 0, 0, 1, 0.205, 1, 0, 0, 0.39, 0, 1, 0, 1.57, 0, 0, 1, 0.205, 1, 0, 0, 0.7, 0, 1, 0, 1.57, 0, 0, 1, 0.205, 1, 0, 0, 3.12, 0, 1, 0, 1.57, 0, 0, 1, 0.205, 1, 0, 0, 3.43, 0, 1, 0, 1.57, 0, 0, 1, 0.205)
 
-[sub_resource type="BoxShape3D" id="PremiumGateLeafCollision"]
+[sub_resource type="BoxShape3D" id="PremiumGatePanelCollision"]
 size = Vector3(7.639228, 1.86, 0.18)
 
 [sub_resource type="BoxShape3D" id="PremiumGateInteractionShape"]
@@ -244,8 +244,8 @@ rings = 2
 [node name="PremiumGate" type="Node3D"]
 script = ExtResource("1_premium_gate_script")
 metadata/gate_type = "premium"
-metadata/gate_leaf_count = 1
-metadata/gate_motion_mode = "single_leaf_horizontal_rolling_slide"
+metadata/gate_panel_count = 1
+metadata/gate_motion_mode = "single_panel_horizontal_rolling_slide"
 metadata/gate_track_mode = "continuous_extended_floor_track_four_rollers"
 metadata/gate_opening_width_metres = 7.639228
 metadata/gate_default_closed = true
@@ -319,15 +319,15 @@ mesh = SubResource("StileMesh")
 cast_shadow = 1
 gi_mode = 0
 
-[node name="CentralMeetingCap" type="MeshInstance3D" parent="GatePanel"]
+[node name="CentralSpineTrim" type="MeshInstance3D" parent="GatePanel"]
 position = Vector3(3.819614, 0.93, 0.172)
 mesh = SubResource("MeetingCapMesh")
 cast_shadow = 1
 gi_mode = 0
 
-[node name="LeafCollision" type="CollisionShape3D" parent="GatePanel"]
+[node name="PanelCollision" type="CollisionShape3D" parent="GatePanel"]
 position = Vector3(3.819614, 0.93, 0.0)
-shape = SubResource("PremiumGateLeafCollision")
+shape = SubResource("PremiumGatePanelCollision")
 
 [node name="RightDesignSection" type="Node3D" parent="GatePanel"]
 position = Vector3(7.639228, 0.0, 0.0)
