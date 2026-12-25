@@ -425,8 +425,11 @@ func _run() -> void:
 	var premium_closed_position := premium_panel.position
 	var premium_roller_target_angle := 7.639228 / 0.085
 	premium_gate.call("_apply_gate_travel_distance", 0.30)
-	if premium_panel.position.distance_to(premium_closed_position + Vector3(0.30, 0.0, 0.4375)) > 0.02:
-		_fail("Premium's lead-in rail must curve smoothly from the fence boundary toward the parallel clearance lane before the long slide.")
+	await process_frame
+	await physics_frame
+	var premium_midpoint_expected := premium_closed_position + Vector3(0.30, 0.0, 0.4375)
+	if premium_panel.position.distance_to(premium_midpoint_expected) > 0.02:
+		_fail("Premium's lead-in midpoint mismatch. Actual: %s Expected: %s" % [premium_panel.position, premium_midpoint_expected])
 		return
 	premium_gate.call("set_gate_open", false, false)
 	premium_gate.call("set_gate_open", true, false)
@@ -578,8 +581,12 @@ func _run() -> void:
 	var elite_left_closed := elite_left.position
 	var elite_right_closed := elite_right.position
 	elite_gate.call("_apply_gate_travel_distance", 0.30)
-	if elite_left.position.distance_to(elite_left_closed + Vector3(-0.30, 0.0, 0.4375)) > 0.02 or elite_right.position.distance_to(elite_right_closed + Vector3(0.30, 0.0, 0.4375)) > 0.02:
-		_fail("Elite's paired lead-in rails must curve both leaves from the boundary plane into the shared clearance lane symmetrically.")
+	await process_frame
+	await physics_frame
+	var elite_left_midpoint_expected := elite_left_closed + Vector3(-0.30, 0.0, 0.4375)
+	var elite_right_midpoint_expected := elite_right_closed + Vector3(0.30, 0.0, 0.4375)
+	if elite_left.position.distance_to(elite_left_midpoint_expected) > 0.02 or elite_right.position.distance_to(elite_right_midpoint_expected) > 0.02:
+		_fail("Elite lead-in midpoint mismatch. Left actual/expected: %s / %s; Right actual/expected: %s / %s" % [elite_left.position, elite_left_midpoint_expected, elite_right.position, elite_right_midpoint_expected])
 		return
 	elite_gate.call("set_gate_open", false, false)
 	elite_gate.call("set_gate_open", true, false)
