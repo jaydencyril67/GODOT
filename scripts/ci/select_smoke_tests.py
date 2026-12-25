@@ -259,6 +259,7 @@ RULES: dict[str, tuple[str, ...]] = {
         "Textures/Metal/Roughness.jpg",
         "Textures/Metal/Ao.jpg",
         "scripts/world/plot_standard_gate.gd",
+        "scripts/world/world.gd",
         "scripts/tests/wood_gate_physics_smoke.gd",
     ),
     "world-grass-spawn-smoke": (
