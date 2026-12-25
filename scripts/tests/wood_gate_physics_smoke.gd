@@ -370,6 +370,9 @@ func _run() -> void:
 		_fail("Premium geometry must mix structured panels, sculpted curved metal and rounded hardware with at least three coordinated tint finishes.")
 		return
 	var premium_panel := premium_gate.get_node_or_null("RollingAssembly/GatePanel") as AnimatableBody3D
+	if premium_panel == null or premium_panel.get_parent() != premium_assembly or premium_panel.position.distance_to(Vector3(-3.819614, 0.0, 0.0)) > 0.02 or not is_equal_approx(premium_assembly.position.z, 0.50):
+		_fail("Premium must mount its single panel on the 0.50 m inward parallel track, closed exactly at the gate opening centreline.")
+		return
 	if premium_panel == null or not premium_panel.sync_to_physics or premium_panel.collision_layer != 1 or premium_panel.collision_mask != 1:
 		_fail("Premium must use one physics-synchronized AnimatableBody3D for its entire solid rolling panel.")
 		return
@@ -548,6 +551,9 @@ func _run() -> void:
 		return
 	var elite_left := elite_gate.get_node("RollingAssembly/LeftLeaf") as AnimatableBody3D
 	var elite_right := elite_gate.get_node("RollingAssembly/RightLeaf") as AnimatableBody3D
+	if elite_left.get_parent() != elite_assembly or elite_right.get_parent() != elite_assembly or elite_left.position.distance_to(Vector3(-3.819614, 0.0, 0.0)) > 0.02 or elite_right.position.distance_to(Vector3(3.819614, 0.0, 0.0)) > 0.02 or not is_equal_approx(elite_assembly.position.z, 0.50):
+		_fail("Elite must mount both leaves on the 0.50 m inward parallel track and close them precisely across the opening centreline.")
+		return
 	var elite_left_closed := elite_left.position
 	var elite_right_closed := elite_right.position
 	elite_gate.call("set_gate_open", true, false)
