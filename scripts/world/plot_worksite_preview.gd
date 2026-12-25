@@ -233,7 +233,17 @@ func _shorten_brick_preview_piece(mesh_instance: MeshInstance3D) -> void:
 		mesh_instance.visible = false
 		return
 	var preview_box := source_box.duplicate(true) as BoxMesh
+	var length_ratio := FENCE_PREVIEW_LENGTH / maxf(source_box.size.x, 0.001)
 	preview_box.size.x = FENCE_PREVIEW_LENGTH
+	# Keep the brick texture's world-scale repeat density identical to the full
+	# World fence even though this preview-only BoxMesh is shorter.
+	var source_material := source_box.material as StandardMaterial3D
+	if source_material != null:
+		var preview_material := source_material.duplicate(true) as StandardMaterial3D
+		var uv_scale := preview_material.uv1_scale
+		uv_scale.x *= length_ratio
+		preview_material.uv1_scale = uv_scale
+		preview_box.material = preview_material
 	mesh_instance.mesh = preview_box
 	mesh_instance.position.x = FENCE_PREVIEW_CENTER
 
