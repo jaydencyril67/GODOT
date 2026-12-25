@@ -8,7 +8,6 @@ material = ExtResource("2_metal_material")
 top_radius = 0.036
 bottom_radius = 0.036
 height = 1.0
-smooth_faces = true
 radial_segments = 24
 rings = 5
 
@@ -17,7 +16,6 @@ material = ExtResource("2_metal_material")
 top_radius = 0.0
 bottom_radius = 0.055
 height = 0.13
-smooth_faces = true
 radial_segments = 24
 rings = 4
 
@@ -26,7 +24,6 @@ material = ExtResource("2_metal_material")
 top_radius = 0.064
 bottom_radius = 0.064
 height = 3.52
-smooth_faces = true
 radial_segments = 32
 rings = 5
 
@@ -35,7 +32,6 @@ material = ExtResource("2_metal_material")
 top_radius = 0.078
 bottom_radius = 0.078
 height = 1.78
-smooth_faces = true
 radial_segments = 32
 rings = 5
 
@@ -44,7 +40,6 @@ material = ExtResource("2_metal_material")
 top_radius = 0.045
 bottom_radius = 0.045
 height = 0.34
-smooth_faces = true
 radial_segments = 24
 rings = 4
 
@@ -69,7 +64,6 @@ bottom_radius = 0.092
 height = 0.24
 radial_segments = 32
 rings = 5
-smooth_faces = true
 
 [sub_resource type="CylinderMesh" id="HingeCollarMesh"]
 material = ExtResource("2_metal_material")
@@ -78,7 +72,6 @@ bottom_radius = 0.105
 height = 0.035
 radial_segments = 32
 rings = 3
-smooth_faces = true
 
 [sub_resource type="SphereMesh" id="RosetteCoreMesh"]
 material = ExtResource("2_metal_material")
