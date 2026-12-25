@@ -1,4 +1,4 @@
-[gd_scene load_steps=37 format=3]
+[gd_scene load_steps=40 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/plot_premium_gate.gd" id="1_premium_gate_script"]
 [ext_resource type="Texture2D" path="res://Textures/Metal/Albedo.jpg" id="2_metal_albedo"]
@@ -224,6 +224,23 @@ size = Vector3(3.82, 1.86, 0.18)
 [sub_resource type="BoxShape3D" id="PremiumGateInteractionShape"]
 size = Vector3(7.5, 2.2, 0.14)
 
+
+[sub_resource type="BoxMesh" id="PremiumRollerTrackBedMesh"]
+material = SubResource("PremiumGraphite")
+size = Vector3(15.55, 0.07, 0.22)
+
+[sub_resource type="BoxMesh" id="PremiumRollerTrackGuideMesh"]
+material = SubResource("PremiumSteel")
+size = Vector3(15.55, 0.025, 0.055)
+
+[sub_resource type="CylinderMesh" id="PremiumRollingWheelMesh"]
+material = SubResource("PremiumGraphite")
+top_radius = 0.085
+bottom_radius = 0.085
+height = 0.08
+radial_segments = 24
+rings = 2
+
 [node name="PremiumGate" type="Node3D"]
 script = ExtResource("1_premium_gate_script")
 metadata/gate_type = "premium"
@@ -239,6 +256,21 @@ metadata/textures_applied = true
 metadata/material = "premium_metal_pbr_tinted_scene_materials"
 metadata/pbr_maps = "albedo_metallic_normal_roughness_ambient_occlusion_no_displacement"
 metadata/visual_gaps = false
+metadata/gate_motion_mode = "dual_leaf_horizontal_rolling_slide"
+metadata/gate_track_mode = "continuous_floor_track_with_per_leaf_rollers"
+
+[node name="RollerTrackBase" type="MeshInstance3D" parent="."]
+position = Vector3(0.0, 0.035, 0.31)
+mesh = SubResource("PremiumRollerTrackBedMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="RollerTrackGuide" type="MeshInstance3D" parent="."]
+position = Vector3(0.0, 0.0825, 0.31)
+mesh = SubResource("PremiumRollerTrackGuideMesh")
+cast_shadow = 1
+gi_mode = 0
+
 
 [node name="LeftLeaf" type="AnimatableBody3D" parent="."]
 position = Vector3(-3.819614, 0.0, 0.0)
@@ -258,6 +290,24 @@ collision_mask = 1
 metadata/leaf_side = "right"
 metadata/leaf_span_metres = 3.82
 metadata/leaf_height_metres = 1.86
+
+[node name="RollerPivot_Outer" type="Node3D" parent="LeftLeaf"]
+position = Vector3(0.88, 0.18, 0.31)
+
+[node name="RollerWheel" type="MeshInstance3D" parent="LeftLeaf/RollerPivot_Outer"]
+rotation = Vector3(1.570796, 0.0, 0.0)
+mesh = SubResource("PremiumRollingWheelMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="RollerPivot_Inner" type="Node3D" parent="LeftLeaf"]
+position = Vector3(2.94, 0.18, 0.31)
+
+[node name="RollerWheel" type="MeshInstance3D" parent="LeftLeaf/RollerPivot_Inner"]
+rotation = Vector3(1.570796, 0.0, 0.0)
+mesh = SubResource("PremiumRollingWheelMesh")
+cast_shadow = 1
+gi_mode = 0
 
 [node name="SolidPanelSkin" type="MeshInstance3D" parent="LeftLeaf"]
 position = Vector3(1.91, 0.93, 0.0)
@@ -405,31 +455,6 @@ position = Vector3(0, 0, 0)
 multimesh = SubResource("DetailRivets")
 cast_shadow = 1
 gi_mode = 0
-[node name="OuterHingeBarrel_Upper" type="MeshInstance3D" parent="LeftLeaf"]
-position = Vector3(0.12, 1.52, 0.02)
-mesh = SubResource("HingeBarrelMesh")
-cast_shadow = 1
-gi_mode = 0
-[node name="OuterHingeBarrel_Center" type="MeshInstance3D" parent="LeftLeaf"]
-position = Vector3(0.12, 0.93, 0.02)
-mesh = SubResource("HingeBarrelMesh")
-cast_shadow = 1
-gi_mode = 0
-[node name="OuterHingeBarrel_Lower" type="MeshInstance3D" parent="LeftLeaf"]
-position = Vector3(0.12, 0.34, 0.02)
-mesh = SubResource("HingeBarrelMesh")
-cast_shadow = 1
-gi_mode = 0
-[node name="HingeCollar_Upper" type="MeshInstance3D" parent="LeftLeaf"]
-position = Vector3(0.12, 1.34, 0.02)
-mesh = SubResource("HingeCollarMesh")
-cast_shadow = 1
-gi_mode = 0
-[node name="HingeCollar_Lower" type="MeshInstance3D" parent="LeftLeaf"]
-position = Vector3(0.12, 0.52, 0.02)
-mesh = SubResource("HingeCollarMesh")
-cast_shadow = 1
-gi_mode = 0
 [node name="MeetingCap" type="MeshInstance3D" parent="LeftLeaf"]
 position = Vector3(3.7, 0.93, 0.172)
 mesh = SubResource("MeetingCapMesh")
@@ -438,6 +463,24 @@ gi_mode = 0
 [node name="LeafCollision" type="CollisionShape3D" parent="LeftLeaf"]
 position = Vector3(1.91, 0.93, 0.0)
 shape = SubResource("PremiumGateLeafCollision")
+
+[node name="RollerPivot_Outer" type="Node3D" parent="RightLeaf"]
+position = Vector3(0.88, 0.18, 0.31)
+
+[node name="RollerWheel" type="MeshInstance3D" parent="RightLeaf/RollerPivot_Outer"]
+rotation = Vector3(1.570796, 0.0, 0.0)
+mesh = SubResource("PremiumRollingWheelMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="RollerPivot_Inner" type="Node3D" parent="RightLeaf"]
+position = Vector3(2.94, 0.18, 0.31)
+
+[node name="RollerWheel" type="MeshInstance3D" parent="RightLeaf/RollerPivot_Inner"]
+rotation = Vector3(1.570796, 0.0, 0.0)
+mesh = SubResource("PremiumRollingWheelMesh")
+cast_shadow = 1
+gi_mode = 0
 
 [node name="SolidPanelSkin" type="MeshInstance3D" parent="RightLeaf"]
 position = Vector3(1.91, 0.93, 0.0)
@@ -583,31 +626,6 @@ gi_mode = 0
 [node name="DetailRivets" type="MultiMeshInstance3D" parent="RightLeaf"]
 position = Vector3(0, 0, 0)
 multimesh = SubResource("DetailRivets")
-cast_shadow = 1
-gi_mode = 0
-[node name="OuterHingeBarrel_Upper" type="MeshInstance3D" parent="RightLeaf"]
-position = Vector3(3.7, 1.52, 0.02)
-mesh = SubResource("HingeBarrelMesh")
-cast_shadow = 1
-gi_mode = 0
-[node name="OuterHingeBarrel_Center" type="MeshInstance3D" parent="RightLeaf"]
-position = Vector3(3.7, 0.93, 0.02)
-mesh = SubResource("HingeBarrelMesh")
-cast_shadow = 1
-gi_mode = 0
-[node name="OuterHingeBarrel_Lower" type="MeshInstance3D" parent="RightLeaf"]
-position = Vector3(3.7, 0.34, 0.02)
-mesh = SubResource("HingeBarrelMesh")
-cast_shadow = 1
-gi_mode = 0
-[node name="HingeCollar_Upper" type="MeshInstance3D" parent="RightLeaf"]
-position = Vector3(3.7, 1.34, 0.02)
-mesh = SubResource("HingeCollarMesh")
-cast_shadow = 1
-gi_mode = 0
-[node name="HingeCollar_Lower" type="MeshInstance3D" parent="RightLeaf"]
-position = Vector3(3.7, 0.52, 0.02)
-mesh = SubResource("HingeCollarMesh")
 cast_shadow = 1
 gi_mode = 0
 [node name="MeetingCap" type="MeshInstance3D" parent="RightLeaf"]

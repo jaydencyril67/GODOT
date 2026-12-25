@@ -306,11 +306,11 @@ func _run() -> void:
 		if not FileAccess.file_exists(texture_path) or load(texture_path) == null:
 			_fail("A Premium gate Metal PBR texture is missing or failed to import: " + texture_path)
 			return
-	if str(premium_gate.get_meta("gate_type", "")) != "premium" or bool(premium_gate.get_meta("geometry_only", true)) or bool(premium_gate.get_meta("textureless", true)) or str(premium_gate.get_meta("phase", "")) != "step_2_textured_geometry" or not bool(premium_gate.get_meta("textures_applied", false)) or str(premium_gate.get_meta("pbr_maps", "")) != "albedo_metallic_normal_roughness_ambient_occlusion_no_displacement":
+	if str(premium_gate.get_meta("gate_type", "")) != "premium" or bool(premium_gate.get_meta("geometry_only", true)) or bool(premium_gate.get_meta("textureless", true)) or str(premium_gate.get_meta("phase", "")) != "step_2_textured_geometry" or not bool(premium_gate.get_meta("textures_applied", false)) or str(premium_gate.get_meta("pbr_maps", "")) != "albedo_metallic_normal_roughness_ambient_occlusion_no_displacement" or str(premium_gate.get_meta("gate_motion_mode", "")) != "dual_leaf_horizontal_rolling_slide":
 		_fail("Premium must identify itself as a textured Stage 2 metal gate.")
 		return
 	var premium_geometry := premium_gate.find_children("*", "GeometryInstance3D", true, false)
-	if premium_geometry.size() < 48:
+	if premium_geometry.size() < 48 or premium_gate.get_node_or_null("RollerTrackBase") == null or premium_gate.get_node_or_null("RollerTrackGuide") == null:
 		_fail("Premium must retain a detailed authored geometry assembly across both solid leaves.")
 		return
 	var premium_colour_variants: Array[Color] = []
@@ -362,6 +362,9 @@ func _run() -> void:
 		if backing_mesh == null or backing_mesh.size != Vector3(3.82, 1.86, 0.16):
 			_fail("Each Premium leaf must retain a continuous solid panel backing with no see-through opening.")
 			return
+		if leaf.find_children("RollerPivot_*", "Node3D", true, false).size() != 2 or leaf.find_children("RollerWheel", "MeshInstance3D", true, false).size() != 2:
+			_fail("Each Premium leaf must have two authored rolling-wheel assemblies.")
+			return
 		var leaf_collision := leaf.get_node_or_null("LeafCollision") as CollisionShape3D
 		var leaf_box := leaf_collision.shape as BoxShape3D if leaf_collision != null else null
 		if leaf_box == null or leaf_box.size != Vector3(3.82, 1.86, 0.18):
@@ -385,17 +388,22 @@ func _run() -> void:
 		return
 	var premium_left := premium_gate.get_node("LeftLeaf") as AnimatableBody3D
 	var premium_right := premium_gate.get_node("RightLeaf") as AnimatableBody3D
+	var premium_left_closed := premium_left.position
+	var premium_right_closed := premium_right.position
 	premium_gate.call("set_gate_open", true, false)
 	await process_frame
 	await physics_frame
-	if premium_left.quaternion.angle_to(Quaternion(Vector3.UP, -PI * 0.5)) > 0.02 or premium_right.quaternion.angle_to(Quaternion(Vector3.UP, PI * 1.5)) > 0.02:
-		_fail("Premium must open through the same controlled opposing 90-degree leaf swing.")
+	if premium_left.position.distance_to(premium_left_closed + Vector3(-3.82, 0.0, 0.0)) > 0.02 or premium_right.position.distance_to(premium_right_closed + Vector3(3.82, 0.0, 0.0)) > 0.02:
+		_fail("Premium must slide both leaves horizontally outward on the roller track.")
+		return
+	if premium_left.rotation.distance_to(Vector3.ZERO) > 0.02 or premium_right.rotation.distance_to(Vector3(0.0, PI, 0.0)) > 0.02:
+		_fail("Premium leaves must keep their fixed facing and never rotate like swing doors.")
 		return
 	premium_gate.call("set_gate_open", false, false)
 	await process_frame
 	await physics_frame
-	if premium_left.quaternion.angle_to(Quaternion(Vector3.UP, 0.0)) > 0.02 or premium_right.quaternion.angle_to(Quaternion(Vector3.UP, PI)) > 0.02:
-		_fail("Premium must return both leaves to their exact closed rotations.")
+	if premium_left.position.distance_to(premium_left_closed) > 0.02 or premium_right.position.distance_to(premium_right_closed) > 0.02:
+		_fail("Premium must return both leaves to their exact closed track positions.")
 		return
 
 	var elite_scene := load("res://scenes/world/elite_gate_step_1.tscn") as PackedScene
@@ -410,14 +418,18 @@ func _run() -> void:
 	await process_frame
 	await physics_frame
 	var elite_source := FileAccess.get_file_as_string("res://scenes/world/elite_gate_step_1.tscn")
-	if elite_source.is_empty() or not elite_source.contains('metadata/phase = "step_1_geometry_only"') or not elite_source.contains("metadata/geometry_only = true") or not elite_source.contains("metadata/textureless = true") or not elite_source.contains("metadata/textures_applied = false") or elite_source.contains("res://Textures/") or elite_source.contains("heightmap_texture"):
-		_fail("Elite must remain a pure, textureless Stage 1 geometry model with no PBR or displacement maps.")
+	if elite_source.is_empty() or not elite_source.contains('metadata/phase = "step_2_textured_geometry"') or not elite_source.contains("metadata/geometry_only = false") or not elite_source.contains("metadata/textureless = false") or not elite_source.contains("metadata/textures_applied = true") or elite_source.contains("Displacement") or elite_source.contains("heightmap_texture") or not elite_source.contains('metadata/gate_motion_mode = "dual_leaf_horizontal_rolling_slide"'):
+		_fail("Elite must be a textured Stage 2 rolling gate using the five current Metal PBR maps without displacement.")
 		return
-	if str(elite_gate.get_meta("gate_type", "")) != "elite" or str(elite_gate.get_meta("gate_geometry_stage", "")) != "step_1_geometry_only" or not bool(elite_gate.get_meta("geometry_only", false)) or not bool(elite_gate.get_meta("textureless", false)) or bool(elite_gate.get_meta("textures_applied", true)):
-		_fail("Elite must identify itself as the textureless Stage 1 gate.")
+	for texture_path in PREMIUM_METAL_TEXTURES:
+		if not FileAccess.file_exists(texture_path) or load(texture_path) == null:
+			_fail("An Elite gate Metal PBR texture is missing or failed to import: " + texture_path)
+			return
+	if str(elite_gate.get_meta("gate_type", "")) != "elite" or str(elite_gate.get_meta("gate_geometry_stage", "")) != "step_2_textured_geometry" or bool(elite_gate.get_meta("geometry_only", true)) or bool(elite_gate.get_meta("textureless", true)) or not bool(elite_gate.get_meta("textures_applied", false)) or str(elite_gate.get_meta("gate_motion_mode", "")) != "dual_leaf_horizontal_rolling_slide":
+		_fail("Elite must identify itself as a textured Stage 2 rolling gate.")
 		return
 	var elite_geometry := elite_gate.find_children("*", "GeometryInstance3D", true, false)
-	if elite_geometry.size() < 100:
+	if elite_geometry.size() < 100 or elite_gate.get_node_or_null("RollerTrackBase") == null or elite_gate.get_node_or_null("RollerTrackGuide") == null:
 		_fail("Elite must retain a high-detail authored solid geometry assembly across both leaves.")
 		return
 	var elite_mesh_types := {"box": false, "cylinder": false, "sphere": false}
@@ -441,8 +453,11 @@ func _run() -> void:
 		elite_mesh_types["sphere"] = bool(elite_mesh_types["sphere"]) or mesh is SphereMesh
 		for surface_index in range(mesh.get_surface_count()):
 			var material := mesh.surface_get_material(surface_index) as StandardMaterial3D
-			if material == null or material.albedo_texture != null or material.metallic_texture != null or material.normal_texture != null or material.roughness_texture != null or material.ao_texture != null or material.heightmap_enabled:
-				_fail("Elite Stage 1 materials must be plain geometry colours with no textures or height/displacement maps.")
+			if material == null or material.albedo_texture == null or material.albedo_texture.resource_path != PREMIUM_METAL_TEXTURES[0]:
+				_fail("Every Elite gate surface must use the current Metal albedo texture.")
+				return
+			if material.metallic_texture == null or material.metallic_texture.resource_path != PREMIUM_METAL_TEXTURES[1] or not material.normal_enabled or material.normal_texture == null or material.normal_texture.resource_path != PREMIUM_METAL_TEXTURES[2] or material.roughness_texture == null or material.roughness_texture.resource_path != PREMIUM_METAL_TEXTURES[3] or not material.ao_enabled or material.ao_texture == null or material.ao_texture.resource_path != PREMIUM_METAL_TEXTURES[4] or material.heightmap_enabled:
+				_fail("Every Elite material must use the full current five-map Metal PBR set with displacement disabled.")
 				return
 			var colour_seen := false
 			for existing_colour in elite_material_colours:
@@ -452,7 +467,7 @@ func _run() -> void:
 			if not colour_seen:
 				elite_material_colours.append(material.albedo_color)
 	if not bool(elite_mesh_types["box"]) or not bool(elite_mesh_types["cylinder"]) or not bool(elite_mesh_types["sphere"]) or elite_material_colours.size() < 4:
-		_fail("Elite must combine solid panel forms, curved sculpted relief and multiple coordinated geometry-only material colours.")
+		_fail("Elite must combine solid panels, sculpted relief and at least four distinct tinted PBR metal finishes.")
 		return
 	for leaf_name in ["LeftLeaf", "RightLeaf"]:
 		var leaf := elite_gate.get_node_or_null(leaf_name) as AnimatableBody3D
@@ -463,6 +478,9 @@ func _run() -> void:
 		var backing_mesh := backing.mesh as BoxMesh if backing != null else null
 		if backing_mesh == null or backing_mesh.size != Vector3(3.82, 1.86, 0.16):
 			_fail("Each Elite leaf must retain a continuous solid panel with no gaps or see-through openings.")
+			return
+		if leaf.find_children("RollerPivot_*", "Node3D", true, false).size() != 2 or leaf.find_children("RollerWheel", "MeshInstance3D", true, false).size() != 2:
+			_fail("Each Elite leaf must have two authored rolling-wheel assemblies.")
 			return
 		var leaf_collision := leaf.get_node_or_null("LeafCollision") as CollisionShape3D
 		var leaf_box := leaf_collision.shape as BoxShape3D if leaf_collision != null else null
@@ -487,20 +505,25 @@ func _run() -> void:
 		return
 	var elite_left := elite_gate.get_node("LeftLeaf") as AnimatableBody3D
 	var elite_right := elite_gate.get_node("RightLeaf") as AnimatableBody3D
+	var elite_left_closed := elite_left.position
+	var elite_right_closed := elite_right.position
 	elite_gate.call("set_gate_open", true, false)
 	await process_frame
 	await physics_frame
-	if elite_left.quaternion.angle_to(Quaternion(Vector3.UP, -PI * 0.5)) > 0.02 or elite_right.quaternion.angle_to(Quaternion(Vector3.UP, PI * 1.5)) > 0.02:
-		_fail("Elite must open through the same controlled opposing 90-degree leaf swing.")
+	if elite_left.position.distance_to(elite_left_closed + Vector3(-3.82, 0.0, 0.0)) > 0.02 or elite_right.position.distance_to(elite_right_closed + Vector3(3.82, 0.0, 0.0)) > 0.02:
+		_fail("Elite must slide both solid leaves horizontally outward on the roller track.")
+		return
+	if elite_left.rotation.distance_to(Vector3.ZERO) > 0.02 or elite_right.rotation.distance_to(Vector3(0.0, PI, 0.0)) > 0.02:
+		_fail("Elite leaves must keep their fixed facing and never rotate like swing doors.")
 		return
 	elite_gate.call("set_gate_open", false, false)
 	await process_frame
 	await physics_frame
-	if elite_left.quaternion.angle_to(Quaternion(Vector3.UP, 0.0)) > 0.02 or elite_right.quaternion.angle_to(Quaternion(Vector3.UP, PI)) > 0.02:
-		_fail("Elite must return both leaves to their exact closed rotations.")
+	if elite_left.position.distance_to(elite_left_closed) > 0.02 or elite_right.position.distance_to(elite_right_closed) > 0.02:
+		_fail("Elite must return both leaves to their exact closed track positions.")
 		return
 
-	print("WOOD_GATE_PHYSICS_SMOKE_TEST: PASS (Wood and Standard regression, textured Premium Stage 2 and textureless Elite Stage 1 geometry, solid panels, per-leaf physics and shortest-arc swing)")
+	print("WOOD_GATE_PHYSICS_SMOKE_TEST: PASS (Wood and Standard regression, textured Premium and Elite rolling gates, solid panels, floor tracks, per-leaf rollers and physics)")
 	quit(0)
 
 

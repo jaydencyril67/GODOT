@@ -1,32 +1,87 @@
-[gd_scene load_steps=27 format=3]
+[gd_scene load_steps=35 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/plot_elite_gate.gd" id="1_elite_gate_script"]
+[ext_resource type="Texture2D" path="res://Textures/Metal/Albedo.jpg" id="2_metal_albedo"]
+[ext_resource type="Texture2D" path="res://Textures/Metal/Metalic.jpg" id="3_metal_metallic"]
+[ext_resource type="Texture2D" path="res://Textures/Metal/Normal.jpg" id="4_metal_normal"]
+[ext_resource type="Texture2D" path="res://Textures/Metal/Roughness.jpg" id="5_metal_roughness"]
+[ext_resource type="Texture2D" path="res://Textures/Metal/Ao.jpg" id="6_metal_ao"]
 
 [sub_resource type="StandardMaterial3D" id="EliteGraphite"]
-albedo_color = Color(0.045, 0.055, 0.068, 1)
-metallic = 0.18
-roughness = 0.46
-
+albedo_color = Color(0.20, 0.24, 0.30, 1)
+albedo_texture = ExtResource("2_metal_albedo")
+metallic = 0.96
+metallic_texture = ExtResource("3_metal_metallic")
+metallic_texture_channel = 4
+roughness = 0.28
+roughness_texture = ExtResource("5_metal_roughness")
+roughness_texture_channel = 4
+normal_enabled = true
+normal_scale = 0.62
+normal_texture = ExtResource("4_metal_normal")
+ao_enabled = true
+ao_texture = ExtResource("6_metal_ao")
+heightmap_enabled = false
 [sub_resource type="StandardMaterial3D" id="EliteRecess"]
-albedo_color = Color(0.018, 0.025, 0.034, 1)
-metallic = 0.1
-roughness = 0.55
-
+albedo_color = Color(0.085, 0.11, 0.15, 1)
+albedo_texture = ExtResource("2_metal_albedo")
+metallic = 0.94
+metallic_texture = ExtResource("3_metal_metallic")
+metallic_texture_channel = 4
+roughness = 0.36
+roughness_texture = ExtResource("5_metal_roughness")
+roughness_texture_channel = 4
+normal_enabled = true
+normal_scale = 0.64
+normal_texture = ExtResource("4_metal_normal")
+ao_enabled = true
+ao_texture = ExtResource("6_metal_ao")
+heightmap_enabled = false
 [sub_resource type="StandardMaterial3D" id="EliteBronze"]
-albedo_color = Color(0.68, 0.47, 0.27, 1)
-metallic = 0.56
-roughness = 0.34
-
+albedo_color = Color(0.72, 0.45, 0.23, 1)
+albedo_texture = ExtResource("2_metal_albedo")
+metallic = 0.93
+metallic_texture = ExtResource("3_metal_metallic")
+metallic_texture_channel = 4
+roughness = 0.25
+roughness_texture = ExtResource("5_metal_roughness")
+roughness_texture_channel = 4
+normal_enabled = true
+normal_scale = 0.58
+normal_texture = ExtResource("4_metal_normal")
+ao_enabled = true
+ao_texture = ExtResource("6_metal_ao")
+heightmap_enabled = false
 [sub_resource type="StandardMaterial3D" id="EliteEdge"]
-albedo_color = Color(0.22, 0.25, 0.28, 1)
-metallic = 0.38
-roughness = 0.39
-
+albedo_color = Color(0.48, 0.54, 0.62, 1)
+albedo_texture = ExtResource("2_metal_albedo")
+metallic = 0.97
+metallic_texture = ExtResource("3_metal_metallic")
+metallic_texture_channel = 4
+roughness = 0.27
+roughness_texture = ExtResource("5_metal_roughness")
+roughness_texture_channel = 4
+normal_enabled = true
+normal_scale = 0.60
+normal_texture = ExtResource("4_metal_normal")
+ao_enabled = true
+ao_texture = ExtResource("6_metal_ao")
+heightmap_enabled = false
 [sub_resource type="StandardMaterial3D" id="EliteHighlight"]
-albedo_color = Color(0.86, 0.76, 0.61, 1)
-metallic = 0.52
-roughness = 0.31
-
+albedo_color = Color(0.91, 0.73, 0.46, 1)
+albedo_texture = ExtResource("2_metal_albedo")
+metallic = 0.94
+metallic_texture = ExtResource("3_metal_metallic")
+metallic_texture_channel = 4
+roughness = 0.22
+roughness_texture = ExtResource("5_metal_roughness")
+roughness_texture_channel = 4
+normal_enabled = true
+normal_scale = 0.56
+normal_texture = ExtResource("4_metal_normal")
+ao_enabled = true
+ao_texture = ExtResource("6_metal_ao")
+heightmap_enabled = false
 [sub_resource type="BoxMesh" id="SolidPanelMesh"]
 material = SubResource("EliteGraphite")
 size = Vector3(3.82, 1.86, 0.16)
@@ -136,6 +191,23 @@ size = Vector3(3.82, 1.86, 0.18)
 [sub_resource type="BoxShape3D" id="EliteGateInteractionShape"]
 size = Vector3(7.5, 2.2, 0.14)
 
+
+[sub_resource type="BoxMesh" id="EliteRollerTrackBedMesh"]
+material = SubResource("EliteGraphite")
+size = Vector3(15.55, 0.07, 0.22)
+
+[sub_resource type="BoxMesh" id="EliteRollerTrackGuideMesh"]
+material = SubResource("EliteEdge")
+size = Vector3(15.55, 0.025, 0.055)
+
+[sub_resource type="CylinderMesh" id="EliteRollingWheelMesh"]
+material = SubResource("EliteGraphite")
+top_radius = 0.085
+bottom_radius = 0.085
+height = 0.08
+radial_segments = 24
+rings = 2
+
 [node name="EliteGate" type="Node3D"]
 script = ExtResource("1_elite_gate_script")
 metadata/gate_type = "elite"
@@ -144,13 +216,28 @@ metadata/gate_default_closed = true
 metadata/gate_interaction_mode = "camera_aimed_within_2_8m"
 metadata/gate_leaf_count = 2
 metadata/gate_visual_design = "solid_architectural_double_leaf_panels_with_framed_relief_fluting_sculpted_scrollwork_and_paired_shield_crest"
-metadata/geometry_only = true
-metadata/textureless = true
-metadata/phase = "step_1_geometry_only"
-metadata/textures_applied = false
-metadata/material = "plain_colour_only_stage_1"
-metadata/pbr_maps = "none_stage_1"
+metadata/geometry_only = false
+metadata/textureless = false
+metadata/phase = "step_2_textured_geometry"
+metadata/textures_applied = true
+metadata/material = "elite_metal_pbr_tinted_scene_materials"
+metadata/pbr_maps = "albedo_metallic_normal_roughness_ambient_occlusion_no_displacement"
 metadata/visual_gaps = false
+metadata/gate_motion_mode = "dual_leaf_horizontal_rolling_slide"
+metadata/gate_track_mode = "continuous_floor_track_with_per_leaf_rollers"
+
+[node name="RollerTrackBase" type="MeshInstance3D" parent="."]
+position = Vector3(0.0, 0.035, 0.31)
+mesh = SubResource("EliteRollerTrackBedMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="RollerTrackGuide" type="MeshInstance3D" parent="."]
+position = Vector3(0.0, 0.0825, 0.31)
+mesh = SubResource("EliteRollerTrackGuideMesh")
+cast_shadow = 1
+gi_mode = 0
+
 
 [node name="LeftLeaf" type="AnimatableBody3D" parent="."]
 position = Vector3(-3.819614, 0.0, 0.0)
@@ -160,6 +247,24 @@ collision_mask = 1
 metadata/leaf_side = "left"
 metadata/leaf_span_metres = 3.82
 metadata/leaf_height_metres = 1.86
+
+[node name="RollerPivot_Outer" type="Node3D" parent="LeftLeaf"]
+position = Vector3(0.88, 0.18, 0.31)
+
+[node name="RollerWheel" type="MeshInstance3D" parent="LeftLeaf/RollerPivot_Outer"]
+rotation = Vector3(1.570796, 0.0, 0.0)
+mesh = SubResource("EliteRollingWheelMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="RollerPivot_Inner" type="Node3D" parent="LeftLeaf"]
+position = Vector3(2.94, 0.18, 0.31)
+
+[node name="RollerWheel" type="MeshInstance3D" parent="LeftLeaf/RollerPivot_Inner"]
+rotation = Vector3(1.570796, 0.0, 0.0)
+mesh = SubResource("EliteRollingWheelMesh")
+cast_shadow = 1
+gi_mode = 0
 
 [node name="SolidPanelSkin" type="MeshInstance3D" parent="LeftLeaf"]
 position = Vector3(1.91, 0.93, 0.0)
@@ -562,6 +667,24 @@ collision_mask = 1
 metadata/leaf_side = "right"
 metadata/leaf_span_metres = 3.82
 metadata/leaf_height_metres = 1.86
+
+[node name="RollerPivot_Outer" type="Node3D" parent="RightLeaf"]
+position = Vector3(0.88, 0.18, 0.31)
+
+[node name="RollerWheel" type="MeshInstance3D" parent="RightLeaf/RollerPivot_Outer"]
+rotation = Vector3(1.570796, 0.0, 0.0)
+mesh = SubResource("EliteRollingWheelMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="RollerPivot_Inner" type="Node3D" parent="RightLeaf"]
+position = Vector3(2.94, 0.18, 0.31)
+
+[node name="RollerWheel" type="MeshInstance3D" parent="RightLeaf/RollerPivot_Inner"]
+rotation = Vector3(1.570796, 0.0, 0.0)
+mesh = SubResource("EliteRollingWheelMesh")
+cast_shadow = 1
+gi_mode = 0
 
 [node name="SolidPanelSkin" type="MeshInstance3D" parent="RightLeaf"]
 position = Vector3(1.91, 0.93, 0.0)

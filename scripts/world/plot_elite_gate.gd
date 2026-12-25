@@ -1,37 +1,64 @@
 extends Node3D
-## Stage 1 Elite gate: authored solid panels and sculpted relief; Stage 2 textures are intentionally postponed.
+## Elite gate: two solid leaves travel horizontally on a floor roller track.
 
-const GATE_ANIMATION_SECONDS := 0.72
-const GATE_OPEN_ANGLE := PI * 0.5
+const GATE_ANIMATION_SECONDS := 0.96
+const GATE_SLIDE_DISTANCE := 3.82
+const ROLLER_RADIUS_METRES := 0.085
 
 @onready var _left_leaf: AnimatableBody3D = $LeftLeaf
 @onready var _right_leaf: AnimatableBody3D = $RightLeaf
 
+var _left_closed_position := Vector3.ZERO
+var _right_closed_position := Vector3.ZERO
+var _left_roller_pivots: Array[Node3D] = []
+var _right_roller_pivots: Array[Node3D] = []
 var _gate_open := false
 var _gate_enabled := true
 var _gate_tween: Tween
 
 
 func _ready() -> void:
-	_left_leaf.quaternion = Quaternion(Vector3.UP, 0.0)
-	_right_leaf.quaternion = Quaternion(Vector3.UP, PI)
+	_left_closed_position = _left_leaf.position
+	_right_closed_position = _right_leaf.position
+	_left_leaf.rotation = Vector3.ZERO
+	_right_leaf.rotation = Vector3(0.0, PI, 0.0)
 	_left_leaf.sync_to_physics = true
 	_right_leaf.sync_to_physics = true
+	_left_roller_pivots = _collect_roller_pivots(_left_leaf)
+	_right_roller_pivots = _collect_roller_pivots(_right_leaf)
 	_gate_open = false
 	set_meta("gate_type", "elite")
-	set_meta("gate_model", "solid_double_leaf_sculpted_architectural_panels_curved_crest_and_relief_scrollwork")
+	set_meta("gate_model", "solid_architectural_double_leaf_sculpted_architectural_panels_curved_crest_and_relief_scrollwork")
 	set_meta("gate_opening_width_metres", 7.639228)
-	set_meta("textures_applied", false)
-	set_meta("geometry_only", true)
-	set_meta("textureless", true)
-	set_meta("gate_material", "plain_colour_stage_1_geometry_materials")
-	set_meta("pbr_maps", "none_stage_1")
+	set_meta("textures_applied", true)
+	set_meta("geometry_only", false)
+	set_meta("textureless", false)
+	set_meta("gate_material", "elite_metal_pbr_tinted_scene_materials")
+	set_meta("pbr_maps", "albedo_metallic_normal_roughness_ambient_occlusion_no_displacement")
+	set_meta("phase", "step_2_textured_geometry")
 	set_meta("gate_default_for_plot", false)
-	set_meta("gate_geometry_stage", "step_1_geometry_only")
-	set_meta("gate_physics_mode", "one_physics_synced_animatable_body_per_leaf")
-	set_meta("gate_animation_interpolation", "shortest_arc_quaternion_slerp")
+	set_meta("gate_geometry_stage", "step_2_textured_geometry")
+	set_meta("gate_motion_mode", "dual_leaf_horizontal_rolling_slide")
+	set_meta("gate_track_mode", "continuous_floor_track_with_per_leaf_rollers")
+	set_meta("gate_physics_mode", "one_physics_synced_animatable_body_per_sliding_leaf")
+	set_meta("gate_animation_interpolation", "smooth_horizontal_position_tween_no_rotation")
 	set_meta("gate_open", false)
 	set_gate_enabled(visible)
+
+
+func _collect_roller_pivots(leaf: AnimatableBody3D) -> Array[Node3D]:
+	var pivots: Array[Node3D] = []
+	for child in leaf.get_children():
+		if child is Node3D and String(child.name).begins_with("RollerPivot_"):
+			pivots.append(child as Node3D)
+	return pivots
+
+
+func _set_roller_roll(pivots: Array[Node3D], angle: float) -> void:
+	for pivot in pivots:
+		var pivot_rotation := pivot.rotation
+		pivot_rotation.z = angle
+		pivot.rotation = pivot_rotation
 
 
 func is_gate_open() -> bool:
@@ -83,16 +110,25 @@ func set_gate_open(should_open: bool, animate: bool = true) -> void:
 	set_meta("gate_open", _gate_open)
 	if is_instance_valid(_gate_tween) and _gate_tween.is_running():
 		_gate_tween.kill()
-	var left_target := Quaternion(Vector3.UP, -GATE_OPEN_ANGLE if should_open else 0.0)
-	var right_target := Quaternion(Vector3.UP, PI + GATE_OPEN_ANGLE if should_open else PI)
+
+	var left_target := _left_closed_position + Vector3(-GATE_SLIDE_DISTANCE if should_open else 0.0, 0.0, 0.0)
+	var right_target := _right_closed_position + Vector3(GATE_SLIDE_DISTANCE if should_open else 0.0, 0.0, 0.0)
+	var roller_target_angle := GATE_SLIDE_DISTANCE / ROLLER_RADIUS_METRES if should_open else 0.0
 	if not animate or not is_inside_tree():
-		_left_leaf.quaternion = left_target
-		_right_leaf.quaternion = right_target
+		_left_leaf.position = left_target
+		_right_leaf.position = right_target
+		_set_roller_roll(_left_roller_pivots, roller_target_angle)
+		_set_roller_roll(_right_roller_pivots, roller_target_angle)
 		return
+
 	_gate_tween = create_tween()
 	_gate_tween.set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
 	_gate_tween.set_parallel(true)
-	_gate_tween.set_trans(Tween.TRANS_SINE)
+	_gate_tween.set_trans(Tween.TRANS_CUBIC)
 	_gate_tween.set_ease(Tween.EASE_IN_OUT)
-	_gate_tween.tween_property(_left_leaf, "quaternion", left_target, GATE_ANIMATION_SECONDS)
-	_gate_tween.tween_property(_right_leaf, "quaternion", right_target, GATE_ANIMATION_SECONDS)
+	_gate_tween.tween_property(_left_leaf, "position", left_target, GATE_ANIMATION_SECONDS)
+	_gate_tween.tween_property(_right_leaf, "position", right_target, GATE_ANIMATION_SECONDS)
+	for roller_pivot in _left_roller_pivots:
+		_gate_tween.tween_property(roller_pivot, "rotation:z", roller_target_angle, GATE_ANIMATION_SECONDS)
+	for roller_pivot in _right_roller_pivots:
+		_gate_tween.tween_property(roller_pivot, "rotation:z", roller_target_angle, GATE_ANIMATION_SECONDS)
