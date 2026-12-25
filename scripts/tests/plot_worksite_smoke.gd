@@ -254,6 +254,8 @@ func _run_test() -> void:
 	if not _check_component_preview(preview_renderer, "FLOOR", "GRASS", "") or not bool(preview_renderer.get_node("PreviewViewportContainer/PreviewViewport/PreviewWorld/PreviewGroundFullPlot").visible):
 		_fail("The Floor section must show the full plot surface as a 2D material preview.")
 		return
+	if not _check_world_ground_preview(preview_renderer, "res://scenes/world/world_grass_material.tres"):
+		return
 	if not floor_selector.visible or gate_selector.visible or gate_select_button.visible or fence_selector.visible or not floor_select_button.visible or fence_select_button.visible:
 		_fail("Only the Floor selector must be visible in the FLOOR section.")
 		return
@@ -270,12 +272,16 @@ func _run_test() -> void:
 	if not _check_component_preview(preview_renderer, "FLOOR", "CONCRETE", "") or str(preview_renderer.get_meta("preview_ground_material_path", "")) != "res://scenes/world/world_concrete_plot_material.tres":
 		_fail("The Concrete preview must reuse the exact material resource used by World plots.")
 		return
+	if not _check_world_ground_preview(preview_renderer, "res://scenes/world/world_concrete_plot_material.tres"):
+		return
 	floor_select_button.pressed.emit()
 	floor_next_button.pressed.emit()
 	if not _check_selector(floor_selector, floor_previous_button, floor_heading, floor_next_button, "INTERLOCK", 2, 3, "Floor"):
 		return
 	if not _check_component_preview(preview_renderer, "FLOOR", "INTERLOCK", "") or str(preview_renderer.get_meta("preview_ground_material_path", "")) != "res://scenes/world/world_interlock_plot_material.tres":
 		_fail("The Interlock preview must reuse the exact material resource used by World plots.")
+		return
+	if not _check_world_ground_preview(preview_renderer, "res://scenes/world/world_interlock_plot_material.tres"):
 		return
 	floor_select_button.pressed.emit()
 	floor_next_button.pressed.emit()
@@ -402,10 +408,54 @@ func _check_component_preview(
 	return true
 
 
+
+func _check_world_ground_preview(preview_renderer: Control, expected_material_path: String) -> bool:
+	const WORLD_PLOTS_SCENE_PATH := "res://scenes/world/world_plots.tscn"
+	var preview_world := preview_renderer.get_node_or_null("PreviewViewportContainer/PreviewViewport/PreviewWorld") as Node3D
+	var preview_ground := preview_world.get_node_or_null("PreviewGroundFullPlot") as Node3D if preview_world != null else null
+	var preview_surface := preview_ground.get_node_or_null("PlotGround") as MeshInstance3D if preview_ground != null else null
+	var world_plots_scene := load(WORLD_PLOTS_SCENE_PATH) as PackedScene
+	var world_plots := world_plots_scene.instantiate() as Node3D if world_plots_scene != null else null
+	var world_plot := world_plots.get_node_or_null("Plot_01") as Node3D if world_plots != null else null
+	var world_surface := world_plot.get_node_or_null("PlotGround") as MeshInstance3D if world_plot != null else null
+	if preview_ground == null or preview_surface == null or world_plot == null or world_surface == null:
+		if world_plots != null:
+			world_plots.free()
+		_fail("The Worksite ground must instance the same authored World plot surface and PlotGround child.")
+		return false
+
+	var preview_plane := preview_surface.mesh as PlaneMesh
+	var world_plane := world_surface.mesh as PlaneMesh
+	var matches_world := (
+		str(preview_renderer.get_meta("preview_ground_scene_path", "")) == "res://scenes/world/world_plot_surface.tscn"
+		and preview_ground.scale.distance_to(world_plot.scale) <= 0.0001
+		and preview_plane != null
+		and world_plane != null
+		and preview_plane.size.distance_to(world_plane.size) <= 0.0001
+		and preview_surface.cast_shadow == world_surface.cast_shadow
+		and preview_surface.gi_mode == world_surface.gi_mode
+	)
+	var expected_material := load(expected_material_path) as StandardMaterial3D
+	if expected_material == null or preview_surface.material_override != expected_material:
+		matches_world = false
+
+	# The live World assigns these same shared resources when a floor finish is
+	# selected. Apply the selected shared resource to this detached test plot so
+	# both render paths can be compared without changing the actual World scene.
+	world_surface.material_override = expected_material
+	if world_surface.material_override != preview_surface.material_override:
+		matches_world = false
+	world_plots.free()
+	if not matches_world:
+		_fail("The %s Worksite ground preview must match the exact World plot scene, instance scale, mesh settings and shared PBR material." % expected_material_path.get_file())
+		return false
+	return true
+
+
 func _check_isolated_fence_preview(preview_renderer: Control, component_name: String) -> bool:
 	var preview_world := preview_renderer.get_node_or_null("PreviewViewportContainer/PreviewViewport/PreviewWorld") as Node3D
 	var model_root := preview_world.get_node_or_null("PreviewModelRoot") as Node3D if preview_world != null else null
-	var full_plot_ground := preview_world.get_node_or_null("PreviewGroundFullPlot") as MeshInstance3D if preview_world != null else null
+	var full_plot_ground := preview_world.get_node_or_null("PreviewGroundFullPlot") as Node3D if preview_world != null else null
 	if model_root == null or full_plot_ground == null:
 		_fail("Fence preview must keep its authored 3D model root and separate ground control.")
 		return false

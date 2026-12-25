@@ -19,6 +19,7 @@ const FLOOR_MATERIALS: Dictionary = {
 	"CONCRETE": "res://scenes/world/world_concrete_plot_material.tres",
 	"INTERLOCK": "res://scenes/world/world_interlock_plot_material.tres"
 }
+const WORLD_PLOT_SURFACE_SCENE := "res://scenes/world/world_plot_surface.tscn"
 
 # The preview is a short, intact run from the north boundary, away from the
 # centered gate opening. It reuses the World scene meshes and their materials.
@@ -31,7 +32,8 @@ const FENCE_PREVIEW_NORTH_Z := 55.05
 @onready var _viewport_container: SubViewportContainer = $PreviewViewportContainer
 @onready var _viewport: SubViewport = $PreviewViewportContainer/PreviewViewport
 @onready var _camera: Camera3D = $PreviewViewportContainer/PreviewViewport/PreviewWorld/PreviewCamera
-@onready var _ground_full_plot: MeshInstance3D = $PreviewViewportContainer/PreviewViewport/PreviewWorld/PreviewGroundFullPlot
+@onready var _ground_full_plot: Node3D = $PreviewViewportContainer/PreviewViewport/PreviewWorld/PreviewGroundFullPlot
+@onready var _ground_full_plot_surface: MeshInstance3D = $PreviewViewportContainer/PreviewViewport/PreviewWorld/PreviewGroundFullPlot/PlotGround
 @onready var _ground_gate_pad: MeshInstance3D = $PreviewViewportContainer/PreviewViewport/PreviewWorld/PreviewGroundGatePad
 @onready var _model_root: Node3D = $PreviewViewportContainer/PreviewViewport/PreviewWorld/PreviewModelRoot
 @onready var _component_label: Label = $PreviewComponentLabel
@@ -49,6 +51,8 @@ func _ready() -> void:
 	_viewport_container.resized.connect(_on_preview_resized)
 	set_meta("preview_renderer", "authored_subviewport_2d")
 	set_meta("preview_uses_world_scene_assets", true)
+	set_meta("preview_ground_scene_path", WORLD_PLOT_SURFACE_SCENE)
+	set_meta("preview_ground_scale_matches_world_plot", true)
 	show_component_preview("FENCE", "Wood", "GRASS")
 
 
@@ -142,7 +146,7 @@ func _apply_floor_material(floor_surface_name: String) -> void:
 	if floor_material == null:
 		_show_preview_error("Ground material unavailable")
 		return
-	_ground_full_plot.material_override = floor_material
+	_ground_full_plot_surface.material_override = floor_material
 	_ground_gate_pad.material_override = floor_material
 	_loaded_floor_material_path = material_path
 
@@ -175,7 +179,7 @@ func _prepare_fence_preview(fence_root: Node3D, fence_type: String) -> void:
 	# The authored World assets describe a complete plot perimeter. For the
 	# worksite card, keep one representative north-side run only, so the preview
 	# shows the fence itself rather than a top-down/full-plot composition.
-	for node in fence_root.find_children("*", "", true, false):
+	for node in fence_root.find_children("*", "Node3D", true, false):
 		if node is MultiMeshInstance3D:
 			var side_instance := node as MultiMeshInstance3D
 			if side_instance.name.begins_with(FENCE_PREVIEW_SIDE):
