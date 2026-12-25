@@ -274,10 +274,30 @@ func _trim_glass_pavement_preview(pavement_instance: MultiMeshInstance3D) -> voi
 
 	# The glass fence owns a narrow concrete footing beneath each side. Keep
 	# only the north-west footing slab, resized to the same 15m preview span.
+	var source_buffer := source_multimesh.buffer
+	var transform_stride := 12
+	if source_multimesh.use_colors:
+		transform_stride += 4
+	if source_multimesh.use_custom_data:
+		transform_stride += 4
+	if source_buffer.size() < source_multimesh.instance_count * transform_stride:
+		pavement_instance.visible = false
+		return
 	for instance_index in range(source_multimesh.instance_count):
-		var source_transform := source_multimesh.get_instance_transform(instance_index)
-		if source_transform.origin.z >= 0.0 or source_transform.origin.x > 0.0:
+		var buffer_offset := instance_index * transform_stride
+		var source_origin := Vector3(
+			source_buffer[buffer_offset + 3],
+			source_buffer[buffer_offset + 7],
+			source_buffer[buffer_offset + 11]
+		)
+		if source_origin.z >= 0.0 or source_origin.x > 0.0:
 			continue
+		var source_basis := Basis(
+			Vector3(source_buffer[buffer_offset], source_buffer[buffer_offset + 4], source_buffer[buffer_offset + 8]),
+			Vector3(source_buffer[buffer_offset + 1], source_buffer[buffer_offset + 5], source_buffer[buffer_offset + 9]),
+			Vector3(source_buffer[buffer_offset + 2], source_buffer[buffer_offset + 6], source_buffer[buffer_offset + 10])
+		)
+		var source_transform := Transform3D(source_basis, source_origin)
 		var preview_multimesh := source_multimesh.duplicate(true) as MultiMesh
 		var preview_transform := source_transform
 		var preview_basis := preview_transform.basis
