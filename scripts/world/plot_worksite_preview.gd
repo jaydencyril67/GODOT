@@ -108,12 +108,12 @@ func _apply_closed_gate_pose(gate_root: Node3D, gate_type: String) -> void:
 			if right_leaf != null:
 				right_leaf.rotation = Vector3(0.0, PI, 0.0)
 		"Premium":
-			var single_panel := gate_root.get_node_or_null("GatePanel") as Node3D
+			var single_panel := gate_root.get_node_or_null("RollingAssembly/GatePanel") as Node3D
 			if single_panel != null:
 				single_panel.rotation = Vector3.ZERO
 		"Elite":
-			var elite_left_leaf := gate_root.get_node_or_null("LeftLeaf") as Node3D
-			var elite_right_leaf := gate_root.get_node_or_null("RightLeaf") as Node3D
+			var elite_left_leaf := gate_root.get_node_or_null("RollingAssembly/LeftLeaf") as Node3D
+			var elite_right_leaf := gate_root.get_node_or_null("RollingAssembly/RightLeaf") as Node3D
 			if elite_left_leaf != null:
 				elite_left_leaf.rotation = Vector3.ZERO
 			if elite_right_leaf != null:
