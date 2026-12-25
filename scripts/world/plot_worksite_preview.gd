@@ -20,6 +20,14 @@ const FLOOR_MATERIALS: Dictionary = {
 	"INTERLOCK": "res://scenes/world/world_interlock_plot_material.tres"
 }
 
+# The preview is a short, intact run from the north boundary, away from the
+# centered gate opening. It reuses the World scene meshes and their materials.
+const FENCE_PREVIEW_SIDE := "North"
+const FENCE_PREVIEW_CENTER := -14.0
+const FENCE_PREVIEW_LENGTH := 15.0
+const FENCE_PREVIEW_HALF_LENGTH := FENCE_PREVIEW_LENGTH * 0.5
+const FENCE_PREVIEW_NORTH_Z := 55.05
+
 @onready var _viewport_container: SubViewportContainer = $PreviewViewportContainer
 @onready var _viewport: SubViewport = $PreviewViewportContainer/PreviewViewport
 @onready var _camera: Camera3D = $PreviewViewportContainer/PreviewViewport/PreviewWorld/PreviewCamera
@@ -65,7 +73,7 @@ func show_component_preview(section_name: String, component_name: String, floor_
 	_status_label.visible = false
 	_status_label.text = ""
 	_apply_floor_material(safe_floor)
-	_ground_full_plot.visible = safe_section == "FENCE" or safe_section == "FLOOR"
+	_ground_full_plot.visible = safe_section == "FLOOR"
 	_ground_gate_pad.visible = safe_section == "GATE"
 	_clear_preview_model()
 	if not scene_path.is_empty():
@@ -79,7 +87,9 @@ func show_component_preview(section_name: String, component_name: String, floor_
 				_show_preview_error("This component has no 3D scene root")
 			else:
 				_prepare_preview_tree(preview_instance)
-				if safe_section == "GATE":
+				if safe_section == "FENCE":
+					_prepare_fence_preview(preview_instance as Node3D, safe_component)
+				elif safe_section == "GATE":
 					_apply_closed_gate_pose(preview_instance as Node3D, safe_component)
 				_model_root.add_child(preview_instance)
 
@@ -90,6 +100,10 @@ func show_component_preview(section_name: String, component_name: String, floor_
 	set_meta("preview_component", safe_component)
 	set_meta("preview_floor_surface", safe_floor)
 	set_meta("preview_scene_path", scene_path)
+	set_meta("preview_fence_isolated", safe_section == "FENCE" and _model_root.get_child_count() == 1)
+	set_meta("preview_fence_side", FENCE_PREVIEW_SIDE if safe_section == "FENCE" else "")
+	set_meta("preview_fence_segment_length", FENCE_PREVIEW_LENGTH if safe_section == "FENCE" else 0.0)
+	set_meta("preview_fence_ground_visible", _ground_full_plot.visible if safe_section == "FENCE" else false)
 	var required_material_path := str(FLOOR_MATERIALS.get(safe_floor, ""))
 	set_meta("preview_ground_material_path", required_material_path)
 	var component_loaded := scene_path.is_empty() or _model_root.get_child_count() > 0
@@ -157,6 +171,73 @@ func _prepare_preview_tree(node: Node) -> void:
 		_prepare_preview_tree(child)
 
 
+func _prepare_fence_preview(fence_root: Node3D, fence_type: String) -> void:
+	# The authored World assets describe a complete plot perimeter. For the
+	# worksite card, keep one representative north-side run only, so the preview
+	# shows the fence itself rather than a top-down/full-plot composition.
+	for node in fence_root.find_children("*", "", true, false):
+		if node is MultiMeshInstance3D:
+			var side_instance := node as MultiMeshInstance3D
+			if side_instance.name.begins_with(FENCE_PREVIEW_SIDE):
+				_trim_fence_multimesh(side_instance)
+			else:
+				side_instance.visible = false
+		elif node is MeshInstance3D:
+			var mesh_instance := node as MeshInstance3D
+			var is_brick_run := fence_type == "Bricks" and mesh_instance.name in ["NorthWallLeft", "NorthBeltLeft", "NorthCopingLeft"]
+			mesh_instance.visible = is_brick_run
+			if is_brick_run:
+				_shorten_brick_preview_piece(mesh_instance)
+		elif node is StaticBody3D:
+			node.visible = false
+		elif node.name == "DesignNotes":
+			node.visible = false
+
+	# Move the selected World-side run to the preview origin without changing
+	# its authored scale, materials, spacing or component proportions.
+	fence_root.position += Vector3(-FENCE_PREVIEW_CENTER, 0.0, FENCE_PREVIEW_NORTH_Z)
+
+
+func _trim_fence_multimesh(fence_instance: MultiMeshInstance3D) -> void:
+	var source_multimesh := fence_instance.multimesh
+	if source_multimesh == null:
+		fence_instance.visible = false
+		return
+
+	var selected_transforms: Array[Transform3D] = []
+	for instance_index in range(source_multimesh.instance_count):
+		var instance_transform := source_multimesh.get_instance_transform(instance_index)
+		if absf(instance_transform.origin.x - FENCE_PREVIEW_CENTER) <= FENCE_PREVIEW_HALF_LENGTH:
+			selected_transforms.append(instance_transform)
+
+	if selected_transforms.is_empty():
+		fence_instance.visible = false
+		return
+
+	# Duplicate the resource before reducing its instance count. The live World
+	# scene keeps its complete perimeter MultiMesh untouched.
+	var preview_multimesh := source_multimesh.duplicate(true) as MultiMesh
+	preview_multimesh.instance_count = selected_transforms.size()
+	preview_multimesh.visible_instance_count = selected_transforms.size()
+	for index in range(selected_transforms.size()):
+		preview_multimesh.set_instance_transform(index, selected_transforms[index])
+	fence_instance.multimesh = preview_multimesh
+	fence_instance.visible = true
+
+
+func _shorten_brick_preview_piece(mesh_instance: MeshInstance3D) -> void:
+	# The brick perimeter uses long BoxMesh wall/coping runs. Resize only the
+	# preview's duplicated meshes to the same section length as the other fences.
+	var source_box := mesh_instance.mesh as BoxMesh
+	if source_box == null:
+		mesh_instance.visible = false
+		return
+	var preview_box := source_box.duplicate(true) as BoxMesh
+	preview_box.size.x = FENCE_PREVIEW_LENGTH
+	mesh_instance.mesh = preview_box
+	mesh_instance.position.x = FENCE_PREVIEW_CENTER
+
+
 func _configure_camera(section_name: String) -> void:
 	var preview_size := _viewport_container.size
 	var aspect := 1.0
@@ -170,10 +251,10 @@ func _configure_camera(section_name: String) -> void:
 	var camera_distance := 75.0
 	match section_name:
 		"FENCE":
-			target = Vector3(0.0, 0.85, 0.0)
-			direction = Vector3(0.72, 1.15, 1.0).normalized()
-			camera_distance = 58.0
-			_camera.size = maxf(122.0, 138.0 / aspect)
+			target = Vector3(0.0, 1.0, 0.0)
+			direction = Vector3(0.62, 0.76, 1.0).normalized()
+			camera_distance = 24.0
+			_camera.size = maxf(17.0, 19.0 / aspect)
 		"GATE":
 			target = Vector3(0.0, 0.96, 0.0)
 			direction = Vector3(0.14, 0.31, 1.0).normalized()
@@ -197,7 +278,7 @@ func _on_preview_resized() -> void:
 func _get_preview_caption(section_name: String, component_name: String) -> String:
 	match section_name:
 		"FENCE":
-			return "FULL PLOT PERIMETER  •  %s" % component_name.to_upper()
+			return "FENCE SECTION  •  %s" % component_name.to_upper()
 		"GATE":
 			return "GATE OPENING DETAIL  •  %s" % component_name.to_upper()
 		"FLOOR":
