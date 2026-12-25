@@ -201,6 +201,9 @@ func _run_test() -> void:
 	gate_next_button.pressed.emit()
 	if not _check_selector(gate_selector, gate_previous_button, gate_heading, gate_next_button, "Elite", 3, 4, "Gate"):
 		return
+	if str(page.get_meta("active_gate_type", "")) != "Elite" or int(page.get_meta("active_gate_type_index", -1)) != 3:
+		_fail("The Elite selector must publish its active name and index before selection.")
+		return
 	if gate_select_button.disabled or not bool(page.get_meta("active_gate_selection_available", false)):
 		_fail("The completed Elite geometry gate must be available for selection.")
 		return
