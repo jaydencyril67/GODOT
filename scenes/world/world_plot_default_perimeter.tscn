@@ -1,0 +1,15 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/world/world_plot_fence_geometry.tscn" id="1_fence"]
+[ext_resource type="PackedScene" path="res://scenes/world/wood_gate_step_1.tscn" id="2_gate"]
+
+[node name="WorldPlotDefaultPerimeter" instance=ExtResource("1_fence")]
+
+[node name="NorthWoodGate" parent="." instance=ExtResource("2_gate")]
+position = Vector3(0.0, 0.0, -55.050678)
+metadata/gate_side = "north"
+
+[node name="SouthWoodGate" parent="." instance=ExtResource("2_gate")]
+position = Vector3(0.0, 0.0, 55.050678)
+rotation = Vector3(0.0, 3.14159265358979, 0.0)
+metadata/gate_side = "south"
