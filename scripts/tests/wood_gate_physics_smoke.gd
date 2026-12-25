@@ -356,11 +356,12 @@ func _run() -> void:
 			if material == null:
 				_fail("Every Premium surface must use an authored StandardMaterial3D.")
 				return
-			if material.albedo_texture != null and material.albedo_texture.resource_path != PREMIUM_METAL_TEXTURES[0]:
-				_fail("Premium surfaces may only use the current Metal albedo texture when an albedo map is present.")
-				return
-			if material.albedo_texture == null and material.albedo_color.get_luminance() < 0.65:
-				_fail("Premium untextured accent tints must remain bright silver/platinum rather than dark.")
+			if material.resource_name == "PremiumCurvedSilverScrollwork":
+				if material.albedo_texture != null or material.albedo_color.r < 0.85 or material.albedo_color.b < 0.90:
+					_fail("Only Premium's curved scrollwork may use the bright silver replacement tint.")
+					return
+			elif material.albedo_texture == null or material.albedo_texture.resource_path != PREMIUM_METAL_TEXTURES[0]:
+				_fail("Premium structural and body surfaces must retain their original Metal albedo texture.")
 				return
 			if material.metallic_texture == null or material.metallic_texture.resource_path != PREMIUM_METAL_TEXTURES[1] or not material.normal_enabled or material.normal_texture == null or material.normal_texture.resource_path != PREMIUM_METAL_TEXTURES[2] or material.roughness_texture == null or material.roughness_texture.resource_path != PREMIUM_METAL_TEXTURES[3] or not material.ao_enabled or material.ao_texture == null or material.ao_texture.resource_path != PREMIUM_METAL_TEXTURES[4] or material.heightmap_enabled:
 				_fail("Every Premium material must use the full current five-map metal PBR set with displacement disabled.")
@@ -498,11 +499,14 @@ func _run() -> void:
 			if material == null:
 				_fail("Every Elite surface must use an authored StandardMaterial3D.")
 				return
-			if material.albedo_texture == null:
+			if material.resource_name == "EliteCurvedGoldInlay":
 				elite_metal_surface_count += 1
-				if material.albedo_color.get_luminance() < 0.55 or material.metallic_texture == null or material.metallic_texture.resource_path != ELITE_METAL_TEXTURES[1] or not material.normal_enabled or material.normal_texture == null or material.normal_texture.resource_path != ELITE_METAL_TEXTURES[2] or material.roughness_texture == null or material.roughness_texture.resource_path != ELITE_METAL_TEXTURES[3] or not material.ao_enabled or material.ao_texture == null or material.ao_texture.resource_path != ELITE_METAL_TEXTURES[4] or material.heightmap_enabled:
-					_fail("Elite untextured albedo accents must be bright gold while retaining the full Metal PBR detail maps.")
+				if material.albedo_texture != null or material.albedo_color.r < 0.90 or material.albedo_color.g < 0.60 or material.metallic_texture == null or material.metallic_texture.resource_path != ELITE_METAL_TEXTURES[1] or not material.normal_enabled or material.normal_texture == null or material.normal_texture.resource_path != ELITE_METAL_TEXTURES[2] or material.roughness_texture == null or material.roughness_texture.resource_path != ELITE_METAL_TEXTURES[3] or not material.ao_enabled or material.ao_texture == null or material.ao_texture.resource_path != ELITE_METAL_TEXTURES[4] or material.heightmap_enabled:
+					_fail("Only Elite's curved diamond inlays may use the bright gold replacement tint with full Metal PBR detail maps.")
 					return
+			elif material.albedo_texture == null:
+				_fail("Elite structural metal must retain its original Metal albedo texture.")
+				return
 			elif material.albedo_texture.resource_path == ELITE_GLASS_TEXTURES[0]:
 				elite_glass_surface_count += 1
 				if material.normal_texture == null or material.normal_texture.resource_path != ELITE_GLASS_TEXTURES[1] or material.roughness_texture == null or material.roughness_texture.resource_path != ELITE_GLASS_TEXTURES[2] or material.ao_texture == null or material.ao_texture.resource_path != ELITE_GLASS_TEXTURES[3] or material.heightmap_enabled:
