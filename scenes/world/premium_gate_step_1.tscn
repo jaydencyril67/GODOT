@@ -83,25 +83,6 @@ uv1_scale = Vector3(2.4, 2.4, 2.4)
 uv1_triplanar = true
 uv1_world_triplanar = true
 
-[sub_resource type="StandardMaterial3D" id="PremiumCurvedSilver"]
-resource_name = "PremiumCurvedSilverScrollwork"
-albedo_color = Color(0.94, 0.97, 1.0, 1)
-metallic = 0.68
-metallic_texture = ExtResource("3_metal_metallic")
-metallic_texture_channel = 4
-roughness = 0.24
-roughness_texture = ExtResource("5_metal_roughness")
-roughness_texture_channel = 4
-normal_enabled = true
-normal_scale = 0.52
-normal_texture = ExtResource("4_metal_normal")
-ao_enabled = true
-ao_texture = ExtResource("6_metal_ao")
-heightmap_enabled = false
-uv1_scale = Vector3(2.4, 2.4, 2.4)
-uv1_triplanar = true
-uv1_world_triplanar = true
-
 [sub_resource type="BoxMesh" id="SolidPanelMesh"]
 material = SubResource("PremiumGraphite")
 size = Vector3(7.639228, 1.86, 0.16)
@@ -147,7 +128,7 @@ material = SubResource("PremiumSteel")
 size = Vector3(0.12, 0.28, 0.08)
 
 [sub_resource type="CylinderMesh" id="SweepRodMesh"]
-material = SubResource("PremiumCurvedSilver")
+material = SubResource("PremiumChampagne")
 top_radius = 0.030
 bottom_radius = 0.030
 height = 0.17
@@ -155,7 +136,7 @@ radial_segments = 14
 rings = 2
 
 [sub_resource type="CylinderMesh" id="ContourRodMesh"]
-material = SubResource("PremiumCurvedSilver")
+material = SubResource("PremiumSatin")
 top_radius = 0.011
 bottom_radius = 0.011
 height = 0.17
