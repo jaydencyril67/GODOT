@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cym3qyvojuk2j"
-path="res://.godot/imported/Displacement.jpg-ff94a7566b69ebe5fdc15e3b5dfb3747.ctex"
+uid="uid://b26hmewfdce5b"
+path="res://.godot/imported/Normal4.jpg-e85db349af79c3d2cf900b3000e88737.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://Textures/Wood/Displacement.jpg"
-dest_files=["res://.godot/imported/Displacement.jpg-ff94a7566b69ebe5fdc15e3b5dfb3747.ctex"]
+source_file="res://Textures/Wood/Normal4.jpg"
+dest_files=["res://.godot/imported/Normal4.jpg-e85db349af79c3d2cf900b3000e88737.ctex"]
 
 [params]
 
