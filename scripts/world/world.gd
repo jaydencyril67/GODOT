@@ -193,7 +193,7 @@ func _ready() -> void:
 	world_plots.set_meta("plot_grid_rows", WORLD_PLOT_ROWS)
 
 	_report_world_loading_progress(0.10, "Loading the default Wood perimeter assembly...")
-	var default_perimeter_scene := await _load_world_variant_scene(DEFAULT_PLOT_PERIMETER_SCENE_PATH)
+	var default_perimeter_scene := await _load_world_variant_scene(DEFAULT_PLOT_PERIMETER_SCENE_PATH, 0.10, 0.20, "Loading the default Wood geometry...")
 	if default_perimeter_scene == null:
 		push_error("[World] The authored default Wood perimeter assembly could not be loaded.")
 		set_meta("world_initialization_state", "failed")
@@ -238,7 +238,7 @@ func _ready() -> void:
 		world_fences.add_child(perimeter)
 		var fraction := float(plot_index + 1) / float(WORLD_PLOT_COUNT)
 		_report_world_loading_progress(
-			0.10 + fraction * 0.48,
+			0.20 + fraction * 0.40,
 			"Building default Wood perimeters (%d/%d)..." % [plot_index + 1, WORLD_PLOT_COUNT]
 		)
 		await get_tree().process_frame
@@ -894,7 +894,12 @@ func _begin_world_variant_load(scene_path: String) -> void:
 		push_error("[World] Could not start background loading for %s (error %d)." % [scene_path, request_error])
 
 
-func _load_world_variant_scene(scene_path: String) -> PackedScene:
+func _load_world_variant_scene(
+	scene_path: String,
+	progress_start: float = -1.0,
+	progress_end: float = -1.0,
+	progress_status: String = ""
+) -> PackedScene:
 	if scene_path.is_empty():
 		return null
 	if _loaded_world_variant_scenes.has(scene_path):
@@ -903,6 +908,12 @@ func _load_world_variant_scene(scene_path: String) -> PackedScene:
 	var progress: Array = []
 	while true:
 		var status := ResourceLoader.load_threaded_get_status(scene_path, progress)
+		if not progress_status.is_empty() and progress_start >= 0.0 and progress_end >= progress_start:
+			var resource_fraction := float(progress[0]) if not progress.is_empty() else 0.0
+			_report_world_loading_progress(
+				lerpf(progress_start, progress_end, clampf(resource_fraction, 0.0, 1.0)),
+				progress_status
+			)
 		if status == ResourceLoader.THREAD_LOAD_LOADED:
 			var packed_scene := ResourceLoader.load_threaded_get(scene_path) as PackedScene
 			if packed_scene != null:
