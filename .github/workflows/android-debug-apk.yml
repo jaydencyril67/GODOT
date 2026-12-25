@@ -186,7 +186,7 @@ jobs:
 
       - name: Configure selected Android architecture
         env:
-          SELECTED_ARCHITECTURE: ${{ inputs.architecture }}
+          SELECTED_ARCHITECTURE: ${{ inputs.architecture || 'arm64' }}
         shell: bash
         run: |
           set -euo pipefail
@@ -230,10 +230,10 @@ jobs:
             echo "::error::The Android export preset is missing."
             exit 1
           }
-          if [[ "${{ inputs.architecture }}" == "arm64" ]]; then
+          if [[ "${{ inputs.architecture || 'arm64' }}" == "arm64" ]]; then
             grep -Fqx 'architectures/armeabi-v7a=false' export_presets.cfg
             grep -Fqx 'architectures/arm64-v8a=true' export_presets.cfg
-          elif [[ "${{ inputs.architecture }}" == "arm32" ]]; then
+          elif [[ "${{ inputs.architecture || 'arm64' }}" == "arm32" ]]; then
             grep -Fqx 'architectures/armeabi-v7a=true' export_presets.cfg
             grep -Fqx 'architectures/arm64-v8a=false' export_presets.cfg
           else
@@ -377,7 +377,7 @@ jobs:
             exit 1
           fi
 
-          if [[ "${{ inputs.architecture }}" == "arm64" ]]; then
+          if [[ "${{ inputs.architecture || 'arm64' }}" == "arm64" ]]; then
             unzip -Z1 "$APK" | grep -q '^lib/arm64-v8a/' || {
               echo "::error::APK is missing ARM64 native libraries."
               exit 1
@@ -397,7 +397,7 @@ jobs:
             fi
           fi
 
-          echo "APK validation passed for selected architecture: ${{ inputs.architecture }}."
+          echo "APK validation passed for selected architecture: ${{ inputs.architecture || 'arm64' }}."
 
       - name: Prepare release APK and SHA-256 checksum
         env:
@@ -407,13 +407,13 @@ jobs:
           cp build/DigitalWorldHQ-debug.apk DigitalWorldHQ.apk
           test -s DigitalWorldHQ.apk
           sha256sum DigitalWorldHQ.apk > DigitalWorldHQ.apk.sha256
-          echo "Prepared DigitalWorldHQ.apk for version $APP_VERSION (${{ inputs.architecture }})."
+          echo "Prepared DigitalWorldHQ.apk for version $APP_VERSION (${{ inputs.architecture || 'arm64' }})."
           ls -lh DigitalWorldHQ.apk DigitalWorldHQ.apk.sha256
 
       - name: Upload release build artifact
         uses: actions/upload-artifact@v4
         with:
-          name: digitalworld-hq-v${{ steps.version.outputs.app_version }}-${{ inputs.architecture }}-release-apk
+          name: digitalworld-hq-v${{ steps.version.outputs.app_version }}-${{ inputs.architecture || 'arm64' }}-release-apk
           path: |
             DigitalWorldHQ.apk
             DigitalWorldHQ.apk.sha256
