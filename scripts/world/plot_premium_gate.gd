@@ -20,7 +20,7 @@ func _ready() -> void:
 	_gate_open = false
 	set_meta("gate_type", "premium")
 	set_meta("gate_model", "solid_graphite_metal_double_leaf_sculpted_twin_scrollwork_diamond_medallion")
-	 set_meta("gate_opening_width_metres", 7.639228)
+	set_meta("gate_opening_width_metres", 7.639228)
 	set_meta("textures_applied", true)
 	set_meta("geometry_only", false)
 	set_meta("textureless", false)

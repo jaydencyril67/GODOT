@@ -1,6 +1,13 @@
 extends SceneTree
 
 const STANDARD_GATE_METAL_MATERIAL := "res://scenes/world/world_metal_fence_material.tres"
+const PREMIUM_METAL_TEXTURES := [
+	"res://Textures/Metal/Albedo.jpg",
+	"res://Textures/Metal/Metalic.jpg",
+	"res://Textures/Metal/Normal.jpg",
+	"res://Textures/Metal/Roughness.jpg",
+	"res://Textures/Metal/Ao.jpg"
+]
 ## Regression coverage for the authored wooden gate visuals and moving physics.
 
 const GATE_SCENE := "res://scenes/world/wood_gate_step_1.tscn"
@@ -291,13 +298,6 @@ func _run() -> void:
 	root.add_child(premium_gate)
 	await process_frame
 	await physics_frame
-	const PREMIUM_METAL_TEXTURES := [
-		"res://Textures/Metal/Albedo.jpg",
-		"res://Textures/Metal/Metalic.jpg",
-		"res://Textures/Metal/Normal.jpg",
-		"res://Textures/Metal/Roughness.jpg",
-		"res://Textures/Metal/Ao.jpg"
-	]
 	var premium_source := FileAccess.get_file_as_string("res://scenes/world/premium_gate_step_1.tscn")
 	if premium_source.is_empty() or not premium_source.contains('metadata/phase = "step_2_textured_geometry"') or not premium_source.contains("metadata/textures_applied = true") or premium_source.contains("Displacement") or premium_source.contains("heightmap_texture"):
 		_fail("Premium must be a fully textured Stage 2 gate using the current Metal PBR maps without displacement.")
