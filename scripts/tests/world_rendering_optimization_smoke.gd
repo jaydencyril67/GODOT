@@ -7,10 +7,11 @@ const METAL_FENCE_STEP_1 := "res://scenes/world/metal_fence_step_1.tscn"
 const METAL_FENCE_WORLD_BATCH := "res://scenes/world/world_plot_metal_fence_geometry.tscn"
 const METAL_FENCE_MATERIAL := "res://scenes/world/world_metal_fence_material.tres"
 const METAL_TEXTURES := [
-	"res://Textures/Metal/MetalPlates002_1K-JPG_Color.jpg",
-	"res://Textures/Metal/MetalPlates002_1K-JPG_Metalness.jpg",
-	"res://Textures/Metal/MetalPlates002_1K-JPG_NormalGL.jpg",
-	"res://Textures/Metal/MetalPlates002_1K-JPG_Roughness.jpg"
+	"res://Textures/Metal/Albedo.jpg",
+	"res://Textures/Metal/Metalic.jpg",
+	"res://Textures/Metal/Normal.jpg",
+	"res://Textures/Metal/Roughness.jpg",
+	"res://Textures/Metal/Ao.jpg"
 ]
 const FENCE_BRICK_MATERIALS := [
 	"res://scenes/world/world_brick_fence_north_south_material.tres",
@@ -335,10 +336,10 @@ func _run() -> void:
 		return
 	brick_instance.free()
 
-	# Step 2 Metal: authored square-bar geometry with the project's MetalPlates002 PBR maps.
+	# Step 2 Metal: authored square-bar geometry with the project's shared Metal PBR PBR maps.
 	var metal_material_source := FileAccess.get_file_as_string(METAL_FENCE_MATERIAL)
 	if metal_material_source.is_empty() or metal_material_source.contains("Metal052A") or metal_material_source.contains("Displacement") or metal_material_source.contains("heightmap_texture") or not metal_material_source.contains("heightmap_enabled = false"):
-		_fail("The MetalPlates002 fence material must explicitly use the new texture set without assigning displacement.")
+		_fail("The shared Metal PBR fence material must explicitly use the new texture set without assigning displacement.")
 		return
 	for texture_path in METAL_TEXTURES:
 		if not metal_material_source.contains(texture_path):
@@ -346,24 +347,27 @@ func _run() -> void:
 			return
 	for texture_path in METAL_TEXTURES:
 		if not FileAccess.file_exists(texture_path):
-			_fail("A required MetalPlates002 texture file is missing: " + texture_path)
+			_fail("A required shared Metal PBR texture file is missing: " + texture_path)
 			return
 		var texture_resource := load(texture_path) as Texture2D
 		if texture_resource == null:
-			_fail("A required MetalPlates002 texture could not be imported or loaded: " + texture_path)
+			_fail("A required shared Metal PBR texture could not be imported or loaded: " + texture_path)
 			return
 	var metal_material := load(METAL_FENCE_MATERIAL) as StandardMaterial3D
 	if metal_material == null or metal_material.albedo_texture == null or metal_material.albedo_texture.resource_path != METAL_TEXTURES[0]:
-		_fail("The MetalPlates002 color map is not assigned to the shared metal fence material.")
+		_fail("The shared Metal PBR color map is not assigned to the shared metal fence material.")
 		return
 	if metal_material.metallic_texture == null or metal_material.metallic_texture.resource_path != METAL_TEXTURES[1] or not is_equal_approx(metal_material.metallic, 1.0):
-		_fail("The MetalPlates002 metalness map is not assigned or the fence is no longer metallic.")
+		_fail("The shared Metal PBR metalness map is not assigned or the fence is no longer metallic.")
 		return
 	if not metal_material.normal_enabled or metal_material.normal_texture == null or metal_material.normal_texture.resource_path != METAL_TEXTURES[2]:
-		_fail("The MetalPlates002 normal map is not assigned and enabled.")
+		_fail("The shared Metal PBR normal map is not assigned and enabled.")
+		return
+	if not metal_material.ao_enabled or metal_material.ao_texture == null or metal_material.ao_texture.resource_path != METAL_TEXTURES[4]:
+		_fail("The shared Metal PBR ambient-occlusion map is not assigned and enabled.")
 		return
 	if metal_material.roughness_texture == null or metal_material.roughness_texture.resource_path != METAL_TEXTURES[3] or metal_material.heightmap_enabled or metal_material.heightmap_texture != null or not is_equal_approx(metal_material.roughness, 1.0) or not metal_material.uv1_triplanar or not metal_material.uv1_world_triplanar or not metal_material.uv1_scale.is_equal_approx(Vector3(3.0, 3.0, 3.0)):
-		_fail("The MetalPlates002 roughness map must be assigned and height/parallax mapping must remain disabled for the thin bars.")
+		_fail("The shared Metal PBR roughness map must be assigned and height/parallax mapping must remain disabled for the thin bars.")
 		return
 	var metal_prototype_source := FileAccess.get_file_as_string(METAL_FENCE_STEP_1)
 	if metal_prototype_source.is_empty() or not metal_prototype_source.contains('metadata/phase = "step_2_textured_geometry"') or not metal_prototype_source.contains("metadata/vertical_bar_count = 24") or not metal_prototype_source.contains("metadata/support_rail_count = 2") or metal_prototype_source.contains("Texture2D"):

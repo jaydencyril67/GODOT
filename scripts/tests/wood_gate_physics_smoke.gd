@@ -1,4 +1,6 @@
 extends SceneTree
+
+const STANDARD_GATE_METAL_MATERIAL := "res://scenes/world/world_metal_fence_material.tres"
 ## Regression coverage for the authored wooden gate visuals and moving physics.
 
 const GATE_SCENE := "res://scenes/world/wood_gate_step_1.tscn"
@@ -174,8 +176,8 @@ func _run() -> void:
 	await process_frame
 	await physics_frame
 
-	if str(standard_gate.get_meta("gate_type", "")) != "standard" or not bool(standard_gate.get_meta("geometry_only", false)):
-		_fail("The Standard gate must identify itself as textureless geometry-only Stage 1 content.")
+	if str(standard_gate.get_meta("gate_type", "")) != "standard" or bool(standard_gate.get_meta("geometry_only", true)) or bool(standard_gate.get_meta("textureless", true)) or str(standard_gate.get_meta("phase", "")) != "step_2_textured_geometry" or str(standard_gate.get_meta("material", "")) != STANDARD_GATE_METAL_MATERIAL:
+		_fail("The Standard gate must identify itself as Stage 2 geometry using the shared metal PBR material.")
 		return
 	var standard_geometry := standard_gate.find_children("*", "GeometryInstance3D", true, false)
 	if standard_geometry.size() < 40:
@@ -184,7 +186,7 @@ func _run() -> void:
 	for geometry_value in standard_geometry:
 		var geometry := geometry_value as GeometryInstance3D
 		if geometry.material_override != null:
-			_fail("The Standard gate must not have a material override before its texture pass.")
+			_fail("The Standard gate must keep its shared material on authored mesh surfaces rather than per-instance overrides.")
 			return
 		var mesh: Mesh = null
 		if geometry is MeshInstance3D:
@@ -194,6 +196,10 @@ func _run() -> void:
 			mesh = multi.mesh if multi != null else null
 		if mesh == null:
 			_fail("Every Standard gate visual must be a real authored Mesh or MultiMesh resource.")
+			return
+		var surface_material := mesh.surface_get_material(0) as StandardMaterial3D if mesh.get_surface_count() > 0 else null
+		if surface_material == null or surface_material.resource_path != STANDARD_GATE_METAL_MATERIAL:
+			_fail("Every Standard gate rod, finial, rail and rounded detail must use the current shared metal PBR material.")
 			return
 		if not (mesh is CylinderMesh or mesh is SphereMesh):
 			_fail("Standard gate visual geometry must use rounded or tapered profiles, not square box-shaped meshes.")

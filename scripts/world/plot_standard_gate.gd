@@ -1,5 +1,5 @@
 extends Node3D
-## Scene-authored, textureless iron double-swing gate.
+## Scene-authored, metal-textured iron double-swing gate.
 ## Each leaf carries its own synchronized physics body so visual and collision
 ## transforms follow the same shortest-arc opening motion.
 
@@ -24,7 +24,7 @@ func _ready() -> void:
 	set_meta("gate_model", "arched_round_iron_vertical_bars_three_horizontal_rails_finials")
 	set_meta("gate_opening_width_metres", 7.639228)
 	set_meta("gate_default_for_plot_openings", false)
-	set_meta("gate_hardware", "geometry_only_round_iron_details")
+	set_meta("gate_hardware", "shared_metal_pbr_round_iron_details")
 	set_meta("gate_physics_mode", "one_physics_synced_animatable_body_per_leaf")
 	set_meta("gate_animation_interpolation", "shortest_arc_quaternion_slerp")
 	set_meta("gate_open", false)

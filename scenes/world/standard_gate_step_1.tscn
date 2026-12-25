@@ -1,8 +1,10 @@
-[gd_scene load_steps=13 format=3]
+[gd_scene load_steps=14 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/plot_standard_gate.gd" id="1_gate_script"]
+[ext_resource type="StandardMaterial3D" path="res://scenes/world/world_metal_fence_material.tres" id="2_metal_material"]
 
 [sub_resource type="CylinderMesh" id="VerticalIronMesh"]
+material = ExtResource("2_metal_material")
 top_radius = 0.036
 bottom_radius = 0.036
 height = 1.0
@@ -10,6 +12,7 @@ radial_segments = 12
 rings = 2
 
 [sub_resource type="CylinderMesh" id="FinialMesh"]
+material = ExtResource("2_metal_material")
 top_radius = 0.0
 bottom_radius = 0.055
 height = 0.13
@@ -17,6 +20,7 @@ radial_segments = 12
 rings = 2
 
 [sub_resource type="CylinderMesh" id="HorizontalRailMesh"]
+material = ExtResource("2_metal_material")
 top_radius = 0.064
 bottom_radius = 0.064
 height = 3.52
@@ -24,6 +28,7 @@ radial_segments = 16
 rings = 2
 
 [sub_resource type="CylinderMesh" id="OuterPostMesh"]
+material = ExtResource("2_metal_material")
 top_radius = 0.078
 bottom_radius = 0.078
 height = 1.78
@@ -31,6 +36,7 @@ radial_segments = 16
 rings = 2
 
 [sub_resource type="CylinderMesh" id="ArchRailSegmentMesh"]
+material = ExtResource("2_metal_material")
 top_radius = 0.045
 bottom_radius = 0.045
 height = 0.30
@@ -38,12 +44,14 @@ radial_segments = 12
 rings = 2
 
 [sub_resource type="SphereMesh" id="RoundCollarMesh"]
+material = ExtResource("2_metal_material")
 radius = 0.075
 height = 0.14
 radial_segments = 12
 rings = 6
 
 [sub_resource type="SphereMesh" id="MedallionMesh"]
+material = ExtResource("2_metal_material")
 radius = 0.15
 height = 0.30
 radial_segments = 16
@@ -75,8 +83,12 @@ metadata/gate_default_closed = true
 metadata/gate_interaction_mode = "camera_aimed_within_2_8m"
 metadata/gate_leaf_count = 2
 metadata/gate_visual_design = "arched_iron_double_leaf_thirteen_vertical_rods_three_horizontal_round_rails_curved_crest_finials_and_circular_collars"
-metadata/geometry_only = true
-metadata/textureless_stage = 1
+metadata/geometry_only = false
+metadata/textureless = false
+metadata/phase = "step_2_textured_geometry"
+metadata/textures_applied = true
+metadata/material = "res://scenes/world/world_metal_fence_material.tres"
+metadata/pbr_maps = "albedo_metallic_normal_roughness_ambient_occlusion"
 
 [node name="LeftLeaf" type="AnimatableBody3D" parent="."]
 position = Vector3(-3.819614, 0.0, 0.0)
