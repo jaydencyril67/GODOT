@@ -1,8 +1,11 @@
 extends Node3D
-## Elite gate: two solid leaves travel horizontally on a floor roller track.
+## Elite gate: two solid glass leaves follow matched curved lead-ins and then slide
+## outward on the shared parallel clearance rail.
 
-const GATE_ANIMATION_SECONDS := 0.96
+const GATE_ANIMATION_SECONDS := 1.12
 const GATE_SLIDE_DISTANCE := 3.82
+const GATE_STANDOFF_METRES := 0.50
+const GATE_ENTRY_BLEND_DISTANCE := 0.60
 const ROLLER_RADIUS_METRES := 0.085
 
 @onready var _rolling_assembly: Node3D = $RollingAssembly
@@ -41,14 +44,15 @@ func _ready() -> void:
 	set_meta("phase", "step_2_textured_geometry")
 	set_meta("gate_default_for_plot", false)
 	set_meta("gate_geometry_stage", "step_2_textured_geometry")
-	set_meta("gate_motion_mode", "dual_leaf_horizontal_rolling_slide")
-	set_meta("gate_track_mode", "continuous_floor_track_with_per_leaf_rollers")
-	set_meta("gate_track_standoff_metres", _rolling_assembly.position.z)
+	set_meta("gate_motion_mode", "dual_leaf_horizontal_rolling_slide_with_curved_entry")
+	set_meta("gate_track_mode", "curved_entry_transition_to_parallel_clearance_lane_per_leaf_rollers")
+	set_meta("gate_track_standoff_metres", GATE_STANDOFF_METRES)
+	set_meta("gate_track_entry_blend_metres", GATE_ENTRY_BLEND_DISTANCE)
 	set_meta("gate_track_plane", "plot_facing_parallel_clearance_plane")
 	set_meta("gate_fence_boundary_anchor", "gate_root")
-	set_meta("gate_travel_axis", "local_x_only")
+	set_meta("gate_travel_axis", "local_x_with_curved_local_z_entry")
 	set_meta("gate_physics_mode", "one_physics_synced_animatable_body_per_sliding_leaf")
-	set_meta("gate_animation_interpolation", "smooth_horizontal_position_tween_no_rotation")
+	set_meta("gate_animation_interpolation", "smooth_curved_entry_then_parallel_horizontal_slide")
 	set_meta("gate_open", false)
 	set_gate_enabled(visible)
 
@@ -66,6 +70,22 @@ func _set_roller_roll(pivots: Array[Node3D], angle: float) -> void:
 		var pivot_rotation := pivot.rotation
 		pivot_rotation.z = angle
 		pivot.rotation = pivot_rotation
+
+
+func _smoothstep01(value: float) -> float:
+	var t := clampf(value, 0.0, 1.0)
+	return t * t * (3.0 - 2.0 * t)
+
+
+func _apply_gate_travel_distance(travel_distance: float) -> void:
+	var distance := clampf(travel_distance, 0.0, GATE_SLIDE_DISTANCE)
+	var entry_ratio := minf(distance / GATE_ENTRY_BLEND_DISTANCE, 1.0)
+	var inward_offset := GATE_STANDOFF_METRES * _smoothstep01(entry_ratio)
+	_left_leaf.position = _left_closed_position + Vector3(-distance, 0.0, inward_offset)
+	_right_leaf.position = _right_closed_position + Vector3(distance, 0.0, inward_offset)
+	var roller_target_angle := distance / ROLLER_RADIUS_METRES
+	_set_roller_roll(_left_roller_pivots, roller_target_angle)
+	_set_roller_roll(_right_roller_pivots, roller_target_angle)
 
 
 func is_gate_open() -> bool:
@@ -118,27 +138,14 @@ func set_gate_open(should_open: bool, animate: bool = true) -> void:
 	if is_instance_valid(_gate_tween) and _gate_tween.is_running():
 		_gate_tween.kill()
 
-	var left_target := _left_closed_position
-	var right_target := _right_closed_position
-	if should_open:
-		left_target.x -= GATE_SLIDE_DISTANCE
-		right_target.x += GATE_SLIDE_DISTANCE
-	var roller_target_angle := GATE_SLIDE_DISTANCE / ROLLER_RADIUS_METRES if should_open else 0.0
+	var current_distance := clampf(_right_leaf.position.x - _right_closed_position.x, 0.0, GATE_SLIDE_DISTANCE)
+	var target_distance := GATE_SLIDE_DISTANCE if should_open else 0.0
 	if not animate or not is_inside_tree():
-		_left_leaf.position = left_target
-		_right_leaf.position = right_target
-		_set_roller_roll(_left_roller_pivots, roller_target_angle)
-		_set_roller_roll(_right_roller_pivots, roller_target_angle)
+		_apply_gate_travel_distance(target_distance)
 		return
 
 	_gate_tween = create_tween()
 	_gate_tween.set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
-	_gate_tween.set_parallel(true)
 	_gate_tween.set_trans(Tween.TRANS_CUBIC)
 	_gate_tween.set_ease(Tween.EASE_IN_OUT)
-	_gate_tween.tween_property(_left_leaf, "position", left_target, GATE_ANIMATION_SECONDS)
-	_gate_tween.tween_property(_right_leaf, "position", right_target, GATE_ANIMATION_SECONDS)
-	for roller_pivot in _left_roller_pivots:
-		_gate_tween.tween_property(roller_pivot, "rotation:z", roller_target_angle, GATE_ANIMATION_SECONDS)
-	for roller_pivot in _right_roller_pivots:
-		_gate_tween.tween_property(roller_pivot, "rotation:z", roller_target_angle, GATE_ANIMATION_SECONDS)
+	_gate_tween.tween_method(Callable(self, "_apply_gate_travel_distance"), current_distance, target_distance, GATE_ANIMATION_SECONDS)
