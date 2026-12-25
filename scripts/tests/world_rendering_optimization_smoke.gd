@@ -32,6 +32,7 @@ const BRICK_UV_SCALES := [
 ]
 const FENCE_WORLD_BATCH := "res://scenes/world/world_plot_fence_geometry.tscn"
 const FENCE_WOOD_MATERIAL := "res://scenes/world/world_wood_fence_material.tres"
+const GATE_WOOD_MATERIAL := "res://scenes/world/world_wood_gate_material.tres"
 const WOOD_TEXTURES := [
 	"res://Textures/Wood/Albedo.jpg",
 	"res://Textures/Wood/Normal.jpg",
@@ -100,6 +101,11 @@ func _run() -> void:
 	if wood_material_source.is_empty() or wood_material == null:
 		_fail("The shared Wood fence material failed to load.")
 		return
+	var wood_gate_material_source := FileAccess.get_file_as_string(GATE_WOOD_MATERIAL)
+	var wood_gate_material := load(GATE_WOOD_MATERIAL) as StandardMaterial3D
+	if wood_gate_material_source.is_empty() or wood_gate_material == null:
+		_fail("The shared Wood gate material failed to load.")
+		return
 	if wood_material.albedo_texture == null or wood_material.albedo_texture.resource_path != WOOD_TEXTURES[0]:
 		_fail("The Wood color map is not assigned to the fence material.")
 		return
@@ -112,11 +118,23 @@ func _run() -> void:
 	if not wood_material.ao_enabled or wood_material.ao_texture == null or wood_material.ao_texture.resource_path != WOOD_TEXTURES[3]:
 		_fail("The Wood ambient-occlusion map is not assigned or enabled.")
 		return
+	if wood_gate_material.albedo_texture == null or wood_gate_material.albedo_texture.resource_path != WOOD_TEXTURES[0]:
+		_fail("The Wood gate albedo map is not assigned to the shared gate material.")
+		return
+	if not wood_gate_material.normal_enabled or wood_gate_material.normal_texture == null or wood_gate_material.normal_texture.resource_path != WOOD_TEXTURES[1]:
+		_fail("The Wood gate normal map is not assigned or enabled.")
+		return
+	if wood_gate_material.roughness_texture == null or wood_gate_material.roughness_texture.resource_path != WOOD_TEXTURES[2]:
+		_fail("The Wood gate roughness map is not assigned.")
+		return
+	if not wood_gate_material.ao_enabled or wood_gate_material.ao_texture == null or wood_gate_material.ao_texture.resource_path != WOOD_TEXTURES[3]:
+		_fail("The Wood gate ambient-occlusion map is not assigned or enabled.")
+		return
 	if not is_equal_approx(wood_material.roughness, 0.86) or not is_equal_approx(wood_material.normal_scale, 0.6) or not is_zero_approx(wood_material.metallic):
 		_fail("The shared wood material lost its non-metallic, rough timber response.")
 		return
-	if wood_material_source.contains("Displacement") or wood_material_source.contains("heightmap"):
-		_fail("The fence material must not enable displacement or height mapping on the mobile renderer.")
+	if wood_material_source.contains("Displacement") or wood_material_source.contains("heightmap") or wood_gate_material_source.contains("Displacement") or wood_gate_material_source.contains("heightmap"):
+		_fail("Wood fence and gate materials must not enable displacement or height mapping on the mobile renderer.")
 		return
 	for index in range(WOOD_TEXTURES.size()):
 		var wood_texture := load(WOOD_TEXTURES[index]) as Texture2D
@@ -124,6 +142,18 @@ func _run() -> void:
 			_fail("A Wood PBR texture or its import settings are missing: " + WOOD_TEXTURES[index])
 			return
 		var import_source := FileAccess.get_file_as_string(WOOD_IMPORTS[index])
+		var uid_marker := "uid=\""
+		var uid_start := import_source.find(uid_marker)
+		var uid_end := import_source.find("\"", uid_start + uid_marker.length()) if uid_start >= 0 else -1
+		if uid_start < 0 or uid_end < 0:
+			_fail("A Wood texture import is missing its refreshed Godot resource UID: " + WOOD_IMPORTS[index])
+			return
+		var texture_uid := import_source.substr(uid_start + uid_marker.length(), uid_end - uid_start - uid_marker.length())
+		for material_source_value in [wood_material_source, wood_gate_material_source]:
+			var material_source := str(material_source_value)
+			if not material_source.contains('uid="' + texture_uid + '"') or not material_source.contains(WOOD_TEXTURES[index]):
+				_fail("A shared Wood material is not linked to the latest imported resource UID and path: " + WOOD_TEXTURES[index])
+				return
 		if not import_source.contains("path.etc2=") or not import_source.contains('"vram_texture": true') or not import_source.contains("compress/mode=2") or not import_source.contains("mipmaps/generate=true"):
 			_fail("A wood texture is not using GPU compression and mipmaps: " + WOOD_IMPORTS[index])
 			return
