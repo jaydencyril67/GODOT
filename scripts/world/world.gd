@@ -561,7 +561,7 @@ func set_fence_change_mode(fence_type_id: String) -> bool:
 
 
 func set_gate_change_mode(gate_type_id: String) -> bool:
-	if gate_type_id not in ["wood_gate", "standard_gate", "premium_gate"]:
+	if gate_type_id not in ["wood_gate", "standard_gate", "premium_gate", "elite_gate"]:
 		return false
 	if not is_instance_valid(_floor_change_panel) or not is_instance_valid(_floor_selection_label) or not is_instance_valid(_change_floor_button):
 		push_warning("[World] The authored plot-change controls are unavailable.")
@@ -569,7 +569,7 @@ func set_gate_change_mode(gate_type_id: String) -> bool:
 	_selected_floor_ground_id = ""
 	_selected_fence_type_id = ""
 	_selected_gate_type_id = gate_type_id
-	_floor_selection_label.text = "PREMIUM GATE" if gate_type_id == "premium_gate" else ("STANDARD GATE" if gate_type_id == "standard_gate" else "WOOD GATE")
+	_floor_selection_label.text = "ELITE GATE" if gate_type_id == "elite_gate" else ("PREMIUM GATE" if gate_type_id == "premium_gate" else ("STANDARD GATE" if gate_type_id == "standard_gate" else "WOOD GATE"))
 	_floor_change_panel.visible = true
 	var floor_controls_layer := get_node_or_null("WorldFloorChangeControls") as CanvasLayer
 	if is_instance_valid(floor_controls_layer):
@@ -763,7 +763,7 @@ func _apply_fence_type_to_plot(current_plot: Node3D, fence_type_id: String) -> b
 
 
 func _apply_gate_type_to_plot(current_plot: Node3D, gate_type_id: String) -> bool:
-	if gate_type_id not in ["wood_gate", "standard_gate", "premium_gate"]:
+	if gate_type_id not in ["wood_gate", "standard_gate", "premium_gate", "elite_gate"]:
 		return false
 	var plot_suffix := current_plot.name.trim_prefix("Plot_")
 	if plot_suffix == current_plot.name or plot_suffix.is_empty():
@@ -777,7 +777,8 @@ func _apply_gate_type_to_plot(current_plot: Node3D, gate_type_id: String) -> boo
 	var gate_variants: Array[Dictionary] = [
 		{"suffix": "Wood", "id": "wood_gate"},
 		{"suffix": "Standard", "id": "standard_gate"},
-		{"suffix": "Premium", "id": "premium_gate"}
+		{"suffix": "Premium", "id": "premium_gate"},
+		{"suffix": "Elite", "id": "elite_gate"}
 	]
 	for side in ["North", "South"]:
 		for variant in gate_variants:
