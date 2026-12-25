@@ -409,7 +409,7 @@ func _run() -> void:
 	if premium_left.position.distance_to(premium_left_closed + Vector3(-3.82, 0.0, 0.0)) > 0.02 or premium_right.position.distance_to(premium_right_closed + Vector3(3.82, 0.0, 0.0)) > 0.02:
 		_fail("Premium must slide both leaves horizontally outward on the roller track.")
 		return
-	if premium_left.rotation.distance_to(Vector3.ZERO) > 0.02 or premium_right.rotation.distance_to(Vector3(0.0, PI, 0.0)) > 0.02:
+	if premium_left.quaternion.angle_to(Quaternion(Vector3.UP, 0.0)) > 0.02 or premium_right.quaternion.angle_to(Quaternion(Vector3.UP, PI)) > 0.02:
 		_fail("Premium leaves must keep their fixed facing and never rotate like swing doors.")
 		return
 	premium_gate.call("set_gate_open", false, false)
@@ -537,7 +537,7 @@ func _run() -> void:
 	if elite_left.position.distance_to(elite_left_closed + Vector3(-3.82, 0.0, 0.0)) > 0.02 or elite_right.position.distance_to(elite_right_closed + Vector3(3.82, 0.0, 0.0)) > 0.02:
 		_fail("Elite must slide both solid glass leaves horizontally outward on the roller track.")
 		return
-	if elite_left.rotation.distance_to(Vector3.ZERO) > 0.02 or elite_right.rotation.distance_to(Vector3(0.0, PI, 0.0)) > 0.02:
+	if elite_left.quaternion.angle_to(Quaternion(Vector3.UP, 0.0)) > 0.02 or elite_right.quaternion.angle_to(Quaternion(Vector3.UP, PI)) > 0.02:
 		_fail("Elite leaves must keep their fixed facing and never rotate like swing doors.")
 		return
 	elite_gate.call("set_gate_open", false, false)
