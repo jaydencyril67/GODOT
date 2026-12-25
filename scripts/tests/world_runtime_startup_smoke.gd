@@ -34,6 +34,21 @@ func _initialize() -> void:
 
 func _run_smoke_test() -> void:
 	root.size = Vector2i(1280, 720)
+	var loading_packed := load("res://scenes/world_loading_screen.tscn") as PackedScene
+	var loading_screen := loading_packed.instantiate() as CanvasLayer if loading_packed != null else null
+	if loading_screen == null:
+		_fail("The authored World loading screen did not load.")
+		return
+	root.add_child(loading_screen)
+	loading_screen.call("set_progress", 67.0, "Loading World resources...")
+	var progress_bar := loading_screen.get_node_or_null("Center/LoadingPanel/Content/ProgressBar") as ProgressBar
+	var status_label := loading_screen.get_node_or_null("Center/LoadingPanel/Content/StatusLabel") as Label
+	var percent_label := loading_screen.get_node_or_null("Center/LoadingPanel/Content/PercentLabel") as Label
+	if loading_screen.layer != 120 or progress_bar == null or not is_equal_approx(progress_bar.value, 67.0) or status_label == null or status_label.text != "Loading World resources..." or percent_label == null or percent_label.text != "67%":
+		_fail("The World loading screen must display its live status and percentage.")
+		return
+	loading_screen.queue_free()
+	await process_frame
 	var packed := load(WORLD_SCENE) as PackedScene
 	if packed == null:
 		_fail("World.tscn did not load.")
@@ -47,6 +62,9 @@ func _run_smoke_test() -> void:
 	root.add_child(_world)
 	for frame_index in range(32):
 		await process_frame
+	if str(_world.get_meta("world_initialization_state", "")) != "complete" or not is_equal_approx(float(_world.get_meta("world_loading_progress", 0.0)), 1.0):
+		_fail("World staged initialization must reach its explicit completed state.")
+		return
 
 	var sky := _world.get_node_or_null("WorldSky") as WorldEnvironment
 	if sky == null or sky.environment == null:
@@ -456,7 +474,7 @@ func _run_smoke_test() -> void:
 		var visual := visual_value as GeometryInstance3D
 		if visual == null:
 			continue
-		if plot_two_brick_fence.is_ancestor_of(visual) or plot_two_metal_fence.is_ancestor_of(visual) or plot_two_glass_fence.is_ancestor_of(visual):
+		if plot_two_brick_fence.is_ancestor_of(visual) or (is_instance_valid(plot_two_metal_fence) and plot_two_metal_fence.is_ancestor_of(visual)) or (is_instance_valid(plot_two_glass_fence) and plot_two_glass_fence.is_ancestor_of(visual)):
 			continue
 		if is_instance_valid(plot_two_north_gate) and plot_two_north_gate.is_ancestor_of(visual):
 			continue
