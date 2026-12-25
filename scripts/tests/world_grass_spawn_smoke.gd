@@ -41,8 +41,13 @@ func _run() -> void:
 		_fail("World.tscn did not instantiate.")
 		return
 	root.add_child(_world)
-	await process_frame
-	await process_frame
+	var initialization_frames := 0
+	while str(_world.get_meta("world_initialization_state", "")) == "loading" and initialization_frames < 300:
+		await process_frame
+		initialization_frames += 1
+	if str(_world.get_meta("world_initialization_state", "")) != "complete":
+		_fail("World initialization did not reach its ready state within 300 frames.")
+		return
 
 	var body := _world.get_node_or_null("WorldGround") as StaticBody3D
 	var collision := _world.get_node_or_null("WorldGround/FloorCollision") as CollisionShape3D
