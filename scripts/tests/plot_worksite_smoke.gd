@@ -412,6 +412,10 @@ func _check_isolated_fence_preview(preview_renderer: Control, component_name: St
 	if full_plot_ground.visible or bool(preview_renderer.get_meta("preview_fence_ground_visible", true)):
 		_fail("Fence preview must not display the full plot ground plane.")
 		return false
+	var preview_caption := preview_renderer.get_node_or_null("PreviewFootnote") as Label
+	if preview_caption == null or not preview_caption.text.begins_with("FENCE SECTION"):
+		_fail("Fence preview caption must describe a component section, not a full plot perimeter.")
+		return false
 	if not bool(preview_renderer.get_meta("preview_fence_isolated", false)) or str(preview_renderer.get_meta("preview_fence_side", "")) != "North" or not is_equal_approx(float(preview_renderer.get_meta("preview_fence_segment_length", 0.0)), 15.0):
 		_fail("Fence preview must isolate one 15-metre World-scene fence run.")
 		return false
