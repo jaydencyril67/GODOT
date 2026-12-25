@@ -280,7 +280,87 @@ func _run() -> void:
 		_fail("The Standard gate leaves must return to their exact closed rotations. Left error: %.4f, right error: %.4f." % [standard_left_closed_error, standard_right_closed_error])
 		return
 
-	print("WOOD_GATE_PHYSICS_SMOKE_TEST: PASS (Wood regression plus detailed metal-textured Standard gate geometry, per-leaf physics, enable/disable switching and shortest-arc swing)")
+	var premium_scene := load("res://scenes/world/premium_gate_step_1.tscn") as PackedScene
+	if premium_scene == null:
+		_fail("The authored Premium gate scene could not be loaded.")
+		return
+	var premium_gate := premium_scene.instantiate() as Node3D
+	if premium_gate == null:
+		_fail("The Premium gate scene did not instantiate as Node3D.")
+		return
+	root.add_child(premium_gate)
+	await process_frame
+	await physics_frame
+	if str(premium_gate.get_meta("gate_type", "")) != "premium" or not bool(premium_gate.get_meta("geometry_only", false)) or not bool(premium_gate.get_meta("textureless", false)) or str(premium_gate.get_meta("phase", "")) != "step_1_geometry_only" or bool(premium_gate.get_meta("textures_applied", true)) or str(premium_gate.get_meta("pbr_maps", "")) != "none_stage_1":
+		_fail("Premium must remain a textureless Stage 1 geometry-only gate.")
+		return
+	var premium_geometry := premium_gate.find_children("*", "GeometryInstance3D", true, false)
+	if premium_geometry.size() < 48:
+		_fail("Premium must contain detailed authored geometry across both solid leaves.")
+		return
+	for geometry_value in premium_geometry:
+		var geometry := geometry_value as GeometryInstance3D
+		if geometry.material_override != null:
+			_fail("Premium gate geometry must use scene-authored mesh surface materials, not runtime overrides.")
+			return
+		var mesh: Mesh = null
+		if geometry is MeshInstance3D:
+			mesh = (geometry as MeshInstance3D).mesh
+		if mesh == null or mesh.get_surface_count() < 1:
+			_fail("Every Premium visual must be a real scene-authored mesh with a material.")
+			return
+		for surface_index in range(mesh.get_surface_count()):
+			var material := mesh.surface_get_material(surface_index) as StandardMaterial3D
+			if material == null or material.albedo_texture != null or material.normal_texture != null or material.roughness_texture != null or material.metallic_texture != null or material.ao_texture != null:
+				_fail("Stage 1 Premium geometry must use plain colour materials with no PBR texture maps.")
+				return
+	for leaf_name in ["LeftLeaf", "RightLeaf"]:
+		var leaf := premium_gate.get_node_or_null(leaf_name) as AnimatableBody3D
+		if leaf == null or not leaf.sync_to_physics or leaf.collision_layer != 1 or leaf.collision_mask != 1:
+			_fail("Both Premium leaves must use independent physics-synchronized collision bodies.")
+			return
+		var backing := leaf.get_node_or_null("SolidPanelSkin") as MeshInstance3D
+		var backing_mesh := backing.mesh as BoxMesh if backing != null else null
+		if backing_mesh == null or backing_mesh.size != Vector3(3.82, 1.86, 0.14):
+			_fail("Each Premium leaf must have a continuous solid panel backing with no see-through opening.")
+			return
+		var leaf_collision := leaf.get_node_or_null("LeafCollision") as CollisionShape3D
+		var leaf_box := leaf_collision.shape as BoxShape3D if leaf_collision != null else null
+		if leaf_box == null or leaf_box.size != Vector3(3.82, 1.86, 0.18):
+			_fail("Each Premium leaf must retain the same fitted collision envelope as the existing gates.")
+			return
+		if leaf.get_node_or_null("GoldHorizontalAccent") == null or leaf.get_node_or_null("CentralInsetBacking") == null or leaf.find_children("CurvedGoldSweep_*", "MeshInstance3D", true, false).size() < 8:
+			_fail("Each Premium leaf must include raised horizontal gold accents and its curved central decorative motif.")
+			return
+	for target_name in ["OutsideInteractionTarget", "InsideInteractionTarget"]:
+		var target := premium_gate.get_node_or_null(target_name) as Area3D
+		if target == null or target.collision_layer != 8 or str(target.get_meta("interaction_type", "")) != "plot_gate":
+			_fail("Premium must expose the same two-sided generic plot gate interaction targets.")
+			return
+	premium_gate.call("set_gate_enabled", false)
+	if bool(premium_gate.call("is_gate_enabled")) or str(premium_gate.call("get_interaction_action")) != "":
+		_fail("A disabled Premium gate must not offer an Open/Close interaction.")
+		return
+	premium_gate.call("set_gate_enabled", true)
+	if not bool(premium_gate.call("is_gate_enabled")) or str(premium_gate.call("get_interaction_action")) != "Open":
+		_fail("Enabling Premium must restore its Open interaction.")
+		return
+	var premium_left := premium_gate.get_node("LeftLeaf") as AnimatableBody3D
+	var premium_right := premium_gate.get_node("RightLeaf") as AnimatableBody3D
+	premium_gate.call("set_gate_open", true, false)
+	await process_frame
+	await physics_frame
+	if premium_left.quaternion.angle_to(Quaternion(Vector3.UP, -PI * 0.5)) > 0.02 or premium_right.quaternion.angle_to(Quaternion(Vector3.UP, PI * 1.5)) > 0.02:
+		_fail("Premium must open through the same controlled opposing 90-degree leaf swing.")
+		return
+	premium_gate.call("set_gate_open", false, false)
+	await process_frame
+	await physics_frame
+	if premium_left.quaternion.angle_to(Quaternion(Vector3.UP, 0.0)) > 0.02 or premium_right.quaternion.angle_to(Quaternion(Vector3.UP, PI)) > 0.02:
+		_fail("Premium must return both leaves to their exact closed rotations.")
+		return
+
+	print("WOOD_GATE_PHYSICS_SMOKE_TEST: PASS (Wood and Standard regression plus textureless Premium Stage 1 solid-panel geometry, per-leaf physics, interaction enable/disable and shortest-arc swing)")
 	quit(0)
 
 

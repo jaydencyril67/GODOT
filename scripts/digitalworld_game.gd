@@ -1027,8 +1027,10 @@ func _on_plot_gate_type_selected(gate_name: String, _gate_index: int) -> void:
 			gate_id = "wood_gate"
 		"STANDARD":
 			gate_id = "standard_gate"
+		"PREMIUM":
+			gate_id = "premium_gate"
 	if gate_id.is_empty() or not is_instance_valid(local_world_tool) or not local_world_tool.has_method("set_gate_change_mode"):
-		push_warning("[DigitalWorld] Wood and Standard are the available gate selections.")
+		push_warning("[DigitalWorld] Wood, Standard and Premium are the available gate selections.")
 		return
 	if not bool(local_world_tool.call("set_gate_change_mode", gate_id)):
 		push_warning("[DigitalWorld] The World gate-change controls could not be opened.")

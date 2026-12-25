@@ -80,7 +80,7 @@ func _run_test() -> void:
 	if gate_selector == null or gate_previous_button == null or gate_heading == null or gate_next_button == null:
 		_fail("The authored gate type selector and its controls are missing.")
 		return
-	if page.get_meta("implemented_gate_types", []) != ["Wood", "Standard"]:
+	if page.get_meta("implemented_gate_types", []) != ["Wood", "Standard", "Premium"]:
 		_fail("Only the authored Wood and Standard metal gate models may be selected at this stage.")
 		return
 	if fence_selector == null or fence_previous_button == null or fence_heading == null or fence_next_button == null:
@@ -194,9 +194,10 @@ func _run_test() -> void:
 	gate_next_button.pressed.emit()
 	if not _check_selector(gate_selector, gate_previous_button, gate_heading, gate_next_button, "Premium", 2, 4, "Gate"):
 		return
-	if not gate_select_button.disabled or bool(page.get_meta("active_gate_selection_available", true)):
-		_fail("Premium must remain visible but unavailable until its gate model is implemented.")
+	if gate_select_button.disabled or not bool(page.get_meta("active_gate_selection_available", false)):
+		_fail("The completed Premium gate must be available for selection.")
 		return
+	gate_select_button.pressed.emit()
 	gate_next_button.pressed.emit()
 	if not _check_selector(gate_selector, gate_previous_button, gate_heading, gate_next_button, "Elite", 3, 4, "Gate"):
 		return
@@ -219,7 +220,7 @@ func _run_test() -> void:
 	if changed_gate_types != ["Standard", "Premium", "Elite", "Premium", "Standard", "Wood"]:
 		_fail("Gate selection must emit each changed type in the correct order.")
 		return
-	if selected_gate_types != ["Wood", "Standard"]:
+	if selected_gate_types != ["Wood", "Standard", "Premium"]:
 		_fail("The Gate Select button must emit only the currently displayed, implemented gate types.")
 		return
 

@@ -561,7 +561,7 @@ func set_fence_change_mode(fence_type_id: String) -> bool:
 
 
 func set_gate_change_mode(gate_type_id: String) -> bool:
-	if gate_type_id not in ["wood_gate", "standard_gate"]:
+	if gate_type_id not in ["wood_gate", "standard_gate", "premium_gate"]:
 		return false
 	if not is_instance_valid(_floor_change_panel) or not is_instance_valid(_floor_selection_label) or not is_instance_valid(_change_floor_button):
 		push_warning("[World] The authored plot-change controls are unavailable.")
@@ -569,7 +569,7 @@ func set_gate_change_mode(gate_type_id: String) -> bool:
 	_selected_floor_ground_id = ""
 	_selected_fence_type_id = ""
 	_selected_gate_type_id = gate_type_id
-	_floor_selection_label.text = "STANDARD GATE" if gate_type_id == "standard_gate" else "WOOD GATE"
+	_floor_selection_label.text = "PREMIUM GATE" if gate_type_id == "premium_gate" else ("STANDARD GATE" if gate_type_id == "standard_gate" else "WOOD GATE")
 	_floor_change_panel.visible = true
 	var floor_controls_layer := get_node_or_null("WorldFloorChangeControls") as CanvasLayer
 	if is_instance_valid(floor_controls_layer):
@@ -763,7 +763,7 @@ func _apply_fence_type_to_plot(current_plot: Node3D, fence_type_id: String) -> b
 
 
 func _apply_gate_type_to_plot(current_plot: Node3D, gate_type_id: String) -> bool:
-	if gate_type_id not in ["wood_gate", "standard_gate"]:
+	if gate_type_id not in ["wood_gate", "standard_gate", "premium_gate"]:
 		return false
 	var plot_suffix := current_plot.name.trim_prefix("Plot_")
 	if plot_suffix == current_plot.name or plot_suffix.is_empty():
@@ -774,26 +774,29 @@ func _apply_gate_type_to_plot(current_plot: Node3D, gate_type_id: String) -> boo
 		push_warning("[World] The authored gate assembly is missing for %s." % current_plot.name)
 		return false
 
+	var gate_variants: Array[Dictionary] = [
+		{"suffix": "Wood", "id": "wood_gate"},
+		{"suffix": "Standard", "id": "standard_gate"},
+		{"suffix": "Premium", "id": "premium_gate"}
+	]
 	for side in ["North", "South"]:
-		var wood_gate_check := plot_fence.get_node_or_null(side + "WoodGate") as Node3D
-		var standard_gate_check := plot_fence.get_node_or_null(side + "StandardGate") as Node3D
-		if not is_instance_valid(wood_gate_check) or not is_instance_valid(standard_gate_check):
-			push_warning("[World] The %s/Standard gate pair is incomplete on %s." % [side.to_lower(), current_plot.name])
-			return false
-		if not wood_gate_check.has_method("set_gate_enabled") or not standard_gate_check.has_method("set_gate_enabled"):
-			push_warning("[World] The %s gate pair has no enable control on %s." % [side.to_lower(), current_plot.name])
-			return false
+		for variant in gate_variants:
+			var gate := plot_fence.get_node_or_null(side + str(variant["suffix"])) as Node3D
+			if not is_instance_valid(gate):
+				push_warning("[World] The %s/%s gate is missing on %s." % [side.to_lower(), str(variant["suffix"]), current_plot.name])
+				return false
+			if not gate.has_method("set_gate_enabled"):
+				push_warning("[World] The %s/%s gate has no enable control on %s." % [side.to_lower(), str(variant["suffix"]), current_plot.name])
+				return false
 
-	for side_index in range(2):
-		var side := "North" if side_index == 0 else "South"
-		var wood_gate := plot_fence.get_node_or_null(side + "WoodGate") as Node3D
-		var standard_gate := plot_fence.get_node_or_null(side + "StandardGate") as Node3D
-		wood_gate.visible = gate_type_id == "wood_gate"
-		standard_gate.visible = gate_type_id == "standard_gate"
-		wood_gate.call("set_gate_enabled", gate_type_id == "wood_gate")
-		standard_gate.call("set_gate_enabled", gate_type_id == "standard_gate")
-		wood_gate.set_meta("active_gate_type", gate_type_id)
-		standard_gate.set_meta("active_gate_type", gate_type_id)
+	for side in ["North", "South"]:
+		for variant in gate_variants:
+			var variant_id := str(variant["id"])
+			var gate := plot_fence.get_node_or_null(side + str(variant["suffix"])) as Node3D
+			var should_enable := variant_id == gate_type_id
+			gate.visible = should_enable
+			gate.call("set_gate_enabled", should_enable)
+			gate.set_meta("active_gate_type", gate_type_id)
 
 	current_plot.set_meta("gate_type", gate_type_id)
 	current_plot.set_meta("gate_finish_changed", true)
