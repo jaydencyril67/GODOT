@@ -316,7 +316,7 @@ func _run() -> void:
 		_fail("Premium must keep its gate root and interaction targets on the fence boundary while the full rolling assembly is offset onto a parallel 0.50 m plot-facing clearance plane.")
 		return
 	var premium_source := FileAccess.get_file_as_string("res://scenes/world/premium_gate_step_1.tscn")
-	if premium_source.is_empty() or not premium_source.contains('metadata/phase = "step_2_textured_geometry"') or not premium_source.contains("metadata/textures_applied = true") or not premium_source.contains('metadata/gate_motion_mode = "single_panel_horizontal_rolling_slide"') or premium_source.contains("dual_leaf_horizontal_rolling_slide") or premium_source.contains("gate_leaf_count") or premium_source.contains("Displacement") or premium_source.contains("heightmap_texture"):
+	if premium_source.is_empty() or not premium_source.contains('metadata/phase = "step_2_textured_geometry"') or not premium_source.contains("metadata/textures_applied = true") or not premium_source.contains('metadata/gate_motion_mode = "single_panel_horizontal_rolling_slide_with_curved_entry"') or premium_source.contains("dual_leaf_horizontal_rolling_slide") or premium_source.contains("gate_leaf_count") or premium_source.contains("Displacement") or premium_source.contains("heightmap_texture"):
 		_fail("Premium must be a fully textured Stage 2 gate using the current Metal PBR maps without displacement.")
 		return
 	for texture_path in PREMIUM_METAL_TEXTURES:
@@ -466,7 +466,7 @@ func _run() -> void:
 		_fail("Elite must keep its gate root and interaction targets on the fence boundary while both sliding leaves and the roller track use the same parallel 0.50 m plot-facing clearance plane.")
 		return
 	var elite_source := FileAccess.get_file_as_string("res://scenes/world/elite_gate_step_1.tscn")
-	if elite_source.is_empty() or not elite_source.contains('metadata/phase = "step_2_textured_geometry"') or not elite_source.contains("metadata/textures_applied = true") or elite_source.contains("Displacement") or elite_source.contains("heightmap_texture") or not elite_source.contains('metadata/gate_motion_mode = "dual_leaf_horizontal_rolling_slide"') or not elite_source.contains('metadata/gate_primary_material = "glass"') or not elite_source.contains('metadata/gate_accent_material = "metal"') or not elite_source.contains('path="res://scenes/world/world_glass_fence_material.tres"'):
+	if elite_source.is_empty() or not elite_source.contains('metadata/phase = "step_2_textured_geometry"') or not elite_source.contains("metadata/textures_applied = true") or elite_source.contains("Displacement") or elite_source.contains("heightmap_texture") or not elite_source.contains('metadata/gate_motion_mode = "dual_leaf_horizontal_rolling_slide_with_curved_entry"') or not elite_source.contains('metadata/gate_primary_material = "glass"') or not elite_source.contains('metadata/gate_accent_material = "metal"') or not elite_source.contains('path="res://scenes/world/world_glass_fence_material.tres"'):
 		_fail("Elite must be a smoked-glass-primary Stage 2 rolling gate with metal accents and no displacement maps.")
 		return
 	for texture_path in ELITE_GLASS_TEXTURES + ELITE_METAL_TEXTURES:
