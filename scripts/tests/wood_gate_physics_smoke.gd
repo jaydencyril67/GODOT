@@ -316,7 +316,7 @@ func _run() -> void:
 		_fail("Premium must keep its gate root and interaction targets on the fence boundary while the full rolling assembly is offset onto a parallel 0.50 m plot-facing clearance plane.")
 		return
 	var premium_source := FileAccess.get_file_as_string("res://scenes/world/premium_gate_step_1.tscn")
-	if premium_source.is_empty() or not premium_source.contains('metadata/phase = "step_2_textured_geometry"') or not premium_source.contains("metadata/textures_applied = true") or premium_source.contains("Displacement") or premium_source.contains("heightmap_texture"):
+	if premium_source.is_empty() or not premium_source.contains('metadata/phase = "step_2_textured_geometry"') or not premium_source.contains("metadata/textures_applied = true") or not premium_source.contains('metadata/gate_motion_mode = "single_panel_horizontal_rolling_slide"') or premium_source.contains("dual_leaf_horizontal_rolling_slide") or premium_source.contains("gate_leaf_count") or premium_source.contains("Displacement") or premium_source.contains("heightmap_texture"):
 		_fail("Premium must be a fully textured Stage 2 gate using the current Metal PBR maps without displacement.")
 		return
 	for texture_path in PREMIUM_METAL_TEXTURES:
