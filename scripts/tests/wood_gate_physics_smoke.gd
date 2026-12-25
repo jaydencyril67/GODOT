@@ -365,7 +365,7 @@ func _run() -> void:
 	if not has_box_mesh or not has_cylinder_mesh or not has_sphere_mesh or premium_colour_variants.size() < 3:
 		_fail("Premium geometry must mix structured panels, sculpted curved metal and rounded hardware with at least three coordinated tint finishes.")
 		return
-	var premium_panel := premium_gate.get_node_or_null("GatePanel") as AnimatableBody3D
+	var premium_panel := premium_gate.get_node_or_null("RollingAssembly/GatePanel") as AnimatableBody3D
 	if premium_panel == null or not premium_panel.sync_to_physics or premium_panel.collision_layer != 1 or premium_panel.collision_mask != 1:
 		_fail("Premium must use one physics-synchronized AnimatableBody3D for its entire solid rolling panel.")
 		return
@@ -538,8 +538,8 @@ func _run() -> void:
 	if not bool(elite_gate.call("is_gate_enabled")) or str(elite_gate.call("get_interaction_action")) != "Open":
 		_fail("Enabling Elite must restore its Open interaction.")
 		return
-	var elite_left := elite_gate.get_node("LeftLeaf") as AnimatableBody3D
-	var elite_right := elite_gate.get_node("RightLeaf") as AnimatableBody3D
+	var elite_left := elite_gate.get_node("RollingAssembly/LeftLeaf") as AnimatableBody3D
+	var elite_right := elite_gate.get_node("RollingAssembly/RightLeaf") as AnimatableBody3D
 	var elite_left_closed := elite_left.position
 	var elite_right_closed := elite_right.position
 	elite_gate.call("set_gate_open", true, false)
