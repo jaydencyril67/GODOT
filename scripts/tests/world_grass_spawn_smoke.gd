@@ -183,8 +183,8 @@ func _run() -> void:
 	if interaction_manager == null or interaction_button == null or player == null or camera_pivot == null:
 		_fail("World must provide the shared contextual gate interaction manager and its glass action button.")
 		return
-	if interaction_button.get_meta("button_visual_design", "") != "plot_worksite_glass_round" or interaction_button.custom_minimum_size != Vector2(64.0, 64.0) or str(interaction_button.get_meta("control_side", "")) != "right" or interaction_button.visible:
-		_fail("The hidden contextual gate action must use the same 64 px right-side glass button as the World controls.")
+	if interaction_button.get_meta("button_visual_design", "") != "plot_worksite_glass_round" or interaction_button.custom_minimum_size != Vector2(96.0, 96.0) or str(interaction_button.get_meta("control_side", "")) != "right" or interaction_button.visible:
+		_fail("The hidden contextual gate action must use the same 96 px right-side glass button as the World controls.")
 		return
 	player.velocity = Vector3.ZERO
 	player.global_position = first_gate.global_position + Vector3(0.0, 0.0, -2.0)

@@ -173,8 +173,8 @@ func _run_smoke_test() -> void:
 	var bend_rect := phone_bend_button.get_global_rect()
 	var run_rect := phone_run_button.get_global_rect()
 	var jump_rect := phone_jump_button.get_global_rect()
-	if bend_rect.size != Vector2(64.0, 64.0) or run_rect.size != bend_rect.size or jump_rect.size != bend_rect.size:
-		_fail("World Bend, Run and Jump controls must share 64x64 circular hit areas.")
+	if bend_rect.size != Vector2(96.0, 96.0) or run_rect.size != bend_rect.size or jump_rect.size != bend_rect.size:
+		_fail("World Bend, Run and Jump controls must share 96x96 circular hit areas.")
 		return
 	var joystick_control := _world.find_child("MovementJoystick", true, false) as Control
 	if joystick_control == null or joystick_control.get_meta("joystick_visual_design", "") != "world_glossy_glass_button":
