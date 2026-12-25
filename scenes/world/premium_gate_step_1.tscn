@@ -8,7 +8,7 @@
 [ext_resource type="Texture2D" path="res://Textures/Metal/Ao.jpg" id="6_metal_ao"]
 
 [sub_resource type="StandardMaterial3D" id="PremiumSteel"]
-albedo_color = Color(0.72, 0.77, 0.83, 1)
+albedo_color = Color(0.88, 0.91, 0.96, 1)
 albedo_texture = ExtResource("2_metal_albedo")
 metallic = 0.94
 metallic_texture = ExtResource("3_metal_metallic")
@@ -27,7 +27,7 @@ uv1_triplanar = true
 uv1_world_triplanar = true
 
 [sub_resource type="StandardMaterial3D" id="PremiumGraphite"]
-albedo_color = Color(0.18, 0.22, 0.28, 1)
+albedo_color = Color(0.48, 0.55, 0.63, 1)
 albedo_texture = ExtResource("2_metal_albedo")
 metallic = 0.96
 metallic_texture = ExtResource("3_metal_metallic")
@@ -46,7 +46,7 @@ uv1_triplanar = true
 uv1_world_triplanar = true
 
 [sub_resource type="StandardMaterial3D" id="PremiumChampagne"]
-albedo_color = Color(0.72, 0.49, 0.27, 1)
+albedo_color = Color(0.88, 0.72, 0.51, 1)
 albedo_texture = ExtResource("2_metal_albedo")
 metallic = 0.91
 metallic_texture = ExtResource("3_metal_metallic")
@@ -65,7 +65,7 @@ uv1_triplanar = true
 uv1_world_triplanar = true
 
 [sub_resource type="StandardMaterial3D" id="PremiumSatin"]
-albedo_color = Color(0.91, 0.83, 0.70, 1)
+albedo_color = Color(0.98, 0.93, 0.84, 1)
 albedo_texture = ExtResource("2_metal_albedo")
 metallic = 0.93
 metallic_texture = ExtResource("3_metal_metallic")
@@ -85,15 +85,15 @@ uv1_world_triplanar = true
 
 [sub_resource type="BoxMesh" id="SolidPanelMesh"]
 material = SubResource("PremiumGraphite")
-size = Vector3(3.82, 1.86, 0.16)
+size = Vector3(7.639228, 1.86, 0.16)
 
 [sub_resource type="BoxMesh" id="InsetPanelMesh"]
 material = SubResource("PremiumSteel")
-size = Vector3(3.20, 1.47, 0.045)
+size = Vector3(7.05, 1.47, 0.045)
 
 [sub_resource type="BoxMesh" id="TopRailMesh"]
 material = SubResource("PremiumSteel")
-size = Vector3(3.82, 0.13, 0.22)
+size = Vector3(7.639228, 0.13, 0.22)
 
 [sub_resource type="BoxMesh" id="StileMesh"]
 material = SubResource("PremiumSteel")
@@ -219,7 +219,7 @@ mesh = SubResource("BoltMesh")
 buffer = PackedFloat32Array(1, 0, 0, 0.39, 0, 1, 0, 0.29, 0, 0, 1, 0.205, 1, 0, 0, 0.7, 0, 1, 0, 0.29, 0, 0, 1, 0.205, 1, 0, 0, 3.12, 0, 1, 0, 0.29, 0, 0, 1, 0.205, 1, 0, 0, 3.43, 0, 1, 0, 0.29, 0, 0, 1, 0.205, 1, 0, 0, 0.39, 0, 1, 0, 1.57, 0, 0, 1, 0.205, 1, 0, 0, 0.7, 0, 1, 0, 1.57, 0, 0, 1, 0.205, 1, 0, 0, 3.12, 0, 1, 0, 1.57, 0, 0, 1, 0.205, 1, 0, 0, 3.43, 0, 1, 0, 1.57, 0, 0, 1, 0.205)
 
 [sub_resource type="BoxShape3D" id="PremiumGateLeafCollision"]
-size = Vector3(3.82, 1.86, 0.18)
+size = Vector3(7.639228, 1.86, 0.18)
 
 [sub_resource type="BoxShape3D" id="PremiumGateInteractionShape"]
 size = Vector3(7.5, 2.2, 0.14)
@@ -244,6 +244,9 @@ rings = 2
 [node name="PremiumGate" type="Node3D"]
 script = ExtResource("1_premium_gate_script")
 metadata/gate_type = "premium"
+metadata/gate_leaf_count = 1
+metadata/gate_motion_mode = "single_leaf_horizontal_rolling_slide"
+metadata/gate_track_mode = "continuous_extended_floor_track_four_rollers"
 metadata/gate_opening_width_metres = 7.639228
 metadata/gate_default_closed = true
 metadata/gate_interaction_mode = "camera_aimed_within_2_8m"
@@ -260,389 +263,353 @@ metadata/gate_motion_mode = "dual_leaf_horizontal_rolling_slide"
 metadata/gate_track_mode = "continuous_floor_track_with_per_leaf_rollers"
 
 [node name="RollerTrackBase" type="MeshInstance3D" parent="."]
-position = Vector3(0.0, 0.035, 0.31)
+position = Vector3(3.819614, 0.035, 0.31)
 mesh = SubResource("PremiumRollerTrackBedMesh")
 cast_shadow = 1
 gi_mode = 0
 
 [node name="RollerTrackGuide" type="MeshInstance3D" parent="."]
-position = Vector3(0.0, 0.0825, 0.31)
+position = Vector3(3.819614, 0.0825, 0.31)
 mesh = SubResource("PremiumRollerTrackGuideMesh")
 cast_shadow = 1
 gi_mode = 0
 
 [node name="RollerTrackGuideBack" type="MeshInstance3D" parent="."]
-position = Vector3(0.0, 0.0825, -0.31)
+position = Vector3(3.819614, 0.0825, -0.31)
 mesh = SubResource("PremiumRollerTrackGuideMesh")
 cast_shadow = 1
 gi_mode = 0
 
 
-[node name="LeftLeaf" type="AnimatableBody3D" parent="."]
+[node name="GatePanel" type="AnimatableBody3D" parent="."]
 position = Vector3(-3.819614, 0.0, 0.0)
 sync_to_physics = true
 collision_layer = 1
 collision_mask = 1
-metadata/leaf_side = "left"
-metadata/leaf_span_metres = 3.82
-metadata/leaf_height_metres = 1.86
 
-[node name="RightLeaf" type="AnimatableBody3D" parent="."]
-position = Vector3(3.819614, 0.0, 0.0)
+
+metadata/panel_width_metres = 7.639228
+[node name="SolidPanelSkin" type="MeshInstance3D" parent="GatePanel"]
+position = Vector3(3.819614, 0.93, 0.0)
+mesh = SubResource("SolidPanelMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="InsetPanelSkin" type="MeshInstance3D" parent="GatePanel"]
+position = Vector3(3.819614, 0.93, 0.103)
+mesh = SubResource("InsetPanelMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="TopStructuralRail" type="MeshInstance3D" parent="GatePanel"]
+position = Vector3(3.819614, 1.795, 0.065)
+mesh = SubResource("TopRailMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="BottomStructuralRail" type="MeshInstance3D" parent="GatePanel"]
+position = Vector3(3.819614, 0.065, 0.065)
+mesh = SubResource("TopRailMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="CentralStructuralStile" type="MeshInstance3D" parent="GatePanel"]
+position = Vector3(3.819614, 0.93, 0.065)
+mesh = SubResource("StileMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="CentralMeetingCap" type="MeshInstance3D" parent="GatePanel"]
+position = Vector3(3.819614, 0.93, 0.172)
+mesh = SubResource("MeetingCapMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="LeafCollision" type="CollisionShape3D" parent="GatePanel"]
+position = Vector3(3.819614, 0.93, 0.0)
+shape = SubResource("PremiumGateLeafCollision")
+
+[node name="RightDesignSection" type="Node3D" parent="GatePanel"]
+position = Vector3(7.639228, 0.0, 0.0)
 rotation = Vector3(0.0, 3.141593, 0.0)
-sync_to_physics = true
-collision_layer = 1
-collision_mask = 1
-metadata/leaf_side = "right"
-metadata/leaf_span_metres = 3.82
-metadata/leaf_height_metres = 1.86
-
-[node name="RollerPivot_Outer" type="Node3D" parent="LeftLeaf"]
+[node name="RollerPivot_Outer" type="Node3D" parent="GatePanel"]
 position = Vector3(0.88, 0.18, 0.31)
 
-[node name="RollerWheel" type="MeshInstance3D" parent="LeftLeaf/RollerPivot_Outer"]
+[node name="RollerWheel" type="MeshInstance3D" parent="GatePanel/RollerPivot_Outer"]
 rotation = Vector3(1.570796, 0.0, 0.0)
 mesh = SubResource("PremiumRollingWheelMesh")
 cast_shadow = 1
 gi_mode = 0
 
-[node name="RollerPivot_Inner" type="Node3D" parent="LeftLeaf"]
+[node name="RollerPivot_Inner" type="Node3D" parent="GatePanel"]
 position = Vector3(2.94, 0.18, 0.31)
 
-[node name="RollerWheel" type="MeshInstance3D" parent="LeftLeaf/RollerPivot_Inner"]
+[node name="RollerWheel" type="MeshInstance3D" parent="GatePanel/RollerPivot_Inner"]
 rotation = Vector3(1.570796, 0.0, 0.0)
 mesh = SubResource("PremiumRollingWheelMesh")
 cast_shadow = 1
 gi_mode = 0
 
-[node name="SolidPanelSkin" type="MeshInstance3D" parent="LeftLeaf"]
-position = Vector3(1.91, 0.93, 0.0)
-mesh = SubResource("SolidPanelMesh")
-cast_shadow = 1
-gi_mode = 0
-[node name="InsetPanelSkin" type="MeshInstance3D" parent="LeftLeaf"]
-position = Vector3(1.91, 0.93, 0.103)
-mesh = SubResource("InsetPanelMesh")
-cast_shadow = 1
-gi_mode = 0
-[node name="TopStructuralRail" type="MeshInstance3D" parent="LeftLeaf"]
-position = Vector3(1.91, 1.795, 0.065)
-mesh = SubResource("TopRailMesh")
-cast_shadow = 1
-gi_mode = 0
-[node name="BottomStructuralRail" type="MeshInstance3D" parent="LeftLeaf"]
-position = Vector3(1.91, 0.065, 0.065)
-mesh = SubResource("TopRailMesh")
-cast_shadow = 1
-gi_mode = 0
-[node name="OuterStructuralStile" type="MeshInstance3D" parent="LeftLeaf"]
+[node name="OuterStructuralStile" type="MeshInstance3D" parent="GatePanel"]
 position = Vector3(0.085, 0.93, 0.065)
 mesh = SubResource("StileMesh")
 cast_shadow = 1
 gi_mode = 0
-[node name="MeetingStructuralStile" type="MeshInstance3D" parent="LeftLeaf"]
-position = Vector3(3.735, 0.93, 0.065)
-mesh = SubResource("StileMesh")
-cast_shadow = 1
-gi_mode = 0
-[node name="TopFrameReveal" type="MeshInstance3D" parent="LeftLeaf"]
+[node name="TopFrameReveal" type="MeshInstance3D" parent="GatePanel"]
 position = Vector3(1.91, 1.665, 0.139)
 mesh = SubResource("FrameRevealMesh")
 cast_shadow = 1
 gi_mode = 0
-[node name="BottomFrameReveal" type="MeshInstance3D" parent="LeftLeaf"]
+[node name="BottomFrameReveal" type="MeshInstance3D" parent="GatePanel"]
 position = Vector3(1.91, 0.195, 0.139)
 mesh = SubResource("FrameRevealMesh")
 cast_shadow = 1
 gi_mode = 0
-[node name="OuterVerticalBead" type="MeshInstance3D" parent="LeftLeaf"]
+[node name="OuterVerticalBead" type="MeshInstance3D" parent="GatePanel"]
 position = Vector3(0.3, 0.93, 0.15)
 mesh = SubResource("VerticalBeadMesh")
 cast_shadow = 1
 gi_mode = 0
-[node name="MeetingVerticalBead" type="MeshInstance3D" parent="LeftLeaf"]
+[node name="MeetingVerticalBead" type="MeshInstance3D" parent="GatePanel"]
 position = Vector3(3.52, 0.93, 0.15)
 mesh = SubResource("VerticalBeadMesh")
 cast_shadow = 1
 gi_mode = 0
-[node name="OuterPanelFlute" type="MeshInstance3D" parent="LeftLeaf"]
+[node name="OuterPanelFlute" type="MeshInstance3D" parent="GatePanel"]
 position = Vector3(0.69, 0.93, 0.143)
 mesh = SubResource("FluteMesh")
 cast_shadow = 1
 gi_mode = 0
-[node name="InnerPanelFlute" type="MeshInstance3D" parent="LeftLeaf"]
+[node name="InnerPanelFlute" type="MeshInstance3D" parent="GatePanel"]
 position = Vector3(1.02, 0.93, 0.143)
 mesh = SubResource("FluteMesh")
 cast_shadow = 1
 gi_mode = 0
-[node name="FarPanelFlute" type="MeshInstance3D" parent="LeftLeaf"]
+[node name="FarPanelFlute" type="MeshInstance3D" parent="GatePanel"]
 position = Vector3(2.80, 0.93, 0.143)
 mesh = SubResource("FluteMesh")
 cast_shadow = 1
 gi_mode = 0
-[node name="MeetingPanelFlute" type="MeshInstance3D" parent="LeftLeaf"]
+[node name="MeetingPanelFlute" type="MeshInstance3D" parent="GatePanel"]
 position = Vector3(3.13, 0.93, 0.143)
 mesh = SubResource("FluteMesh")
 cast_shadow = 1
 gi_mode = 0
-[node name="GoldHorizontalAccent" type="MeshInstance3D" parent="LeftLeaf"]
+[node name="GoldHorizontalAccent" type="MeshInstance3D" parent="GatePanel"]
 position = Vector3(1.91, 0.93, 0.151)
 mesh = SubResource("GoldHorizontalMesh")
 cast_shadow = 1
 gi_mode = 0
-[node name="UpperTaperedAccent" type="MeshInstance3D" parent="LeftLeaf"]
+[node name="UpperTaperedAccent" type="MeshInstance3D" parent="GatePanel"]
 position = Vector3(1.91, 1.36, 0.152)
 mesh = SubResource("TaperedAccentMesh")
 cast_shadow = 1
 gi_mode = 0
-[node name="LowerTaperedAccent" type="MeshInstance3D" parent="LeftLeaf"]
+[node name="LowerTaperedAccent" type="MeshInstance3D" parent="GatePanel"]
 position = Vector3(1.91, 0.50, 0.152)
 mesh = SubResource("TaperedAccentMesh")
 cast_shadow = 1
 gi_mode = 0
-[node name="CurvedGoldSweep_Left" type="MultiMeshInstance3D" parent="LeftLeaf"]
+[node name="CurvedGoldSweep_Left" type="MultiMeshInstance3D" parent="GatePanel"]
 position = Vector3(0, 0, 0)
 multimesh = SubResource("SweepLeft")
 cast_shadow = 1
 gi_mode = 0
-[node name="CurvedGoldSweep_Right" type="MultiMeshInstance3D" parent="LeftLeaf"]
+[node name="CurvedGoldSweep_Right" type="MultiMeshInstance3D" parent="GatePanel"]
 position = Vector3(0, 0, 0)
 multimesh = SubResource("SweepRight")
 cast_shadow = 1
 gi_mode = 0
-[node name="CurvedGoldContour_Left" type="MultiMeshInstance3D" parent="LeftLeaf"]
+[node name="CurvedGoldContour_Left" type="MultiMeshInstance3D" parent="GatePanel"]
 position = Vector3(0, 0, 0)
 multimesh = SubResource("ContourLeft")
 cast_shadow = 1
 gi_mode = 0
-[node name="CurvedGoldContour_Right" type="MultiMeshInstance3D" parent="LeftLeaf"]
+[node name="CurvedGoldContour_Right" type="MultiMeshInstance3D" parent="GatePanel"]
 position = Vector3(0, 0, 0)
 multimesh = SubResource("ContourRight")
 cast_shadow = 1
 gi_mode = 0
-[node name="CentralInsetBacking" type="MeshInstance3D" parent="LeftLeaf"]
+[node name="CentralInsetBacking" type="MeshInstance3D" parent="GatePanel"]
 position = Vector3(1.91, 0.93, 0.17)
 rotation = Vector3(0.0, 0.0, 0.785398)
 mesh = SubResource("DiamondBackingMesh")
 cast_shadow = 1
 gi_mode = 0
-[node name="CentralInsetFace" type="MeshInstance3D" parent="LeftLeaf"]
+[node name="CentralInsetFace" type="MeshInstance3D" parent="GatePanel"]
 position = Vector3(1.91, 0.93, 0.217)
 rotation = Vector3(0.0, 0.0, 0.785398)
 mesh = SubResource("DiamondInsetMesh")
 cast_shadow = 1
 gi_mode = 0
-[node name="CentralGoldMedallion" type="MeshInstance3D" parent="LeftLeaf"]
+[node name="CentralGoldMedallion" type="MeshInstance3D" parent="GatePanel"]
 position = Vector3(1.91, 0.93, 0.26)
 rotation = Vector3(0.0, 0.0, 0.0)
 scale = Vector3(1.0, 1.0, 0.38)
 mesh = SubResource("MedallionMesh")
 cast_shadow = 1
 gi_mode = 0
-[node name="CentralRosetteStud" type="MeshInstance3D" parent="LeftLeaf"]
+[node name="CentralRosetteStud" type="MeshInstance3D" parent="GatePanel"]
 position = Vector3(1.91, 0.93, 0.305)
 rotation = Vector3(0.0, 0.0, 0.0)
 scale = Vector3(1.0, 1.0, 0.52)
 mesh = SubResource("RosetteStudMesh")
 cast_shadow = 1
 gi_mode = 0
-[node name="TopRosetteStud" type="MeshInstance3D" parent="LeftLeaf"]
+[node name="TopRosetteStud" type="MeshInstance3D" parent="GatePanel"]
 position = Vector3(1.91, 1.49, 0.17)
 mesh = SubResource("RosetteStudMesh")
 cast_shadow = 1
 gi_mode = 0
-[node name="BottomRosetteStud" type="MeshInstance3D" parent="LeftLeaf"]
+[node name="BottomRosetteStud" type="MeshInstance3D" parent="GatePanel"]
 position = Vector3(1.91, 0.37, 0.17)
 mesh = SubResource("RosetteStudMesh")
 cast_shadow = 1
 gi_mode = 0
-[node name="DetailRivets" type="MultiMeshInstance3D" parent="LeftLeaf"]
+[node name="DetailRivets" type="MultiMeshInstance3D" parent="GatePanel"]
 position = Vector3(0, 0, 0)
 multimesh = SubResource("DetailRivets")
 cast_shadow = 1
 gi_mode = 0
-[node name="MeetingCap" type="MeshInstance3D" parent="LeftLeaf"]
-position = Vector3(3.7, 0.93, 0.172)
-mesh = SubResource("MeetingCapMesh")
-cast_shadow = 1
-gi_mode = 0
-[node name="LeafCollision" type="CollisionShape3D" parent="LeftLeaf"]
-position = Vector3(1.91, 0.93, 0.0)
-shape = SubResource("PremiumGateLeafCollision")
-
-[node name="RollerPivot_Outer" type="Node3D" parent="RightLeaf"]
+[node name="RollerPivot_Outer" type="Node3D" parent="GatePanel/RightDesignSection"]
 position = Vector3(0.88, 0.18, 0.31)
 
-[node name="RollerWheel" type="MeshInstance3D" parent="RightLeaf/RollerPivot_Outer"]
+[node name="RollerWheel" type="MeshInstance3D" parent="GatePanel/RightDesignSection/RollerPivot_Outer"]
 rotation = Vector3(1.570796, 0.0, 0.0)
 mesh = SubResource("PremiumRollingWheelMesh")
 cast_shadow = 1
 gi_mode = 0
 
-[node name="RollerPivot_Inner" type="Node3D" parent="RightLeaf"]
+[node name="RollerPivot_Inner" type="Node3D" parent="GatePanel/RightDesignSection"]
 position = Vector3(2.94, 0.18, 0.31)
 
-[node name="RollerWheel" type="MeshInstance3D" parent="RightLeaf/RollerPivot_Inner"]
+[node name="RollerWheel" type="MeshInstance3D" parent="GatePanel/RightDesignSection/RollerPivot_Inner"]
 rotation = Vector3(1.570796, 0.0, 0.0)
 mesh = SubResource("PremiumRollingWheelMesh")
 cast_shadow = 1
 gi_mode = 0
 
-[node name="SolidPanelSkin" type="MeshInstance3D" parent="RightLeaf"]
-position = Vector3(1.91, 0.93, 0.0)
-mesh = SubResource("SolidPanelMesh")
-cast_shadow = 1
-gi_mode = 0
-[node name="InsetPanelSkin" type="MeshInstance3D" parent="RightLeaf"]
-position = Vector3(1.91, 0.93, 0.103)
-mesh = SubResource("InsetPanelMesh")
-cast_shadow = 1
-gi_mode = 0
-[node name="TopStructuralRail" type="MeshInstance3D" parent="RightLeaf"]
-position = Vector3(1.91, 1.795, 0.065)
-mesh = SubResource("TopRailMesh")
-cast_shadow = 1
-gi_mode = 0
-[node name="BottomStructuralRail" type="MeshInstance3D" parent="RightLeaf"]
-position = Vector3(1.91, 0.065, 0.065)
-mesh = SubResource("TopRailMesh")
-cast_shadow = 1
-gi_mode = 0
-[node name="OuterStructuralStile" type="MeshInstance3D" parent="RightLeaf"]
+[node name="OuterStructuralStile" type="MeshInstance3D" parent="GatePanel/RightDesignSection"]
 position = Vector3(0.085, 0.93, 0.065)
 mesh = SubResource("StileMesh")
 cast_shadow = 1
 gi_mode = 0
-[node name="MeetingStructuralStile" type="MeshInstance3D" parent="RightLeaf"]
-position = Vector3(3.735, 0.93, 0.065)
-mesh = SubResource("StileMesh")
-cast_shadow = 1
-gi_mode = 0
-[node name="TopFrameReveal" type="MeshInstance3D" parent="RightLeaf"]
+[node name="TopFrameReveal" type="MeshInstance3D" parent="GatePanel/RightDesignSection"]
 position = Vector3(1.91, 1.665, 0.139)
 mesh = SubResource("FrameRevealMesh")
 cast_shadow = 1
 gi_mode = 0
-[node name="BottomFrameReveal" type="MeshInstance3D" parent="RightLeaf"]
+[node name="BottomFrameReveal" type="MeshInstance3D" parent="GatePanel/RightDesignSection"]
 position = Vector3(1.91, 0.195, 0.139)
 mesh = SubResource("FrameRevealMesh")
 cast_shadow = 1
 gi_mode = 0
-[node name="OuterVerticalBead" type="MeshInstance3D" parent="RightLeaf"]
+[node name="OuterVerticalBead" type="MeshInstance3D" parent="GatePanel/RightDesignSection"]
 position = Vector3(0.3, 0.93, 0.15)
 mesh = SubResource("VerticalBeadMesh")
 cast_shadow = 1
 gi_mode = 0
-[node name="MeetingVerticalBead" type="MeshInstance3D" parent="RightLeaf"]
+[node name="MeetingVerticalBead" type="MeshInstance3D" parent="GatePanel/RightDesignSection"]
 position = Vector3(3.52, 0.93, 0.15)
 mesh = SubResource("VerticalBeadMesh")
 cast_shadow = 1
 gi_mode = 0
-[node name="OuterPanelFlute" type="MeshInstance3D" parent="RightLeaf"]
+[node name="OuterPanelFlute" type="MeshInstance3D" parent="GatePanel/RightDesignSection"]
 position = Vector3(0.69, 0.93, 0.143)
 mesh = SubResource("FluteMesh")
 cast_shadow = 1
 gi_mode = 0
-[node name="InnerPanelFlute" type="MeshInstance3D" parent="RightLeaf"]
+[node name="InnerPanelFlute" type="MeshInstance3D" parent="GatePanel/RightDesignSection"]
 position = Vector3(1.02, 0.93, 0.143)
 mesh = SubResource("FluteMesh")
 cast_shadow = 1
 gi_mode = 0
-[node name="FarPanelFlute" type="MeshInstance3D" parent="RightLeaf"]
+[node name="FarPanelFlute" type="MeshInstance3D" parent="GatePanel/RightDesignSection"]
 position = Vector3(2.80, 0.93, 0.143)
 mesh = SubResource("FluteMesh")
 cast_shadow = 1
 gi_mode = 0
-[node name="MeetingPanelFlute" type="MeshInstance3D" parent="RightLeaf"]
+[node name="MeetingPanelFlute" type="MeshInstance3D" parent="GatePanel/RightDesignSection"]
 position = Vector3(3.13, 0.93, 0.143)
 mesh = SubResource("FluteMesh")
 cast_shadow = 1
 gi_mode = 0
-[node name="GoldHorizontalAccent" type="MeshInstance3D" parent="RightLeaf"]
+[node name="GoldHorizontalAccent" type="MeshInstance3D" parent="GatePanel/RightDesignSection"]
 position = Vector3(1.91, 0.93, 0.151)
 mesh = SubResource("GoldHorizontalMesh")
 cast_shadow = 1
 gi_mode = 0
-[node name="UpperTaperedAccent" type="MeshInstance3D" parent="RightLeaf"]
+[node name="UpperTaperedAccent" type="MeshInstance3D" parent="GatePanel/RightDesignSection"]
 position = Vector3(1.91, 1.36, 0.152)
 mesh = SubResource("TaperedAccentMesh")
 cast_shadow = 1
 gi_mode = 0
-[node name="LowerTaperedAccent" type="MeshInstance3D" parent="RightLeaf"]
+[node name="LowerTaperedAccent" type="MeshInstance3D" parent="GatePanel/RightDesignSection"]
 position = Vector3(1.91, 0.50, 0.152)
 mesh = SubResource("TaperedAccentMesh")
 cast_shadow = 1
 gi_mode = 0
-[node name="CurvedGoldSweep_Left" type="MultiMeshInstance3D" parent="RightLeaf"]
+[node name="CurvedGoldSweep_Left" type="MultiMeshInstance3D" parent="GatePanel/RightDesignSection"]
 position = Vector3(0, 0, 0)
 multimesh = SubResource("SweepLeft")
 cast_shadow = 1
 gi_mode = 0
-[node name="CurvedGoldSweep_Right" type="MultiMeshInstance3D" parent="RightLeaf"]
+[node name="CurvedGoldSweep_Right" type="MultiMeshInstance3D" parent="GatePanel/RightDesignSection"]
 position = Vector3(0, 0, 0)
 multimesh = SubResource("SweepRight")
 cast_shadow = 1
 gi_mode = 0
-[node name="CurvedGoldContour_Left" type="MultiMeshInstance3D" parent="RightLeaf"]
+[node name="CurvedGoldContour_Left" type="MultiMeshInstance3D" parent="GatePanel/RightDesignSection"]
 position = Vector3(0, 0, 0)
 multimesh = SubResource("ContourLeft")
 cast_shadow = 1
 gi_mode = 0
-[node name="CurvedGoldContour_Right" type="MultiMeshInstance3D" parent="RightLeaf"]
+[node name="CurvedGoldContour_Right" type="MultiMeshInstance3D" parent="GatePanel/RightDesignSection"]
 position = Vector3(0, 0, 0)
 multimesh = SubResource("ContourRight")
 cast_shadow = 1
 gi_mode = 0
-[node name="CentralInsetBacking" type="MeshInstance3D" parent="RightLeaf"]
+[node name="CentralInsetBacking" type="MeshInstance3D" parent="GatePanel/RightDesignSection"]
 position = Vector3(1.91, 0.93, 0.17)
 rotation = Vector3(0.0, 0.0, 0.785398)
 mesh = SubResource("DiamondBackingMesh")
 cast_shadow = 1
 gi_mode = 0
-[node name="CentralInsetFace" type="MeshInstance3D" parent="RightLeaf"]
+[node name="CentralInsetFace" type="MeshInstance3D" parent="GatePanel/RightDesignSection"]
 position = Vector3(1.91, 0.93, 0.217)
 rotation = Vector3(0.0, 0.0, 0.785398)
 mesh = SubResource("DiamondInsetMesh")
 cast_shadow = 1
 gi_mode = 0
-[node name="CentralGoldMedallion" type="MeshInstance3D" parent="RightLeaf"]
+[node name="CentralGoldMedallion" type="MeshInstance3D" parent="GatePanel/RightDesignSection"]
 position = Vector3(1.91, 0.93, 0.26)
 rotation = Vector3(0.0, 0.0, 0.0)
 scale = Vector3(1.0, 1.0, 0.38)
 mesh = SubResource("MedallionMesh")
 cast_shadow = 1
 gi_mode = 0
-[node name="CentralRosetteStud" type="MeshInstance3D" parent="RightLeaf"]
+[node name="CentralRosetteStud" type="MeshInstance3D" parent="GatePanel/RightDesignSection"]
 position = Vector3(1.91, 0.93, 0.305)
 rotation = Vector3(0.0, 0.0, 0.0)
 scale = Vector3(1.0, 1.0, 0.52)
 mesh = SubResource("RosetteStudMesh")
 cast_shadow = 1
 gi_mode = 0
-[node name="TopRosetteStud" type="MeshInstance3D" parent="RightLeaf"]
+[node name="TopRosetteStud" type="MeshInstance3D" parent="GatePanel/RightDesignSection"]
 position = Vector3(1.91, 1.49, 0.17)
 mesh = SubResource("RosetteStudMesh")
 cast_shadow = 1
 gi_mode = 0
-[node name="BottomRosetteStud" type="MeshInstance3D" parent="RightLeaf"]
+[node name="BottomRosetteStud" type="MeshInstance3D" parent="GatePanel/RightDesignSection"]
 position = Vector3(1.91, 0.37, 0.17)
 mesh = SubResource("RosetteStudMesh")
 cast_shadow = 1
 gi_mode = 0
-[node name="DetailRivets" type="MultiMeshInstance3D" parent="RightLeaf"]
+[node name="DetailRivets" type="MultiMeshInstance3D" parent="GatePanel/RightDesignSection"]
 position = Vector3(0, 0, 0)
 multimesh = SubResource("DetailRivets")
 cast_shadow = 1
 gi_mode = 0
-[node name="MeetingCap" type="MeshInstance3D" parent="RightLeaf"]
-position = Vector3(0.12, 0.93, 0.172)
-mesh = SubResource("MeetingCapMesh")
-cast_shadow = 1
-gi_mode = 0
-[node name="LeafCollision" type="CollisionShape3D" parent="RightLeaf"]
-position = Vector3(1.91, 0.93, 0.0)
-shape = SubResource("PremiumGateLeafCollision")
-
 [node name="OutsideInteractionTarget" type="Area3D" parent="."]
 position = Vector3(0.0, 1.10, -0.22)
 collision_layer = 8
