@@ -127,8 +127,12 @@ jobs:
           printf '%s' "$ANDROID_RELEASE_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
           chmod 600 "$KEYSTORE_PATH"
           test -s "$KEYSTORE_PATH"
-          if ! keytool -list -keystore "$KEYSTORE_PATH" -storepass "$ANDROID_RELEASE_KEYSTORE_PASSWORD" -alias "$ANDROID_RELEASE_KEY_ALIAS" >/dev/null 2>&1; then
+          if ! KEY_INFO="$(keytool -list -v -keystore "$KEYSTORE_PATH" -storepass "$ANDROID_RELEASE_KEYSTORE_PASSWORD" -alias "$ANDROID_RELEASE_KEY_ALIAS" 2>&1)"; then
             echo "::error::The release keystore, password, or key alias is invalid."
+            exit 1
+          fi
+          if ! grep -q "Entry type: PrivateKeyEntry" <<< "$KEY_INFO"; then
+            echo "::error::The configured alias does not contain a private signing key."
             exit 1
           fi
           EXPECTED_CERT_SHA256="$(keytool -exportcert -rfc -keystore "$KEYSTORE_PATH" -storepass "$ANDROID_RELEASE_KEYSTORE_PASSWORD" -alias "$ANDROID_RELEASE_KEY_ALIAS" | openssl x509 -noout -fingerprint -sha256 | cut -d= -f2 | tr -d ":" | tr "[:upper:]" "[:lower:]")"
