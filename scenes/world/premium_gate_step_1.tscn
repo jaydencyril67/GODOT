@@ -480,12 +480,12 @@ mesh = SubResource("FrameRevealMesh")
 cast_shadow = 1
 gi_mode = 0
 [node name="OuterVerticalBead" type="MeshInstance3D" parent="RightLeaf"]
-position = Vector3(3.88, 0.93, 0.15)
+position = Vector3(0.3, 0.93, 0.15)
 mesh = SubResource("VerticalBeadMesh")
 cast_shadow = 1
 gi_mode = 0
 [node name="MeetingVerticalBead" type="MeshInstance3D" parent="RightLeaf"]
-position = Vector3(-0.06, 0.93, 0.15)
+position = Vector3(3.52, 0.93, 0.15)
 mesh = SubResource("VerticalBeadMesh")
 cast_shadow = 1
 gi_mode = 0
