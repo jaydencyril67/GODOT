@@ -131,10 +131,16 @@ jobs:
             echo "::error::The release keystore, password, or key alias is invalid."
             exit 1
           fi
+          EXPECTED_CERT_SHA256="$(keytool -exportcert -rfc -keystore "$KEYSTORE_PATH" -storepass "$ANDROID_RELEASE_KEYSTORE_PASSWORD" -alias "$ANDROID_RELEASE_KEY_ALIAS" | openssl x509 -noout -fingerprint -sha256 | cut -d= -f2 | tr -d ":" | tr "[:upper:]" "[:lower:]")"
+          if [[ -z "$EXPECTED_CERT_SHA256" ]]; then
+            echo "::error::Could not read the release certificate fingerprint from the configured keystore."
+            exit 1
+          fi
           {
             echo "GODOT_ANDROID_KEYSTORE_RELEASE_PATH=$KEYSTORE_PATH"
             echo "GODOT_ANDROID_KEYSTORE_RELEASE_USER=$ANDROID_RELEASE_KEY_ALIAS"
             echo "GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD=$ANDROID_RELEASE_KEYSTORE_PASSWORD"
+            echo "EXPECTED_CERT_SHA256=$EXPECTED_CERT_SHA256"
           } >> "$GITHUB_ENV"
           echo "Persistent Android release keystore validated and configured."
       - name: Set up Android SDK
@@ -369,11 +375,11 @@ jobs:
             echo "::error::Could not read the APK signing certificate SHA-256 fingerprint."
             exit 1
           fi
-          if [[ "$CERT_SHA256" == "fb6388c347fec5156a93b08a75d22fc2dfa1cf46f34510925841987a9bde1b6e" ]]; then
-            echo "::error::APK is signed with the old Godot certificate instead of the configured release key."
+          if [[ "$CERT_SHA256" != "$EXPECTED_CERT_SHA256" ]]; then
+            echo "::error::APK signing certificate does not match the configured release keystore and alias."
             exit 1
           fi
-          echo "Verified release signing certificate: $CERT_SHA256"
+          echo "Verified APK signature matches the configured release keystore: $CERT_SHA256"
           "$BUILD_TOOLS/zipalign" -c -v 4 "$APK"
 
           BADGING="$("$BUILD_TOOLS/aapt" dump badging "$APK")"
