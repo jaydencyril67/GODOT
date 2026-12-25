@@ -24,7 +24,7 @@ func _ready() -> void:
 	set_meta("gate_type", "premium")
 	set_meta("gate_model", "single_solid_full_width_metal_panel_twin_scrollwork_diamond_medallion")
 	set_meta("gate_opening_width_metres", 7.639228)
-	set_meta("gate_leaf_count", 1)
+	set_meta("gate_panel_count", 1)
 	set_meta("textures_applied", true)
 	set_meta("geometry_only", false)
 	set_meta("textureless", false)
@@ -33,7 +33,7 @@ func _ready() -> void:
 	set_meta("phase", "step_2_textured_geometry")
 	set_meta("gate_default_for_plot", false)
 	set_meta("gate_geometry_stage", "step_2_textured_geometry")
-	set_meta("gate_motion_mode", "single_leaf_horizontal_rolling_slide")
+	set_meta("gate_motion_mode", "single_panel_horizontal_rolling_slide")
 	set_meta("gate_motion_direction", "positive_x_single_direction")
 	set_meta("gate_track_mode", "continuous_extended_floor_track_four_rollers")
 	set_meta("gate_physics_mode", "one_physics_synced_animatable_body_for_entire_solid_panel")
@@ -82,7 +82,7 @@ func set_gate_enabled(should_enable: bool) -> void:
 	_gate_enabled = should_enable
 	_gate_panel.collision_layer = 1 if should_enable else 0
 	_gate_panel.collision_mask = 1 if should_enable else 0
-	var panel_collision := _gate_panel.get_node_or_null("LeafCollision") as CollisionShape3D
+	var panel_collision := _gate_panel.get_node_or_null("PanelCollision") as CollisionShape3D
 	if panel_collision != null:
 		panel_collision.disabled = not should_enable
 	for target_name in ["OutsideInteractionTarget", "InsideInteractionTarget"]:
