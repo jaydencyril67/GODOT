@@ -1,0 +1,211 @@
+extends Control
+## Displays the exact world-scene asset selected in the Plot Worksite.
+## The SubViewport converts the 3D scene-authored component into a live 2D preview.
+
+const FENCE_SCENES: Dictionary = {
+	"Wood": "res://scenes/world/world_plot_fence_geometry.tscn",
+	"Bricks": "res://scenes/world/brick_fence_step_1.tscn",
+	"Metal": "res://scenes/world/world_plot_metal_fence_geometry.tscn",
+	"Glass": "res://scenes/world/world_plot_glass_fence_geometry.tscn"
+}
+const GATE_SCENES: Dictionary = {
+	"Wood": "res://scenes/world/wood_gate_step_1.tscn",
+	"Standard": "res://scenes/world/standard_gate_step_1.tscn",
+	"Premium": "res://scenes/world/premium_gate_step_1.tscn",
+	"Elite": "res://scenes/world/elite_gate_step_1.tscn"
+}
+const FLOOR_MATERIALS: Dictionary = {
+	"GRASS": "res://scenes/world/world_grass_material.tres",
+	"CONCRETE": "res://scenes/world/world_concrete_plot_material.tres",
+	"INTERLOCK": "res://scenes/world/world_interlock_plot_material.tres"
+}
+
+@onready var _viewport_container: SubViewportContainer = $PreviewViewportContainer
+@onready var _viewport: SubViewport = $PreviewViewportContainer/PreviewViewport
+@onready var _camera: Camera3D = $PreviewViewportContainer/PreviewViewport/PreviewWorld/PreviewCamera
+@onready var _ground_full_plot: MeshInstance3D = $PreviewViewportContainer/PreviewViewport/PreviewWorld/PreviewGroundFullPlot
+@onready var _ground_gate_pad: MeshInstance3D = $PreviewViewportContainer/PreviewViewport/PreviewWorld/PreviewGroundGatePad
+@onready var _model_root: Node3D = $PreviewViewportContainer/PreviewViewport/PreviewWorld/PreviewModelRoot
+@onready var _component_label: Label = $PreviewComponentLabel
+@onready var _status_label: Label = $PreviewStatusLabel
+@onready var _footnote: Label = $PreviewFootnote
+
+var _active_section := ""
+var _active_signature := ""
+var _loaded_floor_material_path := ""
+
+
+func _ready() -> void:
+	_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	_camera.current = true
+	_viewport_container.resized.connect(_on_preview_resized)
+	set_meta("preview_renderer", "authored_subviewport_2d")
+	set_meta("preview_uses_world_scene_assets", true)
+	show_component_preview("FENCE", "Wood", "GRASS")
+
+
+func show_component_preview(section_name: String, component_name: String, floor_surface_name: String) -> void:
+	var safe_section := section_name.to_upper()
+	var safe_component := component_name.strip_edges()
+	var safe_floor := floor_surface_name.to_upper()
+	var scene_path := ""
+	match safe_section:
+		"FENCE":
+			scene_path = str(FENCE_SCENES.get(safe_component, ""))
+		"GATE":
+			scene_path = str(GATE_SCENES.get(safe_component, ""))
+
+	var signature := "%s|%s|%s" % [safe_section, safe_component, safe_floor]
+	if signature == _active_signature:
+		return
+
+	_active_section = safe_section
+	_active_signature = signature
+
+	_status_label.visible = false
+	_status_label.text = ""
+	_apply_floor_material(safe_floor)
+	_ground_full_plot.visible = safe_section == "FENCE" or safe_section == "FLOOR"
+	_ground_gate_pad.visible = safe_section == "GATE"
+	_clear_preview_model()
+	if not scene_path.is_empty():
+		var packed_scene := load(scene_path) as PackedScene
+		if packed_scene == null:
+			_show_preview_error("Component preview unavailable")
+		else:
+			var preview_instance := packed_scene.instantiate()
+			if not (preview_instance is Node3D):
+				preview_instance.free()
+				_show_preview_error("This component has no 3D scene root")
+			else:
+				_prepare_preview_tree(preview_instance)
+				if safe_section == "GATE":
+					_apply_closed_gate_pose(preview_instance as Node3D, safe_component)
+				_model_root.add_child(preview_instance)
+
+	_component_label.text = safe_component.to_upper()
+	_footnote.text = _get_preview_caption(safe_section, safe_component)
+	_configure_camera(safe_section)
+	set_meta("preview_section", safe_section)
+	set_meta("preview_component", safe_component)
+	set_meta("preview_floor_surface", safe_floor)
+	set_meta("preview_scene_path", scene_path)
+	var required_material_path := str(FLOOR_MATERIALS.get(safe_floor, ""))
+	set_meta("preview_ground_material_path", required_material_path)
+	var component_loaded := scene_path.is_empty() or _model_root.get_child_count() > 0
+	var ground_loaded := not required_material_path.is_empty() and _loaded_floor_material_path == required_material_path
+	set_meta("preview_model_loaded", component_loaded and ground_loaded)
+
+func _apply_closed_gate_pose(gate_root: Node3D, gate_type: String) -> void:
+	# Match the closed transform configured by each live gate controller.
+	# Controllers are deliberately removed from this read-only preview.
+	match gate_type:
+		"Wood", "Standard":
+			var left_leaf := gate_root.get_node_or_null("LeftLeaf") as Node3D
+			var right_leaf := gate_root.get_node_or_null("RightLeaf") as Node3D
+			if left_leaf != null:
+				left_leaf.rotation = Vector3.ZERO
+			if right_leaf != null:
+				right_leaf.rotation = Vector3(0.0, PI, 0.0)
+		"Premium":
+			var single_panel := gate_root.get_node_or_null("GatePanel") as Node3D
+			if single_panel != null:
+				single_panel.rotation = Vector3.ZERO
+		"Elite":
+			var elite_left_leaf := gate_root.get_node_or_null("LeftLeaf") as Node3D
+			var elite_right_leaf := gate_root.get_node_or_null("RightLeaf") as Node3D
+			if elite_left_leaf != null:
+				elite_left_leaf.rotation = Vector3.ZERO
+			if elite_right_leaf != null:
+				elite_right_leaf.rotation = Vector3(0.0, PI, 0.0)
+
+
+func _apply_floor_material(floor_surface_name: String) -> void:
+	var material_path := str(FLOOR_MATERIALS.get(floor_surface_name, FLOOR_MATERIALS["GRASS"]))
+	if material_path == _loaded_floor_material_path:
+		return
+	var floor_material := load(material_path) as Material
+	if floor_material == null:
+		_show_preview_error("Ground material unavailable")
+		return
+	_ground_full_plot.material_override = floor_material
+	_ground_gate_pad.material_override = floor_material
+	_loaded_floor_material_path = material_path
+
+
+func _clear_preview_model() -> void:
+	for existing_child in _model_root.get_children():
+		_model_root.remove_child(existing_child)
+		existing_child.free()
+
+
+func _prepare_preview_tree(node: Node) -> void:
+	# Gate scripts own animation, player interaction and live-world state. They
+	# must not execute in this read-only display, but all authored meshes remain.
+	if node.get_script() != null:
+		node.set_script(null)
+	node.process_mode = Node.PROCESS_MODE_DISABLED
+	if node is CollisionObject3D:
+		node.collision_layer = 0
+		node.collision_mask = 0
+	if node is CollisionShape3D:
+		node.disabled = true
+	if node is Area3D:
+		node.monitoring = false
+		node.monitorable = false
+	for child in node.get_children():
+		_prepare_preview_tree(child)
+
+
+func _configure_camera(section_name: String) -> void:
+	var preview_size := _viewport_container.size
+	var aspect := 1.0
+	if preview_size.y > 1.0:
+		aspect = maxf(preview_size.x / preview_size.y, 0.20)
+	else:
+		aspect = maxf(float(_viewport.size.x) / maxf(float(_viewport.size.y), 1.0), 0.20)
+
+	var target := Vector3.ZERO
+	var direction := Vector3(0.72, 0.62, 1.0).normalized()
+	var camera_distance := 75.0
+	match section_name:
+		"FENCE":
+			target = Vector3(0.0, 0.85, 0.0)
+			direction = Vector3(0.72, 1.15, 1.0).normalized()
+			camera_distance = 58.0
+			_camera.size = maxf(122.0, 138.0 / aspect)
+		"GATE":
+			target = Vector3(0.0, 0.96, 0.0)
+			direction = Vector3(0.14, 0.31, 1.0).normalized()
+			camera_distance = 18.0
+			_camera.size = maxf(7.0, 9.4 / aspect)
+		"FLOOR":
+			target = Vector3.ZERO
+			direction = Vector3(0.08, 1.0, 0.10).normalized()
+			camera_distance = 165.0
+			_camera.size = maxf(116.0, 88.0 / aspect)
+
+	_camera.global_position = target + direction * camera_distance
+	_camera.look_at(target, Vector3.UP)
+
+
+func _on_preview_resized() -> void:
+	if not _active_section.is_empty():
+		_configure_camera(_active_section)
+
+
+func _get_preview_caption(section_name: String, component_name: String) -> String:
+	match section_name:
+		"FENCE":
+			return "FULL PLOT PERIMETER  •  %s" % component_name.to_upper()
+		"GATE":
+			return "GATE OPENING DETAIL  •  %s" % component_name.to_upper()
+		"FLOOR":
+			return "FULL PLOT SURFACE  •  %s" % component_name.to_upper()
+	return "WORLD-SCENE ASSET PREVIEW"
+
+
+func _show_preview_error(message: String) -> void:
+	_status_label.text = message
+	_status_label.visible = true
+	set_meta("preview_model_loaded", false)

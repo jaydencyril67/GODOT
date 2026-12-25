@@ -1,6 +1,7 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/plot_worksite.gd" id="1_plot_worksite"]
+[ext_resource type="PackedScene" path="res://scenes/world/plot_worksite_preview.tscn" id="5_plot_preview"]
 [ext_resource type="FontFile" path="res://assets/fonts/STIXTwoText[wght].ttf" id="2_stix_font"]
 [ext_resource type="Script" path="res://scripts/phone_worksite_glass_arrow_button.gd" id="3_glass_arrow"]
 [ext_resource type="Script" path="res://scripts/plot_worksite_glass_panel_button.gd" id="4_glass_panel"]
@@ -155,7 +156,15 @@ size_flags_horizontal = 3
 size_flags_vertical = 3
 size_flags_stretch_ratio = 1.0
 mouse_filter = 1
-metadata/region_role = "empty_3d_preview_host"
+metadata/region_role = "live_2d_viewport_component_preview"
+
+[node name="PlotPreviewRenderer" parent="PlotWorksite/ContentMargin/PageLayout/PlotWorksiteWorkspace/PlotPreviewRegion" instance=ExtResource("5_plot_preview")]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
 
 [node name="PlotControlsRegion" type="VBoxContainer" parent="PlotWorksite/ContentMargin/PageLayout/PlotWorksiteWorkspace"]
 layout_mode = 2

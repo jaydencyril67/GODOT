@@ -17,6 +17,7 @@ const IMPLEMENTED_GATE_TYPES: Array[String] = ["Wood", "Standard", "Premium", "E
 const MAX_SELECTABLE_FENCE_INDEX := 3
 
 @onready var _back_button: Button = $ContentMargin/PageLayout/HeaderRow/BackToWorld
+@onready var _component_preview: Control = $ContentMargin/PageLayout/PlotWorksiteWorkspace/PlotPreviewRegion/PlotPreviewRenderer
 @onready var _section_header: Label = $ContentMargin/PageLayout/PlotWorksiteWorkspace/PlotControlsRegion/PlotSectionHeaderRow/PlotSectionHeading
 @onready var _section_counter: Label = $ContentMargin/PageLayout/PlotWorksiteWorkspace/PlotControlsRegion/PlotSectionHeaderRow/PlotSectionCounter
 @onready var _floor_surface_selector: HBoxContainer = $ContentMargin/PageLayout/PlotWorksiteWorkspace/PlotControlsRegion/PlotSectionContentHost/FloorSurfaceSelector
@@ -135,6 +136,7 @@ func _refresh_section_state() -> void:
 	_next_button.modulate = Color(0.62, 0.62, 0.62, 0.60) if _next_button.disabled else Color.WHITE
 	set_meta("active_section", get_current_section_name())
 	set_meta("active_section_index", current_section_index)
+	_refresh_preview()
 	_floor_surface_selector.visible = current_section_index == SECTIONS.find("FLOOR")
 	_floor_surface_select_button.visible = current_section_index == SECTIONS.find("FLOOR")
 	_gate_type_selector.visible = current_section_index == SECTIONS.find("GATE")
@@ -151,6 +153,7 @@ func _refresh_floor_surface_state() -> void:
 	_floor_surface_next_button.modulate = Color(0.62, 0.62, 0.62, 0.60) if _floor_surface_next_button.disabled else Color.WHITE
 	set_meta("active_floor_surface", get_current_floor_surface_name())
 	set_meta("active_floor_surface_index", current_floor_surface_index)
+	_refresh_preview()
 
 
 func _refresh_gate_type_state() -> void:
@@ -166,6 +169,7 @@ func _refresh_gate_type_state() -> void:
 	_gate_type_select_button.disabled = not can_select_gate
 	_gate_type_select_button.tooltip_text = "Select this gate for one plot." if can_select_gate else "This gate type will be available in a later stage."
 	set_meta("active_gate_selection_available", can_select_gate)
+	_refresh_preview()
 
 
 func _refresh_fence_type_state() -> void:
@@ -179,6 +183,31 @@ func _refresh_fence_type_state() -> void:
 	_fence_type_select_button.disabled = current_fence_type_index > MAX_SELECTABLE_FENCE_INDEX
 	_fence_type_select_button.tooltip_text = "Select this fence for one plot." if current_fence_type_index <= MAX_SELECTABLE_FENCE_INDEX else "This fence type will be available in a later stage."
 	set_meta("active_fence_selection_available", current_fence_type_index <= MAX_SELECTABLE_FENCE_INDEX)
+	_refresh_preview()
+
+
+func _refresh_preview() -> void:
+	if not is_instance_valid(_component_preview):
+		return
+	var section_name := get_current_section_name()
+	var component_name := ""
+	match section_name:
+		"FENCE":
+			component_name = get_current_fence_type_name()
+		"GATE":
+			component_name = get_current_gate_type_name()
+		"FLOOR":
+			component_name = get_current_floor_surface_name()
+	_component_preview.call(
+		"show_component_preview",
+		section_name,
+		component_name,
+		get_current_floor_surface_name()
+	)
+	set_meta("preview_section", section_name)
+	set_meta("preview_component", component_name)
+	set_meta("preview_floor_surface", get_current_floor_surface_name())
+	set_meta("preview_scene_path", str(_component_preview.get_meta("preview_scene_path", "")))
 
 
 func _on_previous_gate_type_pressed() -> void:

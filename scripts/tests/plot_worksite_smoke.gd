@@ -36,6 +36,8 @@ func _run_test() -> void:
 	var background := page.get_node_or_null("DarkBackground") as ColorRect
 	var workspace := page.get_node_or_null("ContentMargin/PageLayout/PlotWorksiteWorkspace") as HBoxContainer
 	var preview_region := workspace.get_node_or_null("PlotPreviewRegion") as Control if workspace != null else null
+	var preview_renderer := preview_region.get_node_or_null("PlotPreviewRenderer") as Control if preview_region != null else null
+	var preview_model_root := preview_renderer.get_node_or_null("PreviewViewportContainer/PreviewViewport/PreviewWorld/PreviewModelRoot") as Node3D if preview_renderer != null else null
 	var controls_region := workspace.get_node_or_null("PlotControlsRegion") as VBoxContainer if workspace != null else null
 	var section_heading := controls_region.get_node_or_null("PlotSectionHeaderRow/PlotSectionHeading") as Label if controls_region != null else null
 	var section_counter := controls_region.get_node_or_null("PlotSectionHeaderRow/PlotSectionCounter") as Label if controls_region != null else null
@@ -95,8 +97,8 @@ func _run_test() -> void:
 	if workspace.get_child_count() != 2 or workspace.get_child(0) != preview_region or workspace.get_child(1) != controls_region:
 		_fail("The workspace must remain split into exactly the preview and controls regions.")
 		return
-	if preview_region.get_child_count() != 0 or controls_host.get_child_count() != 6:
-		_fail("The preview must remain empty and the controls host must contain three selectors plus the Floor, Gate and Fence Select buttons.")
+	if preview_region.get_child_count() != 1 or preview_renderer == null or preview_model_root == null or controls_host.get_child_count() != 6:
+		_fail("The left region must contain one authored 2D viewport preview while the right controls host retains its six existing controls.")
 		return
 	if floor_selector.get_parent() != controls_host or gate_selector.get_parent() != controls_host or fence_selector.get_parent() != controls_host or floor_select_button.get_parent() != controls_host or gate_select_button.get_parent() != controls_host or fence_select_button.get_parent() != controls_host:
 		_fail("All three selectors must be authored directly inside PlotSectionContentHost.")
@@ -127,16 +129,21 @@ func _run_test() -> void:
 	if str(page.get_meta("worksite_layout", "")) != "phone_creation_split_preview_controls" or not bool(page.get_meta("standard_worksite_shell", false)):
 		_fail("Plot Worksite must identify its standard split-preview/control shell.")
 		return
+	if not _check_component_preview(preview_renderer, "FENCE", "Wood", "res://scenes/world/world_plot_fence_geometry.tscn"):
+		return
+	if preview_model_root.get_child_count() != 1 or not bool(preview_renderer.get_meta("preview_uses_world_scene_assets", false)):
+		_fail("The initial Fence preview must instantiate the authored World Wood perimeter asset.")
+		return
 
 	var scene_source := FileAccess.get_file_as_string(SCENE_PATH)
 	var controller_source := FileAccess.get_file_as_string(CONTROLLER_PATH)
-	if not scene_source.begins_with("[gd_scene load_steps=9 format=3]"):
+	if not scene_source.begins_with("[gd_scene load_steps=10 format=3]"):
 		_fail("The authored Plot Worksite TSCN must retain the expected resource load count.")
 		return
 	if not scene_source.contains('[node name="PlotWorksiteOverlay" type="CanvasLayer"]') or not scene_source.contains('[node name="PlotWorksite" type="Control" parent="."]'):
 		_fail("Plot Worksite UI must remain an authored CanvasLayer and page in the TSCN.")
 		return
-	if not scene_source.contains('[node name="FloorSurfaceSelector"') or not scene_source.contains('[node name="GateTypeSelector"') or not scene_source.contains('[node name="FenceTypeSelector"') or not scene_source.contains('[node name="SelectGateTypeButton"') or not scene_source.contains('[node name="SelectFenceTypeButton"'):
+	if not scene_source.contains('[node name="PlotPreviewRenderer"') or not scene_source.contains('path="res://scenes/world/plot_worksite_preview.tscn"') or not scene_source.contains('[node name="FloorSurfaceSelector"') or not scene_source.contains('[node name="GateTypeSelector"') or not scene_source.contains('[node name="FenceTypeSelector"') or not scene_source.contains('[node name="SelectGateTypeButton"') or not scene_source.contains('[node name="SelectFenceTypeButton"'):
 		_fail("Floor, Gate and Fence selectors must all be authored in the TSCN.")
 		return
 	if scene_source.count("[node name=") < 30:
@@ -179,6 +186,8 @@ func _run_test() -> void:
 	if section_heading.text != "GATE" or section_counter.text != "02  /  03" or previous_button.disabled or next_button.disabled:
 		_fail("Next must navigate from FENCE to GATE and update the section header.")
 		return
+	if not _check_component_preview(preview_renderer, "GATE", "Wood", "res://scenes/world/wood_gate_step_1.tscn"):
+		return
 	if not gate_selector.visible or not gate_select_button.visible or gate_select_button.disabled or fence_selector.visible or floor_selector.visible or floor_select_button.visible or fence_select_button.visible:
 		_fail("Only the Gate selector must be visible in the GATE section.")
 		return
@@ -190,9 +199,13 @@ func _run_test() -> void:
 	gate_next_button.pressed.emit()
 	if not _check_selector(gate_selector, gate_previous_button, gate_heading, gate_next_button, "Standard", 1, 4, "Gate"):
 		return
+	if not _check_component_preview(preview_renderer, "GATE", "Standard", "res://scenes/world/standard_gate_step_1.tscn"):
+		return
 	gate_select_button.pressed.emit()
 	gate_next_button.pressed.emit()
 	if not _check_selector(gate_selector, gate_previous_button, gate_heading, gate_next_button, "Premium", 2, 4, "Gate"):
+		return
+	if not _check_component_preview(preview_renderer, "GATE", "Premium", "res://scenes/world/premium_gate_step_1.tscn"):
 		return
 	if gate_select_button.disabled or not bool(page.get_meta("active_gate_selection_available", false)):
 		_fail("The completed Premium gate must be available for selection.")
@@ -200,6 +213,8 @@ func _run_test() -> void:
 	gate_select_button.pressed.emit()
 	gate_next_button.pressed.emit()
 	if not _check_selector(gate_selector, gate_previous_button, gate_heading, gate_next_button, "Elite", 3, 4, "Gate"):
+		return
+	if not _check_component_preview(preview_renderer, "GATE", "Elite", "res://scenes/world/elite_gate_step_1.tscn"):
 		return
 	if str(page.get_meta("active_gate_type", "")) != "Elite" or int(page.get_meta("active_gate_type_index", -1)) != 3:
 		_fail("The Elite selector must publish its active name and index before selection.")
@@ -232,6 +247,9 @@ func _run_test() -> void:
 	if section_heading.text != "FLOOR" or section_counter.text != "03  /  03" or not next_button.disabled:
 		_fail("Next must navigate from GATE to FLOOR and disable at the final section.")
 		return
+	if not _check_component_preview(preview_renderer, "FLOOR", "GRASS", "") or not bool(preview_renderer.get_node("PreviewViewportContainer/PreviewViewport/PreviewWorld/PreviewGroundFullPlot").visible):
+		_fail("The Floor section must show the full plot surface as a 2D material preview.")
+		return
 	if not floor_selector.visible or gate_selector.visible or gate_select_button.visible or fence_selector.visible or not floor_select_button.visible or fence_select_button.visible:
 		_fail("Only the Floor selector must be visible in the FLOOR section.")
 		return
@@ -245,9 +263,15 @@ func _run_test() -> void:
 	floor_next_button.pressed.emit()
 	if not _check_selector(floor_selector, floor_previous_button, floor_heading, floor_next_button, "CONCRETE", 1, 3, "Floor"):
 		return
+	if not _check_component_preview(preview_renderer, "FLOOR", "CONCRETE", "") or str(preview_renderer.get_meta("preview_ground_material_path", "")) != "res://scenes/world/world_concrete_plot_material.tres":
+		_fail("The Concrete preview must reuse the exact material resource used by World plots.")
+		return
 	floor_select_button.pressed.emit()
 	floor_next_button.pressed.emit()
 	if not _check_selector(floor_selector, floor_previous_button, floor_heading, floor_next_button, "INTERLOCK", 2, 3, "Floor"):
+		return
+	if not _check_component_preview(preview_renderer, "FLOOR", "INTERLOCK", "") or str(preview_renderer.get_meta("preview_ground_material_path", "")) != "res://scenes/world/world_interlock_plot_material.tres":
+		_fail("The Interlock preview must reuse the exact material resource used by World plots.")
 		return
 	floor_select_button.pressed.emit()
 	floor_next_button.pressed.emit()
@@ -285,6 +309,8 @@ func _run_test() -> void:
 	fence_next_button.pressed.emit()
 	if not _check_selector(fence_selector, fence_previous_button, fence_heading, fence_next_button, "Bricks", 1, 4, "Fence"):
 		return
+	if not _check_component_preview(preview_renderer, "FENCE", "Bricks", "res://scenes/world/brick_fence_step_1.tscn"):
+		return
 	if fence_select_button.disabled:
 		_fail("The Bricks option must be selectable in this stage.")
 		return
@@ -292,12 +318,16 @@ func _run_test() -> void:
 	fence_next_button.pressed.emit()
 	if not _check_selector(fence_selector, fence_previous_button, fence_heading, fence_next_button, "Metal", 2, 4, "Fence"):
 		return
+	if not _check_component_preview(preview_renderer, "FENCE", "Metal", "res://scenes/world/world_plot_metal_fence_geometry.tscn"):
+		return
 	if fence_select_button.disabled or not bool(page.get_meta("active_fence_selection_available", false)):
 		_fail("Metal must be enabled and marked selectable in this stage.")
 		return
 	fence_select_button.pressed.emit()
 	fence_next_button.pressed.emit()
 	if not _check_selector(fence_selector, fence_previous_button, fence_heading, fence_next_button, "Glass", 3, 4, "Fence"):
+		return
+	if not _check_component_preview(preview_renderer, "FENCE", "Glass", "res://scenes/world/world_plot_glass_fence_geometry.tscn"):
 		return
 	fence_next_button.pressed.emit()
 	if fence_heading.text != "Glass":
@@ -343,6 +373,27 @@ func _run_test() -> void:
 
 	print("PLOT_WORKSITE_LAYOUT_SMOKE_TEST: PASS")
 	quit(0)
+
+
+func _check_component_preview(
+	preview_renderer: Control,
+	section_name: String,
+	component_name: String,
+	scene_path: String
+) -> bool:
+	if str(preview_renderer.get_meta("preview_section", "")) != section_name:
+		_fail("The live preview must follow the %s section." % section_name)
+		return false
+	if str(preview_renderer.get_meta("preview_component", "")) != component_name:
+		_fail("The live preview must display the currently browsed %s component." % component_name)
+		return false
+	if str(preview_renderer.get_meta("preview_scene_path", "")) != scene_path:
+		_fail("The preview must use the exact World scene asset for %s." % component_name)
+		return false
+	if not bool(preview_renderer.get_meta("preview_model_loaded", false)):
+		_fail("The preview asset for %s must be instantiated and visible." % component_name)
+		return false
+	return true
 
 
 func _check_selector(
