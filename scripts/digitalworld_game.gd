@@ -57,7 +57,7 @@ const COMPANY_CAMPUS_SCENE_PATH := "res://scenes/company_campus.tscn"
 const WORLD_GLOBE_SCENE_PATH := "res://scenes/world_globe.tscn"
 const WORKER_MODEL_FACTORY_SCENE_PATH := "res://scenes/worker_model_factory.tscn"
 const WORLD_SCENE_PATH := "res://scenes/World.tscn"
-const WORLD_LOADING_SCREEN_SCENE: PackedScene = preload("res://scenes/world_loading_screen.tscn")
+const WORLD_LOADING_SCREEN_SCENE_PATH := "res://scenes/world_loading_screen.tscn"
 const BATTERY_CREATION_WORKSITE_SCENE_PATH := "res://scenes/battery_creation_worksite.tscn"
 const CONFIRM_MODAL_SCRIPT_PATH := "res://scripts/ui/digitalworld_confirm_modal.gd"
 const APIClientScript = preload("res://scripts/network/api_client.gd")
@@ -922,7 +922,12 @@ func _open_world_with_loading_screen() -> void:
 func _show_world_loading_screen() -> void:
 	if is_instance_valid(world_loading_screen):
 		world_loading_screen.queue_free()
-	world_loading_screen = WORLD_LOADING_SCREEN_SCENE.instantiate() as CanvasLayer
+	var loading_screen_scene := ResourceLoader.load(
+		WORLD_LOADING_SCREEN_SCENE_PATH,
+		"PackedScene",
+		ResourceLoader.CACHE_MODE_IGNORE_DEEP
+	) as PackedScene
+	world_loading_screen = loading_screen_scene.instantiate() as CanvasLayer if loading_screen_scene != null else null
 	if not is_instance_valid(world_loading_screen):
 		push_error("[DigitalWorld] The authored World loading screen could not be created.")
 		return
