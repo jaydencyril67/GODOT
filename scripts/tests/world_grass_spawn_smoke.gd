@@ -311,14 +311,20 @@ func _run() -> void:
 		_fail("The Premium gate must close and restore the shared contextual action to Open.")
 		return
 	first_premium_gate.call("set_gate_open", false, false)
+	await process_frame
+	await physics_frame
 	var premium_panel := first_premium_gate.get_node("RollingAssembly/GatePanel") as AnimatableBody3D
 	var premium_assembly := first_premium_gate.get_node("RollingAssembly") as Node3D
 	var premium_closed_local := premium_panel.position
 	first_premium_gate.call("set_gate_open", true, false)
+	await process_frame
+	await physics_frame
 	if premium_panel.position.distance_to(premium_closed_local + Vector3(7.639228, 0.0, 0.0)) > 0.02 or not is_equal_approx(premium_assembly.position.z, GATE_TRACK_STANDOFF_METRES) or not is_equal_approx(first_premium_gate.position.z, -GATE_FENCE_BOUNDARY_Z):
 		_fail("Premium must roll along the parallel plot-facing track without changing its fence-normal offset or leaving the boundary-aligned gate root.")
 		return
 	first_premium_gate.call("set_gate_open", false, false)
+	await process_frame
+	await physics_frame
 	if premium_panel.position.distance_to(premium_closed_local) > 0.02:
 		_fail("Premium must return to its exact boundary-aligned closed panel position.")
 		return
@@ -379,16 +385,22 @@ func _run() -> void:
 		_fail("The Elite gate must close and restore the shared contextual action to Open.")
 		return
 	first_elite_gate.call("set_gate_open", false, false)
+	await process_frame
+	await physics_frame
 	var elite_assembly := first_elite_gate.get_node("RollingAssembly") as Node3D
 	var elite_left_leaf := first_elite_gate.get_node("RollingAssembly/LeftLeaf") as AnimatableBody3D
 	var elite_right_leaf := first_elite_gate.get_node("RollingAssembly/RightLeaf") as AnimatableBody3D
 	var elite_left_closed := elite_left_leaf.position
 	var elite_right_closed := elite_right_leaf.position
 	first_elite_gate.call("set_gate_open", true, false)
+	await process_frame
+	await physics_frame
 	if elite_left_leaf.position.distance_to(elite_left_closed + Vector3(-3.82, 0.0, 0.0)) > 0.02 or elite_right_leaf.position.distance_to(elite_right_closed + Vector3(3.82, 0.0, 0.0)) > 0.02 or not is_equal_approx(elite_assembly.position.z, GATE_TRACK_STANDOFF_METRES) or not is_equal_approx(first_elite_gate.position.z, -GATE_FENCE_BOUNDARY_Z):
 		_fail("Elite must slide both leaves only along its parallel plot-facing track without entering the fence plane.")
 		return
 	first_elite_gate.call("set_gate_open", false, false)
+	await process_frame
+	await physics_frame
 	if elite_left_leaf.position.distance_to(elite_left_closed) > 0.02 or elite_right_leaf.position.distance_to(elite_right_closed) > 0.02:
 		_fail("Elite must return both leaves to their exact boundary-aligned closed positions.")
 		return
