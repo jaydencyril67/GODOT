@@ -13,4 +13,4 @@ normal_enabled = true
 normal_texture = ExtResource("2_grass_normal")
 ao_enabled = true
 ao_texture = ExtResource("4_grass_ao")
-uv1_scale = Vector3(34.078531902, 72.439944317, 1.0)
+uv1_scale = Vector3(1.0, 1.0, 1.0)
