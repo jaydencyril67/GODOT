@@ -18,6 +18,7 @@ const GLASS_FENCE_SCENE_PATH := "res://scenes/world/world_plot_glass_fence_geome
 const STANDARD_GATE_SCENE_PATH := "res://scenes/world/standard_gate_step_1.tscn"
 const PREMIUM_GATE_SCENE_PATH := "res://scenes/world/premium_gate_step_1.tscn"
 const ELITE_GATE_SCENE_PATH := "res://scenes/world/elite_gate_step_1.tscn"
+const DEFAULT_PLOT_PERIMETER_SCENE_PATH := "res://scenes/world/world_plot_default_perimeter.tscn"
 
 # 50 hectares = 500,000 m². Equal dimensions keep the World perfectly square.
 const WORLD_SIZE := 707.1067811865476
@@ -156,14 +157,13 @@ class WorldJoystick extends Control:
 
 
 func _ready() -> void:
-	# Keep the World responsive while the authored scene has been instantiated.
-	# The large setup path is deliberately spread across frames so the loading
-	# screen can render and report meaningful progress instead of freezing.
+	# Keep the World responsive while plot assemblies are created in small batches.
+	# The landing-page loading overlay remains visible until every stage completes.
 	set_process(false)
 	set_process_input(false)
 	set_physics_process(false)
 	set_meta("world_initialization_state", "loading")
-	_report_world_loading_progress(0.08, "Preparing the 30-plot layout...")
+	_report_world_loading_progress(0.04, "Preparing the World layout...")
 	await get_tree().process_frame
 
 	set_meta("world_area_hectares", 50.0)
@@ -176,26 +176,85 @@ func _ready() -> void:
 	set_meta("plot_dimensions_metres", Vector2(WORLD_PLOT_WIDTH, WORLD_PLOT_DEPTH))
 	set_meta("road_width_metres", WORLD_ROAD_WIDTH)
 	set_meta("road_grid_type", "6x5_rectangular_plots_with_four_sided_asphalt_perimeters")
-	var world_plots := get_node_or_null("WorldPlots")
-	if is_instance_valid(world_plots):
-		world_plots.set_meta("plot_count", WORLD_PLOT_COUNT)
-		world_plots.set_meta("plot_grid_columns", WORLD_PLOT_COLUMNS)
-		world_plots.set_meta("plot_grid_rows", WORLD_PLOT_ROWS)
-	else:
-		push_error("[World] The authored 30-plot WorldPlots scene is missing.")
+	var world_plots := get_node_or_null("WorldPlots") as Node3D
+	var world_fences := get_node_or_null("WorldPlotFences") as Node3D
+	if not is_instance_valid(world_plots) or world_plots.get_child_count() != WORLD_PLOT_COUNT:
+		push_error("[World] The authored 30-plot WorldPlots scene is missing or incomplete.")
+		set_meta("world_initialization_state", "failed")
+		_report_world_loading_progress(1.0, "World setup failed.")
+		return
+	if not is_instance_valid(world_fences):
+		push_error("[World] The authored WorldPlotFences root is missing.")
+		set_meta("world_initialization_state", "failed")
+		_report_world_loading_progress(1.0, "World setup failed.")
+		return
+	world_plots.set_meta("plot_count", WORLD_PLOT_COUNT)
+	world_plots.set_meta("plot_grid_columns", WORLD_PLOT_COLUMNS)
+	world_plots.set_meta("plot_grid_rows", WORLD_PLOT_ROWS)
+
+	_report_world_loading_progress(0.10, "Loading the default Wood perimeter assembly...")
+	var default_perimeter_scene := await _load_world_variant_scene(DEFAULT_PLOT_PERIMETER_SCENE_PATH)
+	if default_perimeter_scene == null:
+		push_error("[World] The authored default Wood perimeter assembly could not be loaded.")
 		set_meta("world_initialization_state", "failed")
 		_report_world_loading_progress(1.0, "World setup failed.")
 		return
 
-	_report_world_loading_progress(0.22, "Creating the player and camera...")
+	# Instantiating all 30 detailed fences in one PackedScene.instantiate() caused
+	# a long main-thread hitch. Create one authored perimeter per frame instead.
+	for plot_index in range(WORLD_PLOT_COUNT):
+		var plot_name := "Plot_%02d" % (plot_index + 1)
+		var plot := world_plots.get_node_or_null(plot_name) as Node3D
+		if not is_instance_valid(plot):
+			push_error("[World] The authored plot %s is missing." % plot_name)
+			set_meta("world_initialization_state", "failed")
+			_report_world_loading_progress(1.0, "World setup failed.")
+			return
+		var perimeter := default_perimeter_scene.instantiate() as Node3D
+		if not is_instance_valid(perimeter):
+			push_error("[World] The default perimeter could not be instantiated for %s." % plot_name)
+			set_meta("world_initialization_state", "failed")
+			_report_world_loading_progress(1.0, "World setup failed.")
+			return
+		var plot_id := "WORLD-%02d" % (plot_index + 1)
+		perimeter.name = "PlotFence_%02d" % (plot_index + 1)
+		perimeter.position = plot.position
+		perimeter.scale = Vector3(1.0, 1.4, 1.0)
+		perimeter.set_meta("plot_id", plot_id)
+		perimeter.set_meta("fence_height_scale", 1.4)
+		perimeter.set_meta("brick_fence_scene", BRICK_FENCE_SCENE_PATH)
+		var north_gate := perimeter.get_node_or_null("NorthWoodGate") as Node3D
+		var south_gate := perimeter.get_node_or_null("SouthWoodGate") as Node3D
+		if not is_instance_valid(north_gate) or not is_instance_valid(south_gate):
+			perimeter.free()
+			push_error("[World] The default North/South Wood gates are missing from %s." % plot_name)
+			set_meta("world_initialization_state", "failed")
+			_report_world_loading_progress(1.0, "World setup failed.")
+			return
+		north_gate.set_meta("plot_id", plot_id)
+		north_gate.set_meta("gate_side", "north")
+		south_gate.set_meta("plot_id", plot_id)
+		south_gate.set_meta("gate_side", "south")
+		world_fences.add_child(perimeter)
+		var fraction := float(plot_index + 1) / float(WORLD_PLOT_COUNT)
+		_report_world_loading_progress(
+			0.10 + fraction * 0.48,
+			"Building default Wood perimeters (%d/%d)..." % [plot_index + 1, WORLD_PLOT_COUNT]
+		)
+		await get_tree().process_frame
+	world_fences.set_meta("wood_gate_count", WORLD_PLOT_COUNT * 2)
+	world_fences.set_meta("default_perimeter_count", WORLD_PLOT_COUNT)
+	set_meta("world_default_perimeter_count", WORLD_PLOT_COUNT)
+
+	_report_world_loading_progress(0.64, "Creating the player and camera...")
 	await get_tree().process_frame
 	_build_player()
 
-	_report_world_loading_progress(0.43, "Building mobile and desktop controls...")
+	_report_world_loading_progress(0.76, "Building mobile and desktop controls...")
 	await get_tree().process_frame
 	_build_controls()
 
-	_report_world_loading_progress(0.68, "Connecting movement and gate interactions...")
+	_report_world_loading_progress(0.88, "Connecting movement and gate interactions...")
 	await get_tree().process_frame
 	_ensure_movement_input_actions()
 	if is_instance_valid(_world_interaction_manager) and _world_interaction_manager.has_method("configure") and is_instance_valid(interaction_button):
@@ -219,7 +278,7 @@ func _ready() -> void:
 		_change_floor_button.set_meta("button_visual_design", "plot_worksite_glass_panel")
 	_update_floor_change_button_state()
 
-	_report_world_loading_progress(0.88, "Finalizing the World...")
+	_report_world_loading_progress(0.96, "Finalizing the World...")
 	await get_tree().process_frame
 	set_process(true)
 	set_process_input(true)
