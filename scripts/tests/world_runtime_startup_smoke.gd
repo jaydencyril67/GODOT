@@ -611,10 +611,10 @@ func _run_smoke_test() -> void:
 		_fail("The Wood Gate Change button must enable again when entering Plot_03.")
 		return
 	change_floor_button.pressed.emit()
-	if not plot_three_north_wood_gate.visible or not plot_three_south_wood_gate.visible or plot_three_north_standard_gate.visible or plot_three_south_standard_gate.visible:
-		_fail("Changing Plot_03 to Wood must show both Wood gates and hide both Standard gates.")
+	if not plot_three_north_wood_gate.visible or not plot_three_south_wood_gate.visible or plot_three_north_standard_gate != null or plot_three_south_standard_gate != null:
+		_fail("Changing Plot_03 to Wood must show both Wood gates while keeping the unselected Standard gates uninstantiated.")
 		return
-	if not bool(plot_three_north_wood_gate.get_meta("gate_enabled", false)) or not bool(plot_three_south_wood_gate.get_meta("gate_enabled", false)) or bool(plot_three_north_standard_gate.get_meta("gate_enabled", true)) or bool(plot_three_south_standard_gate.get_meta("gate_enabled", true)):
+	if not bool(plot_three_north_wood_gate.get_meta("gate_enabled", false)) or not bool(plot_three_south_wood_gate.get_meta("gate_enabled", false)):
 		_fail("Wood Gate selection must enable only the Wood gate physics and interactions.")
 		return
 	if floor_controls.visible or floor_panel.visible or not change_floor_button.disabled or not str(_world.get("_selected_gate_type_id")).is_empty() or bool(_world.get_meta("gate_change_mode_armed", true)):
