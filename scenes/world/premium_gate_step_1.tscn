@@ -1,57 +1,222 @@
-[gd_scene load_steps=15 format=3]
+[gd_scene load_steps=37 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/plot_premium_gate.gd" id="1_premium_gate_script"]
+[ext_resource type="Texture2D" path="res://Textures/Metal/Albedo.jpg" id="2_metal_albedo"]
+[ext_resource type="Texture2D" path="res://Textures/Metal/Metalic.jpg" id="3_metal_metallic"]
+[ext_resource type="Texture2D" path="res://Textures/Metal/Normal.jpg" id="4_metal_normal"]
+[ext_resource type="Texture2D" path="res://Textures/Metal/Roughness.jpg" id="5_metal_roughness"]
+[ext_resource type="Texture2D" path="res://Textures/Metal/Ao.jpg" id="6_metal_ao"]
 
-[sub_resource type="StandardMaterial3D" id="Stage1Black"]
-albedo_color = Color(0.035, 0.043, 0.055, 1)
-metallic = 0.08
-roughness = 0.48
+[sub_resource type="StandardMaterial3D" id="PremiumSteel"]
+albedo_color = Color(0.72, 0.77, 0.83, 1)
+albedo_texture = ExtResource("2_metal_albedo")
+metallic = 0.94
+metallic_texture = ExtResource("3_metal_metallic")
+metallic_texture_channel = 4
+roughness = 0.31
+roughness_texture = ExtResource("5_metal_roughness")
+roughness_texture_channel = 4
+normal_enabled = true
+normal_scale = 0.68
+normal_texture = ExtResource("4_metal_normal")
+ao_enabled = true
+ao_texture = ExtResource("6_metal_ao")
+heightmap_enabled = false
+uv1_scale = Vector3(2.4, 2.4, 2.4)
+uv1_triplanar = true
+uv1_world_triplanar = true
 
-[sub_resource type="StandardMaterial3D" id="Stage1Inset"]
-albedo_color = Color(0.018, 0.022, 0.029, 1)
-metallic = 0.06
-roughness = 0.54
+[sub_resource type="StandardMaterial3D" id="PremiumGraphite"]
+albedo_color = Color(0.18, 0.22, 0.28, 1)
+albedo_texture = ExtResource("2_metal_albedo")
+metallic = 0.96
+metallic_texture = ExtResource("3_metal_metallic")
+metallic_texture_channel = 4
+roughness = 0.27
+roughness_texture = ExtResource("5_metal_roughness")
+roughness_texture_channel = 4
+normal_enabled = true
+normal_scale = 0.58
+normal_texture = ExtResource("4_metal_normal")
+ao_enabled = true
+ao_texture = ExtResource("6_metal_ao")
+heightmap_enabled = false
+uv1_scale = Vector3(2.4, 2.4, 2.4)
+uv1_triplanar = true
+uv1_world_triplanar = true
 
-[sub_resource type="StandardMaterial3D" id="Stage1Gold"]
-albedo_color = Color(0.78, 0.60, 0.34, 1)
-metallic = 0.65
-roughness = 0.32
+[sub_resource type="StandardMaterial3D" id="PremiumChampagne"]
+albedo_color = Color(0.72, 0.49, 0.27, 1)
+albedo_texture = ExtResource("2_metal_albedo")
+metallic = 0.91
+metallic_texture = ExtResource("3_metal_metallic")
+metallic_texture_channel = 4
+roughness = 0.25
+roughness_texture = ExtResource("5_metal_roughness")
+roughness_texture_channel = 4
+normal_enabled = true
+normal_scale = 0.54
+normal_texture = ExtResource("4_metal_normal")
+ao_enabled = true
+ao_texture = ExtResource("6_metal_ao")
+heightmap_enabled = false
+uv1_scale = Vector3(2.4, 2.4, 2.4)
+uv1_triplanar = true
+uv1_world_triplanar = true
+
+[sub_resource type="StandardMaterial3D" id="PremiumSatin"]
+albedo_color = Color(0.91, 0.83, 0.70, 1)
+albedo_texture = ExtResource("2_metal_albedo")
+metallic = 0.93
+metallic_texture = ExtResource("3_metal_metallic")
+metallic_texture_channel = 4
+roughness = 0.24
+roughness_texture = ExtResource("5_metal_roughness")
+roughness_texture_channel = 4
+normal_enabled = true
+normal_scale = 0.52
+normal_texture = ExtResource("4_metal_normal")
+ao_enabled = true
+ao_texture = ExtResource("6_metal_ao")
+heightmap_enabled = false
+uv1_scale = Vector3(2.4, 2.4, 2.4)
+uv1_triplanar = true
+uv1_world_triplanar = true
 
 [sub_resource type="BoxMesh" id="SolidPanelMesh"]
-material = SubResource("Stage1Black")
-size = Vector3(3.82, 1.86, 0.14)
+material = SubResource("PremiumGraphite")
+size = Vector3(3.82, 1.86, 0.16)
 
-[sub_resource type="BoxMesh" id="FrameRailMesh"]
-material = SubResource("Stage1Black")
-size = Vector3(3.82, 0.15, 0.24)
+[sub_resource type="BoxMesh" id="InsetPanelMesh"]
+material = SubResource("PremiumSteel")
+size = Vector3(3.20, 1.47, 0.045)
 
-[sub_resource type="BoxMesh" id="FrameStileMesh"]
-material = SubResource("Stage1Black")
-size = Vector3(0.16, 1.86, 0.24)
+[sub_resource type="BoxMesh" id="TopRailMesh"]
+material = SubResource("PremiumSteel")
+size = Vector3(3.82, 0.13, 0.22)
 
-[sub_resource type="BoxMesh" id="PanelInlayMesh"]
-material = SubResource("Stage1Inset")
-size = Vector3(2.52, 0.205, 0.055)
+[sub_resource type="BoxMesh" id="StileMesh"]
+material = SubResource("PremiumSteel")
+size = Vector3(0.17, 1.86, 0.22)
 
-[sub_resource type="BoxMesh" id="CentreInsetMesh"]
-material = SubResource("Stage1Inset")
-size = Vector3(1.13, 1.44, 0.07)
+[sub_resource type="BoxMesh" id="FrameRevealMesh"]
+material = SubResource("PremiumChampagne")
+size = Vector3(3.14, 0.026, 0.045)
+
+[sub_resource type="BoxMesh" id="FluteMesh"]
+material = SubResource("PremiumGraphite")
+size = Vector3(0.032, 0.96, 0.055)
 
 [sub_resource type="BoxMesh" id="GoldHorizontalMesh"]
-material = SubResource("Stage1Gold")
-size = Vector3(2.35, 0.052, 0.055)
+material = SubResource("PremiumChampagne")
+size = Vector3(2.82, 0.034, 0.048)
 
-[sub_resource type="BoxMesh" id="GoldVerticalMesh"]
-material = SubResource("Stage1Gold")
-size = Vector3(0.068, 1.10, 0.055)
+[sub_resource type="BoxMesh" id="TaperedAccentMesh"]
+material = SubResource("PremiumSatin")
+size = Vector3(2.18, 0.022, 0.04)
 
-[sub_resource type="BoxMesh" id="GoldCurveSegmentMesh"]
-material = SubResource("Stage1Gold")
-size = Vector3(0.36, 0.11, 0.07)
+[sub_resource type="BoxMesh" id="DiamondBackingMesh"]
+material = SubResource("PremiumChampagne")
+size = Vector3(0.54, 0.54, 0.075)
 
-[sub_resource type="BoxMesh" id="RevealMesh"]
-material = SubResource("Stage1Gold")
-size = Vector3(0.038, 1.36, 0.045)
+[sub_resource type="BoxMesh" id="DiamondInsetMesh"]
+material = SubResource("PremiumGraphite")
+size = Vector3(0.34, 0.34, 0.065)
+
+[sub_resource type="BoxMesh" id="MeetingCapMesh"]
+material = SubResource("PremiumSteel")
+size = Vector3(0.12, 0.28, 0.08)
+
+[sub_resource type="CylinderMesh" id="SweepRodMesh"]
+material = SubResource("PremiumChampagne")
+top_radius = 0.030
+bottom_radius = 0.030
+height = 0.17
+radial_segments = 14
+rings = 2
+
+[sub_resource type="CylinderMesh" id="ContourRodMesh"]
+material = SubResource("PremiumSatin")
+top_radius = 0.011
+bottom_radius = 0.011
+height = 0.17
+radial_segments = 10
+rings = 2
+
+[sub_resource type="CylinderMesh" id="HingeBarrelMesh"]
+material = SubResource("PremiumSteel")
+top_radius = 0.058
+bottom_radius = 0.058
+height = 0.34
+radial_segments = 16
+rings = 3
+
+[sub_resource type="CylinderMesh" id="HingeCollarMesh"]
+material = SubResource("PremiumChampagne")
+top_radius = 0.074
+bottom_radius = 0.074
+height = 0.065
+radial_segments = 16
+rings = 2
+
+[sub_resource type="CylinderMesh" id="VerticalBeadMesh"]
+material = SubResource("PremiumSteel")
+top_radius = 0.026
+bottom_radius = 0.026
+height = 1.42
+radial_segments = 12
+rings = 2
+
+[sub_resource type="SphereMesh" id="MedallionMesh"]
+material = SubResource("PremiumSatin")
+radius = 0.105
+height = 0.105
+radial_segments = 18
+rings = 10
+
+[sub_resource type="SphereMesh" id="RosetteStudMesh"]
+material = SubResource("PremiumChampagne")
+radius = 0.052
+height = 0.055
+radial_segments = 16
+rings = 8
+
+[sub_resource type="SphereMesh" id="BoltMesh"]
+material = SubResource("PremiumSatin")
+radius = 0.026
+height = 0.032
+radial_segments = 10
+rings = 6
+
+[sub_resource type="MultiMesh" id="SweepLeft"]
+transform_format = 1
+instance_count = 26
+mesh = SubResource("SweepRodMesh")
+buffer = PackedFloat32Array(0.473129, 0.880993, 0, 0.479629, 0.880993, 0.473129, 0, 1.502023, 0, 0, 1, 0.205, 0.337701, 0.941253, 0, 0.601987, 0.941253, 0.337701, 0, 1.556552, 0, 0, 1, 0.205, 0.203069, 0.979164, 0, 0.729383, 0.979164, 0.203069, 0, 1.592469, 0, 0, 1, 0.205, 0.072245, 0.997387, 0, 0.859497, 0.997387, 0.072245, 0, 1.610621, 0, 0, 1, 0.205, -0.053824, 0.99855, 0, 0.990007, 0.99855, -0.053824, 0, 1.611855, 0, 0, 1, 0.205, -0.175616, 0.984459, 0, 1.118591, 0.984459, -0.175616, 0, 1.597016, 0, 0, 1, 0.205, -0.294365, 0.955693, 0, 1.242929, 0.955693, -0.294365, 0, 1.566953, 0, 0, 1, 0.205, -0.411447, 0.911434, 0, 1.360699, 0.911434, -0.411447, 0, 1.52251, 0, 0, 1, 0.205, -0.527758, 0.849394, 0, 1.469579, 0.849394, -0.527758, 0, 1.464536, 0, 0, 1, 0.205, -0.64292, 0.765933, 0, 1.567249, 0.765933, -0.64292, 0, 1.393876, 0, 0, 1, 0.205, -0.754226, 0.656615, 0, 1.651386, 0.656615, -0.754226, 0, 1.311377, 0, 0, 1, 0.205, -0.855532, 0.51775, 0, 1.71967, 0.51775, -0.855532, 0, 1.217886, 0, 0, 1, 0.205, -0.937024, 0.349266, 0, 1.769779, 0.349266, -0.937024, 0, 1.114249, 0, 0, 1, 0.205, -0.987844, 0.155449, 0, 1.798455, 0.155449, -0.987844, 0, 1.006272, 0, 0, 1, 0.205, -0.988157, -0.153448, 0, 1.798814, -0.153448, -0.988157, 0, 0.900414, 0, 0, 1, 0.205, -0.907975, -0.419024, 0, 1.767808, -0.419024, -0.907975, 0, 0.798639, 0, 0, 1, 0.205, -0.789329, -0.61397, 0, 1.708905, -0.61397, -0.789329, 0, 0.702722, 0, 0, 1, 0.205, -0.663766, -0.747941, 0, 1.625574, -0.747941, -0.663766, 0, 0.614438, 0, 0, 1, 0.205, -0.543378, -0.839488, 0, 1.521281, -0.839488, -0.543378, 0, 0.535562, 0, 0, 1, 0.205, -0.429436, -0.903097, 0, 1.399497, -0.903097, -0.429436, 0, 0.46787, 0, 0, 1, 0.205, -0.319189, -0.947691, 0, 1.263689, -0.947691, -0.319189, 0, 0.413136, 0, 0, 1, 0.205, -0.208789, -0.977961, 0, 1.117326, -0.977961, -0.208789, 0, 0.373136, 0, 0, 1, 0.205, -0.094327, -0.995541, 0, 0.963876, -0.995541, -0.094327, 0, 0.349645, 0, 0, 1, 0.205, 0.027701, -0.999616, 0, 0.806807, -0.999616, 0.027701, 0, 0.344438, 0, 0, 1, 0.205, 0.159819, -0.987146, 0, 0.649588, -0.987146, 0.159819, 0, 0.35929, 0, 0, 1, 0.205, 0.302533, -0.953139, 0, 0.495687, -0.953139, 0.302533, 0, 0.395976, 0, 0, 1, 0.205)
+
+[sub_resource type="MultiMesh" id="SweepRight"]
+transform_format = 1
+instance_count = 26
+mesh = SubResource("SweepRodMesh")
+buffer = PackedFloat32Array(0.473129, -0.880993, 0, 3.340371, -0.880993, 0.473129, 0, 1.502023, 0, 0, 1, 0.205, 0.337701, -0.941253, 0, 3.218013, -0.941253, 0.337701, 0, 1.556552, 0, 0, 1, 0.205, 0.203069, -0.979164, 0, 3.090617, -0.979164, 0.203069, 0, 1.592469, 0, 0, 1, 0.205, 0.072245, -0.997387, 0, 2.960503, -0.997387, 0.072245, 0, 1.610621, 0, 0, 1, 0.205, -0.053824, -0.99855, 0, 2.829993, -0.99855, -0.053824, 0, 1.611855, 0, 0, 1, 0.205, -0.175616, -0.984459, 0, 2.701409, -0.984459, -0.175616, 0, 1.597016, 0, 0, 1, 0.205, -0.294365, -0.955693, 0, 2.577071, -0.955693, -0.294365, 0, 1.566953, 0, 0, 1, 0.205, -0.411447, -0.911434, 0, 2.459301, -0.911434, -0.411447, 0, 1.52251, 0, 0, 1, 0.205, -0.527758, -0.849394, 0, 2.350421, -0.849394, -0.527758, 0, 1.464536, 0, 0, 1, 0.205, -0.64292, -0.765933, 0, 2.252751, -0.765933, -0.64292, 0, 1.393876, 0, 0, 1, 0.205, -0.754226, -0.656615, 0, 2.168614, -0.656615, -0.754226, 0, 1.311377, 0, 0, 1, 0.205, -0.855532, -0.51775, 0, 2.10033, -0.51775, -0.855532, 0, 1.217886, 0, 0, 1, 0.205, -0.937024, -0.349266, 0, 2.050221, -0.349266, -0.937024, 0, 1.114249, 0, 0, 1, 0.205, -0.987844, -0.155449, 0, 2.021545, -0.155449, -0.987844, 0, 1.006272, 0, 0, 1, 0.205, -0.988157, 0.153448, 0, 2.021186, 0.153448, -0.988157, 0, 0.900414, 0, 0, 1, 0.205, -0.907975, 0.419024, 0, 2.052192, 0.419024, -0.907975, 0, 0.798639, 0, 0, 1, 0.205, -0.789329, 0.61397, 0, 2.111095, 0.61397, -0.789329, 0, 0.702722, 0, 0, 1, 0.205, -0.663766, 0.747941, 0, 2.194426, 0.747941, -0.663766, 0, 0.614438, 0, 0, 1, 0.205, -0.543378, 0.839488, 0, 2.298719, 0.839488, -0.543378, 0, 0.535562, 0, 0, 1, 0.205, -0.429436, 0.903097, 0, 2.420503, 0.903097, -0.429436, 0, 0.46787, 0, 0, 1, 0.205, -0.319189, 0.947691, 0, 2.556311, 0.947691, -0.319189, 0, 0.413136, 0, 0, 1, 0.205, -0.208789, 0.977961, 0, 2.702674, 0.977961, -0.208789, 0, 0.373136, 0, 0, 1, 0.205, -0.094327, 0.995541, 0, 2.856124, 0.995541, -0.094327, 0, 0.349645, 0, 0, 1, 0.205, 0.027701, 0.999616, 0, 3.013193, 0.999616, 0.027701, 0, 0.344438, 0, 0, 1, 0.205, 0.159819, 0.987146, 0, 3.170412, 0.987146, 0.159819, 0, 0.35929, 0, 0, 1, 0.205, 0.302533, 0.953139, 0, 3.324313, 0.953139, 0.302533, 0, 0.395976, 0, 0, 1, 0.205)
+
+[sub_resource type="MultiMesh" id="ContourLeft"]
+transform_format = 1
+instance_count = 26
+mesh = SubResource("ContourRodMesh")
+buffer = PackedFloat32Array(0.435646, 0.900118, 0, 0.55401, 0.900118, 0.435646, 0, 1.43614, 0, 0, 1, 0.221, 0.318589, 0.947893, 0, 0.663368, 0.947893, 0.318589, 0, 1.480883, 0, 0, 1, 0.221, 0.198801, 0.98004, 0, 0.774611, 0.98004, 0.198801, 0, 1.510824, 0, 0, 1, 0.221, 0.077875, 0.996963, 0, 0.886154, 0.996963, 0.077875, 0, 1.526509, 0, 0, 1, 0.221, -0.043383, 0.999059, 0, 0.996413, 0.999059, -0.043383, 0, 1.528484, 0, 0, 1, 0.221, -0.164758, 0.986334, 0, 1.103805, 0.986334, -0.164758, 0, 1.517296, 0, 0, 1, 0.221, -0.286311, 0.958137, 0, 1.206746, 0.958137, -0.286311, 0, 1.493491, 0, 0, 1, 0.221, -0.407961, 0.913, 0, 1.30365, 0.913, -0.407961, 0, 1.457615, 0, 0, 1, 0.221, -0.528937, 0.848661, 0, 1.392936, 0.848661, -0.528937, 0, 1.410214, 0, 0, 1, 0.221, -0.647122, 0.762386, 0, 1.473018, 0.762386, -0.647122, 0, 1.351834, 0, 0, 1, 0.221, -0.758399, 0.651791, 0, 1.542312, 0.651791, -0.758399, 0, 1.283022, 0, 0, 1, 0.221, -0.856412, 0.516293, 0, 1.599235, 0.516293, -0.856412, 0, 1.204324, 0, 0, 1, 0.221, -0.933381, 0.358887, 0, 1.642203, 0.358887, -0.933381, 0, 1.116286, 0, 0, 1, 0.221, -0.993176, 0.116627, 0, 1.665307, 0.116627, -0.993176, 0, 1.024804, 0, 0, 1, 0.221, -0.982703, -0.185187, 0, 1.662144, -0.185187, -0.982703, 0, 0.934659, 0, 0, 1, 0.221, -0.90344, -0.428715, 0, 1.632913, -0.428715, -0.90344, 0, 0.84596, 0, 0, 1, 0.221, -0.796603, -0.604503, 0, 1.580592, -0.604503, -0.796603, 0, 0.760621, 0, 0, 1, 0.221, -0.685439, -0.72813, 0, 1.508157, -0.72813, -0.685439, 0, 0.680553, 0, 0, 1, 0.221, -0.577053, -0.816707, 0, 1.418584, -0.816707, -0.577053, 0, 0.607667, 0, 0, 1, 0.221, -0.470984, -0.882142, 0, 1.314852, -0.882142, -0.470984, 0, 0.543876, 0, 0, 1, 0.221, -0.364, -0.931399, 0, 1.199936, -0.931399, -0.364, 0, 0.49109, 0, 0, 1, 0.221, -0.251964, -0.967737, 0, 1.076814, -0.967737, -0.251964, 0, 0.451222, 0, 0, 1, 0.221, -0.130541, -0.991443, 0, 0.948462, -0.991443, -0.130541, 0, 0.426183, 0, 0, 1, 0.221, 0.004205, -0.999991, 0, 0.817856, -0.999991, 0.004205, 0, 0.417886, 0, 0, 1, 0.221, 0.154662, -0.987967, 0, 0.687975, -0.987967, 0.154662, 0, 0.428241, 0, 0, 1, 0.221, 0.319566, -0.947564, 0, 0.561793, -0.947564, 0.319566, 0, 0.45916, 0, 0, 1, 0.221)
+
+[sub_resource type="MultiMesh" id="ContourRight"]
+transform_format = 1
+instance_count = 26
+mesh = SubResource("ContourRodMesh")
+buffer = PackedFloat32Array(0.435646, -0.900118, 0, 3.26599, -0.900118, 0.435646, 0, 1.43614, 0, 0, 1, 0.221, 0.318589, -0.947893, 0, 3.156632, -0.947893, 0.318589, 0, 1.480883, 0, 0, 1, 0.221, 0.198801, -0.98004, 0, 3.045389, -0.98004, 0.198801, 0, 1.510824, 0, 0, 1, 0.221, 0.077875, -0.996963, 0, 2.933846, -0.996963, 0.077875, 0, 1.526509, 0, 0, 1, 0.221, -0.043383, -0.999059, 0, 2.823587, -0.999059, -0.043383, 0, 1.528484, 0, 0, 1, 0.221, -0.164758, -0.986334, 0, 2.716195, -0.986334, -0.164758, 0, 1.517296, 0, 0, 1, 0.221, -0.286311, -0.958137, 0, 2.613254, -0.958137, -0.286311, 0, 1.493491, 0, 0, 1, 0.221, -0.407961, -0.913, 0, 2.51635, -0.913, -0.407961, 0, 1.457615, 0, 0, 1, 0.221, -0.528937, -0.848661, 0, 2.427064, -0.848661, -0.528937, 0, 1.410214, 0, 0, 1, 0.221, -0.647122, -0.762386, 0, 2.346982, -0.762386, -0.647122, 0, 1.351834, 0, 0, 1, 0.221, -0.758399, -0.651791, 0, 2.277688, -0.651791, -0.758399, 0, 1.283022, 0, 0, 1, 0.221, -0.856412, -0.516293, 0, 2.220765, -0.516293, -0.856412, 0, 1.204324, 0, 0, 1, 0.221, -0.933381, -0.358887, 0, 2.177797, -0.358887, -0.933381, 0, 1.116286, 0, 0, 1, 0.221, -0.993176, -0.116627, 0, 2.154693, -0.116627, -0.993176, 0, 1.024804, 0, 0, 1, 0.221, -0.982703, 0.185187, 0, 2.157856, 0.185187, -0.982703, 0, 0.934659, 0, 0, 1, 0.221, -0.90344, 0.428715, 0, 2.187087, 0.428715, -0.90344, 0, 0.84596, 0, 0, 1, 0.221, -0.796603, 0.604503, 0, 2.239408, 0.604503, -0.796603, 0, 0.760621, 0, 0, 1, 0.221, -0.685439, 0.72813, 0, 2.311843, 0.72813, -0.685439, 0, 0.680553, 0, 0, 1, 0.221, -0.577053, 0.816707, 0, 2.401416, 0.816707, -0.577053, 0, 0.607667, 0, 0, 1, 0.221, -0.470984, 0.882142, 0, 2.505148, 0.882142, -0.470984, 0, 0.543876, 0, 0, 1, 0.221, -0.364, 0.931399, 0, 2.620064, 0.931399, -0.364, 0, 0.49109, 0, 0, 1, 0.221, -0.251964, 0.967737, 0, 2.743186, 0.967737, -0.251964, 0, 0.451222, 0, 0, 1, 0.221, -0.130541, 0.991443, 0, 2.871538, 0.991443, -0.130541, 0, 0.426183, 0, 0, 1, 0.221, 0.004205, 0.999991, 0, 3.002144, 0.999991, 0.004205, 0, 0.417886, 0, 0, 1, 0.221, 0.154662, 0.987967, 0, 3.132025, 0.987967, 0.154662, 0, 0.428241, 0, 0, 1, 0.221, 0.319566, 0.947564, 0, 3.258207, 0.947564, 0.319566, 0, 0.45916, 0, 0, 1, 0.221)
+
+[sub_resource type="MultiMesh" id="DetailRivets"]
+transform_format = 1
+instance_count = 8
+mesh = SubResource("BoltMesh")
+buffer = PackedFloat32Array(1, 0, 0, 0.39, 0, 1, 0, 0.29, 0, 0, 1, 0.205, 1, 0, 0, 0.7, 0, 1, 0, 0.29, 0, 0, 1, 0.205, 1, 0, 0, 3.12, 0, 1, 0, 0.29, 0, 0, 1, 0.205, 1, 0, 0, 3.43, 0, 1, 0, 0.29, 0, 0, 1, 0.205, 1, 0, 0, 0.39, 0, 1, 0, 1.57, 0, 0, 1, 0.205, 1, 0, 0, 0.7, 0, 1, 0, 1.57, 0, 0, 1, 0.205, 1, 0, 0, 3.12, 0, 1, 0, 1.57, 0, 0, 1, 0.205, 1, 0, 0, 3.43, 0, 1, 0, 1.57, 0, 0, 1, 0.205)
 
 [sub_resource type="BoxShape3D" id="PremiumGateLeafCollision"]
 size = Vector3(3.82, 1.86, 0.18)
@@ -66,13 +231,13 @@ metadata/gate_opening_width_metres = 7.639228
 metadata/gate_default_closed = true
 metadata/gate_interaction_mode = "camera_aimed_within_2_8m"
 metadata/gate_leaf_count = 2
-metadata/gate_visual_design = "solid_black_double_leaf_horizontal_panel_cladding_champagne_gold_bands_and_central_curved_motif"
-metadata/geometry_only = true
-metadata/textureless = true
-metadata/phase = "step_1_geometry_only"
-metadata/textures_applied = false
-metadata/material = "plain_color_only_stage_1"
-metadata/pbr_maps = "none_stage_1"
+metadata/gate_visual_design = "solid_graphite_metal_double_leaf_sculpted_twin_scrollwork_diamond_medallion_champagne_and_satin_details"
+metadata/geometry_only = false
+metadata/textureless = false
+metadata/phase = "step_2_textured_geometry"
+metadata/textures_applied = true
+metadata/material = "premium_metal_pbr_tinted_scene_materials"
+metadata/pbr_maps = "albedo_metallic_normal_roughness_ambient_occlusion_no_displacement"
 metadata/visual_gaps = false
 
 [node name="LeftLeaf" type="AnimatableBody3D" parent="."]
@@ -84,204 +249,6 @@ metadata/leaf_side = "left"
 metadata/leaf_span_metres = 3.82
 metadata/leaf_height_metres = 1.86
 
-[node name="SolidPanelSkin" type="MeshInstance3D" parent="LeftLeaf"]
-position = Vector3(1.91, 0.93, 0)
-mesh = SubResource("SolidPanelMesh")
-cast_shadow = 1
-gi_mode = 0
-
-[node name="TopStructuralRail" type="MeshInstance3D" parent="LeftLeaf"]
-position = Vector3(1.91, 1.785, 0.075)
-mesh = SubResource("FrameRailMesh")
-cast_shadow = 1
-gi_mode = 0
-
-[node name="BottomStructuralRail" type="MeshInstance3D" parent="LeftLeaf"]
-position = Vector3(1.91, 0.075, 0.075)
-mesh = SubResource("FrameRailMesh")
-cast_shadow = 1
-gi_mode = 0
-
-[node name="OuterStructuralStile" type="MeshInstance3D" parent="LeftLeaf"]
-position = Vector3(0.1, 0.93, 0.075)
-mesh = SubResource("FrameStileMesh")
-cast_shadow = 1
-gi_mode = 0
-
-[node name="MeetingStructuralStile" type="MeshInstance3D" parent="LeftLeaf"]
-position = Vector3(3.72, 0.93, 0.075)
-mesh = SubResource("FrameStileMesh")
-cast_shadow = 1
-gi_mode = 0
-
-[node name="PanelInlay_01" type="MeshInstance3D" parent="LeftLeaf"]
-position = Vector3(1.34, 0.34, 0.095)
-mesh = SubResource("PanelInlayMesh")
-cast_shadow = 1
-gi_mode = 0
-
-[node name="PanelInlay_02" type="MeshInstance3D" parent="LeftLeaf"]
-position = Vector3(1.34, 0.635, 0.095)
-mesh = SubResource("PanelInlayMesh")
-cast_shadow = 1
-gi_mode = 0
-
-[node name="PanelInlay_03" type="MeshInstance3D" parent="LeftLeaf"]
-position = Vector3(1.34, 0.93, 0.095)
-mesh = SubResource("PanelInlayMesh")
-cast_shadow = 1
-gi_mode = 0
-
-[node name="PanelInlay_04" type="MeshInstance3D" parent="LeftLeaf"]
-position = Vector3(1.34, 1.225, 0.095)
-mesh = SubResource("PanelInlayMesh")
-cast_shadow = 1
-gi_mode = 0
-
-[node name="PanelInlay_05" type="MeshInstance3D" parent="LeftLeaf"]
-position = Vector3(1.34, 1.52, 0.095)
-mesh = SubResource("PanelInlayMesh")
-cast_shadow = 1
-gi_mode = 0
-
-[node name="GoldHorizontalAccent" type="MeshInstance3D" parent="LeftLeaf"]
-position = Vector3(1.34, 0.93, 0.135)
-mesh = SubResource("GoldHorizontalMesh")
-cast_shadow = 1
-gi_mode = 0
-
-[node name="CentralInsetBacking" type="MeshInstance3D" parent="LeftLeaf"]
-position = Vector3(3.12, 0.93, 0.108)
-mesh = SubResource("CentreInsetMesh")
-cast_shadow = 1
-gi_mode = 0
-
-[node name="CentralGoldBar_1" type="MeshInstance3D" parent="LeftLeaf"]
-position = Vector3(2.78, 0.93, 0.165)
-mesh = SubResource("GoldVerticalMesh")
-cast_shadow = 1
-gi_mode = 0
-
-[node name="CentralGoldBar_2" type="MeshInstance3D" parent="LeftLeaf"]
-position = Vector3(3.08, 0.93, 0.165)
-mesh = SubResource("GoldVerticalMesh")
-cast_shadow = 1
-gi_mode = 0
-
-[node name="CentralGoldBar_3" type="MeshInstance3D" parent="LeftLeaf"]
-position = Vector3(3.38, 0.93, 0.165)
-mesh = SubResource("GoldVerticalMesh")
-cast_shadow = 1
-gi_mode = 0
-
-[node name="OuterGoldReveal" type="MeshInstance3D" parent="LeftLeaf"]
-position = Vector3(0.205, 0.93, 0.165)
-mesh = SubResource("RevealMesh")
-cast_shadow = 1
-gi_mode = 0
-
-[node name="CurvedGoldSweep_01" type="MeshInstance3D" parent="LeftLeaf"]
-position = Vector3(2.53, 1.67, 0.177)
-rotation = Vector3(0.0, 0.0, -0.78)
-mesh = SubResource("GoldCurveSegmentMesh")
-cast_shadow = 1
-gi_mode = 0
-
-[node name="CurvedGoldSweep_02" type="MeshInstance3D" parent="LeftLeaf"]
-position = Vector3(2.68, 1.51, 0.177)
-rotation = Vector3(0.0, 0.0, -0.86)
-mesh = SubResource("GoldCurveSegmentMesh")
-cast_shadow = 1
-gi_mode = 0
-
-[node name="CurvedGoldSweep_03" type="MeshInstance3D" parent="LeftLeaf"]
-position = Vector3(2.81, 1.33, 0.177)
-rotation = Vector3(0.0, 0.0, -1.02)
-mesh = SubResource("GoldCurveSegmentMesh")
-cast_shadow = 1
-gi_mode = 0
-
-[node name="CurvedGoldSweep_04" type="MeshInstance3D" parent="LeftLeaf"]
-position = Vector3(2.93, 1.12, 0.177)
-rotation = Vector3(0.0, 0.0, -1.2)
-mesh = SubResource("GoldCurveSegmentMesh")
-cast_shadow = 1
-gi_mode = 0
-
-[node name="CurvedGoldSweep_05" type="MeshInstance3D" parent="LeftLeaf"]
-position = Vector3(3.02, 0.9, 0.177)
-rotation = Vector3(0.0, 0.0, -1.38)
-mesh = SubResource("GoldCurveSegmentMesh")
-cast_shadow = 1
-gi_mode = 0
-
-[node name="CurvedGoldSweep_06" type="MeshInstance3D" parent="LeftLeaf"]
-position = Vector3(3.08, 0.67, 0.177)
-rotation = Vector3(0.0, 0.0, -1.52)
-mesh = SubResource("GoldCurveSegmentMesh")
-cast_shadow = 1
-gi_mode = 0
-
-[node name="CurvedGoldSweep_07" type="MeshInstance3D" parent="LeftLeaf"]
-position = Vector3(3.11, 0.43, 0.177)
-rotation = Vector3(0.0, 0.0, -1.62)
-mesh = SubResource("GoldCurveSegmentMesh")
-cast_shadow = 1
-gi_mode = 0
-
-[node name="CurvedGoldSweep_08" type="MeshInstance3D" parent="LeftLeaf"]
-position = Vector3(3.12, 0.22, 0.177)
-rotation = Vector3(0.0, 0.0, -1.67)
-mesh = SubResource("GoldCurveSegmentMesh")
-cast_shadow = 1
-gi_mode = 0
-
-[node name="CurvedGoldContour_01" type="MeshInstance3D" parent="LeftLeaf"]
-position = Vector3(2.73, 1.7, 0.188)
-rotation = Vector3(0.0, 0.0, -0.78)
-mesh = SubResource("GoldCurveSegmentMesh")
-cast_shadow = 1
-gi_mode = 0
-
-[node name="CurvedGoldContour_02" type="MeshInstance3D" parent="LeftLeaf"]
-position = Vector3(2.86, 1.54, 0.188)
-rotation = Vector3(0.0, 0.0, -0.86)
-mesh = SubResource("GoldCurveSegmentMesh")
-cast_shadow = 1
-gi_mode = 0
-
-[node name="CurvedGoldContour_03" type="MeshInstance3D" parent="LeftLeaf"]
-position = Vector3(2.98, 1.36, 0.188)
-rotation = Vector3(0.0, 0.0, -1.02)
-mesh = SubResource("GoldCurveSegmentMesh")
-cast_shadow = 1
-gi_mode = 0
-
-[node name="CurvedGoldContour_04" type="MeshInstance3D" parent="LeftLeaf"]
-position = Vector3(3.09, 1.15, 0.188)
-rotation = Vector3(0.0, 0.0, -1.2)
-mesh = SubResource("GoldCurveSegmentMesh")
-cast_shadow = 1
-gi_mode = 0
-
-[node name="CurvedGoldContour_05" type="MeshInstance3D" parent="LeftLeaf"]
-position = Vector3(3.18, 0.93, 0.188)
-rotation = Vector3(0.0, 0.0, -1.38)
-mesh = SubResource("GoldCurveSegmentMesh")
-cast_shadow = 1
-gi_mode = 0
-
-[node name="CurvedGoldContour_06" type="MeshInstance3D" parent="LeftLeaf"]
-position = Vector3(3.24, 0.7, 0.188)
-rotation = Vector3(0.0, 0.0, -1.52)
-mesh = SubResource("GoldCurveSegmentMesh")
-cast_shadow = 1
-gi_mode = 0
-
-[node name="LeafCollision" type="CollisionShape3D" parent="LeftLeaf"]
-position = Vector3(1.91, 0.93, 0.0)
-shape = SubResource("PremiumGateLeafCollision")
-
 [node name="RightLeaf" type="AnimatableBody3D" parent="."]
 position = Vector3(3.819614, 0.0, 0.0)
 rotation = Vector3(0.0, 3.141593, 0.0)
@@ -292,200 +259,362 @@ metadata/leaf_side = "right"
 metadata/leaf_span_metres = 3.82
 metadata/leaf_height_metres = 1.86
 
-[node name="SolidPanelSkin" type="MeshInstance3D" parent="RightLeaf"]
-position = Vector3(1.91, 0.93, 0)
+[node name="SolidPanelSkin" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(1.91, 0.93, 0.0)
 mesh = SubResource("SolidPanelMesh")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="TopStructuralRail" type="MeshInstance3D" parent="RightLeaf"]
-position = Vector3(1.91, 1.785, 0.075)
-mesh = SubResource("FrameRailMesh")
+[node name="InsetPanelSkin" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(1.91, 0.93, 0.103)
+mesh = SubResource("InsetPanelMesh")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="BottomStructuralRail" type="MeshInstance3D" parent="RightLeaf"]
-position = Vector3(1.91, 0.075, 0.075)
-mesh = SubResource("FrameRailMesh")
+[node name="TopStructuralRail" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(1.91, 1.795, 0.065)
+mesh = SubResource("TopRailMesh")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="OuterStructuralStile" type="MeshInstance3D" parent="RightLeaf"]
-position = Vector3(0.1, 0.93, 0.075)
-mesh = SubResource("FrameStileMesh")
+[node name="BottomStructuralRail" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(1.91, 0.065, 0.065)
+mesh = SubResource("TopRailMesh")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="MeetingStructuralStile" type="MeshInstance3D" parent="RightLeaf"]
-position = Vector3(3.72, 0.93, 0.075)
-mesh = SubResource("FrameStileMesh")
+[node name="OuterStructuralStile" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(0.085, 0.93, 0.065)
+mesh = SubResource("StileMesh")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="PanelInlay_01" type="MeshInstance3D" parent="RightLeaf"]
-position = Vector3(1.34, 0.34, 0.095)
-mesh = SubResource("PanelInlayMesh")
+[node name="MeetingStructuralStile" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(3.735, 0.93, 0.065)
+mesh = SubResource("StileMesh")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="PanelInlay_02" type="MeshInstance3D" parent="RightLeaf"]
-position = Vector3(1.34, 0.635, 0.095)
-mesh = SubResource("PanelInlayMesh")
+[node name="TopFrameReveal" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(1.91, 1.665, 0.139)
+mesh = SubResource("FrameRevealMesh")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="PanelInlay_03" type="MeshInstance3D" parent="RightLeaf"]
-position = Vector3(1.34, 0.93, 0.095)
-mesh = SubResource("PanelInlayMesh")
+[node name="BottomFrameReveal" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(1.91, 0.195, 0.139)
+mesh = SubResource("FrameRevealMesh")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="PanelInlay_04" type="MeshInstance3D" parent="RightLeaf"]
-position = Vector3(1.34, 1.225, 0.095)
-mesh = SubResource("PanelInlayMesh")
+[node name="OuterVerticalBead" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(0.3, 0.93, 0.15)
+mesh = SubResource("VerticalBeadMesh")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="PanelInlay_05" type="MeshInstance3D" parent="RightLeaf"]
-position = Vector3(1.34, 1.52, 0.095)
-mesh = SubResource("PanelInlayMesh")
+[node name="MeetingVerticalBead" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(3.52, 0.93, 0.15)
+mesh = SubResource("VerticalBeadMesh")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="GoldHorizontalAccent" type="MeshInstance3D" parent="RightLeaf"]
-position = Vector3(1.34, 0.93, 0.135)
+[node name="OuterPanelFlute" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(0.69, 0.93, 0.143)
+mesh = SubResource("FluteMesh")
+cast_shadow = 1
+gi_mode = 0
+[node name="InnerPanelFlute" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(1.02, 0.93, 0.143)
+mesh = SubResource("FluteMesh")
+cast_shadow = 1
+gi_mode = 0
+[node name="FarPanelFlute" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(2.80, 0.93, 0.143)
+mesh = SubResource("FluteMesh")
+cast_shadow = 1
+gi_mode = 0
+[node name="MeetingPanelFlute" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(3.13, 0.93, 0.143)
+mesh = SubResource("FluteMesh")
+cast_shadow = 1
+gi_mode = 0
+[node name="GoldHorizontalAccent" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(1.91, 0.93, 0.151)
 mesh = SubResource("GoldHorizontalMesh")
 cast_shadow = 1
 gi_mode = 0
+[node name="UpperTaperedAccent" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(1.91, 1.36, 0.152)
+mesh = SubResource("TaperedAccentMesh")
+cast_shadow = 1
+gi_mode = 0
+[node name="LowerTaperedAccent" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(1.91, 0.50, 0.152)
+mesh = SubResource("TaperedAccentMesh")
+cast_shadow = 1
+gi_mode = 0
+[node name="CurvedGoldSweep_Left" type="MultiMeshInstance3D" parent="LeftLeaf"]
+position = Vector3(0, 0, 0)
+multimesh = SubResource("SweepLeft")
+cast_shadow = 1
+gi_mode = 0
+[node name="CurvedGoldSweep_Right" type="MultiMeshInstance3D" parent="LeftLeaf"]
+position = Vector3(0, 0, 0)
+multimesh = SubResource("SweepRight")
+cast_shadow = 1
+gi_mode = 0
+[node name="CurvedGoldContour_Left" type="MultiMeshInstance3D" parent="LeftLeaf"]
+position = Vector3(0, 0, 0)
+multimesh = SubResource("ContourLeft")
+cast_shadow = 1
+gi_mode = 0
+[node name="CurvedGoldContour_Right" type="MultiMeshInstance3D" parent="LeftLeaf"]
+position = Vector3(0, 0, 0)
+multimesh = SubResource("ContourRight")
+cast_shadow = 1
+gi_mode = 0
+[node name="CentralInsetBacking" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(1.91, 0.93, 0.17)
+rotation = Vector3(0.0, 0.0, 0.785398)
+mesh = SubResource("DiamondBackingMesh")
+cast_shadow = 1
+gi_mode = 0
+[node name="CentralInsetFace" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(1.91, 0.93, 0.217)
+rotation = Vector3(0.0, 0.0, 0.785398)
+mesh = SubResource("DiamondInsetMesh")
+cast_shadow = 1
+gi_mode = 0
+[node name="CentralGoldMedallion" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(1.91, 0.93, 0.26)
+rotation = Vector3(0.0, 0.0, 0.0)
+scale = Vector3(1.0, 1.0, 0.38)
+mesh = SubResource("MedallionMesh")
+cast_shadow = 1
+gi_mode = 0
+[node name="CentralRosetteStud" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(1.91, 0.93, 0.305)
+rotation = Vector3(0.0, 0.0, 0.0)
+scale = Vector3(1.0, 1.0, 0.52)
+mesh = SubResource("RosetteStudMesh")
+cast_shadow = 1
+gi_mode = 0
+[node name="TopRosetteStud" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(1.91, 1.49, 0.17)
+mesh = SubResource("RosetteStudMesh")
+cast_shadow = 1
+gi_mode = 0
+[node name="BottomRosetteStud" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(1.91, 0.37, 0.17)
+mesh = SubResource("RosetteStudMesh")
+cast_shadow = 1
+gi_mode = 0
+[node name="DetailRivets" type="MultiMeshInstance3D" parent="LeftLeaf"]
+position = Vector3(0, 0, 0)
+multimesh = SubResource("DetailRivets")
+cast_shadow = 1
+gi_mode = 0
+[node name="OuterHingeBarrel_Upper" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(0.12, 1.52, 0.02)
+mesh = SubResource("HingeBarrelMesh")
+cast_shadow = 1
+gi_mode = 0
+[node name="OuterHingeBarrel_Center" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(0.12, 0.93, 0.02)
+mesh = SubResource("HingeBarrelMesh")
+cast_shadow = 1
+gi_mode = 0
+[node name="OuterHingeBarrel_Lower" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(0.12, 0.34, 0.02)
+mesh = SubResource("HingeBarrelMesh")
+cast_shadow = 1
+gi_mode = 0
+[node name="HingeCollar_Upper" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(0.12, 1.34, 0.02)
+mesh = SubResource("HingeCollarMesh")
+cast_shadow = 1
+gi_mode = 0
+[node name="HingeCollar_Lower" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(0.12, 0.52, 0.02)
+mesh = SubResource("HingeCollarMesh")
+cast_shadow = 1
+gi_mode = 0
+[node name="MeetingCap" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(3.7, 0.93, 0.172)
+mesh = SubResource("MeetingCapMesh")
+cast_shadow = 1
+gi_mode = 0
+[node name="LeafCollision" type="CollisionShape3D" parent="LeftLeaf"]
+position = Vector3(1.91, 0.93, 0.0)
+shape = SubResource("PremiumGateLeafCollision")
 
+[node name="SolidPanelSkin" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(1.91, 0.93, 0.0)
+mesh = SubResource("SolidPanelMesh")
+cast_shadow = 1
+gi_mode = 0
+[node name="InsetPanelSkin" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(1.91, 0.93, 0.103)
+mesh = SubResource("InsetPanelMesh")
+cast_shadow = 1
+gi_mode = 0
+[node name="TopStructuralRail" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(1.91, 1.795, 0.065)
+mesh = SubResource("TopRailMesh")
+cast_shadow = 1
+gi_mode = 0
+[node name="BottomStructuralRail" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(1.91, 0.065, 0.065)
+mesh = SubResource("TopRailMesh")
+cast_shadow = 1
+gi_mode = 0
+[node name="OuterStructuralStile" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(0.085, 0.93, 0.065)
+mesh = SubResource("StileMesh")
+cast_shadow = 1
+gi_mode = 0
+[node name="MeetingStructuralStile" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(3.735, 0.93, 0.065)
+mesh = SubResource("StileMesh")
+cast_shadow = 1
+gi_mode = 0
+[node name="TopFrameReveal" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(1.91, 1.665, 0.139)
+mesh = SubResource("FrameRevealMesh")
+cast_shadow = 1
+gi_mode = 0
+[node name="BottomFrameReveal" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(1.91, 0.195, 0.139)
+mesh = SubResource("FrameRevealMesh")
+cast_shadow = 1
+gi_mode = 0
+[node name="OuterVerticalBead" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(3.88, 0.93, 0.15)
+mesh = SubResource("VerticalBeadMesh")
+cast_shadow = 1
+gi_mode = 0
+[node name="MeetingVerticalBead" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(-0.06, 0.93, 0.15)
+mesh = SubResource("VerticalBeadMesh")
+cast_shadow = 1
+gi_mode = 0
+[node name="OuterPanelFlute" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(0.69, 0.93, 0.143)
+mesh = SubResource("FluteMesh")
+cast_shadow = 1
+gi_mode = 0
+[node name="InnerPanelFlute" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(1.02, 0.93, 0.143)
+mesh = SubResource("FluteMesh")
+cast_shadow = 1
+gi_mode = 0
+[node name="FarPanelFlute" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(2.80, 0.93, 0.143)
+mesh = SubResource("FluteMesh")
+cast_shadow = 1
+gi_mode = 0
+[node name="MeetingPanelFlute" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(3.13, 0.93, 0.143)
+mesh = SubResource("FluteMesh")
+cast_shadow = 1
+gi_mode = 0
+[node name="GoldHorizontalAccent" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(1.91, 0.93, 0.151)
+mesh = SubResource("GoldHorizontalMesh")
+cast_shadow = 1
+gi_mode = 0
+[node name="UpperTaperedAccent" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(1.91, 1.36, 0.152)
+mesh = SubResource("TaperedAccentMesh")
+cast_shadow = 1
+gi_mode = 0
+[node name="LowerTaperedAccent" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(1.91, 0.50, 0.152)
+mesh = SubResource("TaperedAccentMesh")
+cast_shadow = 1
+gi_mode = 0
+[node name="CurvedGoldSweep_Left" type="MultiMeshInstance3D" parent="RightLeaf"]
+position = Vector3(0, 0, 0)
+multimesh = SubResource("SweepLeft")
+cast_shadow = 1
+gi_mode = 0
+[node name="CurvedGoldSweep_Right" type="MultiMeshInstance3D" parent="RightLeaf"]
+position = Vector3(0, 0, 0)
+multimesh = SubResource("SweepRight")
+cast_shadow = 1
+gi_mode = 0
+[node name="CurvedGoldContour_Left" type="MultiMeshInstance3D" parent="RightLeaf"]
+position = Vector3(0, 0, 0)
+multimesh = SubResource("ContourLeft")
+cast_shadow = 1
+gi_mode = 0
+[node name="CurvedGoldContour_Right" type="MultiMeshInstance3D" parent="RightLeaf"]
+position = Vector3(0, 0, 0)
+multimesh = SubResource("ContourRight")
+cast_shadow = 1
+gi_mode = 0
 [node name="CentralInsetBacking" type="MeshInstance3D" parent="RightLeaf"]
-position = Vector3(3.12, 0.93, 0.108)
-mesh = SubResource("CentreInsetMesh")
+position = Vector3(1.91, 0.93, 0.17)
+rotation = Vector3(0.0, 0.0, 0.785398)
+mesh = SubResource("DiamondBackingMesh")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="CentralGoldBar_1" type="MeshInstance3D" parent="RightLeaf"]
-position = Vector3(2.78, 0.93, 0.165)
-mesh = SubResource("GoldVerticalMesh")
+[node name="CentralInsetFace" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(1.91, 0.93, 0.217)
+rotation = Vector3(0.0, 0.0, 0.785398)
+mesh = SubResource("DiamondInsetMesh")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="CentralGoldBar_2" type="MeshInstance3D" parent="RightLeaf"]
-position = Vector3(3.08, 0.93, 0.165)
-mesh = SubResource("GoldVerticalMesh")
+[node name="CentralGoldMedallion" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(1.91, 0.93, 0.26)
+rotation = Vector3(0.0, 0.0, 0.0)
+scale = Vector3(1.0, 1.0, 0.38)
+mesh = SubResource("MedallionMesh")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="CentralGoldBar_3" type="MeshInstance3D" parent="RightLeaf"]
-position = Vector3(3.38, 0.93, 0.165)
-mesh = SubResource("GoldVerticalMesh")
+[node name="CentralRosetteStud" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(1.91, 0.93, 0.305)
+rotation = Vector3(0.0, 0.0, 0.0)
+scale = Vector3(1.0, 1.0, 0.52)
+mesh = SubResource("RosetteStudMesh")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="OuterGoldReveal" type="MeshInstance3D" parent="RightLeaf"]
-position = Vector3(0.205, 0.93, 0.165)
-mesh = SubResource("RevealMesh")
+[node name="TopRosetteStud" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(1.91, 1.49, 0.17)
+mesh = SubResource("RosetteStudMesh")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="CurvedGoldSweep_01" type="MeshInstance3D" parent="RightLeaf"]
-position = Vector3(2.53, 1.67, 0.177)
-rotation = Vector3(0.0, 0.0, -0.78)
-mesh = SubResource("GoldCurveSegmentMesh")
+[node name="BottomRosetteStud" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(1.91, 0.37, 0.17)
+mesh = SubResource("RosetteStudMesh")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="CurvedGoldSweep_02" type="MeshInstance3D" parent="RightLeaf"]
-position = Vector3(2.68, 1.51, 0.177)
-rotation = Vector3(0.0, 0.0, -0.86)
-mesh = SubResource("GoldCurveSegmentMesh")
+[node name="DetailRivets" type="MultiMeshInstance3D" parent="RightLeaf"]
+position = Vector3(0, 0, 0)
+multimesh = SubResource("DetailRivets")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="CurvedGoldSweep_03" type="MeshInstance3D" parent="RightLeaf"]
-position = Vector3(2.81, 1.33, 0.177)
-rotation = Vector3(0.0, 0.0, -1.02)
-mesh = SubResource("GoldCurveSegmentMesh")
+[node name="OuterHingeBarrel_Upper" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(3.7, 1.52, 0.02)
+mesh = SubResource("HingeBarrelMesh")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="CurvedGoldSweep_04" type="MeshInstance3D" parent="RightLeaf"]
-position = Vector3(2.93, 1.12, 0.177)
-rotation = Vector3(0.0, 0.0, -1.2)
-mesh = SubResource("GoldCurveSegmentMesh")
+[node name="OuterHingeBarrel_Center" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(3.7, 0.93, 0.02)
+mesh = SubResource("HingeBarrelMesh")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="CurvedGoldSweep_05" type="MeshInstance3D" parent="RightLeaf"]
-position = Vector3(3.02, 0.9, 0.177)
-rotation = Vector3(0.0, 0.0, -1.38)
-mesh = SubResource("GoldCurveSegmentMesh")
+[node name="OuterHingeBarrel_Lower" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(3.7, 0.34, 0.02)
+mesh = SubResource("HingeBarrelMesh")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="CurvedGoldSweep_06" type="MeshInstance3D" parent="RightLeaf"]
-position = Vector3(3.08, 0.67, 0.177)
-rotation = Vector3(0.0, 0.0, -1.52)
-mesh = SubResource("GoldCurveSegmentMesh")
+[node name="HingeCollar_Upper" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(3.7, 1.34, 0.02)
+mesh = SubResource("HingeCollarMesh")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="CurvedGoldSweep_07" type="MeshInstance3D" parent="RightLeaf"]
-position = Vector3(3.11, 0.43, 0.177)
-rotation = Vector3(0.0, 0.0, -1.62)
-mesh = SubResource("GoldCurveSegmentMesh")
+[node name="HingeCollar_Lower" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(3.7, 0.52, 0.02)
+mesh = SubResource("HingeCollarMesh")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="CurvedGoldSweep_08" type="MeshInstance3D" parent="RightLeaf"]
-position = Vector3(3.12, 0.22, 0.177)
-rotation = Vector3(0.0, 0.0, -1.67)
-mesh = SubResource("GoldCurveSegmentMesh")
+[node name="MeetingCap" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(0.12, 0.93, 0.172)
+mesh = SubResource("MeetingCapMesh")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="CurvedGoldContour_01" type="MeshInstance3D" parent="RightLeaf"]
-position = Vector3(2.73, 1.7, 0.188)
-rotation = Vector3(0.0, 0.0, -0.78)
-mesh = SubResource("GoldCurveSegmentMesh")
-cast_shadow = 1
-gi_mode = 0
-
-[node name="CurvedGoldContour_02" type="MeshInstance3D" parent="RightLeaf"]
-position = Vector3(2.86, 1.54, 0.188)
-rotation = Vector3(0.0, 0.0, -0.86)
-mesh = SubResource("GoldCurveSegmentMesh")
-cast_shadow = 1
-gi_mode = 0
-
-[node name="CurvedGoldContour_03" type="MeshInstance3D" parent="RightLeaf"]
-position = Vector3(2.98, 1.36, 0.188)
-rotation = Vector3(0.0, 0.0, -1.02)
-mesh = SubResource("GoldCurveSegmentMesh")
-cast_shadow = 1
-gi_mode = 0
-
-[node name="CurvedGoldContour_04" type="MeshInstance3D" parent="RightLeaf"]
-position = Vector3(3.09, 1.15, 0.188)
-rotation = Vector3(0.0, 0.0, -1.2)
-mesh = SubResource("GoldCurveSegmentMesh")
-cast_shadow = 1
-gi_mode = 0
-
-[node name="CurvedGoldContour_05" type="MeshInstance3D" parent="RightLeaf"]
-position = Vector3(3.18, 0.93, 0.188)
-rotation = Vector3(0.0, 0.0, -1.38)
-mesh = SubResource("GoldCurveSegmentMesh")
-cast_shadow = 1
-gi_mode = 0
-
-[node name="CurvedGoldContour_06" type="MeshInstance3D" parent="RightLeaf"]
-position = Vector3(3.24, 0.7, 0.188)
-rotation = Vector3(0.0, 0.0, -1.52)
-mesh = SubResource("GoldCurveSegmentMesh")
-cast_shadow = 1
-gi_mode = 0
-
 [node name="LeafCollision" type="CollisionShape3D" parent="RightLeaf"]
 position = Vector3(1.91, 0.93, 0.0)
 shape = SubResource("PremiumGateLeafCollision")

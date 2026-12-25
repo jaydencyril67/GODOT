@@ -1,6 +1,5 @@
 extends Node3D
-## Stage 1 Premium gate: scene-authored solid panels and raised decorative geometry.
-## Flat-colour materials only; texture/PBR maps are deliberately postponed.
+## Stage 2 Premium gate: scene-authored solid panels, sculpted scrollwork and tinted metal PBR.
 
 const GATE_ANIMATION_SECONDS := 0.72
 const GATE_OPEN_ANGLE := PI * 0.5
@@ -20,10 +19,15 @@ func _ready() -> void:
 	_right_leaf.sync_to_physics = true
 	_gate_open = false
 	set_meta("gate_type", "premium")
-	set_meta("gate_model", "solid_black_double_leaf_gold_horizontal_accents_central_curved_motif")
-	set_meta("gate_opening_width_metres", 7.639228)
+	set_meta("gate_model", "solid_graphite_metal_double_leaf_sculpted_twin_scrollwork_diamond_medallion")
+	 set_meta("gate_opening_width_metres", 7.639228)
+	set_meta("textures_applied", true)
+	set_meta("geometry_only", false)
+	set_meta("textureless", false)
+	set_meta("gate_material", "premium_metal_pbr_tinted_scene_materials")
+	set_meta("pbr_maps", "albedo_metallic_normal_roughness_ambient_occlusion_no_displacement")
 	set_meta("gate_default_for_plot", false)
-	set_meta("gate_geometry_stage", "step_1_geometry_only")
+	set_meta("gate_geometry_stage", "step_2_textured_geometry")
 	set_meta("gate_physics_mode", "one_physics_synced_animatable_body_per_leaf")
 	set_meta("gate_animation_interpolation", "shortest_arc_quaternion_slerp")
 	set_meta("gate_open", false)

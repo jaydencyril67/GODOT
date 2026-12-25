@@ -291,29 +291,67 @@ func _run() -> void:
 	root.add_child(premium_gate)
 	await process_frame
 	await physics_frame
-	if str(premium_gate.get_meta("gate_type", "")) != "premium" or not bool(premium_gate.get_meta("geometry_only", false)) or not bool(premium_gate.get_meta("textureless", false)) or str(premium_gate.get_meta("phase", "")) != "step_1_geometry_only" or bool(premium_gate.get_meta("textures_applied", true)) or str(premium_gate.get_meta("pbr_maps", "")) != "none_stage_1":
-		_fail("Premium must remain a textureless Stage 1 geometry-only gate.")
+	const PREMIUM_METAL_TEXTURES := [
+		"res://Textures/Metal/Albedo.jpg",
+		"res://Textures/Metal/Metalic.jpg",
+		"res://Textures/Metal/Normal.jpg",
+		"res://Textures/Metal/Roughness.jpg",
+		"res://Textures/Metal/Ao.jpg"
+	]
+	var premium_source := FileAccess.get_file_as_string("res://scenes/world/premium_gate_step_1.tscn")
+	if premium_source.is_empty() or not premium_source.contains('metadata/phase = "step_2_textured_geometry"') or not premium_source.contains("metadata/textures_applied = true") or premium_source.contains("Displacement") or premium_source.contains("heightmap_texture"):
+		_fail("Premium must be a fully textured Stage 2 gate using the current Metal PBR maps without displacement.")
+		return
+	for texture_path in PREMIUM_METAL_TEXTURES:
+		if not FileAccess.file_exists(texture_path) or load(texture_path) == null:
+			_fail("A Premium gate Metal PBR texture is missing or failed to import: " + texture_path)
+			return
+	if str(premium_gate.get_meta("gate_type", "")) != "premium" or bool(premium_gate.get_meta("geometry_only", true)) or bool(premium_gate.get_meta("textureless", true)) or str(premium_gate.get_meta("phase", "")) != "step_2_textured_geometry" or not bool(premium_gate.get_meta("textures_applied", false)) or str(premium_gate.get_meta("pbr_maps", "")) != "albedo_metallic_normal_roughness_ambient_occlusion_no_displacement":
+		_fail("Premium must identify itself as a textured Stage 2 metal gate.")
 		return
 	var premium_geometry := premium_gate.find_children("*", "GeometryInstance3D", true, false)
 	if premium_geometry.size() < 48:
-		_fail("Premium must contain detailed authored geometry across both solid leaves.")
+		_fail("Premium must retain a detailed authored geometry assembly across both solid leaves.")
 		return
+	var premium_colour_variants: Array[Color] = []
+	var has_box_mesh := false
+	var has_cylinder_mesh := false
+	var has_sphere_mesh := false
 	for geometry_value in premium_geometry:
 		var geometry := geometry_value as GeometryInstance3D
 		if geometry.material_override != null:
-			_fail("Premium gate geometry must use scene-authored mesh surface materials, not runtime overrides.")
+			_fail("Premium gate geometry must use authored textured surface materials, not runtime overrides.")
 			return
 		var mesh: Mesh = null
 		if geometry is MeshInstance3D:
 			mesh = (geometry as MeshInstance3D).mesh
+		elif geometry is MultiMeshInstance3D:
+			var multi := (geometry as MultiMeshInstance3D).multimesh
+			mesh = multi.mesh if multi != null else null
 		if mesh == null or mesh.get_surface_count() < 1:
-			_fail("Every Premium visual must be a real scene-authored mesh with a material.")
+			_fail("Every Premium visual must be a scene-authored Mesh or MultiMesh resource.")
 			return
+		has_box_mesh = has_box_mesh or mesh is BoxMesh
+		has_cylinder_mesh = has_cylinder_mesh or mesh is CylinderMesh
+		has_sphere_mesh = has_sphere_mesh or mesh is SphereMesh
 		for surface_index in range(mesh.get_surface_count()):
 			var material := mesh.surface_get_material(surface_index) as StandardMaterial3D
-			if material == null or material.albedo_texture != null or material.normal_texture != null or material.roughness_texture != null or material.metallic_texture != null or material.ao_texture != null:
-				_fail("Stage 1 Premium geometry must use plain colour materials with no PBR texture maps.")
+			if material == null or material.albedo_texture == null or material.albedo_texture.resource_path != PREMIUM_METAL_TEXTURES[0]:
+				_fail("Every Premium surface must use the current Metal albedo texture.")
 				return
+			if material.metallic_texture == null or material.metallic_texture.resource_path != PREMIUM_METAL_TEXTURES[1] or not material.normal_enabled or material.normal_texture == null or material.normal_texture.resource_path != PREMIUM_METAL_TEXTURES[2] or material.roughness_texture == null or material.roughness_texture.resource_path != PREMIUM_METAL_TEXTURES[3] or not material.ao_enabled or material.ao_texture == null or material.ao_texture.resource_path != PREMIUM_METAL_TEXTURES[4] or material.heightmap_enabled:
+				_fail("Every Premium material must use the full current five-map metal PBR set with displacement disabled.")
+				return
+			var seen_colour := false
+			for existing_colour in premium_colour_variants:
+				if existing_colour.is_equal_approx(material.albedo_color):
+					seen_colour = true
+					break
+			if not seen_colour:
+				premium_colour_variants.append(material.albedo_color)
+	if not has_box_mesh or not has_cylinder_mesh or not has_sphere_mesh or premium_colour_variants.size() < 3:
+		_fail("Premium geometry must mix structured panels, sculpted curved metal and rounded hardware with at least three coordinated tint finishes.")
+		return
 	for leaf_name in ["LeftLeaf", "RightLeaf"]:
 		var leaf := premium_gate.get_node_or_null(leaf_name) as AnimatableBody3D
 		if leaf == null or not leaf.sync_to_physics or leaf.collision_layer != 1 or leaf.collision_mask != 1:
@@ -321,16 +359,16 @@ func _run() -> void:
 			return
 		var backing := leaf.get_node_or_null("SolidPanelSkin") as MeshInstance3D
 		var backing_mesh := backing.mesh as BoxMesh if backing != null else null
-		if backing_mesh == null or backing_mesh.size != Vector3(3.82, 1.86, 0.14):
-			_fail("Each Premium leaf must have a continuous solid panel backing with no see-through opening.")
+		if backing_mesh == null or backing_mesh.size != Vector3(3.82, 1.86, 0.16):
+			_fail("Each Premium leaf must retain a continuous solid panel backing with no see-through opening.")
 			return
 		var leaf_collision := leaf.get_node_or_null("LeafCollision") as CollisionShape3D
 		var leaf_box := leaf_collision.shape as BoxShape3D if leaf_collision != null else null
 		if leaf_box == null or leaf_box.size != Vector3(3.82, 1.86, 0.18):
 			_fail("Each Premium leaf must retain the same fitted collision envelope as the existing gates.")
 			return
-		if leaf.get_node_or_null("GoldHorizontalAccent") == null or leaf.get_node_or_null("CentralInsetBacking") == null or leaf.find_children("CurvedGoldSweep_*", "MeshInstance3D", true, false).size() < 8:
-			_fail("Each Premium leaf must include raised horizontal gold accents and its curved central decorative motif.")
+		if leaf.get_node_or_null("GoldHorizontalAccent") == null or leaf.get_node_or_null("CentralInsetBacking") == null or leaf.find_children("CurvedGoldSweep_*", "GeometryInstance3D", true, false).size() < 2:
+			_fail("Each Premium leaf must include its horizontal metal accent, diamond medallion and sculpted flowing scrollwork.")
 			return
 	for target_name in ["OutsideInteractionTarget", "InsideInteractionTarget"]:
 		var target := premium_gate.get_node_or_null(target_name) as Area3D
@@ -360,7 +398,7 @@ func _run() -> void:
 		_fail("Premium must return both leaves to their exact closed rotations.")
 		return
 
-	print("WOOD_GATE_PHYSICS_SMOKE_TEST: PASS (Wood and Standard regression plus textureless Premium Stage 1 solid-panel geometry, per-leaf physics, interaction enable/disable and shortest-arc swing)")
+	print("WOOD_GATE_PHYSICS_SMOKE_TEST: PASS (Wood and Standard regression plus textured Premium Stage 2 sculpted metal geometry, five-map PBR tints, solid panels, per-leaf physics and shortest-arc swing)")
 	quit(0)
 
 
