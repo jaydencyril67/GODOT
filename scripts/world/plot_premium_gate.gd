@@ -6,7 +6,8 @@ const GATE_ANIMATION_SECONDS := 0.96
 const GATE_SLIDE_DISTANCE := 7.639228
 const ROLLER_RADIUS_METRES := 0.085
 
-@onready var _gate_panel: AnimatableBody3D = $GatePanel
+@onready var _rolling_assembly: Node3D = $RollingAssembly
+@onready var _gate_panel: AnimatableBody3D = $RollingAssembly/GatePanel
 
 var _closed_position := Vector3.ZERO
 var _roller_pivots: Array[Node3D] = []
@@ -36,6 +37,10 @@ func _ready() -> void:
 	set_meta("gate_motion_mode", "single_panel_horizontal_rolling_slide")
 	set_meta("gate_motion_direction", "positive_x_single_direction")
 	set_meta("gate_track_mode", "continuous_extended_floor_track_four_rollers")
+	set_meta("gate_track_standoff_metres", _rolling_assembly.position.z)
+	set_meta("gate_track_plane", "plot_facing_parallel_clearance_plane")
+	set_meta("gate_fence_boundary_anchor", "gate_root")
+	set_meta("gate_travel_axis", "local_x_only")
 	set_meta("gate_physics_mode", "one_physics_synced_animatable_body_for_entire_solid_panel")
 	set_meta("gate_animation_interpolation", "smooth_horizontal_position_tween_no_rotation")
 	set_meta("gate_open", false)
@@ -106,7 +111,8 @@ func set_gate_open(should_open: bool, animate: bool = true) -> void:
 	if is_instance_valid(_gate_tween) and _gate_tween.is_running():
 		_gate_tween.kill()
 
-	var panel_target := _closed_position + Vector3(GATE_SLIDE_DISTANCE if should_open else 0.0, 0.0, 0.0)
+	var panel_target := _closed_position
+	panel_target.x += GATE_SLIDE_DISTANCE if should_open else 0.0
 	var roller_target_angle := GATE_SLIDE_DISTANCE / ROLLER_RADIUS_METRES if should_open else 0.0
 	if not animate or not is_inside_tree():
 		_gate_panel.position = panel_target
