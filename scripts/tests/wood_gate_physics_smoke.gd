@@ -456,7 +456,10 @@ func _run() -> void:
 	await process_frame
 	await physics_frame
 	var elite_assembly := elite_gate.get_node_or_null("RollingAssembly") as Node3D
-	if elite_assembly == null or not is_equal_approx(elite_assembly.position.z, 0.50) or elite_gate.get_node_or_null("OutsideInteractionTarget").get_parent() != elite_gate or elite_gate.get_node_or_null("InsideInteractionTarget").get_parent() != elite_gate:
+	var elite_pillars := elite_gate.get_node_or_null("SignaturePillars") as Node3D
+	var west_column := elite_pillars.get_node_or_null("WestColumnBody") as MeshInstance3D if elite_pillars != null else null
+	var east_column := elite_pillars.get_node_or_null("EastColumnBody") as MeshInstance3D if elite_pillars != null else null
+	if elite_assembly == null or elite_pillars == null or elite_pillars.get_parent() != elite_gate or west_column == null or east_column == null or west_column.get_parent() == elite_assembly or east_column.get_parent() == elite_assembly or west_column.position.distance_to(Vector3(-4.08, 1.0, -0.22)) > 0.01 or east_column.position.distance_to(Vector3(4.08, 1.0, -0.22)) > 0.01 or not is_equal_approx(elite_assembly.position.z, 0.50) or elite_gate.get_node_or_null("OutsideInteractionTarget").get_parent() != elite_gate or elite_gate.get_node_or_null("InsideInteractionTarget").get_parent() != elite_gate:
 		_fail("Elite must keep its gate root and interaction targets on the fence boundary while both sliding leaves and the roller track use the same parallel 0.50 m plot-facing clearance plane.")
 		return
 	var elite_source := FileAccess.get_file_as_string("res://scenes/world/elite_gate_step_1.tscn")
@@ -586,7 +589,7 @@ func _run() -> void:
 		_fail("Elite must return both leaves to their exact closed track positions.")
 		return
 
-	print("WOOD_GATE_PHYSICS_SMOKE_TEST: PASS (Wood and Standard regression, textured Premium metal gate plus dedicated EliteGate five-map PBR metal slider, paired centre diamonds, three gold bands, boundary-flush two-leaf sliding and physics)")
+	print("WOOD_GATE_PHYSICS_SMOKE_TEST: PASS (Wood and Standard regression, textured Premium metal gate plus dedicated EliteGate five-map PBR sliding gate, fixed end pillars, paired centre diamonds, three gold bands, boundary-flush two-leaf sliding and physics)")
 	quit(0)
 
 

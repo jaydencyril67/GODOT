@@ -1,4 +1,4 @@
-[gd_scene load_steps=28 format=3]
+[gd_scene load_steps=35 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/plot_elite_gate.gd" id="1_elite_gate_script"]
 [ext_resource type="Texture2D" path="res://Textures/EliteGate/Albedo.jpg" id="2_elite_albedo"]
@@ -145,6 +145,38 @@ size = Vector3(3.82, 1.86, 0.18)
 [sub_resource type="BoxShape3D" id="EliteGateInteractionShape"]
 size = Vector3(7.5, 2.2, 0.14)
 
+[sub_resource type="BoxMesh" id="ElitePillarBodyMesh"]
+material = SubResource("EliteGraphite")
+size = Vector3(0.42, 1.80, 0.42)
+
+[sub_resource type="BoxMesh" id="ElitePillarBaseMesh"]
+material = SubResource("EliteGraphite")
+size = Vector3(0.52, 0.18, 0.52)
+
+[sub_resource type="BoxMesh" id="ElitePillarCapMesh"]
+material = SubResource("EliteSatinMetal")
+size = Vector3(0.54, 0.12, 0.54)
+
+[sub_resource type="CylinderMesh" id="ElitePillarCrownMesh"]
+material = SubResource("EliteGraphite")
+top_radius = 0.0
+bottom_radius = 0.23
+height = 0.22
+radial_segments = 4
+rings = 1
+
+[sub_resource type="BoxMesh" id="ElitePillarGoldInsetMesh"]
+material = SubResource("EliteBrushedSteel")
+size = Vector3(0.21, 1.24, 0.045)
+
+[sub_resource type="BoxMesh" id="ElitePillarDarkRecessMesh"]
+material = SubResource("EliteGraphite")
+size = Vector3(0.13, 1.14, 0.035)
+
+[sub_resource type="BoxMesh" id="ElitePillarAccentStripMesh"]
+material = SubResource("EliteSatinMetal")
+size = Vector3(0.024, 0.94, 0.035)
+
 [node name="EliteGate" type="Node3D"]
 script = ExtResource("1_elite_gate_script")
 metadata/gate_type = "elite"
@@ -152,7 +184,7 @@ metadata/gate_opening_width_metres = 7.639228
 metadata/gate_default_closed = true
 metadata/gate_interaction_mode = "camera_aimed_within_2_8m"
 metadata/gate_leaf_count = 2
-metadata/gate_visual_design = "solid_dual_leaf_black_metal_sliding_gate_gold_inset_border_three_horizontal_gold_bands_central_diamond_pair"
+metadata/gate_visual_design = "solid_dual_leaf_black_metal_sliding_gate_with_fixed_matching_pbr_end_pillars_gold_caps_and_insets_three_horizontal_gold_bands_and_central_diamond_pair"
 metadata/geometry_only = false
 metadata/textureless = false
 metadata/phase = "step_2_textured_geometry"
@@ -168,6 +200,104 @@ metadata/gate_open_clearance_metres = 0.50
 metadata/gate_track_transition_metres = 0.60
 metadata/gate_motion_mode = "dual_leaf_horizontal_rolling_slide_with_curved_entry"
 metadata/gate_track_mode = "scripted_curved_entry_to_parallel_clearance_lane_no_visible_rails"
+
+[node name="SignaturePillars" type="Node3D" parent="."]
+
+[node name="WestColumnBody" type="MeshInstance3D" parent="SignaturePillars"]
+position = Vector3(-4.0800, 1.0000, -0.2200)
+mesh = SubResource("ElitePillarBodyMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="EastColumnBody" type="MeshInstance3D" parent="SignaturePillars"]
+position = Vector3(4.0800, 1.0000, -0.2200)
+mesh = SubResource("ElitePillarBodyMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="WestColumnBase" type="MeshInstance3D" parent="SignaturePillars"]
+position = Vector3(-4.0800, 0.0900, -0.2200)
+mesh = SubResource("ElitePillarBaseMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="EastColumnBase" type="MeshInstance3D" parent="SignaturePillars"]
+position = Vector3(4.0800, 0.0900, -0.2200)
+mesh = SubResource("ElitePillarBaseMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="WestColumnGoldCap" type="MeshInstance3D" parent="SignaturePillars"]
+position = Vector3(-4.0800, 1.9200, -0.2200)
+mesh = SubResource("ElitePillarCapMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="EastColumnGoldCap" type="MeshInstance3D" parent="SignaturePillars"]
+position = Vector3(4.0800, 1.9200, -0.2200)
+mesh = SubResource("ElitePillarCapMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="WestColumnCrown" type="MeshInstance3D" parent="SignaturePillars"]
+position = Vector3(-4.0800, 2.0900, -0.2200)
+mesh = SubResource("ElitePillarCrownMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="EastColumnCrown" type="MeshInstance3D" parent="SignaturePillars"]
+position = Vector3(4.0800, 2.0900, -0.2200)
+mesh = SubResource("ElitePillarCrownMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="WestColumnGoldInset" type="MeshInstance3D" parent="SignaturePillars"]
+position = Vector3(-4.0800, 1.0200, -0.0050)
+mesh = SubResource("ElitePillarGoldInsetMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="EastColumnGoldInset" type="MeshInstance3D" parent="SignaturePillars"]
+position = Vector3(4.0800, 1.0200, -0.0050)
+mesh = SubResource("ElitePillarGoldInsetMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="WestColumnDarkRecess" type="MeshInstance3D" parent="SignaturePillars"]
+position = Vector3(-4.0800, 1.0200, 0.0270)
+mesh = SubResource("ElitePillarDarkRecessMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="EastColumnDarkRecess" type="MeshInstance3D" parent="SignaturePillars"]
+position = Vector3(4.0800, 1.0200, 0.0270)
+mesh = SubResource("ElitePillarDarkRecessMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="WestColumnGoldStripLeft" type="MeshInstance3D" parent="SignaturePillars"]
+position = Vector3(-4.1550, 1.0200, 0.0520)
+mesh = SubResource("ElitePillarAccentStripMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="WestColumnGoldStripRight" type="MeshInstance3D" parent="SignaturePillars"]
+position = Vector3(-4.0050, 1.0200, 0.0520)
+mesh = SubResource("ElitePillarAccentStripMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="EastColumnGoldStripLeft" type="MeshInstance3D" parent="SignaturePillars"]
+position = Vector3(4.0050, 1.0200, 0.0520)
+mesh = SubResource("ElitePillarAccentStripMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="EastColumnGoldStripRight" type="MeshInstance3D" parent="SignaturePillars"]
+position = Vector3(4.1550, 1.0200, 0.0520)
+mesh = SubResource("ElitePillarAccentStripMesh")
+cast_shadow = 1
+gi_mode = 0
 
 [node name="RollingAssembly" type="Node3D" parent="."]
 position = Vector3(0.0, 0.0, 0.50)

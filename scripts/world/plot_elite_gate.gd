@@ -32,7 +32,7 @@ func _ready() -> void:
 	_right_roller_pivots = _collect_roller_pivots(_right_leaf)
 	_gate_open = false
 	set_meta("gate_type", "elite")
-	set_meta("gate_model", "solid_dual_leaf_black_metal_sliding_gate_with_gold_inset_border_three_horizontal_bands_and_central_diamonds")
+	set_meta("gate_model", "solid_dual_leaf_black_metal_sliding_gate_with_fixed_matching_end_pillars_gold_insets_three_horizontal_bands_and_central_diamonds")
 	set_meta("gate_opening_width_metres", 7.639228)
 	set_meta("textures_applied", true)
 	set_meta("geometry_only", false)
@@ -43,6 +43,7 @@ func _ready() -> void:
 	set_meta("pbr_maps", "elite_gate_albedo_metallic_normal_roughness_ao_no_displacement")
 	set_meta("phase", "step_2_textured_geometry")
 	set_meta("gate_default_for_plot", false)
+	set_meta("gate_end_columns", "two_fixed_pbr_textured_columns_outside_independent_sliding_leaf_assembly")
 	set_meta("gate_geometry_stage", "step_2_textured_geometry")
 	set_meta("gate_motion_mode", "dual_leaf_horizontal_rolling_slide_with_curved_entry")
 	set_meta("gate_track_mode", "scripted_curved_entry_to_parallel_clearance_lane_no_visible_rails")
