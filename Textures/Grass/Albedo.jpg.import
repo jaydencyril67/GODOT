@@ -2,8 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dwm35711jiavr"
-path.etc2="res://.godot/imported/MetalPlates002_1K-JPG_Metalness.jpg-debab280f7a61809010bd1c47d82c01f.etc2.ctex"
+uid="uid://bsrftfc1vitqm"
+path.etc2="res://.godot/imported/Albedo.jpg-377a3d035f713eab9e93b1dbe52b4511.etc2.ctex"
 metadata={
 "imported_formats": ["etc2_astc"],
 "vram_texture": true
@@ -11,8 +11,8 @@ metadata={
 
 [deps]
 
-source_file="res://Textures/Metal/MetalPlates002_1K-JPG_Metalness.jpg"
-dest_files=["res://.godot/imported/MetalPlates002_1K-JPG_Metalness.jpg-debab280f7a61809010bd1c47d82c01f.etc2.ctex"]
+source_file="res://Textures/Grass/Albedo.jpg"
+dest_files=["res://.godot/imported/Albedo.jpg-377a3d035f713eab9e93b1dbe52b4511.etc2.ctex"]
 
 [params]
 

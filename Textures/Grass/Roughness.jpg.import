@@ -2,8 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cluxefbrgmjnc"
-path.etc2="res://.godot/imported/MetalPlates002_1K-JPG_Color.jpg-6ddd55e2252b169bb7c0146b2f89f0a9.etc2.ctex"
+uid="uid://4ea8e0voalgp"
+path.etc2="res://.godot/imported/Roughness.jpg-97406646a5c6389a6cfafbcd36cd0cc0.etc2.ctex"
 metadata={
 "imported_formats": ["etc2_astc"],
 "vram_texture": true
@@ -11,8 +11,8 @@ metadata={
 
 [deps]
 
-source_file="res://Textures/Metal/MetalPlates002_1K-JPG_Color.jpg"
-dest_files=["res://.godot/imported/MetalPlates002_1K-JPG_Color.jpg-6ddd55e2252b169bb7c0146b2f89f0a9.etc2.ctex"]
+source_file="res://Textures/Grass/Roughness.jpg"
+dest_files=["res://.godot/imported/Roughness.jpg-97406646a5c6389a6cfafbcd36cd0cc0.etc2.ctex"]
 
 [params]
 
