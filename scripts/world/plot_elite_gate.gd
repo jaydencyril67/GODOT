@@ -72,15 +72,15 @@ func _set_roller_roll(pivots: Array[Node3D], angle: float) -> void:
 		pivot.rotation = pivot_rotation
 
 
-func _smoothstep01(value: float) -> float:
-	var t := clampf(value, 0.0, 1.0)
-	return t * t * (3.0 - 2.0 * t)
+func _ease_out_cubic01(value: float) -> float:
+	var inverse := 1.0 - clampf(value, 0.0, 1.0)
+	return 1.0 - inverse * inverse * inverse
 
 
 func _apply_gate_travel_distance(travel_distance: float) -> void:
 	var distance := clampf(travel_distance, 0.0, GATE_SLIDE_DISTANCE)
 	var entry_ratio := minf(distance / GATE_ENTRY_BLEND_DISTANCE, 1.0)
-	var inward_offset := GATE_STANDOFF_METRES * _smoothstep01(entry_ratio)
+	var inward_offset := GATE_STANDOFF_METRES * _ease_out_cubic01(entry_ratio)
 	_left_leaf.position = _left_closed_position + Vector3(-distance, 0.0, inward_offset)
 	_right_leaf.position = _right_closed_position + Vector3(distance, 0.0, inward_offset)
 	var roller_target_angle := distance / ROLLER_RADIUS_METRES
