@@ -336,9 +336,9 @@ func _run() -> void:
 		return
 	brick_instance.free()
 
-	# Step 2 Metal: authored square-bar geometry with the project's shared Metal PBR PBR maps.
+	# Step 2 Metal: authored square-bar geometry with the updated five-map PBR set.
 	var metal_material_source := FileAccess.get_file_as_string(METAL_FENCE_MATERIAL)
-	if metal_material_source.is_empty() or metal_material_source.contains("Metal052A") or metal_material_source.contains("Displacement") or metal_material_source.contains("heightmap_texture") or not metal_material_source.contains("heightmap_enabled = false"):
+	if metal_material_source.is_empty() or metal_material_source.contains("Metal052A") or metal_material_source.contains("MetalPlates002_1K-JPG") or metal_material_source.contains("Displacement") or metal_material_source.contains("heightmap_texture") or not metal_material_source.contains("heightmap_enabled = false"):
 		_fail("The shared Metal PBR fence material must explicitly use the new texture set without assigning displacement.")
 		return
 	for texture_path in METAL_TEXTURES:
@@ -433,7 +433,7 @@ func _run() -> void:
 		var metal_batch := metal_batch_value as MultiMeshInstance3D
 		var metal_batch_material := metal_batch.multimesh.mesh.surface_get_material(0) as StandardMaterial3D if metal_batch != null and metal_batch.multimesh != null and metal_batch.multimesh.mesh != null else null
 		var metal_override_material := metal_batch.material_override as StandardMaterial3D if metal_batch != null else null
-		if metal_batch == null or metal_batch.multimesh == null or metal_batch.multimesh.transform_format != MultiMesh.TRANSFORM_3D or metal_batch_material == null or metal_batch_material.resource_path != METAL_FENCE_MATERIAL or metal_override_material == null or metal_override_material.resource_path != METAL_FENCE_MATERIAL or metal_override_material.albedo_texture != metal_material.albedo_texture or metal_override_material.normal_texture != metal_material.normal_texture or metal_override_material.roughness_texture != metal_material.roughness_texture or metal_override_material.metallic_texture != metal_material.metallic_texture:
+		if metal_batch == null or metal_batch.multimesh == null or metal_batch.multimesh.transform_format != MultiMesh.TRANSFORM_3D or metal_batch_material == null or metal_batch_material.resource_path != METAL_FENCE_MATERIAL or metal_override_material == null or metal_override_material.resource_path != METAL_FENCE_MATERIAL or metal_override_material.albedo_texture != metal_material.albedo_texture or metal_override_material.normal_texture != metal_material.normal_texture or metal_override_material.roughness_texture != metal_material.roughness_texture or metal_override_material.metallic_texture != metal_material.metallic_texture or metal_override_material.ao_texture != metal_material.ao_texture:
 			_fail("Every optimized Metal batch must retain authored 3D transforms and the shared textured PBR material.")
 			return
 		var expected_range_end := 140.0 if metal_batch.name.ends_with("BoardsNear") else 260.0

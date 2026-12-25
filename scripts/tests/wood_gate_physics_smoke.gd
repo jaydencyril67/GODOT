@@ -279,7 +279,7 @@ func _run() -> void:
 		_fail("The Standard gate leaves must return to their exact closed rotations. Left error: %.4f, right error: %.4f." % [standard_left_closed_error, standard_right_closed_error])
 		return
 
-	print("WOOD_GATE_PHYSICS_SMOKE_TEST: PASS (Wood regression plus detailed textureless Standard gate geometry, per-leaf physics, enable/disable switching and shortest-arc swing)")
+	print("WOOD_GATE_PHYSICS_SMOKE_TEST: PASS (Wood regression plus detailed metal-textured Standard gate geometry, per-leaf physics, enable/disable switching and shortest-arc swing)")
 	quit(0)
 
 
