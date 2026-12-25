@@ -1,6 +1,28 @@
 name: DigitalWorld HQ Android Release APK
 
 on:
+  # Keep Android export covered by CI whenever project code or assets change.
+  # Push builds upload a test APK only; versioned releases remain manual.
+  push:
+    branches:
+      - main
+    paths:
+      - "**/*.gd"
+      - "**/*.tscn"
+      - "**/*.tres"
+      - "**/*.gdshader"
+      - "**/*.import"
+      - "**/*.png"
+      - "**/*.jpg"
+      - "**/*.svg"
+      - "**/*.glb"
+      - "**/*.ttf"
+      - "**/*.json"
+      - "Textures/**"
+      - "project.godot"
+      - "export_presets.cfg"
+      - ".github/scripts/**"
+      - ".github/workflows/android-debug-apk.yml"
   workflow_dispatch:
     inputs:
       build_apk:
@@ -37,7 +59,7 @@ jobs:
 
   build-android-release:
     needs: validate-export-log-checker
-    if: github.event_name == 'workflow_dispatch' && inputs.build_apk
+    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.build_apk)
     name: Build Android APK (Godot 4.8.0)
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -399,6 +421,7 @@ jobs:
           retention-days: 7
 
       - name: Publish versioned GitHub Release
+        if: github.event_name == 'workflow_dispatch'
         id: publish_release
         env:
           GH_TOKEN: ${{ github.token }}
