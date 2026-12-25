@@ -421,14 +421,23 @@ func _check_isolated_fence_preview(preview_renderer: Control, component_name: St
 		return false
 
 	var visible_geometry_count := 0
+	var glass_footing_visible := false
 	for item in model_root.find_children("*", "MultiMeshInstance3D", true, false):
 		var fence_batch := item as MultiMeshInstance3D
 		if not fence_batch.visible:
 			continue
-		if not fence_batch.name.begins_with("North") or fence_batch.multimesh == null or fence_batch.multimesh.instance_count <= 0 or fence_batch.multimesh.instance_count >= 150:
+		if fence_batch.name == "ConcretePavement":
+			if component_name != "Glass" or fence_batch.multimesh == null or fence_batch.multimesh.instance_count != 1:
+				_fail("Only the Glass fence preview may show one cropped concrete footing strip.")
+				return false
+			glass_footing_visible = true
+		elif not fence_batch.name.begins_with("North") or fence_batch.multimesh == null or fence_batch.multimesh.instance_count <= 0 or fence_batch.multimesh.instance_count >= 150:
 			_fail("Fence preview must contain only cropped batches from one side, not full-perimeter batches.")
 			return false
 		visible_geometry_count += 1
+	if component_name == "Glass" and not glass_footing_visible:
+		_fail("The Glass fence preview must retain its own low concrete footing strip.")
+		return false
 
 	for item in model_root.find_children("*", "MeshInstance3D", true, false):
 		var fence_piece := item as MeshInstance3D
