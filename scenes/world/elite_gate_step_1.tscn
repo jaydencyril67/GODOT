@@ -193,7 +193,7 @@ metadata/visual_gaps = false
 metadata/gate_closed_boundary_offset_metres = 0.0
 metadata/gate_open_clearance_metres = 0.50
 metadata/gate_track_transition_metres = 0.60
-metadata/gate_motion_mode = "dual_leaf_horizontal_rolling_slide"
+metadata/gate_motion_mode = "dual_leaf_horizontal_rolling_slide_with_curved_entry"
 metadata/gate_track_mode = "curved_entry_transition_to_parallel_clearance_lane_per_leaf_rollers"
 
 [node name="RollingAssembly" type="Node3D" parent="."]
