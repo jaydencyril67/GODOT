@@ -65,7 +65,7 @@ func _run() -> void:
 		return
 
 	for leaf in [left, right]:
-		var collision := leaf.get_node_or_null("PanelCollision") as CollisionShape3D
+		var collision := leaf.get_node_or_null("LeafCollision") as CollisionShape3D
 		var box := collision.shape as BoxShape3D if collision != null else null
 		if box == null or box.size != Vector3(3.82, 1.86, 0.18):
 			_fail("Each leaf needs a correctly fitted 3.82 x 1.86 m collision shape.")
