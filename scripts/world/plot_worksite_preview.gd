@@ -180,6 +180,8 @@ func _prepare_fence_preview(fence_root: Node3D, fence_type: String) -> void:
 			var side_instance := node as MultiMeshInstance3D
 			if side_instance.name.begins_with(FENCE_PREVIEW_SIDE):
 				_trim_fence_multimesh(side_instance)
+			elif fence_type == "Glass" and side_instance.name == "ConcretePavement":
+				_trim_glass_pavement_preview(side_instance)
 			else:
 				side_instance.visible = false
 		elif node is MeshInstance3D:
@@ -223,6 +225,34 @@ func _trim_fence_multimesh(fence_instance: MultiMeshInstance3D) -> void:
 		preview_multimesh.set_instance_transform(index, selected_transforms[index])
 	fence_instance.multimesh = preview_multimesh
 	fence_instance.visible = true
+
+
+func _trim_glass_pavement_preview(pavement_instance: MultiMeshInstance3D) -> void:
+	var source_multimesh := pavement_instance.multimesh
+	if source_multimesh == null:
+		pavement_instance.visible = false
+		return
+
+	# The glass fence owns a narrow concrete footing beneath each side. Keep
+	# only the north-west footing slab, resized to the same 15m preview span.
+	for instance_index in range(source_multimesh.instance_count):
+		var source_transform := source_multimesh.get_instance_transform(instance_index)
+		if source_transform.origin.z >= 0.0 or source_transform.origin.x > 0.0:
+			continue
+		var preview_multimesh := source_multimesh.duplicate(true) as MultiMesh
+		var preview_transform := source_transform
+		var preview_basis := preview_transform.basis
+		preview_basis.x = Vector3(FENCE_PREVIEW_LENGTH, 0.0, 0.0)
+		preview_transform.basis = preview_basis
+		preview_transform.origin.x = FENCE_PREVIEW_CENTER
+		preview_multimesh.instance_count = 1
+		preview_multimesh.visible_instance_count = 1
+		preview_multimesh.set_instance_transform(0, preview_transform)
+		pavement_instance.multimesh = preview_multimesh
+		pavement_instance.visible = true
+		return
+
+	pavement_instance.visible = false
 
 
 func _shorten_brick_preview_piece(mesh_instance: MeshInstance3D) -> void:
