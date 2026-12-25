@@ -196,8 +196,8 @@ func _run_smoke_test() -> void:
 	var bend_rect := phone_bend_button.get_global_rect()
 	var run_rect := phone_run_button.get_global_rect()
 	var jump_rect := phone_jump_button.get_global_rect()
-	if bend_rect.size != Vector2(96.0, 96.0) or run_rect.size != bend_rect.size or jump_rect.size != bend_rect.size:
-		_fail("World Bend, Run and Jump controls must share 96x96 circular hit areas.")
+	if bend_rect.size != Vector2(64.0, 64.0) or run_rect.size != bend_rect.size or jump_rect.size != bend_rect.size:
+		_fail("World Bend, Run and Jump controls must share 64x64 circular hit areas.")
 		return
 	var joystick_control := _world.find_child("MovementJoystick", true, false) as Control
 	if joystick_control == null or joystick_control.get_meta("joystick_visual_design", "") != "world_glossy_glass_button":
@@ -205,7 +205,7 @@ func _run_smoke_test() -> void:
 		return
 	var joystick_center := joystick_control.get_global_rect().get_center()
 	for action_rect in [bend_rect, run_rect, jump_rect]:
-		if absf(action_rect.get_center().distance_to(joystick_center) - 168.0) > 2.0:
+		if absf(action_rect.get_center().distance_to(joystick_center) - 152.0) > 2.0:
 			_fail("World movement buttons must keep 24 px of clearance while following the joystick arc.")
 			return
 	var bend_angle := rad_to_deg((bend_rect.get_center() - joystick_center).angle())
