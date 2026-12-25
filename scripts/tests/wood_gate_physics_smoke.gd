@@ -205,8 +205,8 @@ func _run() -> void:
 			_fail("Standard gate visual geometry must use rounded or tapered profiles, not square box-shaped meshes.")
 			return
 		for surface_index in range(mesh.get_surface_count()):
-			var surface_material := mesh.surface_get_material(surface_index) as StandardMaterial3D
-			if surface_material == null or surface_material.resource_path != STANDARD_GATE_METAL_MATERIAL:
+			var indexed_surface_material := mesh.surface_get_material(surface_index) as StandardMaterial3D
+			if indexed_surface_material == null or indexed_surface_material.resource_path != STANDARD_GATE_METAL_MATERIAL:
 				_fail("Every Standard gate mesh surface must reference the shared metal PBR material resource.")
 				return
 
