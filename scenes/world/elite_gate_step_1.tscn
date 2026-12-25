@@ -230,338 +230,338 @@ gi_mode = 0
 
 
 [node name="EliteEntryRail_01" type="MeshInstance3D" parent="RollingAssembly"]
-position = Vector3(-2.964614, 0.07, -0.185081)
-rotation = Vector3(1.570796, -1.376519, 0.0)
-scale = Vector3(1.0, 0.509587, 1.0)
+position = Vector3(-2.964614, 0.07, -0.132564)
+rotation = Vector3(1.570796, -0.410533, 0.0)
+scale = Vector3(1.0, 1.252826, 1.0)
 mesh = SubResource("EliteEntryRailSegmentMesh")
 cast_shadow = 1
 gi_mode = 0
 [node name="EliteEntryRail_02" type="MeshInstance3D" parent="RollingAssembly"]
-position = Vector3(-3.014614, 0.07, -0.166563)
-rotation = Vector3(1.570796, -1.072586, 0.0)
-scale = Vector3(1.0, 0.569191, 1.0)
+position = Vector3(-3.014614, 0.07, -0.027240)
+rotation = Vector3(1.570796, -0.481135, 0.0)
+scale = Vector3(1.0, 1.080414, 1.0)
 mesh = SubResource("EliteEntryRailSegmentMesh")
 cast_shadow = 1
 gi_mode = 0
 [node name="EliteEntryRail_03" type="MeshInstance3D" parent="RollingAssembly"]
-position = Vector3(-3.064614, 0.07, -0.132419)
-rotation = Vector3(1.570796, -0.882928, 0.0)
-scale = Vector3(1.0, 0.647165, 1.0)
+position = Vector3(-3.064614, 0.07, 0.059855)
+rotation = Vector3(1.570796, -0.567636, 0.0)
+scale = Vector3(1.0, 0.929990, 1.0)
 mesh = SubResource("EliteEntryRailSegmentMesh")
 cast_shadow = 1
 gi_mode = 0
 [node name="EliteEntryRail_04" type="MeshInstance3D" parent="RollingAssembly"]
-position = Vector3(-3.114614, 0.07, -0.086123)
-rotation = Vector3(1.570796, -0.770576, 0.0)
-scale = Vector3(1.0, 0.717825, 1.0)
+position = Vector3(-3.114614, 0.07, 0.130457)
+rotation = Vector3(1.570796, -0.672489, 0.0)
+scale = Vector3(1.0, 0.802652, 1.0)
 mesh = SubResource("EliteEntryRailSegmentMesh")
 cast_shadow = 1
 gi_mode = 0
 [node name="EliteEntryRail_05" type="MeshInstance3D" parent="RollingAssembly"]
-position = Vector3(-3.164614, 0.07, -0.031146)
-rotation = Vector3(1.570796, -0.707647, 0.0)
-scale = Vector3(1.0, 0.769175, 1.0)
+position = Vector3(-3.164614, 0.07, 0.186302)
+rotation = Vector3(1.570796, -0.796515, 0.0)
+scale = Vector3(1.0, 0.699375, 1.0)
 mesh = SubResource("EliteEntryRailSegmentMesh")
 cast_shadow = 1
 gi_mode = 0
 [node name="EliteEntryRail_06" type="MeshInstance3D" parent="RollingAssembly"]
-position = Vector3(-3.214614, 0.07, 0.029039)
-rotation = Vector3(1.570796, -0.679283, 0.0)
-scale = Vector3(1.0, 0.795880, 1.0)
+position = Vector3(-3.214614, 0.07, 0.229126)
+rotation = Vector3(1.570796, -0.936995, 0.0)
+scale = Vector3(1.0, 0.620515, 1.0)
 mesh = SubResource("EliteEntryRailSegmentMesh")
 cast_shadow = 1
 gi_mode = 0
 [node name="EliteEntryRail_07" type="MeshInstance3D" parent="RollingAssembly"]
-position = Vector3(-3.264614, 0.07, 0.090961)
-rotation = Vector3(1.570796, -0.679283, 0.0)
-scale = Vector3(1.0, 0.795880, 1.0)
+position = Vector3(-3.264614, 0.07, 0.260666)
+rotation = Vector3(1.570796, -1.086080, 0.0)
+scale = Vector3(1.0, 0.565095, 1.0)
 mesh = SubResource("EliteEntryRailSegmentMesh")
 cast_shadow = 1
 gi_mode = 0
 [node name="EliteEntryRail_08" type="MeshInstance3D" parent="RollingAssembly"]
-position = Vector3(-3.314614, 0.07, 0.151146)
-rotation = Vector3(1.570796, -0.707647, 0.0)
-scale = Vector3(1.0, 0.769175, 1.0)
+position = Vector3(-3.314614, 0.07, 0.282656)
+rotation = Vector3(1.570796, -1.231443, 0.0)
+scale = Vector3(1.0, 0.530239, 1.0)
 mesh = SubResource("EliteEntryRailSegmentMesh")
 cast_shadow = 1
 gi_mode = 0
 [node name="EliteEntryRail_09" type="MeshInstance3D" parent="RollingAssembly"]
-position = Vector3(-3.364614, 0.07, 0.206123)
-rotation = Vector3(1.570796, -0.770576, 0.0)
-scale = Vector3(1.0, 0.717825, 1.0)
+position = Vector3(-3.364614, 0.07, 0.296834)
+rotation = Vector3(1.570796, -1.359861, 0.0)
+scale = Vector3(1.0, 0.511333, 1.0)
 mesh = SubResource("EliteEntryRailSegmentMesh")
 cast_shadow = 1
 gi_mode = 0
 [node name="EliteEntryRail_10" type="MeshInstance3D" parent="RollingAssembly"]
-position = Vector3(-3.414614, 0.07, 0.252419)
-rotation = Vector3(1.570796, -0.882928, 0.0)
-scale = Vector3(1.0, 0.647165, 1.0)
+position = Vector3(-3.414614, 0.07, 0.304936)
+rotation = Vector3(1.570796, -1.461283, 0.0)
+scale = Vector3(1.0, 0.503013, 1.0)
 mesh = SubResource("EliteEntryRailSegmentMesh")
 cast_shadow = 1
 gi_mode = 0
 [node name="EliteEntryRail_11" type="MeshInstance3D" parent="RollingAssembly"]
-position = Vector3(-3.464614, 0.07, 0.286562)
-rotation = Vector3(1.570796, -1.072586, 0.0)
-scale = Vector3(1.0, 0.569191, 1.0)
+position = Vector3(-3.464614, 0.07, 0.308698)
+rotation = Vector3(1.570796, -1.530309, 0.0)
+scale = Vector3(1.0, 0.500410, 1.0)
 mesh = SubResource("EliteEntryRailSegmentMesh")
 cast_shadow = 1
 gi_mode = 0
 [node name="EliteEntryRail_12" type="MeshInstance3D" parent="RollingAssembly"]
-position = Vector3(-3.514614, 0.07, 0.305081)
-rotation = Vector3(1.570796, -1.376519, 0.0)
-scale = Vector3(1.0, 0.509587, 1.0)
+position = Vector3(-3.514614, 0.07, 0.309855)
+rotation = Vector3(1.570796, -1.565009, 0.0)
+scale = Vector3(1.0, 0.500008, 1.0)
 mesh = SubResource("EliteEntryRailSegmentMesh")
 cast_shadow = 1
 gi_mode = 0
 [node name="EliteEntryRail_13" type="MeshInstance3D" parent="RollingAssembly"]
-position = Vector3(-0.904614, 0.07, -0.185081)
-rotation = Vector3(1.570796, -1.376519, 0.0)
-scale = Vector3(1.0, 0.509587, 1.0)
+position = Vector3(-0.904614, 0.07, -0.132564)
+rotation = Vector3(1.570796, -0.410533, 0.0)
+scale = Vector3(1.0, 1.252826, 1.0)
 mesh = SubResource("EliteEntryRailSegmentMesh")
 cast_shadow = 1
 gi_mode = 0
 [node name="EliteEntryRail_14" type="MeshInstance3D" parent="RollingAssembly"]
-position = Vector3(-0.954614, 0.07, -0.166563)
-rotation = Vector3(1.570796, -1.072586, 0.0)
-scale = Vector3(1.0, 0.569191, 1.0)
+position = Vector3(-0.954614, 0.07, -0.027240)
+rotation = Vector3(1.570796, -0.481135, 0.0)
+scale = Vector3(1.0, 1.080414, 1.0)
 mesh = SubResource("EliteEntryRailSegmentMesh")
 cast_shadow = 1
 gi_mode = 0
 [node name="EliteEntryRail_15" type="MeshInstance3D" parent="RollingAssembly"]
-position = Vector3(-1.004614, 0.07, -0.132419)
-rotation = Vector3(1.570796, -0.882928, 0.0)
-scale = Vector3(1.0, 0.647165, 1.0)
+position = Vector3(-1.004614, 0.07, 0.059855)
+rotation = Vector3(1.570796, -0.567636, 0.0)
+scale = Vector3(1.0, 0.929990, 1.0)
 mesh = SubResource("EliteEntryRailSegmentMesh")
 cast_shadow = 1
 gi_mode = 0
 [node name="EliteEntryRail_16" type="MeshInstance3D" parent="RollingAssembly"]
-position = Vector3(-1.054614, 0.07, -0.086123)
-rotation = Vector3(1.570796, -0.770576, 0.0)
-scale = Vector3(1.0, 0.717825, 1.0)
+position = Vector3(-1.054614, 0.07, 0.130457)
+rotation = Vector3(1.570796, -0.672489, 0.0)
+scale = Vector3(1.0, 0.802652, 1.0)
 mesh = SubResource("EliteEntryRailSegmentMesh")
 cast_shadow = 1
 gi_mode = 0
 [node name="EliteEntryRail_17" type="MeshInstance3D" parent="RollingAssembly"]
-position = Vector3(-1.104614, 0.07, -0.031146)
-rotation = Vector3(1.570796, -0.707647, 0.0)
-scale = Vector3(1.0, 0.769175, 1.0)
+position = Vector3(-1.104614, 0.07, 0.186302)
+rotation = Vector3(1.570796, -0.796515, 0.0)
+scale = Vector3(1.0, 0.699375, 1.0)
 mesh = SubResource("EliteEntryRailSegmentMesh")
 cast_shadow = 1
 gi_mode = 0
 [node name="EliteEntryRail_18" type="MeshInstance3D" parent="RollingAssembly"]
-position = Vector3(-1.154614, 0.07, 0.029039)
-rotation = Vector3(1.570796, -0.679283, 0.0)
-scale = Vector3(1.0, 0.795880, 1.0)
+position = Vector3(-1.154614, 0.07, 0.229126)
+rotation = Vector3(1.570796, -0.936995, 0.0)
+scale = Vector3(1.0, 0.620515, 1.0)
 mesh = SubResource("EliteEntryRailSegmentMesh")
 cast_shadow = 1
 gi_mode = 0
 [node name="EliteEntryRail_19" type="MeshInstance3D" parent="RollingAssembly"]
-position = Vector3(-1.204614, 0.07, 0.090961)
-rotation = Vector3(1.570796, -0.679283, 0.0)
-scale = Vector3(1.0, 0.795880, 1.0)
+position = Vector3(-1.204614, 0.07, 0.260666)
+rotation = Vector3(1.570796, -1.086080, 0.0)
+scale = Vector3(1.0, 0.565095, 1.0)
 mesh = SubResource("EliteEntryRailSegmentMesh")
 cast_shadow = 1
 gi_mode = 0
 [node name="EliteEntryRail_20" type="MeshInstance3D" parent="RollingAssembly"]
-position = Vector3(-1.254614, 0.07, 0.151146)
-rotation = Vector3(1.570796, -0.707647, 0.0)
-scale = Vector3(1.0, 0.769175, 1.0)
+position = Vector3(-1.254614, 0.07, 0.282656)
+rotation = Vector3(1.570796, -1.231443, 0.0)
+scale = Vector3(1.0, 0.530239, 1.0)
 mesh = SubResource("EliteEntryRailSegmentMesh")
 cast_shadow = 1
 gi_mode = 0
 [node name="EliteEntryRail_21" type="MeshInstance3D" parent="RollingAssembly"]
-position = Vector3(-1.304614, 0.07, 0.206123)
-rotation = Vector3(1.570796, -0.770576, 0.0)
-scale = Vector3(1.0, 0.717825, 1.0)
+position = Vector3(-1.304614, 0.07, 0.296834)
+rotation = Vector3(1.570796, -1.359861, 0.0)
+scale = Vector3(1.0, 0.511333, 1.0)
 mesh = SubResource("EliteEntryRailSegmentMesh")
 cast_shadow = 1
 gi_mode = 0
 [node name="EliteEntryRail_22" type="MeshInstance3D" parent="RollingAssembly"]
-position = Vector3(-1.354614, 0.07, 0.252419)
-rotation = Vector3(1.570796, -0.882928, 0.0)
-scale = Vector3(1.0, 0.647165, 1.0)
+position = Vector3(-1.354614, 0.07, 0.304936)
+rotation = Vector3(1.570796, -1.461283, 0.0)
+scale = Vector3(1.0, 0.503013, 1.0)
 mesh = SubResource("EliteEntryRailSegmentMesh")
 cast_shadow = 1
 gi_mode = 0
 [node name="EliteEntryRail_23" type="MeshInstance3D" parent="RollingAssembly"]
-position = Vector3(-1.404614, 0.07, 0.286562)
-rotation = Vector3(1.570796, -1.072586, 0.0)
-scale = Vector3(1.0, 0.569191, 1.0)
+position = Vector3(-1.404614, 0.07, 0.308698)
+rotation = Vector3(1.570796, -1.530309, 0.0)
+scale = Vector3(1.0, 0.500410, 1.0)
 mesh = SubResource("EliteEntryRailSegmentMesh")
 cast_shadow = 1
 gi_mode = 0
 [node name="EliteEntryRail_24" type="MeshInstance3D" parent="RollingAssembly"]
-position = Vector3(-1.454614, 0.07, 0.305081)
-rotation = Vector3(1.570796, -1.376519, 0.0)
-scale = Vector3(1.0, 0.509587, 1.0)
+position = Vector3(-1.454614, 0.07, 0.309855)
+rotation = Vector3(1.570796, -1.565009, 0.0)
+scale = Vector3(1.0, 0.500008, 1.0)
 mesh = SubResource("EliteEntryRailSegmentMesh")
 cast_shadow = 1
 gi_mode = 0
 [node name="EliteEntryRail_25" type="MeshInstance3D" parent="RollingAssembly"]
-position = Vector3(0.904614, 0.07, -0.185081)
-rotation = Vector3(1.570796, 1.376519, 0.0)
-scale = Vector3(1.0, 0.509587, 1.0)
+position = Vector3(0.904614, 0.07, -0.132564)
+rotation = Vector3(1.570796, 0.410533, 0.0)
+scale = Vector3(1.0, 1.252826, 1.0)
 mesh = SubResource("EliteEntryRailSegmentMesh")
 cast_shadow = 1
 gi_mode = 0
 [node name="EliteEntryRail_26" type="MeshInstance3D" parent="RollingAssembly"]
-position = Vector3(0.954614, 0.07, -0.166563)
-rotation = Vector3(1.570796, 1.072586, 0.0)
-scale = Vector3(1.0, 0.569191, 1.0)
+position = Vector3(0.954614, 0.07, -0.027240)
+rotation = Vector3(1.570796, 0.481135, 0.0)
+scale = Vector3(1.0, 1.080414, 1.0)
 mesh = SubResource("EliteEntryRailSegmentMesh")
 cast_shadow = 1
 gi_mode = 0
 [node name="EliteEntryRail_27" type="MeshInstance3D" parent="RollingAssembly"]
-position = Vector3(1.004614, 0.07, -0.132419)
-rotation = Vector3(1.570796, 0.882928, 0.0)
-scale = Vector3(1.0, 0.647165, 1.0)
+position = Vector3(1.004614, 0.07, 0.059855)
+rotation = Vector3(1.570796, 0.567636, 0.0)
+scale = Vector3(1.0, 0.929990, 1.0)
 mesh = SubResource("EliteEntryRailSegmentMesh")
 cast_shadow = 1
 gi_mode = 0
 [node name="EliteEntryRail_28" type="MeshInstance3D" parent="RollingAssembly"]
-position = Vector3(1.054614, 0.07, -0.086123)
-rotation = Vector3(1.570796, 0.770576, 0.0)
-scale = Vector3(1.0, 0.717825, 1.0)
+position = Vector3(1.054614, 0.07, 0.130457)
+rotation = Vector3(1.570796, 0.672489, 0.0)
+scale = Vector3(1.0, 0.802652, 1.0)
 mesh = SubResource("EliteEntryRailSegmentMesh")
 cast_shadow = 1
 gi_mode = 0
 [node name="EliteEntryRail_29" type="MeshInstance3D" parent="RollingAssembly"]
-position = Vector3(1.104614, 0.07, -0.031146)
-rotation = Vector3(1.570796, 0.707647, 0.0)
-scale = Vector3(1.0, 0.769175, 1.0)
+position = Vector3(1.104614, 0.07, 0.186302)
+rotation = Vector3(1.570796, 0.796515, 0.0)
+scale = Vector3(1.0, 0.699375, 1.0)
 mesh = SubResource("EliteEntryRailSegmentMesh")
 cast_shadow = 1
 gi_mode = 0
 [node name="EliteEntryRail_30" type="MeshInstance3D" parent="RollingAssembly"]
-position = Vector3(1.154614, 0.07, 0.029039)
-rotation = Vector3(1.570796, 0.679283, 0.0)
-scale = Vector3(1.0, 0.795880, 1.0)
+position = Vector3(1.154614, 0.07, 0.229126)
+rotation = Vector3(1.570796, 0.936995, 0.0)
+scale = Vector3(1.0, 0.620515, 1.0)
 mesh = SubResource("EliteEntryRailSegmentMesh")
 cast_shadow = 1
 gi_mode = 0
 [node name="EliteEntryRail_31" type="MeshInstance3D" parent="RollingAssembly"]
-position = Vector3(1.204614, 0.07, 0.090961)
-rotation = Vector3(1.570796, 0.679283, 0.0)
-scale = Vector3(1.0, 0.795880, 1.0)
+position = Vector3(1.204614, 0.07, 0.260666)
+rotation = Vector3(1.570796, 1.086080, 0.0)
+scale = Vector3(1.0, 0.565095, 1.0)
 mesh = SubResource("EliteEntryRailSegmentMesh")
 cast_shadow = 1
 gi_mode = 0
 [node name="EliteEntryRail_32" type="MeshInstance3D" parent="RollingAssembly"]
-position = Vector3(1.254614, 0.07, 0.151146)
-rotation = Vector3(1.570796, 0.707647, 0.0)
-scale = Vector3(1.0, 0.769175, 1.0)
+position = Vector3(1.254614, 0.07, 0.282656)
+rotation = Vector3(1.570796, 1.231443, 0.0)
+scale = Vector3(1.0, 0.530239, 1.0)
 mesh = SubResource("EliteEntryRailSegmentMesh")
 cast_shadow = 1
 gi_mode = 0
 [node name="EliteEntryRail_33" type="MeshInstance3D" parent="RollingAssembly"]
-position = Vector3(1.304614, 0.07, 0.206123)
-rotation = Vector3(1.570796, 0.770576, 0.0)
-scale = Vector3(1.0, 0.717825, 1.0)
+position = Vector3(1.304614, 0.07, 0.296834)
+rotation = Vector3(1.570796, 1.359861, 0.0)
+scale = Vector3(1.0, 0.511333, 1.0)
 mesh = SubResource("EliteEntryRailSegmentMesh")
 cast_shadow = 1
 gi_mode = 0
 [node name="EliteEntryRail_34" type="MeshInstance3D" parent="RollingAssembly"]
-position = Vector3(1.354614, 0.07, 0.252419)
-rotation = Vector3(1.570796, 0.882928, 0.0)
-scale = Vector3(1.0, 0.647165, 1.0)
+position = Vector3(1.354614, 0.07, 0.304936)
+rotation = Vector3(1.570796, 1.461283, 0.0)
+scale = Vector3(1.0, 0.503013, 1.0)
 mesh = SubResource("EliteEntryRailSegmentMesh")
 cast_shadow = 1
 gi_mode = 0
 [node name="EliteEntryRail_35" type="MeshInstance3D" parent="RollingAssembly"]
-position = Vector3(1.404614, 0.07, 0.286562)
-rotation = Vector3(1.570796, 1.072586, 0.0)
-scale = Vector3(1.0, 0.569191, 1.0)
+position = Vector3(1.404614, 0.07, 0.308698)
+rotation = Vector3(1.570796, 1.530309, 0.0)
+scale = Vector3(1.0, 0.500410, 1.0)
 mesh = SubResource("EliteEntryRailSegmentMesh")
 cast_shadow = 1
 gi_mode = 0
 [node name="EliteEntryRail_36" type="MeshInstance3D" parent="RollingAssembly"]
-position = Vector3(1.454614, 0.07, 0.305081)
-rotation = Vector3(1.570796, 1.376519, 0.0)
-scale = Vector3(1.0, 0.509587, 1.0)
+position = Vector3(1.454614, 0.07, 0.309855)
+rotation = Vector3(1.570796, 1.565009, 0.0)
+scale = Vector3(1.0, 0.500008, 1.0)
 mesh = SubResource("EliteEntryRailSegmentMesh")
 cast_shadow = 1
 gi_mode = 0
 [node name="EliteEntryRail_37" type="MeshInstance3D" parent="RollingAssembly"]
-position = Vector3(2.964614, 0.07, -0.185081)
-rotation = Vector3(1.570796, 1.376519, 0.0)
-scale = Vector3(1.0, 0.509587, 1.0)
+position = Vector3(2.964614, 0.07, -0.132564)
+rotation = Vector3(1.570796, 0.410533, 0.0)
+scale = Vector3(1.0, 1.252826, 1.0)
 mesh = SubResource("EliteEntryRailSegmentMesh")
 cast_shadow = 1
 gi_mode = 0
 [node name="EliteEntryRail_38" type="MeshInstance3D" parent="RollingAssembly"]
-position = Vector3(3.014614, 0.07, -0.166563)
-rotation = Vector3(1.570796, 1.072586, 0.0)
-scale = Vector3(1.0, 0.569191, 1.0)
+position = Vector3(3.014614, 0.07, -0.027240)
+rotation = Vector3(1.570796, 0.481135, 0.0)
+scale = Vector3(1.0, 1.080414, 1.0)
 mesh = SubResource("EliteEntryRailSegmentMesh")
 cast_shadow = 1
 gi_mode = 0
 [node name="EliteEntryRail_39" type="MeshInstance3D" parent="RollingAssembly"]
-position = Vector3(3.064614, 0.07, -0.132419)
-rotation = Vector3(1.570796, 0.882928, 0.0)
-scale = Vector3(1.0, 0.647165, 1.0)
+position = Vector3(3.064614, 0.07, 0.059855)
+rotation = Vector3(1.570796, 0.567636, 0.0)
+scale = Vector3(1.0, 0.929990, 1.0)
 mesh = SubResource("EliteEntryRailSegmentMesh")
 cast_shadow = 1
 gi_mode = 0
 [node name="EliteEntryRail_40" type="MeshInstance3D" parent="RollingAssembly"]
-position = Vector3(3.114614, 0.07, -0.086123)
-rotation = Vector3(1.570796, 0.770576, 0.0)
-scale = Vector3(1.0, 0.717825, 1.0)
+position = Vector3(3.114614, 0.07, 0.130457)
+rotation = Vector3(1.570796, 0.672489, 0.0)
+scale = Vector3(1.0, 0.802652, 1.0)
 mesh = SubResource("EliteEntryRailSegmentMesh")
 cast_shadow = 1
 gi_mode = 0
 [node name="EliteEntryRail_41" type="MeshInstance3D" parent="RollingAssembly"]
-position = Vector3(3.164614, 0.07, -0.031146)
-rotation = Vector3(1.570796, 0.707647, 0.0)
-scale = Vector3(1.0, 0.769175, 1.0)
+position = Vector3(3.164614, 0.07, 0.186302)
+rotation = Vector3(1.570796, 0.796515, 0.0)
+scale = Vector3(1.0, 0.699375, 1.0)
 mesh = SubResource("EliteEntryRailSegmentMesh")
 cast_shadow = 1
 gi_mode = 0
 [node name="EliteEntryRail_42" type="MeshInstance3D" parent="RollingAssembly"]
-position = Vector3(3.214614, 0.07, 0.029039)
-rotation = Vector3(1.570796, 0.679283, 0.0)
-scale = Vector3(1.0, 0.795880, 1.0)
+position = Vector3(3.214614, 0.07, 0.229126)
+rotation = Vector3(1.570796, 0.936995, 0.0)
+scale = Vector3(1.0, 0.620515, 1.0)
 mesh = SubResource("EliteEntryRailSegmentMesh")
 cast_shadow = 1
 gi_mode = 0
 [node name="EliteEntryRail_43" type="MeshInstance3D" parent="RollingAssembly"]
-position = Vector3(3.264614, 0.07, 0.090961)
-rotation = Vector3(1.570796, 0.679283, 0.0)
-scale = Vector3(1.0, 0.795880, 1.0)
+position = Vector3(3.264614, 0.07, 0.260666)
+rotation = Vector3(1.570796, 1.086080, 0.0)
+scale = Vector3(1.0, 0.565095, 1.0)
 mesh = SubResource("EliteEntryRailSegmentMesh")
 cast_shadow = 1
 gi_mode = 0
 [node name="EliteEntryRail_44" type="MeshInstance3D" parent="RollingAssembly"]
-position = Vector3(3.314614, 0.07, 0.151146)
-rotation = Vector3(1.570796, 0.707647, 0.0)
-scale = Vector3(1.0, 0.769175, 1.0)
+position = Vector3(3.314614, 0.07, 0.282656)
+rotation = Vector3(1.570796, 1.231443, 0.0)
+scale = Vector3(1.0, 0.530239, 1.0)
 mesh = SubResource("EliteEntryRailSegmentMesh")
 cast_shadow = 1
 gi_mode = 0
 [node name="EliteEntryRail_45" type="MeshInstance3D" parent="RollingAssembly"]
-position = Vector3(3.364614, 0.07, 0.206123)
-rotation = Vector3(1.570796, 0.770576, 0.0)
-scale = Vector3(1.0, 0.717825, 1.0)
+position = Vector3(3.364614, 0.07, 0.296834)
+rotation = Vector3(1.570796, 1.359861, 0.0)
+scale = Vector3(1.0, 0.511333, 1.0)
 mesh = SubResource("EliteEntryRailSegmentMesh")
 cast_shadow = 1
 gi_mode = 0
 [node name="EliteEntryRail_46" type="MeshInstance3D" parent="RollingAssembly"]
-position = Vector3(3.414614, 0.07, 0.252419)
-rotation = Vector3(1.570796, 0.882928, 0.0)
-scale = Vector3(1.0, 0.647165, 1.0)
+position = Vector3(3.414614, 0.07, 0.304936)
+rotation = Vector3(1.570796, 1.461283, 0.0)
+scale = Vector3(1.0, 0.503013, 1.0)
 mesh = SubResource("EliteEntryRailSegmentMesh")
 cast_shadow = 1
 gi_mode = 0
 [node name="EliteEntryRail_47" type="MeshInstance3D" parent="RollingAssembly"]
-position = Vector3(3.464614, 0.07, 0.286562)
-rotation = Vector3(1.570796, 1.072586, 0.0)
-scale = Vector3(1.0, 0.569191, 1.0)
+position = Vector3(3.464614, 0.07, 0.308698)
+rotation = Vector3(1.570796, 1.530309, 0.0)
+scale = Vector3(1.0, 0.500410, 1.0)
 mesh = SubResource("EliteEntryRailSegmentMesh")
 cast_shadow = 1
 gi_mode = 0
 [node name="EliteEntryRail_48" type="MeshInstance3D" parent="RollingAssembly"]
-position = Vector3(3.514614, 0.07, 0.305081)
-rotation = Vector3(1.570796, 1.376519, 0.0)
-scale = Vector3(1.0, 0.509587, 1.0)
+position = Vector3(3.514614, 0.07, 0.309855)
+rotation = Vector3(1.570796, 1.565009, 0.0)
+scale = Vector3(1.0, 0.500008, 1.0)
 mesh = SubResource("EliteEntryRailSegmentMesh")
 cast_shadow = 1
 gi_mode = 0
