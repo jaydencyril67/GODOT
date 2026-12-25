@@ -221,11 +221,35 @@ func _trim_fence_multimesh(fence_instance: MultiMeshInstance3D) -> void:
 		fence_instance.visible = false
 		return
 
+	# MultiMesh exposes transforms as a row-major 3x4 buffer. Read the
+	# translation column explicitly so the preview crop uses the authored
+	# per-instance positions without depending on renderer-side transform access.
+	var source_buffer := source_multimesh.buffer
+	var transform_stride := 12
+	if source_multimesh.use_colors:
+		transform_stride += 4
+	if source_multimesh.use_custom_data:
+		transform_stride += 4
+	if source_buffer.size() < source_multimesh.instance_count * transform_stride:
+		fence_instance.visible = false
+		return
+
 	var selected_transforms: Array[Transform3D] = []
 	for instance_index in range(source_multimesh.instance_count):
-		var instance_transform := source_multimesh.get_instance_transform(instance_index)
-		if absf(instance_transform.origin.x - FENCE_PREVIEW_CENTER) <= FENCE_PREVIEW_HALF_LENGTH:
-			selected_transforms.append(instance_transform)
+		var buffer_offset := instance_index * transform_stride
+		var instance_origin := Vector3(
+			source_buffer[buffer_offset + 3],
+			source_buffer[buffer_offset + 7],
+			source_buffer[buffer_offset + 11]
+		)
+		if absf(instance_origin.x - FENCE_PREVIEW_CENTER) > FENCE_PREVIEW_HALF_LENGTH:
+			continue
+		var instance_basis := Basis(
+			Vector3(source_buffer[buffer_offset], source_buffer[buffer_offset + 4], source_buffer[buffer_offset + 8]),
+			Vector3(source_buffer[buffer_offset + 1], source_buffer[buffer_offset + 5], source_buffer[buffer_offset + 9]),
+			Vector3(source_buffer[buffer_offset + 2], source_buffer[buffer_offset + 6], source_buffer[buffer_offset + 10])
+		)
+		selected_transforms.append(Transform3D(instance_basis, instance_origin))
 
 	if selected_transforms.is_empty():
 		fence_instance.visible = false
