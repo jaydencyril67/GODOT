@@ -484,7 +484,8 @@ func _has_plot_facing_gate_clearance(gate: Node3D, side: String) -> bool:
 	var inside_target := gate.get_node_or_null("InsideInteractionTarget") as Area3D
 	var expected_boundary_z := -GATE_FENCE_BOUNDARY_Z if side == "north" else GATE_FENCE_BOUNDARY_Z
 	var expected_yaw := 0.0 if side == "north" else PI
-	return assembly != null and is_equal_approx(assembly.position.z, GATE_TRACK_STANDOFF_METRES) and is_equal_approx(gate.position.z, expected_boundary_z) and absf(wrapf(gate.rotation.y - expected_yaw, -PI, PI)) < 0.001 and outside_target != null and inside_target != null and outside_target.get_parent() == gate and inside_target.get_parent() == gate and is_equal_approx(float(gate.get_meta("gate_track_standoff_metres", -1.0)), GATE_TRACK_STANDOFF_METRES) and str(gate.get_meta("gate_track_plane", "")) == "plot_facing_parallel_clearance_plane"
+	var expected_inward_world_z := gate.global_position.z + (GATE_TRACK_STANDOFF_METRES if side == "north" else -GATE_TRACK_STANDOFF_METRES)
+	return assembly != null and is_equal_approx(assembly.position.z, GATE_TRACK_STANDOFF_METRES) and is_equal_approx(gate.position.z, expected_boundary_z) and absf(wrapf(gate.rotation.y - expected_yaw, -PI, PI)) < 0.001 and is_equal_approx(assembly.global_position.z, expected_inward_world_z) and outside_target != null and inside_target != null and outside_target.get_parent() == gate and inside_target.get_parent() == gate and is_equal_approx(float(gate.get_meta("gate_track_standoff_metres", -1.0)), GATE_TRACK_STANDOFF_METRES) and str(gate.get_meta("gate_track_plane", "")) == "plot_facing_parallel_clearance_plane"
 
 
 func _wait_for_world_meta(meta_name: String, expected_value: String, max_frames: int = 600) -> bool:
