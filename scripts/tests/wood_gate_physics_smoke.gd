@@ -40,7 +40,8 @@ func _run() -> void:
 	root.add_child(_gate)
 	await process_frame
 	await physics_frame
-	if not _assert_gate_pillar_setup(_gate, "GatePillars", "LeftPillarBody", "RightPillarBody"):
+	var wood_pillars_valid := await _assert_gate_pillar_setup(_gate, "GatePillars", "LeftPillarBody", "RightPillarBody")
+	if not wood_pillars_valid:
 		return
 
 	var wood_material := load(WOOD_MATERIAL) as StandardMaterial3D
@@ -191,7 +192,8 @@ func _run() -> void:
 	root.add_child(standard_gate)
 	await process_frame
 	await physics_frame
-	if not _assert_gate_pillar_setup(standard_gate, "GatePillars", "LeftPillarBody", "RightPillarBody"):
+	var standard_pillars_valid := await _assert_gate_pillar_setup(standard_gate, "GatePillars", "LeftPillarBody", "RightPillarBody")
+	if not standard_pillars_valid:
 		return
 
 	if str(standard_gate.get_meta("gate_type", "")) != "standard" or bool(standard_gate.get_meta("geometry_only", true)) or bool(standard_gate.get_meta("textureless", true)) or str(standard_gate.get_meta("phase", "")) != "step_2_textured_geometry" or str(standard_gate.get_meta("material", "")) != STANDARD_GATE_METAL_MATERIAL:
@@ -309,7 +311,8 @@ func _run() -> void:
 	root.add_child(premium_gate)
 	await process_frame
 	await physics_frame
-	if not _assert_gate_pillar_setup(premium_gate, "GatePillars", "LeftPillarBody", "RightPillarBody"):
+	var premium_pillars_valid := await _assert_gate_pillar_setup(premium_gate, "GatePillars", "LeftPillarBody", "RightPillarBody")
+	if not premium_pillars_valid:
 		return
 	var premium_assembly := premium_gate.get_node_or_null("RollingAssembly") as Node3D
 	if premium_assembly == null or not is_equal_approx(premium_assembly.position.z, 0.50) or premium_gate.get_node_or_null("OutsideInteractionTarget").get_parent() != premium_gate or premium_gate.get_node_or_null("InsideInteractionTarget").get_parent() != premium_gate:
@@ -461,7 +464,8 @@ func _run() -> void:
 	root.add_child(elite_gate)
 	await process_frame
 	await physics_frame
-	if not _assert_gate_pillar_setup(elite_gate, "SignaturePillars", "WestColumnBody", "EastColumnBody"):
+	var elite_pillars_valid := await _assert_gate_pillar_setup(elite_gate, "SignaturePillars", "WestColumnBody", "EastColumnBody")
+	if not elite_pillars_valid:
 		return
 	var elite_assembly := elite_gate.get_node_or_null("RollingAssembly") as Node3D
 	var elite_pillars := elite_gate.get_node_or_null("SignaturePillars") as Node3D
@@ -644,6 +648,7 @@ func _assert_gate_pillar_setup(gate: Node3D, assembly_path: String, left_visual_
 			_fail("An inactive gate must not leave a pillar collider enabled: " + gate.name)
 			return false
 	gate.call("set_gate_enabled", true)
+	await physics_frame
 	if pillar_physics.collision_layer != 1 or pillar_physics.collision_mask != 1:
 		_fail("Enabling a gate must restore both pillar colliders: " + gate.name)
 		return false
