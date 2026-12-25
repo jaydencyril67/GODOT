@@ -310,6 +310,7 @@ func _run() -> void:
 	if bool(first_premium_gate.call("is_gate_open")) or interaction_button.text != "Open":
 		_fail("The Premium gate must close and restore the shared contextual action to Open.")
 		return
+	first_premium_gate.call("set_gate_open", false, false)
 	var premium_panel := first_premium_gate.get_node("RollingAssembly/GatePanel") as AnimatableBody3D
 	var premium_assembly := first_premium_gate.get_node("RollingAssembly") as Node3D
 	var premium_closed_local := premium_panel.position
@@ -377,6 +378,7 @@ func _run() -> void:
 	if bool(first_elite_gate.call("is_gate_open")) or interaction_button.text != "Open":
 		_fail("The Elite gate must close and restore the shared contextual action to Open.")
 		return
+	first_elite_gate.call("set_gate_open", false, false)
 	var elite_assembly := first_elite_gate.get_node("RollingAssembly") as Node3D
 	var elite_left_leaf := first_elite_gate.get_node("RollingAssembly/LeftLeaf") as AnimatableBody3D
 	var elite_right_leaf := first_elite_gate.get_node("RollingAssembly/RightLeaf") as AnimatableBody3D
