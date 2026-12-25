@@ -75,6 +75,7 @@ var _selected_fence_type_id := ""
 var _selected_gate_type_id := ""
 var _loaded_world_variant_scenes: Dictionary = {}
 var _requested_world_variant_scenes: Dictionary = {}
+var _world_variant_application_in_progress := false
 @onready var _floor_change_panel: PanelContainer = get_node_or_null("WorldFloorChangeControls/FloorChangePanel") as PanelContainer
 @onready var _floor_selection_label: Label = get_node_or_null("WorldFloorChangeControls/FloorChangePanel/FloorChangeContent/FloorSelectionLabel") as Label
 @onready var _change_floor_button: Button = get_node_or_null("WorldFloorChangeControls/FloorChangePanel/FloorChangeContent/ChangeFloorButton") as Button
@@ -661,7 +662,7 @@ func _update_floor_change_button_state() -> void:
 		return
 	var current_plot := get_current_world_plot()
 	var has_selected_finish := not _selected_floor_ground_id.is_empty() or not _selected_fence_type_id.is_empty() or not _selected_gate_type_id.is_empty()
-	var can_change_plot := has_selected_finish and is_instance_valid(current_plot)
+	var can_change_plot := has_selected_finish and is_instance_valid(current_plot) and not _world_variant_application_in_progress
 	_change_floor_button.disabled = not can_change_plot
 	if can_change_plot:
 		var plot_id := str(current_plot.get_meta("plot_id", current_plot.name))
@@ -681,15 +682,21 @@ func _on_change_floor_button_pressed() -> void:
 	var current_plot := get_current_world_plot()
 	if not _selected_gate_type_id.is_empty():
 		var selected_gate_type := _selected_gate_type_id
+		_world_variant_application_in_progress = true
+		set_meta("world_variant_application_in_progress", true)
 		_change_floor_button.disabled = true
 		_floor_selection_label.text = "LOADING " + selected_gate_type.replace("_", " ").to_upper() + "..."
 		var gate_applied := false
 		if is_instance_valid(current_plot):
 			gate_applied = await _apply_gate_type_to_plot(current_plot, selected_gate_type)
 		if not gate_applied:
+			_world_variant_application_in_progress = false
+			set_meta("world_variant_application_in_progress", false)
 			_floor_selection_label.text = selected_gate_type.replace("_", " ").to_upper()
 			_update_floor_change_button_state()
 			return
+		_world_variant_application_in_progress = false
+		set_meta("world_variant_application_in_progress", false)
 		var gate_plot_id := str(current_plot.get_meta("plot_id", current_plot.name))
 		current_plot.set_meta("gate_type", selected_gate_type)
 		current_plot.set_meta("gate_finish_changed", true)
@@ -706,15 +713,21 @@ func _on_change_floor_button_pressed() -> void:
 		return
 	if not _selected_fence_type_id.is_empty():
 		var selected_fence_type := _selected_fence_type_id
+		_world_variant_application_in_progress = true
+		set_meta("world_variant_application_in_progress", true)
 		_change_floor_button.disabled = true
 		_floor_selection_label.text = "LOADING " + selected_fence_type.replace("_", " ").to_upper() + "..."
 		var fence_applied := false
 		if is_instance_valid(current_plot):
 			fence_applied = await _apply_fence_type_to_plot(current_plot, selected_fence_type)
 		if not fence_applied:
+			_world_variant_application_in_progress = false
+			set_meta("world_variant_application_in_progress", false)
 			_floor_selection_label.text = selected_fence_type.replace("_", " ").to_upper()
 			_update_floor_change_button_state()
 			return
+		_world_variant_application_in_progress = false
+		set_meta("world_variant_application_in_progress", false)
 		var fence_plot_id := str(current_plot.get_meta("plot_id", current_plot.name))
 		current_plot.set_meta("fence_type", selected_fence_type)
 		set_meta("last_fence_changed_plot_id", fence_plot_id)
