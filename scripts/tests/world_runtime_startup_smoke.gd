@@ -182,7 +182,7 @@ func _run_smoke_test() -> void:
 		return
 	var joystick_center := joystick_control.get_global_rect().get_center()
 	for action_rect in [bend_rect, run_rect, jump_rect]:
-		if absf(action_rect.get_center().distance_to(joystick_center) - 152.0) > 2.0:
+		if absf(action_rect.get_center().distance_to(joystick_center) - 168.0) > 2.0:
 			_fail("World movement buttons must keep 24 px of clearance while following the joystick arc.")
 			return
 	var bend_angle := rad_to_deg((bend_rect.get_center() - joystick_center).angle())
