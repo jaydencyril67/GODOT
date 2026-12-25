@@ -1,9 +1,11 @@
 extends Node3D
-## Premium gate: one continuous solid panel travels horizontally in a single
-## direction on an extended floor track, carried by four authored roller wheels.
+## Premium gate: one continuous solid panel travels on a sculpted dogleg lead-in,
+## then continues along the parallel clearance rail behind the fence.
 
-const GATE_ANIMATION_SECONDS := 0.96
+const GATE_ANIMATION_SECONDS := 1.12
 const GATE_SLIDE_DISTANCE := 7.639228
+const GATE_STANDOFF_METRES := 0.50
+const GATE_ENTRY_BLEND_DISTANCE := 0.60
 const ROLLER_RADIUS_METRES := 0.085
 
 @onready var _rolling_assembly: Node3D = $RollingAssembly
@@ -34,15 +36,16 @@ func _ready() -> void:
 	set_meta("phase", "step_2_textured_geometry")
 	set_meta("gate_default_for_plot", false)
 	set_meta("gate_geometry_stage", "step_2_textured_geometry")
-	set_meta("gate_motion_mode", "single_panel_horizontal_rolling_slide")
+	set_meta("gate_motion_mode", "single_panel_horizontal_rolling_slide_with_curved_entry")
 	set_meta("gate_motion_direction", "positive_x_single_direction")
-	set_meta("gate_track_mode", "continuous_extended_floor_track_four_rollers")
-	set_meta("gate_track_standoff_metres", _rolling_assembly.position.z)
+	set_meta("gate_track_mode", "curved_entry_transition_to_parallel_clearance_lane_four_rollers")
+	set_meta("gate_track_standoff_metres", GATE_STANDOFF_METRES)
+	set_meta("gate_track_entry_blend_metres", GATE_ENTRY_BLEND_DISTANCE)
 	set_meta("gate_track_plane", "plot_facing_parallel_clearance_plane")
 	set_meta("gate_fence_boundary_anchor", "gate_root")
-	set_meta("gate_travel_axis", "local_x_only")
+	set_meta("gate_travel_axis", "local_x_with_curved_local_z_entry")
 	set_meta("gate_physics_mode", "one_physics_synced_animatable_body_for_entire_solid_panel")
-	set_meta("gate_animation_interpolation", "smooth_horizontal_position_tween_no_rotation")
+	set_meta("gate_animation_interpolation", "smooth_curved_entry_then_parallel_horizontal_slide")
 	set_meta("gate_open", false)
 	set_gate_enabled(visible)
 
@@ -60,6 +63,19 @@ func _set_roller_roll(angle: float) -> void:
 		var pivot_rotation := pivot.rotation
 		pivot_rotation.z = angle
 		pivot.rotation = pivot_rotation
+
+
+func _smoothstep01(value: float) -> float:
+	var t := clampf(value, 0.0, 1.0)
+	return t * t * (3.0 - 2.0 * t)
+
+
+func _apply_gate_travel_distance(travel_distance: float) -> void:
+	var distance := clampf(travel_distance, 0.0, GATE_SLIDE_DISTANCE)
+	var entry_ratio := minf(distance / GATE_ENTRY_BLEND_DISTANCE, 1.0)
+	var inward_offset := GATE_STANDOFF_METRES * _smoothstep01(entry_ratio)
+	_gate_panel.position = _closed_position + Vector3(distance, 0.0, inward_offset)
+	_set_roller_roll(distance / ROLLER_RADIUS_METRES)
 
 
 func is_gate_open() -> bool:
@@ -111,19 +127,14 @@ func set_gate_open(should_open: bool, animate: bool = true) -> void:
 	if is_instance_valid(_gate_tween) and _gate_tween.is_running():
 		_gate_tween.kill()
 
-	var panel_target := _closed_position
-	panel_target.x += GATE_SLIDE_DISTANCE if should_open else 0.0
-	var roller_target_angle := GATE_SLIDE_DISTANCE / ROLLER_RADIUS_METRES if should_open else 0.0
+	var current_distance := clampf(_gate_panel.position.x - _closed_position.x, 0.0, GATE_SLIDE_DISTANCE)
+	var target_distance := GATE_SLIDE_DISTANCE if should_open else 0.0
 	if not animate or not is_inside_tree():
-		_gate_panel.position = panel_target
-		_set_roller_roll(roller_target_angle)
+		_apply_gate_travel_distance(target_distance)
 		return
 
 	_gate_tween = create_tween()
 	_gate_tween.set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
-	_gate_tween.set_parallel(true)
 	_gate_tween.set_trans(Tween.TRANS_CUBIC)
 	_gate_tween.set_ease(Tween.EASE_IN_OUT)
-	_gate_tween.tween_property(_gate_panel, "position", panel_target, GATE_ANIMATION_SECONDS)
-	for roller_pivot in _roller_pivots:
-		_gate_tween.tween_property(roller_pivot, "rotation:z", roller_target_angle, GATE_ANIMATION_SECONDS)
+	_gate_tween.tween_method(Callable(self, "_apply_gate_travel_distance"), current_distance, target_distance, GATE_ANIMATION_SECONDS)
