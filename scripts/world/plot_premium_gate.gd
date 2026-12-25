@@ -1,6 +1,6 @@
 extends Node3D
-## Premium gate: one continuous solid panel travels on a sculpted dogleg lead-in,
-## then continues along the parallel clearance rail behind the fence.
+## Premium gate: one continuous solid panel follows a scripted curved lead-in,
+## then slides parallel behind the fence with no visible guide or track rails.
 
 const GATE_ANIMATION_SECONDS := 1.12
 const GATE_SLIDE_DISTANCE := 7.639228
@@ -38,14 +38,14 @@ func _ready() -> void:
 	set_meta("gate_geometry_stage", "step_2_textured_geometry")
 	set_meta("gate_motion_mode", "single_panel_horizontal_rolling_slide_with_curved_entry")
 	set_meta("gate_motion_direction", "positive_x_single_direction")
-	set_meta("gate_track_mode", "curved_entry_transition_to_parallel_clearance_lane_four_rollers")
+	set_meta("gate_track_mode", "scripted_curved_entry_to_parallel_clearance_lane_no_visible_rails")
 	set_meta("gate_track_standoff_metres", GATE_STANDOFF_METRES)
 	set_meta("gate_track_entry_blend_metres", GATE_ENTRY_BLEND_DISTANCE)
 	set_meta("gate_track_plane", "plot_facing_parallel_clearance_plane")
 	set_meta("gate_fence_boundary_anchor", "gate_root")
 	set_meta("gate_travel_axis", "local_x_with_curved_local_z_entry")
 	set_meta("gate_physics_mode", "one_physics_synced_animatable_body_for_entire_solid_panel")
-	set_meta("gate_animation_interpolation", "smooth_curved_entry_then_parallel_horizontal_slide")
+	set_meta("gate_animation_interpolation", "smooth_scripted_curved_entry_then_parallel_horizontal_slide_without_visible_rails")
 	set_meta("gate_open", false)
 	set_gate_enabled(visible)
 
