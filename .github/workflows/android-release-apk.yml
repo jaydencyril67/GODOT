@@ -371,10 +371,10 @@ jobs:
             exit 1
           fi
           if [[ "$CERT_SHA256" == "fb6388c347fec5156a93b08a75d22fc2dfa1cf46f34510925841987a9bde1b6e" ]]; then
-            echo "::error::APK is still signed with the old Godot debug certificate, not the configured release key."
+            echo "::error::APK is signed with the old Godot certificate instead of the configured release key."
             exit 1
           fi
-          echo "Verified non-debug release signing certificate: $CERT_SHA256"
+          echo "Verified release signing certificate: $CERT_SHA256"
           "$BUILD_TOOLS/zipalign" -c -v 4 "$APK"
 
           BADGING="$("$BUILD_TOOLS/aapt" dump badging "$APK")"
