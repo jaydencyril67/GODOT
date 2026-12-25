@@ -27,7 +27,7 @@ uv1_triplanar = true
 uv1_world_triplanar = true
 
 [sub_resource type="StandardMaterial3D" id="PremiumGraphite"]
-albedo_color = Color(0.48, 0.55, 0.63, 1)
+albedo_color = Color(0.62, 0.68, 0.76, 1)
 albedo_texture = ExtResource("2_metal_albedo")
 metallic = 0.96
 metallic_texture = ExtResource("3_metal_metallic")
