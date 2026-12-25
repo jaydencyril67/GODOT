@@ -353,8 +353,14 @@ func _run() -> void:
 		has_sphere_mesh = has_sphere_mesh or mesh is SphereMesh
 		for surface_index in range(mesh.get_surface_count()):
 			var material := mesh.surface_get_material(surface_index) as StandardMaterial3D
-			if material == null or material.albedo_texture == null or material.albedo_texture.resource_path != PREMIUM_METAL_TEXTURES[0]:
-				_fail("Every Premium surface must use the current Metal albedo texture.")
+			if material == null:
+				_fail("Every Premium surface must use an authored StandardMaterial3D.")
+				return
+			if material.albedo_texture != null and material.albedo_texture.resource_path != PREMIUM_METAL_TEXTURES[0]:
+				_fail("Premium surfaces may only use the current Metal albedo texture when an albedo map is present.")
+				return
+			if material.albedo_texture == null and material.albedo_color.get_luminance() < 0.65:
+				_fail("Premium untextured accent tints must remain bright silver/platinum rather than dark.")
 				return
 			if material.metallic_texture == null or material.metallic_texture.resource_path != PREMIUM_METAL_TEXTURES[1] or not material.normal_enabled or material.normal_texture == null or material.normal_texture.resource_path != PREMIUM_METAL_TEXTURES[2] or material.roughness_texture == null or material.roughness_texture.resource_path != PREMIUM_METAL_TEXTURES[3] or not material.ao_enabled or material.ao_texture == null or material.ao_texture.resource_path != PREMIUM_METAL_TEXTURES[4] or material.heightmap_enabled:
 				_fail("Every Premium material must use the full current five-map metal PBR set with displacement disabled.")
@@ -489,10 +495,15 @@ func _run() -> void:
 		elite_has_cylinder = elite_has_cylinder or mesh is CylinderMesh
 		for surface_index in range(mesh.get_surface_count()):
 			var material := mesh.surface_get_material(surface_index) as StandardMaterial3D
-			if material == null or material.albedo_texture == null:
-				_fail("Every Elite surface must use a textured Glass or Metal material.")
+			if material == null:
+				_fail("Every Elite surface must use an authored StandardMaterial3D.")
 				return
-			if material.albedo_texture.resource_path == ELITE_GLASS_TEXTURES[0]:
+			if material.albedo_texture == null:
+				elite_metal_surface_count += 1
+				if material.albedo_color.get_luminance() < 0.55 or material.metallic_texture == null or material.metallic_texture.resource_path != ELITE_METAL_TEXTURES[1] or not material.normal_enabled or material.normal_texture == null or material.normal_texture.resource_path != ELITE_METAL_TEXTURES[2] or material.roughness_texture == null or material.roughness_texture.resource_path != ELITE_METAL_TEXTURES[3] or not material.ao_enabled or material.ao_texture == null or material.ao_texture.resource_path != ELITE_METAL_TEXTURES[4] or material.heightmap_enabled:
+					_fail("Elite untextured albedo accents must be bright gold while retaining the full Metal PBR detail maps.")
+					return
+			elif material.albedo_texture.resource_path == ELITE_GLASS_TEXTURES[0]:
 				elite_glass_surface_count += 1
 				if material.normal_texture == null or material.normal_texture.resource_path != ELITE_GLASS_TEXTURES[1] or material.roughness_texture == null or material.roughness_texture.resource_path != ELITE_GLASS_TEXTURES[2] or material.ao_texture == null or material.ao_texture.resource_path != ELITE_GLASS_TEXTURES[3] or material.heightmap_enabled:
 					_fail("Elite glass must use the current Glass albedo, normal, roughness and AO maps without displacement.")
