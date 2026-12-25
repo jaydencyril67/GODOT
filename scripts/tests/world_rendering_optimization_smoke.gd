@@ -34,16 +34,16 @@ const FENCE_WORLD_BATCH := "res://scenes/world/world_plot_fence_geometry.tscn"
 const FENCE_WOOD_MATERIAL := "res://scenes/world/world_wood_fence_material.tres"
 const GATE_WOOD_MATERIAL := "res://scenes/world/world_wood_gate_material.tres"
 const WOOD_TEXTURES := [
-	"res://Textures/Wood/Albedo.jpg",
-	"res://Textures/Wood/Normal.jpg",
-	"res://Textures/Wood/Roughness.jpg",
-	"res://Textures/Wood/Ao.jpg"
+	"res://Textures/Wood/Albedo4.jpg",
+	"res://Textures/Wood/Normal4.jpg",
+	"res://Textures/Wood/Roughness3.jpg",
+	"res://Textures/Wood/Ao4.jpg"
 ]
 const WOOD_IMPORTS := [
-	"res://Textures/Wood/Albedo.jpg.import",
-	"res://Textures/Wood/Normal.jpg.import",
-	"res://Textures/Wood/Roughness.jpg.import",
-	"res://Textures/Wood/Ao.jpg.import"
+	"res://Textures/Wood/Albedo4.jpg.import",
+	"res://Textures/Wood/Normal4.jpg.import",
+	"res://Textures/Wood/Roughness3.jpg.import",
+	"res://Textures/Wood/Ao4.jpg.import"
 ]
 const SIDE := 707.1067811865476
 const COLUMNS := 6
