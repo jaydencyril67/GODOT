@@ -1,28 +1,7 @@
 name: DigitalWorld HQ Android Release APK
 
 on:
-  # Keep Android export covered by CI whenever project code or assets change.
-  # Successful pushes and manual runs publish versioned GitHub Releases.
-  push:
-    branches:
-      - main
-    paths:
-      - "**/*.gd"
-      - "**/*.tscn"
-      - "**/*.tres"
-      - "**/*.gdshader"
-      - "**/*.import"
-      - "**/*.png"
-      - "**/*.jpg"
-      - "**/*.svg"
-      - "**/*.glb"
-      - "**/*.ttf"
-      - "**/*.json"
-      - "Textures/**"
-      - "project.godot"
-      - "export_presets.cfg"
-      - ".github/scripts/**"
-      - ".github/workflows/android-debug-apk.yml"
+  # APK builds and releases are intentionally manual-only.
   workflow_dispatch:
     inputs:
       build_apk:
