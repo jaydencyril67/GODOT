@@ -519,7 +519,19 @@ func _check_isolated_fence_preview(preview_renderer: Control, component_name: St
 		visible_geometry_count += 1
 
 	if visible_geometry_count == 0:
-		_fail("Fence preview must show the actual selected fence geometry.")
+		var debug_summary: Array[String] = []
+		var debug_descendants := _get_descendants(model_root)
+		for debug_node in debug_descendants:
+			if debug_node is MultiMeshInstance3D:
+				var debug_batch := debug_node as MultiMeshInstance3D
+				var debug_count := debug_batch.multimesh.instance_count if debug_batch.multimesh != null else -1
+				debug_summary.append("%s<%s> visible=%s instances=%d" % [debug_node.name, debug_node.get_class(), str(debug_node.visible), debug_count])
+			elif debug_node is MeshInstance3D:
+				var debug_mesh := debug_node as MeshInstance3D
+				debug_summary.append("%s<%s> visible=%s" % [debug_node.name, debug_node.get_class(), str(debug_node.visible)])
+			else:
+				debug_summary.append("%s<%s>" % [debug_node.name, debug_node.get_class()])
+		_fail("Fence preview has no visible batches (descendants=%d): %s" % [debug_descendants.size(), " | ".join(debug_summary)])
 		return false
 	return true
 
