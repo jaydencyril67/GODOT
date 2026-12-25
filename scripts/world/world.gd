@@ -781,7 +781,7 @@ func _apply_gate_type_to_plot(current_plot: Node3D, gate_type_id: String) -> boo
 	]
 	for side in ["North", "South"]:
 		for variant in gate_variants:
-			var gate := plot_fence.get_node_or_null(side + str(variant["suffix"])) as Node3D
+			var gate := plot_fence.get_node_or_null(side + str(variant["suffix"]) + "Gate") as Node3D
 			if not is_instance_valid(gate):
 				push_warning("[World] The %s/%s gate is missing on %s." % [side.to_lower(), str(variant["suffix"]), current_plot.name])
 				return false
@@ -792,7 +792,7 @@ func _apply_gate_type_to_plot(current_plot: Node3D, gate_type_id: String) -> boo
 	for side in ["North", "South"]:
 		for variant in gate_variants:
 			var variant_id := str(variant["id"])
-			var gate := plot_fence.get_node_or_null(side + str(variant["suffix"])) as Node3D
+			var gate := plot_fence.get_node_or_null(side + str(variant["suffix"]) + "Gate") as Node3D
 			var should_enable := variant_id == gate_type_id
 			gate.visible = should_enable
 			gate.call("set_gate_enabled", should_enable)

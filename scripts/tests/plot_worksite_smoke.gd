@@ -81,7 +81,7 @@ func _run_test() -> void:
 		_fail("The authored gate type selector and its controls are missing.")
 		return
 	if page.get_meta("implemented_gate_types", []) != ["Wood", "Standard", "Premium"]:
-		_fail("Only the authored Wood and Standard metal gate models may be selected at this stage.")
+		_fail("Only the authored Wood, Standard and Premium gate models may be selected at this stage.")
 		return
 	if fence_selector == null or fence_previous_button == null or fence_heading == null or fence_next_button == null:
 		_fail("The authored fence type selector and its controls are missing.")
