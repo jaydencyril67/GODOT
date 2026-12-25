@@ -2,7 +2,7 @@ name: DigitalWorld HQ Android Release APK
 
 on:
   # Keep Android export covered by CI whenever project code or assets change.
-  # Push builds upload a test APK only; versioned releases remain manual.
+  # Successful pushes and manual runs publish versioned GitHub Releases.
   push:
     branches:
       - main
@@ -421,7 +421,6 @@ jobs:
           retention-days: 7
 
       - name: Publish versioned GitHub Release
-        if: github.event_name == 'workflow_dispatch'
         id: publish_release
         env:
           GH_TOKEN: ${{ github.token }}
