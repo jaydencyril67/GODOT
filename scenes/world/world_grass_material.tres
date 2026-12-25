@@ -1,9 +1,9 @@
 [gd_resource type="StandardMaterial3D" load_steps=5 format=3]
 
-[ext_resource type="Texture2D" path="res://Textures/Grass/Albedo.jpg" id="1_grass_albedo"]
-[ext_resource type="Texture2D" path="res://Textures/Grass/Normal.jpg" id="2_grass_normal"]
-[ext_resource type="Texture2D" path="res://Textures/Grass/Roughness.jpg" id="3_grass_roughness"]
-[ext_resource type="Texture2D" path="res://Textures/Grass/Ao.jpg" id="4_grass_ao"]
+[ext_resource type="Texture2D" path="res://Textures/Grass/Albedo2.jpg" id="1_grass_albedo"]
+[ext_resource type="Texture2D" path="res://Textures/Grass/Normal2.jpg" id="2_grass_normal"]
+[ext_resource type="Texture2D" path="res://Textures/Grass/Roughness2.jpg" id="3_grass_roughness"]
+[ext_resource type="Texture2D" path="res://Textures/Grass/Ao2.jpg" id="4_grass_ao"]
 
 [resource]
 albedo_texture = ExtResource("1_grass_albedo")
