@@ -194,7 +194,7 @@ size = Vector3(7.5, 2.2, 0.14)
 
 [sub_resource type="BoxMesh" id="EliteRollerTrackBedMesh"]
 material = SubResource("EliteGraphite")
-size = Vector3(15.55, 0.07, 0.22)
+size = Vector3(15.55, 0.07, 0.72)
 
 [sub_resource type="BoxMesh" id="EliteRollerTrackGuideMesh"]
 material = SubResource("EliteEdge")
@@ -234,6 +234,12 @@ gi_mode = 0
 
 [node name="RollerTrackGuide" type="MeshInstance3D" parent="."]
 position = Vector3(0.0, 0.0825, 0.31)
+mesh = SubResource("EliteRollerTrackGuideMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="RollerTrackGuideBack" type="MeshInstance3D" parent="."]
+position = Vector3(0.0, 0.0825, -0.31)
 mesh = SubResource("EliteRollerTrackGuideMesh")
 cast_shadow = 1
 gi_mode = 0

@@ -310,7 +310,7 @@ func _run() -> void:
 		_fail("Premium must identify itself as a textured Stage 2 metal gate.")
 		return
 	var premium_geometry := premium_gate.find_children("*", "GeometryInstance3D", true, false)
-	if premium_geometry.size() < 48 or premium_gate.get_node_or_null("RollerTrackBase") == null or premium_gate.get_node_or_null("RollerTrackGuide") == null:
+	if premium_geometry.size() < 48 or premium_gate.get_node_or_null("RollerTrackBase") == null or premium_gate.get_node_or_null("RollerTrackGuide") == null or premium_gate.get_node_or_null("RollerTrackGuideBack") == null:
 		_fail("Premium must retain a detailed authored geometry assembly across both solid leaves.")
 		return
 	var premium_colour_variants: Array[Color] = []
@@ -429,7 +429,7 @@ func _run() -> void:
 		_fail("Elite must identify itself as a textured Stage 2 rolling gate.")
 		return
 	var elite_geometry := elite_gate.find_children("*", "GeometryInstance3D", true, false)
-	if elite_geometry.size() < 100 or elite_gate.get_node_or_null("RollerTrackBase") == null or elite_gate.get_node_or_null("RollerTrackGuide") == null:
+	if elite_geometry.size() < 100 or elite_gate.get_node_or_null("RollerTrackBase") == null or elite_gate.get_node_or_null("RollerTrackGuide") == null or elite_gate.get_node_or_null("RollerTrackGuideBack") == null:
 		_fail("Elite must retain a high-detail authored solid geometry assembly across both leaves.")
 		return
 	var elite_mesh_types := {"box": false, "cylinder": false, "sphere": false}
