@@ -669,7 +669,7 @@ def run_self_tests() -> None:
         ),
         (
             ["scripts/world/world.gd"],
-            {"world-grass-spawn-smoke", "world-rendering-optimization-smoke"},
+            {"wood-gate-physics-smoke", "world-grass-spawn-smoke", "world-rendering-optimization-smoke"},
         ),
         (
             ["project.godot"],
