@@ -1,5 +1,5 @@
 extends Node3D
-## Stage 1 Elite gate: scene-authored solid panels, sculpted scrollwork and tinted metal PBR.
+## Stage 1 Elite gate: authored solid panels and sculpted relief; Stage 2 textures are intentionally postponed.
 
 const GATE_ANIMATION_SECONDS := 0.72
 const GATE_OPEN_ANGLE := PI * 0.5
