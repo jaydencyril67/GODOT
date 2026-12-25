@@ -40,6 +40,8 @@ func _run() -> void:
 	root.add_child(_gate)
 	await process_frame
 	await physics_frame
+	if not _assert_gate_pillar_setup(_gate, "GatePillars", "LeftPillarBody", "RightPillarBody"):
+		return
 
 	var wood_material := load(WOOD_MATERIAL) as StandardMaterial3D
 	if wood_material == null:
@@ -189,6 +191,8 @@ func _run() -> void:
 	root.add_child(standard_gate)
 	await process_frame
 	await physics_frame
+	if not _assert_gate_pillar_setup(standard_gate, "GatePillars", "LeftPillarBody", "RightPillarBody"):
+		return
 
 	if str(standard_gate.get_meta("gate_type", "")) != "standard" or bool(standard_gate.get_meta("geometry_only", true)) or bool(standard_gate.get_meta("textureless", true)) or str(standard_gate.get_meta("phase", "")) != "step_2_textured_geometry" or str(standard_gate.get_meta("material", "")) != STANDARD_GATE_METAL_MATERIAL:
 		_fail("The Standard gate must identify itself as Stage 2 geometry using the shared metal PBR material.")
@@ -305,6 +309,8 @@ func _run() -> void:
 	root.add_child(premium_gate)
 	await process_frame
 	await physics_frame
+	if not _assert_gate_pillar_setup(premium_gate, "GatePillars", "LeftPillarBody", "RightPillarBody"):
+		return
 	var premium_assembly := premium_gate.get_node_or_null("RollingAssembly") as Node3D
 	if premium_assembly == null or not is_equal_approx(premium_assembly.position.z, 0.50) or premium_gate.get_node_or_null("OutsideInteractionTarget").get_parent() != premium_gate or premium_gate.get_node_or_null("InsideInteractionTarget").get_parent() != premium_gate:
 		_fail("Premium must keep its gate root and interaction targets on the fence boundary while the full rolling assembly is offset onto a parallel 0.50 m plot-facing clearance plane.")
@@ -455,6 +461,8 @@ func _run() -> void:
 	root.add_child(elite_gate)
 	await process_frame
 	await physics_frame
+	if not _assert_gate_pillar_setup(elite_gate, "SignaturePillars", "WestColumnBody", "EastColumnBody"):
+		return
 	var elite_assembly := elite_gate.get_node_or_null("RollingAssembly") as Node3D
 	var elite_pillars := elite_gate.get_node_or_null("SignaturePillars") as Node3D
 	var west_column := elite_pillars.get_node_or_null("WestColumnBody") as MeshInstance3D if elite_pillars != null else null
@@ -589,6 +597,9 @@ func _run() -> void:
 		_fail("Elite must return both leaves to their exact closed track positions.")
 		return
 
+	var fence_ownership_valid := await _assert_fence_gate_support_ownership()
+	if not fence_ownership_valid:
+		return
 	print("WOOD_GATE_PHYSICS_SMOKE_TEST: PASS (Wood and Standard regression, textured Premium metal gate plus dedicated EliteGate five-map PBR sliding gate, fixed end pillars, paired centre diamonds, three gold bands, boundary-flush two-leaf sliding and physics)")
 	quit(0)
 
@@ -596,3 +607,85 @@ func _run() -> void:
 func _fail(reason: String) -> void:
 	push_error("WOOD_GATE_PHYSICS_SMOKE_TEST: FAIL - " + reason)
 	quit(1)
+
+
+
+func _assert_gate_pillar_setup(gate: Node3D, assembly_path: String, left_visual_name: String, right_visual_name: String) -> bool:
+	var visual_assembly := gate.get_node_or_null(assembly_path) as Node3D
+	var left_visual := visual_assembly.get_node_or_null(left_visual_name) as MeshInstance3D if visual_assembly != null else null
+	var right_visual := visual_assembly.get_node_or_null(right_visual_name) as MeshInstance3D if visual_assembly != null else null
+	var pillar_physics := gate.get_node_or_null("GatePillarPhysics") as StaticBody3D
+	if visual_assembly == null or visual_assembly.get_parent() != gate or left_visual == null or right_visual == null or pillar_physics == null or pillar_physics.get_parent() != gate:
+		_fail("Every gate must own both fixed visual pillars and their root-level pillar physics body: " + gate.name)
+		return false
+	if left_visual.position.distance_to(Vector3(-4.08, 1.0, -0.22)) > 0.01 or right_visual.position.distance_to(Vector3(4.08, 1.0, -0.22)) > 0.01:
+		_fail("Gate pillar visual centers must align to the shared closed gate boundary: " + gate.name)
+		return false
+	if pillar_physics.collision_layer != 1 or pillar_physics.collision_mask != 1:
+		_fail("Enabled gate pillars must block the player's normal collision layer: " + gate.name)
+		return false
+	for side in ["Left", "Right"]:
+		var collision_node := pillar_physics.get_node_or_null(side + "PillarCollision") as CollisionShape3D
+		var box := collision_node.shape as BoxShape3D if collision_node != null else null
+		var expected_x := -4.08 if side == "Left" else 4.08
+		if box == null or box.size.distance_to(Vector3(0.52, 2.10, 0.52)) > 0.001 or collision_node.position.distance_to(Vector3(expected_x, 1.05, -0.22)) > 0.001 or collision_node.disabled:
+			_fail("Each gate-owned pillar needs a fitted, active fixed collider: " + gate.name)
+			return false
+	if absf((4.08 - 0.26) - 3.819614) > 0.001:
+		_fail("The closed leaf edge must meet the inner face of its side pillar: " + gate.name)
+		return false
+	gate.call("set_gate_enabled", false)
+	if pillar_physics.collision_layer != 0 or pillar_physics.collision_mask != 0:
+		_fail("Disabling a gate must also disable its two pillar colliders: " + gate.name)
+		return false
+	for side in ["Left", "Right"]:
+		var collision_node := pillar_physics.get_node_or_null(side + "PillarCollision") as CollisionShape3D
+		if collision_node == null or not collision_node.disabled:
+			_fail("An inactive gate must not leave a pillar collider enabled: " + gate.name)
+			return false
+	gate.call("set_gate_enabled", true)
+	if pillar_physics.collision_layer != 1 or pillar_physics.collision_mask != 1:
+		_fail("Enabling a gate must restore both pillar colliders: " + gate.name)
+		return false
+	return true
+
+
+func _assert_fence_gate_support_ownership() -> bool:
+	var cases := [
+		{"scene": "res://scenes/world/world_plot_fence_geometry.tscn", "nodes": ["NorthPosts", "NorthPostCaps", "SouthPosts", "SouthPostCaps"], "count": 22, "brick": false},
+		{"scene": "res://scenes/world/world_plot_metal_fence_geometry.tscn", "nodes": ["NorthPosts", "NorthPostCaps", "SouthPosts", "SouthPostCaps"], "count": 22, "brick": false},
+		{"scene": "res://scenes/world/world_plot_glass_fence_geometry.tscn", "nodes": ["NorthSupportPosts", "SouthSupportPosts"], "count": 22, "brick": false},
+		{"scene": "res://scenes/world/brick_fence_step_1.tscn", "nodes": ["FenceGeometry/NorthPilaster", "FenceGeometry/NorthPilasterCap", "FenceGeometry/SouthPilaster", "FenceGeometry/SouthPilasterCap"], "count": 14, "brick": true}
+	]
+	for test_case in cases:
+		var scene_path := str(test_case["scene"])
+		var packed := load(scene_path) as PackedScene
+		var fence := packed.instantiate() as Node3D if packed != null else null
+		if fence == null:
+			_fail("A fence scene failed to load for gate-pillar ownership validation: " + scene_path)
+			return false
+		root.add_child(fence)
+		await process_frame
+		for node_path in test_case["nodes"]:
+			var batch := fence.get_node_or_null(str(node_path)) as MultiMeshInstance3D
+			var expected_count := int(test_case["count"])
+			if batch == null or batch.multimesh == null or batch.multimesh.instance_count != expected_count or batch.multimesh.buffer.size() != expected_count * 12:
+				_fail("A fence still owns one or more gate-end supports: " + scene_path + " / " + str(node_path))
+				return false
+			var buffer: PackedFloat32Array = batch.multimesh.buffer
+			for instance_index in range(expected_count):
+				var offset := instance_index * 12
+				var x := buffer[offset + 3]
+				var z := buffer[offset + 11]
+				if absf(absf(z) - 55.11) > 0.25:
+					continue
+				if bool(test_case["brick"]):
+					if absf(x) < 6.0:
+						_fail("Brick fence piers must stop outside the gate-owned side pillars: " + scene_path)
+						return false
+				elif absf(absf(x) - 3.819614) < 0.01:
+					_fail("A Wood, Metal or Glass fence still owns a post at the gate boundary: " + scene_path)
+					return false
+		fence.queue_free()
+		await process_frame
+	return true

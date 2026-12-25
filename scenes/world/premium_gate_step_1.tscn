@@ -1,4 +1,4 @@
-[gd_scene load_steps=38 format=3]
+[gd_scene load_steps=42 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/plot_premium_gate.gd" id="1_premium_gate_script"]
 [ext_resource type="Texture2D" path="res://Textures/Metal/Albedo.jpg" id="2_metal_albedo"]
@@ -123,6 +123,21 @@ size = Vector3(0.54, 0.54, 0.075)
 material = SubResource("PremiumGraphite")
 size = Vector3(0.34, 0.34, 0.065)
 
+[sub_resource type="BoxMesh" id="GatePillarBodyMesh"]
+material = SubResource("PremiumGraphite")
+size = Vector3(0.52, 1.80, 0.52)
+
+[sub_resource type="BoxMesh" id="GatePillarBaseMesh"]
+material = SubResource("PremiumSteel")
+size = Vector3(0.52, 0.18, 0.52)
+
+[sub_resource type="BoxMesh" id="GatePillarCapMesh"]
+material = SubResource("PremiumChampagne")
+size = Vector3(0.52, 0.12, 0.52)
+
+[sub_resource type="BoxShape3D" id="GatePillarCollisionShape"]
+size = Vector3(0.52, 2.10, 0.52)
+
 [sub_resource type="BoxMesh" id="MeetingCapMesh"]
 material = SubResource("PremiumSteel")
 size = Vector3(0.12, 0.28, 0.08)
@@ -236,6 +251,8 @@ rings = 2
 [node name="PremiumGate" type="Node3D"]
 script = ExtResource("1_premium_gate_script")
 metadata/gate_type = "premium"
+metadata/gate_pillar_ownership = "gate_root_fixed_assembly"
+metadata/gate_pillar_inner_face_x_metres = 3.82
 metadata/gate_panel_count = 1
 metadata/gate_motion_mode = "single_panel_horizontal_rolling_slide_with_curved_entry"
 metadata/gate_track_mode = "scripted_curved_entry_to_parallel_clearance_lane_no_visible_rails"
@@ -588,6 +605,59 @@ position = Vector3(0, 0, 0)
 multimesh = SubResource("DetailRivets")
 cast_shadow = 1
 gi_mode = 0
+[node name="GatePillars" type="Node3D" parent="."]
+metadata/pillar_ownership = "gate_root_fixed_assembly"
+metadata/closed_inner_face_x_metres = 3.82
+
+[node name="LeftPillarBase" type="MeshInstance3D" parent="GatePillars"]
+position = Vector3(-4.08, 0.09, -0.22)
+mesh = SubResource("GatePillarBaseMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="RightPillarBase" type="MeshInstance3D" parent="GatePillars"]
+position = Vector3(4.08, 0.09, -0.22)
+mesh = SubResource("GatePillarBaseMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="LeftPillarBody" type="MeshInstance3D" parent="GatePillars"]
+position = Vector3(-4.08, 1.0, -0.22)
+mesh = SubResource("GatePillarBodyMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="RightPillarBody" type="MeshInstance3D" parent="GatePillars"]
+position = Vector3(4.08, 1.0, -0.22)
+mesh = SubResource("GatePillarBodyMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="LeftPillarCap" type="MeshInstance3D" parent="GatePillars"]
+position = Vector3(-4.08, 1.94, -0.22)
+mesh = SubResource("GatePillarCapMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="RightPillarCap" type="MeshInstance3D" parent="GatePillars"]
+position = Vector3(4.08, 1.94, -0.22)
+mesh = SubResource("GatePillarCapMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="GatePillarPhysics" type="StaticBody3D" parent="."]
+collision_layer = 1
+collision_mask = 1
+metadata/pillar_owner = "gate_root"
+
+[node name="LeftPillarCollision" type="CollisionShape3D" parent="GatePillarPhysics"]
+position = Vector3(-4.08, 1.05, -0.22)
+shape = SubResource("GatePillarCollisionShape")
+
+[node name="RightPillarCollision" type="CollisionShape3D" parent="GatePillarPhysics"]
+position = Vector3(4.08, 1.05, -0.22)
+shape = SubResource("GatePillarCollisionShape")
+
 [node name="OutsideInteractionTarget" type="Area3D" parent="."]
 position = Vector3(0.0, 1.10, -0.22)
 collision_layer = 8

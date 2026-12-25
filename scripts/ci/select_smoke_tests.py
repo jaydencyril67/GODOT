@@ -276,6 +276,10 @@ RULES: dict[str, tuple[str, ...]] = {
         "Textures/EliteGate/AO.jpg",
         "scripts/world/plot_standard_gate.gd",
         "scripts/world/world.gd",
+        "scenes/world/world_plot_fence_geometry.tscn",
+        "scenes/world/world_plot_metal_fence_geometry.tscn",
+        "scenes/world/world_plot_glass_fence_geometry.tscn",
+        "scenes/world/brick_fence_step_1.tscn",
         "scripts/tests/wood_gate_physics_smoke.gd",
     ),
     "world-grass-spawn-smoke": (
@@ -361,6 +365,7 @@ RULES: dict[str, tuple[str, ...]] = {
         "scenes/world/brick_fence_step_1.tscn",
         "scenes/world/metal_fence_step_1.tscn",
         "scenes/world/world_plot_metal_fence_geometry.tscn",
+        "scenes/world/world_plot_glass_fence_geometry.tscn",
         "scenes/world/world_metal_fence_material.tres",
         "Textures/Metal/Albedo.jpg",
         "Textures/Metal/Metalic.jpg",

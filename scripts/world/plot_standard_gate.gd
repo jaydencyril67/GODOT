@@ -8,6 +8,7 @@ const GATE_OPEN_ANGLE := PI * 0.5
 
 @onready var _left_leaf: AnimatableBody3D = $LeftLeaf
 @onready var _right_leaf: AnimatableBody3D = $RightLeaf
+@onready var _gate_pillar_physics: StaticBody3D = $GatePillarPhysics
 
 var _gate_open := false
 var _gate_enabled := true
@@ -54,6 +55,11 @@ func toggle_gate() -> bool:
 
 func set_gate_enabled(should_enable: bool) -> void:
 	_gate_enabled = should_enable
+	_gate_pillar_physics.collision_layer = 1 if should_enable else 0
+	_gate_pillar_physics.collision_mask = 1 if should_enable else 0
+	for pillar_collision in _gate_pillar_physics.get_children():
+		if pillar_collision is CollisionShape3D:
+			(pillar_collision as CollisionShape3D).disabled = not should_enable
 	for leaf in [_left_leaf, _right_leaf]:
 		leaf.collision_layer = 1 if should_enable else 0
 		leaf.collision_mask = 1 if should_enable else 0
@@ -70,6 +76,8 @@ func set_gate_enabled(should_enable: bool) -> void:
 			if child is CollisionShape3D:
 				(child as CollisionShape3D).disabled = not should_enable
 
+	set_meta("gate_pillar_ownership", "gate_root_fixed_assembly")
+	set_meta("gate_pillar_inner_face_x_metres", 3.82)
 	set_meta("gate_enabled", _gate_enabled)
 	if not should_enable and _gate_open:
 		set_gate_open(false, false)

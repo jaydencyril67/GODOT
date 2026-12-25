@@ -10,6 +10,7 @@ const ROLLER_RADIUS_METRES := 0.085
 
 @onready var _rolling_assembly: Node3D = $RollingAssembly
 @onready var _gate_panel: AnimatableBody3D = $RollingAssembly/GatePanel
+@onready var _gate_pillar_physics: StaticBody3D = $GatePillarPhysics
 
 var _closed_position := Vector3.ZERO
 var _roller_pivots: Array[Node3D] = []
@@ -101,6 +102,11 @@ func toggle_gate() -> bool:
 
 func set_gate_enabled(should_enable: bool) -> void:
 	_gate_enabled = should_enable
+	_gate_pillar_physics.collision_layer = 1 if should_enable else 0
+	_gate_pillar_physics.collision_mask = 1 if should_enable else 0
+	for pillar_collision in _gate_pillar_physics.get_children():
+		if pillar_collision is CollisionShape3D:
+			(pillar_collision as CollisionShape3D).disabled = not should_enable
 	_gate_panel.collision_layer = 1 if should_enable else 0
 	_gate_panel.collision_mask = 1 if should_enable else 0
 	var panel_collision := _gate_panel.get_node_or_null("PanelCollision") as CollisionShape3D
@@ -114,6 +120,8 @@ func set_gate_enabled(should_enable: bool) -> void:
 		for child in target.get_children():
 			if child is CollisionShape3D:
 				(child as CollisionShape3D).disabled = not should_enable
+	set_meta("gate_pillar_ownership", "gate_root_fixed_assembly")
+	set_meta("gate_pillar_inner_face_x_metres", 3.82)
 	set_meta("gate_enabled", _gate_enabled)
 	if not should_enable and _gate_open:
 		set_gate_open(false, false)

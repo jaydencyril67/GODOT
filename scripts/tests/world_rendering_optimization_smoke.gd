@@ -303,8 +303,8 @@ func _run() -> void:
 			_fail("Every Brick fence wall/trim mesh must disable shadow/GI cost and use the 260m distance cull.")
 			return
 	var expected_brick_side_counts := {
-		"NorthPilaster": 16, "NorthPilasterCap": 16,
-		"SouthPilaster": 16, "SouthPilasterCap": 16,
+		"NorthPilaster": 14, "NorthPilasterCap": 14,
+		"SouthPilaster": 14, "SouthPilasterCap": 14,
 		"WestPilaster": 24, "WestPilasterCap": 24,
 		"EastPilaster": 24, "EastPilasterCap": 24
 	}
@@ -448,8 +448,8 @@ func _run() -> void:
 		_fail("The optimized Metal perimeter must keep 20 side/LOD batches, textured material and six inactive collision segments.")
 		return
 	var expected_metal_batches := {
-		"NorthBoardsNear": 504, "NorthBoardsFar": 168, "NorthRails": 44, "NorthPosts": 24, "NorthPostCaps": 24,
-		"SouthBoardsNear": 504, "SouthBoardsFar": 168, "SouthRails": 44, "SouthPosts": 24, "SouthPostCaps": 24,
+		"NorthBoardsNear": 504, "NorthBoardsFar": 168, "NorthRails": 44, "NorthPosts": 22, "NorthPostCaps": 22,
+		"SouthBoardsNear": 504, "SouthBoardsFar": 168, "SouthRails": 44, "SouthPosts": 22, "SouthPostCaps": 22,
 		"WestBoardsNear": 672, "WestBoardsFar": 224, "WestRails": 56, "WestPosts": 27, "WestPostCaps": 27,
 		"EastBoardsNear": 672, "EastBoardsFar": 224, "EastRails": 56, "EastPosts": 27, "EastPostCaps": 27
 	}
@@ -503,8 +503,8 @@ func _run() -> void:
 			_fail("Every fence physics segment must use a valid box collision shape.")
 			return
 	var expected_batches := {
-		"NorthBoardsNear": 504, "NorthBoardsFar": 168, "NorthRails": 66, "NorthPosts": 24, "NorthPostCaps": 24, "NorthTopCaps": 22,
-		"SouthBoardsNear": 504, "SouthBoardsFar": 168, "SouthRails": 66, "SouthPosts": 24, "SouthPostCaps": 24, "SouthTopCaps": 22,
+		"NorthBoardsNear": 504, "NorthBoardsFar": 168, "NorthRails": 66, "NorthPosts": 22, "NorthPostCaps": 22, "NorthTopCaps": 22,
+		"SouthBoardsNear": 504, "SouthBoardsFar": 168, "SouthRails": 66, "SouthPosts": 22, "SouthPostCaps": 22, "SouthTopCaps": 22,
 		"WestBoardsNear": 672, "WestBoardsFar": 224, "WestRails": 84, "WestPosts": 27, "WestPostCaps": 27, "WestTopCaps": 28,
 		"EastBoardsNear": 672, "EastBoardsFar": 224, "EastRails": 84, "EastPosts": 27, "EastPostCaps": 27, "EastTopCaps": 28
 	}
@@ -566,18 +566,16 @@ func _run() -> void:
 					_fail("A visual fence component still occupies the center of the " + gate_side + " gate opening.")
 					return
 
-		# Each opening edge must have its own vertical post and cap at +/-3.819614 m.
+		# Fixed end pillars belong to the active gate scene, never to the fence.
+		# Verify the fence does not also place a post at the gate boundary.
 		for post_suffix in ["Posts", "PostCaps"]:
 			var end_post_batch := perimeter_instance.get_node_or_null(gate_side + post_suffix) as MultiMeshInstance3D
 			var end_post_buffer: PackedFloat32Array = end_post_batch.multimesh.buffer
-			var end_post_count := 0
 			for instance_index in range(end_post_batch.multimesh.instance_count):
 				var post_x := absf(end_post_buffer[instance_index * 12 + 3])
 				if absf(post_x - gate_opening_half_width) < 0.02:
-					end_post_count += 1
-			if end_post_count != 2:
-				_fail("The " + gate_side + " opening is missing one or both dedicated end posts/caps.")
-				return
+					_fail("The " + gate_side + " fence still owns a gate-end pillar; the active gate scene must own it.")
+					return
 
 		# The short transition rails and caps must not project into the passage.
 		for rail_suffix in ["Rails", "TopCaps"]:
