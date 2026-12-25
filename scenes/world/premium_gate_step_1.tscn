@@ -250,8 +250,7 @@ metadata/gate_track_mode = "continuous_extended_floor_track_four_rollers"
 metadata/gate_opening_width_metres = 7.639228
 metadata/gate_default_closed = true
 metadata/gate_interaction_mode = "camera_aimed_within_2_8m"
-metadata/gate_leaf_count = 2
-metadata/gate_visual_design = "solid_graphite_metal_double_leaf_sculpted_twin_scrollwork_diamond_medallion_champagne_and_satin_details"
+metadata/gate_visual_design = "solid_graphite_metal_full_width_single_panel_sculpted_scrollwork_diamond_medallion_champagne_and_satin_details"
 metadata/geometry_only = false
 metadata/textureless = false
 metadata/phase = "step_2_textured_geometry"
@@ -259,8 +258,6 @@ metadata/textures_applied = true
 metadata/material = "premium_metal_pbr_tinted_scene_materials"
 metadata/pbr_maps = "albedo_metallic_normal_roughness_ambient_occlusion_no_displacement"
 metadata/visual_gaps = false
-metadata/gate_motion_mode = "dual_leaf_horizontal_rolling_slide"
-metadata/gate_track_mode = "continuous_floor_track_with_per_leaf_rollers"
 
 [node name="RollingAssembly" type="Node3D" parent="."]
 position = Vector3(0.0, 0.0, 0.50)
