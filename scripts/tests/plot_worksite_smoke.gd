@@ -132,7 +132,7 @@ func _run_test() -> void:
 	if not _check_component_preview(preview_renderer, "FENCE", "Wood", "res://scenes/world/world_plot_fence_geometry.tscn"):
 		return
 	if preview_model_root.get_child_count() != 1 or not bool(preview_renderer.get_meta("preview_uses_world_scene_assets", false)):
-		_fail("The initial Fence preview must instantiate the authored World Wood perimeter asset.")
+		_fail("The initial Fence preview must instantiate an isolated section from the authored World Wood asset.")
 		return
 
 	var scene_source := FileAccess.get_file_as_string(SCENE_PATH)
@@ -396,6 +396,51 @@ func _check_component_preview(
 		return false
 	if not bool(preview_renderer.get_meta("preview_model_loaded", false)):
 		_fail("The preview asset for %s must be instantiated and visible." % component_name)
+		return false
+	if section_name == "FENCE" and not _check_isolated_fence_preview(preview_renderer, component_name):
+		return false
+	return true
+
+
+func _check_isolated_fence_preview(preview_renderer: Control, component_name: String) -> bool:
+	var preview_world := preview_renderer.get_node_or_null("PreviewViewportContainer/PreviewViewport/PreviewWorld") as Node3D
+	var model_root := preview_world.get_node_or_null("PreviewModelRoot") as Node3D if preview_world != null else null
+	var full_plot_ground := preview_world.get_node_or_null("PreviewGroundFullPlot") as MeshInstance3D if preview_world != null else null
+	if model_root == null or full_plot_ground == null:
+		_fail("Fence preview must keep its authored 3D model root and separate ground control.")
+		return false
+	if full_plot_ground.visible or bool(preview_renderer.get_meta("preview_fence_ground_visible", true)):
+		_fail("Fence preview must not display the full plot ground plane.")
+		return false
+	if not bool(preview_renderer.get_meta("preview_fence_isolated", false)) or str(preview_renderer.get_meta("preview_fence_side", "")) != "North" or not is_equal_approx(float(preview_renderer.get_meta("preview_fence_segment_length", 0.0)), 15.0):
+		_fail("Fence preview must isolate one 15-metre World-scene fence run.")
+		return false
+
+	var visible_geometry_count := 0
+	for item in model_root.find_children("*", "MultiMeshInstance3D", true, false):
+		var fence_batch := item as MultiMeshInstance3D
+		if not fence_batch.visible:
+			continue
+		if not fence_batch.name.begins_with("North") or fence_batch.multimesh == null or fence_batch.multimesh.instance_count <= 0 or fence_batch.multimesh.instance_count >= 150:
+			_fail("Fence preview must contain only cropped batches from one side, not full-perimeter batches.")
+			return false
+		visible_geometry_count += 1
+
+	for item in model_root.find_children("*", "MeshInstance3D", true, false):
+		var fence_piece := item as MeshInstance3D
+		if not fence_piece.visible:
+			continue
+		if component_name != "Bricks" or not [ "NorthWallLeft", "NorthBeltLeft", "NorthCopingLeft" ].has(fence_piece.name):
+			_fail("Fence preview must not show plot or unrelated geometry beside the selected fence component.")
+			return false
+		var brick_box := fence_piece.mesh as BoxMesh
+		if brick_box == null or brick_box.size.x > 15.01:
+			_fail("Brick fence preview must crop its wall, belt and coping meshes to the isolated section.")
+			return false
+		visible_geometry_count += 1
+
+	if visible_geometry_count == 0:
+		_fail("Fence preview must show the actual selected fence geometry.")
 		return false
 	return true
 
