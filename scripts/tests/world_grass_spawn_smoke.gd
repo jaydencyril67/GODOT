@@ -116,35 +116,12 @@ func _run() -> void:
 			return
 		var north_gate := plot_fence.get_node_or_null("NorthWoodGate") as Node3D
 		var south_gate := plot_fence.get_node_or_null("SouthWoodGate") as Node3D
-		var north_standard_gate := plot_fence.get_node_or_null("NorthStandardGate") as Node3D
-		var south_standard_gate := plot_fence.get_node_or_null("SouthStandardGate") as Node3D
-		var north_premium_gate := plot_fence.get_node_or_null("NorthPremiumGate") as Node3D
-		var south_premium_gate := plot_fence.get_node_or_null("SouthPremiumGate") as Node3D
-		var north_elite_gate := plot_fence.get_node_or_null("NorthEliteGate") as Node3D
-		var south_elite_gate := plot_fence.get_node_or_null("SouthEliteGate") as Node3D
-		if north_gate == null or south_gate == null:
+		if plot_fence.get_node_or_null("NorthWoodGate") == null or plot_fence.get_node_or_null("SouthWoodGate") == null:
 			_fail("Every plot must have default wooden gates fitted into both north and south openings: " + plot_fence.name)
 			return
-		if north_standard_gate == null or south_standard_gate == null:
-			_fail("Every plot must have authored Standard gate alternatives at both openings: " + plot_fence.name)
-			return
-		if north_premium_gate == null or south_premium_gate == null:
-			_fail("Every plot must have authored Premium gate alternatives at both openings: " + plot_fence.name)
-			return
-		if north_elite_gate == null or south_elite_gate == null:
-			_fail("Every plot must have authored Elite gate alternatives at both openings: " + plot_fence.name)
-			return
-		for inactive_standard_gate in [north_standard_gate, south_standard_gate]:
-			if inactive_standard_gate.visible or bool(inactive_standard_gate.call("is_gate_enabled")) or str(inactive_standard_gate.call("get_interaction_action")) != "":
-				_fail("Standard gates must start visually and physically disabled while Wood remains the World default.")
-				return
-		for inactive_premium_gate in [north_premium_gate, south_premium_gate]:
-			if inactive_premium_gate.visible or bool(inactive_premium_gate.call("is_gate_enabled")) or str(inactive_premium_gate.call("get_interaction_action")) != "":
-				_fail("Premium gates must start visually and physically disabled while Wood remains the World default.")
-				return
-		for inactive_elite_gate in [north_elite_gate, south_elite_gate]:
-			if inactive_elite_gate.visible or bool(inactive_elite_gate.call("is_gate_enabled")) or str(inactive_elite_gate.call("get_interaction_action")) != "":
-				_fail("Elite gates must start visually and physically disabled while Wood remains the World default.")
+		for gate_variant_name in ["NorthStandardGate", "SouthStandardGate", "NorthPremiumGate", "SouthPremiumGate", "NorthEliteGate", "SouthEliteGate"]:
+			if plot_fence.get_node_or_null(gate_variant_name) != null:
+				_fail("A non-default gate was eagerly instantiated in " + plot_fence.name + ": " + gate_variant_name)
 				return
 		for gate_value in [north_gate, south_gate]:
 			var gate := gate_value as Node3D
@@ -163,14 +140,8 @@ func _run() -> void:
 	if gate_count != PLOT_COUNT * 2 or int(world_fences.get_meta("wood_gate_count", 0)) != gate_count:
 		_fail("All thirty plots must retain exactly sixty authored wooden gates.")
 		return
-	if int(world_fences.get_meta("standard_gate_count", 0)) != PLOT_COUNT * 2:
-		_fail("All thirty plots must also retain sixty authored Standard gate alternatives.")
-		return
-	if int(world_fences.get_meta("premium_gate_count", 0)) != PLOT_COUNT * 2:
-		_fail("All thirty plots must also retain sixty authored Premium gate alternatives.")
-		return
-	if int(world_fences.get_meta("elite_gate_count", 0)) != PLOT_COUNT * 2:
-		_fail("All thirty plots must also retain sixty authored Elite gate alternatives.")
+	if int(world_fences.get_meta("standard_gate_count", -1)) != 0 or int(world_fences.get_meta("premium_gate_count", -1)) != 0 or int(world_fences.get_meta("elite_gate_count", -1)) != 0:
+		_fail("Non-default gate variants must not be instantiated until a plot selects them.")
 		return
 	if timber_material == null or timber_material.albedo_texture != expected_wood_material.albedo_texture or timber_material.normal_texture != expected_wood_material.normal_texture or timber_material.roughness_texture != expected_wood_material.roughness_texture or timber_material.ao_texture != expected_wood_material.ao_texture or timber_material.albedo_color != expected_gate_material.albedo_color or timber_material.albedo_color == expected_wood_material.albedo_color:
 		_fail("The wooden gate must use the same four Wood PBR maps with its own darker tint, leaving the fence material unchanged.")
@@ -210,18 +181,18 @@ func _run() -> void:
 
 	var change_button := _world.get_node_or_null("WorldFloorChangeControls/FloorChangePanel/FloorChangeContent/ChangeFloorButton") as Button
 	var first_plot := _world.get_node_or_null("WorldPlots/Plot_01") as Node3D
-	var first_standard_gate := world_fences.get_node_or_null("PlotFence_01/NorthStandardGate") as Node3D
-	var first_south_standard_gate := world_fences.get_node_or_null("PlotFence_01/SouthStandardGate") as Node3D
-	var first_premium_gate := world_fences.get_node_or_null("PlotFence_01/NorthPremiumGate") as Node3D
-	var first_south_premium_gate := world_fences.get_node_or_null("PlotFence_01/SouthPremiumGate") as Node3D
+	var first_standard_gate: Node3D
+	var first_south_standard_gate: Node3D
+	var first_premium_gate: Node3D
+	var first_south_premium_gate: Node3D
 	var second_plot_wood_gate := world_fences.get_node_or_null("PlotFence_02/NorthWoodGate") as Node3D
 	var second_plot_standard_gate := world_fences.get_node_or_null("PlotFence_02/NorthStandardGate") as Node3D
 	var second_plot_premium_gate := world_fences.get_node_or_null("PlotFence_02/NorthPremiumGate") as Node3D
-	var first_elite_gate := world_fences.get_node_or_null("PlotFence_01/NorthEliteGate") as Node3D
-	var first_south_elite_gate := world_fences.get_node_or_null("PlotFence_01/SouthEliteGate") as Node3D
+	var first_elite_gate: Node3D
+	var first_south_elite_gate: Node3D
 	var second_plot_elite_gate := world_fences.get_node_or_null("PlotFence_02/NorthEliteGate") as Node3D
-	if change_button == null or first_plot == null or first_standard_gate == null or first_south_standard_gate == null or first_premium_gate == null or first_south_premium_gate == null or second_plot_wood_gate == null or second_plot_standard_gate == null or second_plot_premium_gate == null or first_elite_gate == null or first_south_elite_gate == null or second_plot_elite_gate == null:
-		_fail("The shared World Change control or Plot 01 Standard gate is missing.")
+	if change_button == null or first_plot == null or second_plot_wood_gate == null or second_plot_standard_gate != null or second_plot_premium_gate != null or second_plot_elite_gate != null:
+		_fail("The default World gate set must contain only Wood on each plot.")
 		return
 	if not bool(_world.call("set_gate_change_mode", "standard_gate")):
 		_fail("The World must accept the selected Standard gate from Plot Worksite.")
@@ -234,6 +205,14 @@ func _run() -> void:
 		_fail("Selecting Standard Gate must arm the shared Change button while the player is inside Plot 01.")
 		return
 	change_button.pressed.emit()
+	if not await _wait_for_world_meta("last_gate_changed_type", "standard_gate"):
+		_fail("Threaded Standard gate loading did not finish for Plot_01.")
+		return
+	first_standard_gate = world_fences.get_node_or_null("PlotFence_01/NorthStandardGate") as Node3D
+	first_south_standard_gate = world_fences.get_node_or_null("PlotFence_01/SouthStandardGate") as Node3D
+	if first_standard_gate == null or first_south_standard_gate == null:
+		_fail("The Standard gate was not fitted on demand to Plot_01.")
+		return
 	var first_wood_gate := world_fences.get_node_or_null("PlotFence_01/NorthWoodGate") as Node3D
 	var first_south_wood_gate := world_fences.get_node_or_null("PlotFence_01/SouthWoodGate") as Node3D
 	if first_standard_gate == null or first_wood_gate == null or first_south_wood_gate == null or not first_standard_gate.visible or first_wood_gate.visible or not first_south_standard_gate.visible or first_south_wood_gate.visible:
@@ -242,8 +221,8 @@ func _run() -> void:
 	if not bool(first_standard_gate.call("is_gate_enabled")) or first_wood_gate.call("is_gate_enabled") or not bool(first_south_standard_gate.call("is_gate_enabled")) or first_south_wood_gate.call("is_gate_enabled"):
 		_fail("Standard gate physics must activate on both sides while both replaced Wood gates are disabled.")
 		return
-	if not second_plot_wood_gate.visible or second_plot_standard_gate.visible:
-		_fail("Changing Plot 01 must leave Plot 02's original Wood gates untouched.")
+	if not second_plot_wood_gate.visible or world_fences.get_node_or_null("PlotFence_02/NorthStandardGate") != null:
+		_fail("Changing Plot 01 must leave Plot 02's original Wood gates untouched and must not load its unused Standard gate.")
 		return
 	if not bool(first_plot.get_meta("gate_finish_changed", false)) or str(first_plot.get_meta("gate_type", "")) != "standard_gate":
 		_fail("The changed plot must record its selected Standard gate finish.")
@@ -267,9 +246,11 @@ func _run() -> void:
 		return
 
 	var premium_scene := load("res://scenes/world/premium_gate_step_1.tscn") as PackedScene
-	if premium_scene == null or str(first_premium_gate.get_meta("gate_type", "")) != "premium":
-		_fail("The Premium gate must be an authored separate gate model.")
+	var premium_probe := premium_scene.instantiate() as Node3D if premium_scene != null else null
+	if premium_probe == null or str(premium_probe.get_meta("gate_type", "")) != "premium":
+		_fail("The Premium gate must remain an authored separate gate model.")
 		return
+	premium_probe.free()
 	if not bool(_world.call("set_gate_change_mode", "premium_gate")):
 		_fail("The World must accept the selected Premium gate from Plot Worksite.")
 		return
@@ -281,6 +262,14 @@ func _run() -> void:
 		_fail("Selecting Premium Gate must arm the shared Change button while the player is inside Plot 01.")
 		return
 	change_button.pressed.emit()
+	if not await _wait_for_world_meta("last_gate_changed_type", "premium_gate"):
+		_fail("Threaded Premium gate loading did not finish for Plot_01.")
+		return
+	first_premium_gate = world_fences.get_node_or_null("PlotFence_01/NorthPremiumGate") as Node3D
+	first_south_premium_gate = world_fences.get_node_or_null("PlotFence_01/SouthPremiumGate") as Node3D
+	if first_premium_gate == null or first_south_premium_gate == null:
+		_fail("The Premium gates were not fitted on demand to Plot_01.")
+		return
 	var first_north_wood_for_premium := world_fences.get_node_or_null("PlotFence_01/NorthWoodGate") as Node3D
 	var first_south_wood_for_premium := world_fences.get_node_or_null("PlotFence_01/SouthWoodGate") as Node3D
 	if not first_premium_gate.visible or not first_south_premium_gate.visible or not bool(first_premium_gate.call("is_gate_enabled")) or not bool(first_south_premium_gate.call("is_gate_enabled")):
@@ -289,8 +278,8 @@ func _run() -> void:
 	if first_north_wood_for_premium.visible or first_south_wood_for_premium.visible or first_standard_gate.visible or first_south_standard_gate.visible:
 		_fail("Applying Premium Gate must disable both Wood and Standard alternatives on the selected plot.")
 		return
-	if second_plot_premium_gate.visible or bool(second_plot_premium_gate.call("is_gate_enabled")):
-		_fail("Changing Plot 01 must leave Plot 02's Premium gate alternatives untouched.")
+	if world_fences.get_node_or_null("PlotFence_02/NorthPremiumGate") != null:
+		_fail("Changing Plot 01 must not load Plot 02's unused Premium gate.")
 		return
 	if str(first_plot.get_meta("gate_type", "")) != "premium_gate" or str(_world.get_meta("last_gate_changed_type", "")) != "premium_gate":
 		_fail("World must record the selected Premium gate on the changed plot.")
@@ -317,9 +306,6 @@ func _run() -> void:
 	if elite_scene == null or elite_source.is_empty() or not elite_source.contains('metadata/phase = "step_2_textured_geometry"') or not elite_source.contains("metadata/textureless = false") or not elite_source.contains("metadata/textures_applied = true") or not elite_source.contains('metadata/gate_primary_material = "glass"') or not elite_source.contains('metadata/gate_accent_material = "metal"') or not elite_source.contains("res://scenes/world/world_glass_fence_material.tres") or not elite_source.contains("res://Textures/Metal/Albedo.jpg"):
 		_fail("Elite must load as the textured Stage 2 smoked-glass primary gate with metal PBR accents.")
 		return
-	if str(first_elite_gate.get_meta("gate_type", "")) != "elite":
-		_fail("The authored Elite gate alternative must expose its Elite gate identity.")
-		return
 	if not bool(_world.call("set_gate_change_mode", "elite_gate")):
 		_fail("The World must accept the selected Elite gate from Plot Worksite.")
 		return
@@ -331,14 +317,22 @@ func _run() -> void:
 		_fail("Selecting Elite Gate must arm the shared Change button while the player is inside Plot 01.")
 		return
 	change_button.pressed.emit()
+	if not await _wait_for_world_meta("last_gate_changed_type", "elite_gate"):
+		_fail("Threaded Elite gate loading did not finish for Plot_01.")
+		return
+	first_elite_gate = world_fences.get_node_or_null("PlotFence_01/NorthEliteGate") as Node3D
+	first_south_elite_gate = world_fences.get_node_or_null("PlotFence_01/SouthEliteGate") as Node3D
+	if first_elite_gate == null or first_south_elite_gate == null or str(first_elite_gate.get_meta("gate_type", "")) != "elite":
+		_fail("The authored Elite gates were not fitted on demand with their identity preserved.")
+		return
 	if not first_elite_gate.visible or not first_south_elite_gate.visible or not bool(first_elite_gate.call("is_gate_enabled")) or not bool(first_south_elite_gate.call("is_gate_enabled")):
 		_fail("Applying Elite Gate must activate both openings on the selected plot.")
 		return
 	if first_wood_gate.visible or first_south_wood_gate.visible or first_standard_gate.visible or first_south_standard_gate.visible or first_premium_gate.visible or first_south_premium_gate.visible:
 		_fail("Applying Elite Gate must disable Wood, Standard and Premium alternatives on both openings.")
 		return
-	if second_plot_elite_gate.visible or bool(second_plot_elite_gate.call("is_gate_enabled")):
-		_fail("Changing Plot 01 must leave Plot 02 Elite gate alternatives untouched.")
+	if world_fences.get_node_or_null("PlotFence_02/NorthEliteGate") != null:
+		_fail("Changing Plot 01 must not load Plot 02's unused Elite gate.")
 		return
 	if str(first_plot.get_meta("gate_type", "")) != "elite_gate" or str(_world.get_meta("last_gate_changed_type", "")) != "elite_gate":
 		_fail("World must record the selected Elite gate on the changed plot.")
@@ -426,8 +420,18 @@ func _run() -> void:
 		_fail("An old full-field grass or legacy ground node remains.")
 		return
 
-	print("WORLD_GRASS_SPAWN_SMOKE_TEST: PASS (30 authored grass plots, 60 default Wood gates and 60 inactive Standard, Premium and Elite alternatives, one-plot Wood/Standard/Premium/Elite switching, contextual Wood/Standard/Premium/Elite open/close interaction, textured timber fence perimeters, current Grass PBR maps, 13 asphalt corridors, 41 road segments, 24-metre roads, 50-hectare floor collision)")
+	print("WORLD_GRASS_SPAWN_SMOKE_TEST: PASS (30 authored grass plots, 60 default Wood gates and Standard, Premium and Elite gates loaded only when selected, one-plot Wood/Standard/Premium/Elite switching, contextual Wood/Standard/Premium/Elite open/close interaction, textured timber fence perimeters, current Grass PBR maps, 13 asphalt corridors, 41 road segments, 24-metre roads, 50-hectare floor collision)")
 	_finish(0)
+
+
+
+func _wait_for_world_meta(meta_name: String, expected_value: String, max_frames: int = 600) -> bool:
+	for _frame_index in range(max_frames):
+		if str(_world.get_meta(meta_name, "")) == expected_value:
+			return true
+		await process_frame
+	return str(_world.get_meta(meta_name, "")) == expected_value
+
 
 
 func _fail(reason: String) -> void:
