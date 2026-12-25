@@ -424,11 +424,11 @@ func _run_smoke_test() -> void:
 	var plot_two_metal_fence := plot_two_fence.get_node_or_null("MetalFence") as Node3D if plot_two_fence != null else null
 	var plot_two_glass_fence := plot_two_fence.get_node_or_null("GlassFence") as Node3D if plot_two_fence != null else null
 	var plot_two_wood_physics := plot_two_fence.get_node_or_null("FencePhysics") as StaticBody3D if plot_two_fence != null else null
-	var plot_two_brick_physics := plot_two_brick_fence.get_node_or_null("FencePhysics") as StaticBody3D if plot_two_brick_fence != null else null
-	var plot_two_metal_physics := plot_two_metal_fence.get_node_or_null("FencePhysics") as StaticBody3D if plot_two_metal_fence != null else null
-	var plot_two_glass_physics := plot_two_glass_fence.get_node_or_null("FencePhysics") as StaticBody3D if plot_two_glass_fence != null else null
-	if plot_two_fence == null or plot_two_brick_fence == null or plot_two_metal_fence == null or plot_two_glass_fence == null or plot_two_wood_physics == null or plot_two_brick_physics == null or plot_two_metal_physics == null or plot_two_glass_physics == null:
-		_fail("Plot_02 must have its authored Wood, Brick, Metal and Glass fence options.")
+	var plot_two_brick_physics: StaticBody3D
+	var plot_two_metal_physics: StaticBody3D
+	var plot_two_glass_physics: StaticBody3D
+	if plot_two_fence == null or plot_two_wood_physics == null or plot_two_brick_fence != null or plot_two_metal_fence != null or plot_two_glass_fence != null:
+		_fail("Plot_02 must start with its default Wood fence only; alternate fences must not be eagerly loaded.")
 		return
 	if not bool(_world.call("set_fence_change_mode", "brick_fence")) or not floor_controls.visible or not floor_panel.visible or floor_label.text != "BRICK FENCE":
 		_fail("Selecting Bricks must reveal the shared World Change control with the Brick Fence label.")
@@ -437,6 +437,14 @@ func _run_smoke_test() -> void:
 		_fail("The Brick fence Change button must enable while the player is inside Plot_02.")
 		return
 	change_floor_button.pressed.emit()
+	if not await _wait_for_world_meta("last_fence_changed_type", "brick_fence"):
+		_fail("Threaded Brick fence loading did not finish for Plot_02.")
+		return
+	plot_two_brick_fence = plot_two_fence.get_node_or_null("BrickFence") as Node3D
+	plot_two_brick_physics = plot_two_brick_fence.get_node_or_null("FencePhysics") as StaticBody3D if plot_two_brick_fence != null else null
+	if plot_two_brick_fence == null or plot_two_brick_physics == null:
+		_fail("The Brick fence was not created on demand for the selected plot.")
+		return
 	var brick_visuals := plot_two_brick_fence.find_children("*", "GeometryInstance3D", true, false)
 	var plot_two_north_gate := plot_two_fence.get_node_or_null("NorthWoodGate") as Node3D
 	var plot_two_south_gate := plot_two_fence.get_node_or_null("SouthWoodGate") as Node3D
@@ -473,6 +481,14 @@ func _run_smoke_test() -> void:
 		_fail("Selecting Metal must arm the existing one-plot Change workflow.")
 		return
 	change_floor_button.pressed.emit()
+	if not await _wait_for_world_meta("last_fence_changed_type", "metal_fence"):
+		_fail("Threaded Metal fence loading did not finish for Plot_02.")
+		return
+	plot_two_metal_fence = plot_two_fence.get_node_or_null("MetalFence") as Node3D
+	plot_two_metal_physics = plot_two_metal_fence.get_node_or_null("FencePhysics") as StaticBody3D if plot_two_metal_fence != null else null
+	if plot_two_metal_fence == null or plot_two_metal_physics == null:
+		_fail("The Metal fence was not created on demand for the selected plot.")
+		return
 	if not plot_two_metal_fence.visible or plot_two_brick_fence.visible or plot_two_wood_physics.collision_layer != 0 or plot_two_brick_physics.collision_layer != 0 or plot_two_metal_physics.collision_layer != 1 or str(plot_two_fence.get_meta("active_fence_type", "")) != "metal_fence":
 		_fail("Changing Plot_02 to Metal must show square steel bars and activate only Metal collision.")
 		return
@@ -485,6 +501,14 @@ func _run_smoke_test() -> void:
 		_fail("Selecting Glass must arm the existing one-plot Change workflow.")
 		return
 	change_floor_button.pressed.emit()
+	if not await _wait_for_world_meta("last_fence_changed_type", "glass_fence"):
+		_fail("Threaded Glass fence loading did not finish for Plot_02.")
+		return
+	plot_two_glass_fence = plot_two_fence.get_node_or_null("GlassFence") as Node3D
+	plot_two_glass_physics = plot_two_glass_fence.get_node_or_null("FencePhysics") as StaticBody3D if plot_two_glass_fence != null else null
+	if plot_two_glass_fence == null or plot_two_glass_physics == null:
+		_fail("The Glass fence was not created on demand for the selected plot.")
+		return
 	var glass_visuals := plot_two_glass_fence.find_children("*", "GeometryInstance3D", true, false)
 	if not plot_two_glass_fence.visible or glass_visuals.is_empty() or plot_two_glass_physics.collision_layer != 1 or plot_two_glass_physics.collision_mask != 1 or plot_two_wood_physics.collision_layer != 0 or plot_two_brick_physics.collision_layer != 0 or plot_two_metal_physics.collision_layer != 0 or str(plot_two_fence.get_meta("active_fence_type", "")) != "glass_fence":
 		_fail("Changing Plot_02 to Glass must show its authored geometry and activate only Glass collision.")
@@ -520,17 +544,14 @@ func _run_smoke_test() -> void:
 	var plot_three_metal_fence := plot_three_fence.get_node_or_null("MetalFence") as Node3D if plot_three_fence != null else null
 	var plot_three_glass_fence := plot_three_fence.get_node_or_null("GlassFence") as Node3D if plot_three_fence != null else null
 	var plot_three_wood_physics := plot_three_fence.get_node_or_null("FencePhysics") as StaticBody3D if plot_three_fence != null else null
-	var plot_three_brick_physics := plot_three_brick_fence.get_node_or_null("FencePhysics") as StaticBody3D if plot_three_brick_fence != null else null
-	var plot_three_metal_physics := plot_three_metal_fence.get_node_or_null("FencePhysics") as StaticBody3D if plot_three_metal_fence != null else null
-	var plot_three_glass_physics := plot_three_glass_fence.get_node_or_null("FencePhysics") as StaticBody3D if plot_three_glass_fence != null else null
-	if plot_three_fence == null or plot_three_brick_fence == null or plot_three_metal_fence == null or plot_three_glass_fence == null or plot_three_wood_physics == null or plot_three_brick_physics == null or plot_three_metal_physics == null or plot_three_glass_physics == null:
-		_fail("Plot_03 must have its own independent Wood, Brick, Metal and Glass fence assembly.")
+	if plot_three_fence == null or plot_three_wood_physics == null or plot_three_brick_fence != null or plot_three_metal_fence != null or plot_three_glass_fence != null:
+		_fail("Plot_03 must start with only its default Wood fence loaded.")
 		return
 	if not bool(_world.call("set_fence_change_mode", "wood_fence")) or floor_label.text != "WOOD FENCE" or change_floor_button.disabled:
 		_fail("Selecting Wood must arm the World Change control while inside Plot_03.")
 		return
 	change_floor_button.pressed.emit()
-	if plot_three_brick_fence.visible or plot_three_wood_physics.collision_layer != 1 or plot_three_brick_physics.collision_layer != 0 or str(plot_three_fence.get_meta("active_fence_type", "")) != "wood_fence":
+	if plot_three_fence.get_node_or_null("BrickFence") != null or plot_three_wood_physics.collision_layer != 1 or str(plot_three_fence.get_meta("active_fence_type", "")) != "wood_fence":
 		_fail("Changing Plot_03 to Wood must restore its wooden perimeter and disable Brick collision.")
 		return
 	if str(plot_two_fence.get_meta("active_fence_type", "")) != "glass_fence" or not plot_two_glass_fence.visible or plot_two_glass_physics.collision_layer != 1 or floor_controls.visible or floor_panel.visible or not str(_world.get("_selected_fence_type_id")).is_empty():
@@ -544,8 +565,8 @@ func _run_smoke_test() -> void:
 	var plot_three_north_standard_gate := plot_three_fence.get_node_or_null("NorthStandardGate") as Node3D if plot_three_fence != null else null
 	var plot_three_south_standard_gate := plot_three_fence.get_node_or_null("SouthStandardGate") as Node3D if plot_three_fence != null else null
 	var plot_two_north_wood_gate := plot_two_fence.get_node_or_null("NorthWoodGate") as Node3D if plot_two_fence != null else null
-	if plot_three_north_wood_gate == null or plot_three_south_wood_gate == null or plot_three_north_standard_gate == null or plot_three_south_standard_gate == null or plot_two_north_wood_gate == null:
-		_fail("Plot_03 must contain both authored gate options on both openings, and Plot_02 must retain its own Wood gate.")
+	if plot_three_north_wood_gate == null or plot_three_south_wood_gate == null or plot_three_north_standard_gate != null or plot_three_south_standard_gate != null or plot_two_north_wood_gate == null:
+		_fail("World must load only Plot_03 Wood gates by default and keep Plot_02's independent Wood gate.")
 		return
 
 	if not bool(_world.call("set_gate_change_mode", "wood_gate")) or not floor_controls.visible or not floor_panel.visible or floor_label.text != "WOOD GATE":
@@ -586,6 +607,14 @@ func _run_smoke_test() -> void:
 		_fail("Selecting Standard Gate must arm the shared Change control inside Plot_03.")
 		return
 	change_floor_button.pressed.emit()
+	if not await _wait_for_world_meta("last_gate_changed_type", "standard_gate"):
+		_fail("Threaded Standard gate loading did not finish for Plot_03.")
+		return
+	plot_three_north_standard_gate = plot_three_fence.get_node_or_null("NorthStandardGate") as Node3D
+	plot_three_south_standard_gate = plot_three_fence.get_node_or_null("SouthStandardGate") as Node3D
+	if plot_three_north_standard_gate == null or plot_three_south_standard_gate == null:
+		_fail("The Standard gates were not fitted on demand to Plot_03.")
+		return
 	if plot_three_north_wood_gate.visible or plot_three_south_wood_gate.visible or not plot_three_north_standard_gate.visible or not plot_three_south_standard_gate.visible:
 		_fail("Changing Plot_03 to Standard must show both Standard gates and hide both Wood gates.")
 		return
@@ -608,6 +637,16 @@ func _run_smoke_test() -> void:
 
 	print("WORLD_RUNTIME_STARTUP_SMOKE_TEST: PASS (World loaded; active first-person camera; phone; 30 plots; street traversal; isolated Concrete and Interlock floor changes; one-plot Wood, Brick, Metal and Glass fence changes)")
 	call_deferred("_cleanup_and_exit", 0)
+
+
+
+func _wait_for_world_meta(meta_name: String, expected_value: String, max_frames: int = 600) -> bool:
+	for _frame_index in range(max_frames):
+		if str(_world.get_meta(meta_name, "")) == expected_value:
+			return true
+		await process_frame
+	return str(_world.get_meta(meta_name, "")) == expected_value
+
 
 
 func _fail(reason: String) -> void:
