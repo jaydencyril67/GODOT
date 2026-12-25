@@ -9,10 +9,9 @@
 [ext_resource type="Texture2D" path="res://Textures/Metal/Ao.jpg" id="10_metal_ao"]
 
 [sub_resource type="StandardMaterial3D" id="EliteGraphite"]
-resource_name = "EliteWarmGoldStructure"
-albedo_color = Color(0.94, 0.63, 0.20, 1)
+albedo_color = Color(0.64, 0.71, 0.79, 1)
 albedo_texture = ExtResource("6_metal_albedo")
-metallic = 0.62
+metallic = 0.96
 metallic_texture = ExtResource("7_metal_metallic")
 metallic_texture_channel = 4
 roughness = 0.30
@@ -27,10 +26,9 @@ heightmap_enabled = false
 uv1_scale = Vector3(2.0, 2.0, 2.0)
 
 [sub_resource type="StandardMaterial3D" id="EliteSatinMetal"]
-resource_name = "EliteBrightChampagneGold"
-albedo_color = Color(1.0, 0.72, 0.30, 1)
+albedo_color = Color(0.88, 0.73, 0.52, 1)
 albedo_texture = ExtResource("6_metal_albedo")
-metallic = 0.58
+metallic = 0.94
 metallic_texture = ExtResource("7_metal_metallic")
 metallic_texture_channel = 4
 roughness = 0.25
@@ -45,10 +43,9 @@ heightmap_enabled = false
 uv1_scale = Vector3(2.0, 2.0, 2.0)
 
 [sub_resource type="StandardMaterial3D" id="EliteBrushedSteel"]
-resource_name = "ElitePaleGoldEdge"
-albedo_color = Color(1.0, 0.88, 0.56, 1)
+albedo_color = Color(0.82, 0.87, 0.93, 1)
 albedo_texture = ExtResource("6_metal_albedo")
-metallic = 0.52
+metallic = 0.98
 metallic_texture = ExtResource("7_metal_metallic")
 metallic_texture_channel = 4
 roughness = 0.22
