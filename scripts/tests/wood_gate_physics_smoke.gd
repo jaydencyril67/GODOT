@@ -395,7 +395,13 @@ func _run() -> void:
 	var premium_track_bed := (premium_assembly.get_node("RollerTrackBase") as MeshInstance3D).mesh as BoxMesh
 	var premium_running_rail := (premium_assembly.get_node("RollerRunningRail") as MeshInstance3D).mesh as CylinderMesh
 	if premium_roller_pivots.size() != 4 or premium_roller_wheels.size() != 4 or premium_entry_rails.size() != 48 or premium_track_bed == null or not is_equal_approx(premium_track_bed.size.z, 0.32) or premium_running_rail == null or not is_equal_approx(premium_running_rail.top_radius, 0.025):
-		_fail("Premium's single panel must ride on four authored rollers spaced across its full width.")
+		_fail("Premium's single panel must ride on four authored rollers spaced across its narrow sculpted track.")
+		return
+	for roller_pivot_value in premium_roller_pivots:
+		var roller_pivot := roller_pivot_value as Node3D
+		if not is_equal_approx(roller_pivot.global_position.z, 0.31):
+			_fail("Premium's mirrored roller groups must share the same aligned running-rail lane.")
+			return
 		return
 	if premium_panel.get_node_or_null("CentralStructuralStile") == null or premium_panel.get_node_or_null("CentralSpineTrim") == null:
 		_fail("Premium's single panel must retain a finished central reinforcement without a two-leaf meeting seam.")
@@ -420,7 +426,7 @@ func _run() -> void:
 	var premium_closed_position := premium_panel.position
 	var premium_roller_target_angle := 7.639228 / 0.085
 	premium_gate.call("_apply_gate_travel_distance", 0.30)
-	if premium_panel.position.distance_to(premium_closed_position + Vector3(0.30, 0.0, 0.25)) > 0.02:
+	if premium_panel.position.distance_to(premium_closed_position + Vector3(0.30, 0.0, 0.4375)) > 0.02:
 		_fail("Premium's lead-in rail must curve smoothly from the fence boundary toward the parallel clearance lane before the long slide.")
 		return
 	premium_gate.call("set_gate_open", false, false)
@@ -539,6 +545,11 @@ func _run() -> void:
 		if leaf.find_children("RollerPivot_*", "Node3D", true, false).size() != 2 or leaf.find_children("RollerWheel", "MeshInstance3D", true, false).size() != 2:
 			_fail("Each Elite leaf must have two authored rolling-wheel assemblies.")
 			return
+		for roller_pivot_value in leaf.find_children("RollerPivot_*", "Node3D", true, false):
+			var roller_pivot := roller_pivot_value as Node3D
+			if not is_equal_approx(roller_pivot.global_position.z, 0.31):
+				_fail("Both Elite leaves must place their rollers on the same running-rail lane despite the mirrored right leaf.")
+				return
 		var leaf_collision := leaf.get_node_or_null("LeafCollision") as CollisionShape3D
 		var leaf_box := leaf_collision.shape as BoxShape3D if leaf_collision != null else null
 		if leaf_box == null or leaf_box.size != Vector3(3.82, 1.86, 0.18):
@@ -568,7 +579,7 @@ func _run() -> void:
 	var elite_left_closed := elite_left.position
 	var elite_right_closed := elite_right.position
 	elite_gate.call("_apply_gate_travel_distance", 0.30)
-	if elite_left.position.distance_to(elite_left_closed + Vector3(-0.30, 0.0, 0.25)) > 0.02 or elite_right.position.distance_to(elite_right_closed + Vector3(0.30, 0.0, 0.25)) > 0.02:
+	if elite_left.position.distance_to(elite_left_closed + Vector3(-0.30, 0.0, 0.4375)) > 0.02 or elite_right.position.distance_to(elite_right_closed + Vector3(0.30, 0.0, 0.4375)) > 0.02:
 		_fail("Elite's paired lead-in rails must curve both leaves from the boundary plane into the shared clearance lane symmetrically.")
 		return
 	elite_gate.call("set_gate_open", false, false)
