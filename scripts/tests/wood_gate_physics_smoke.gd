@@ -323,12 +323,12 @@ func _run() -> void:
 		if not FileAccess.file_exists(texture_path) or load(texture_path) == null:
 			_fail("A Premium gate Metal PBR texture is missing or failed to import: " + texture_path)
 			return
-	if str(premium_gate.get_meta("gate_type", "")) != "premium" or bool(premium_gate.get_meta("geometry_only", true)) or bool(premium_gate.get_meta("textureless", true)) or str(premium_gate.get_meta("phase", "")) != "step_2_textured_geometry" or not bool(premium_gate.get_meta("textures_applied", false)) or str(premium_gate.get_meta("pbr_maps", "")) != "albedo_metallic_normal_roughness_ambient_occlusion_no_displacement" or str(premium_gate.get_meta("gate_motion_mode", "")) != "single_panel_horizontal_rolling_slide_with_curved_entry" or str(premium_gate.get_meta("gate_track_mode", "")) != "curved_entry_transition_to_parallel_clearance_lane_four_rollers":
+	if str(premium_gate.get_meta("gate_type", "")) != "premium" or bool(premium_gate.get_meta("geometry_only", true)) or bool(premium_gate.get_meta("textureless", true)) or str(premium_gate.get_meta("phase", "")) != "step_2_textured_geometry" or not bool(premium_gate.get_meta("textures_applied", false)) or str(premium_gate.get_meta("pbr_maps", "")) != "albedo_metallic_normal_roughness_ambient_occlusion_no_displacement" or str(premium_gate.get_meta("gate_motion_mode", "")) != "single_panel_horizontal_rolling_slide_with_curved_entry" or str(premium_gate.get_meta("gate_track_mode", "")) != "scripted_curved_entry_to_parallel_clearance_lane_no_visible_rails":
 		_fail("Premium must identify itself as a textured Stage 2 single-panel metal rolling gate.")
 		return
 	var premium_geometry := premium_gate.find_children("*", "GeometryInstance3D", true, false)
-	if premium_geometry.size() < 48 or premium_gate.get_node_or_null("RollingAssembly/RollerTrackBase") == null or premium_gate.get_node_or_null("RollingAssembly/RollerTrackGuide") == null or premium_gate.get_node_or_null("RollingAssembly/RollerTrackGuideBack") == null:
-		_fail("Premium must retain a detailed authored geometry assembly on one continuous solid panel and its full-width roller track.")
+	if premium_geometry.size() < 48 or premium_assembly.get_node_or_null("RollerTrackBase") != null or premium_assembly.get_node_or_null("RollerTrackGuide") != null or premium_assembly.get_node_or_null("RollerTrackGuideBack") != null or premium_assembly.get_node_or_null("RollerRunningRail") != null or premium_assembly.find_children("PremiumEntryRail_*", "MeshInstance3D", true, false).size() != 0:
+		_fail("Premium must keep its detailed authored gate geometry while containing no visible guide, running or curved-entry rails.")
 		return
 	var premium_colour_variants: Array[Color] = []
 	var has_box_mesh := false
@@ -391,16 +391,13 @@ func _run() -> void:
 		return
 	var premium_roller_pivots := premium_panel.find_children("RollerPivot_*", "Node3D", true, false)
 	var premium_roller_wheels := premium_panel.find_children("RollerWheel", "MeshInstance3D", true, false)
-	var premium_entry_rails := premium_assembly.find_children("PremiumEntryRail_*", "MeshInstance3D", true, false)
-	var premium_track_bed := (premium_assembly.get_node("RollerTrackBase") as MeshInstance3D).mesh as BoxMesh
-	var premium_running_rail := (premium_assembly.get_node("RollerRunningRail") as MeshInstance3D).mesh as CylinderMesh
-	if premium_roller_pivots.size() != 4 or premium_roller_wheels.size() != 4 or premium_entry_rails.size() != 48 or premium_track_bed == null or not is_equal_approx(premium_track_bed.size.z, 0.32) or premium_running_rail == null or not is_equal_approx(premium_running_rail.top_radius, 0.025):
-		_fail("Premium's single panel must ride on four authored rollers spaced across its narrow sculpted track.")
+	if premium_roller_pivots.size() != 4 or premium_roller_wheels.size() != 4:
+		_fail("Premium must retain its four concealed carriage rollers while all visible track and entry rails remain removed.")
 		return
 	for roller_pivot_value in premium_roller_pivots:
 		var roller_pivot := roller_pivot_value as Node3D
 		if not is_equal_approx(roller_pivot.global_position.z, 0.31):
-			_fail("Premium's mirrored roller groups must share the same aligned running-rail lane.")
+			_fail("Premium's mirrored carriage rollers must remain aligned with the moving panel.")
 			return
 	if premium_panel.get_node_or_null("CentralStructuralStile") == null or premium_panel.get_node_or_null("CentralSpineTrim") == null:
 		_fail("Premium's single panel must retain a finished central reinforcement without a two-leaf meeting seam.")
@@ -429,14 +426,14 @@ func _run() -> void:
 	await physics_frame
 	var premium_midpoint_expected := premium_closed_position + Vector3(0.30, 0.0, 0.4375)
 	if premium_panel.position.distance_to(premium_midpoint_expected) > 0.02:
-		_fail("Premium's lead-in midpoint mismatch. Actual: %s Expected: %s" % [premium_panel.position, premium_midpoint_expected])
+		_fail("Premium's scripted curved-entry midpoint mismatch. Actual: %s Expected: %s" % [premium_panel.position, premium_midpoint_expected])
 		return
 	premium_gate.call("set_gate_open", false, false)
 	premium_gate.call("set_gate_open", true, false)
 	await process_frame
 	await physics_frame
 	if premium_panel.position.distance_to(premium_closed_position + Vector3(7.639228, 0.0, 0.50)) > 0.02 or not is_equal_approx(premium_assembly.position.z, 0.50) or not is_equal_approx(premium_panel.global_position.z, 0.50):
-		_fail("Premium must finish opening on the 0.50 m parallel clearance lane after following its curved entry rail.")
+		_fail("Premium must finish opening on the 0.50 m parallel clearance lane after following its scripted curved lead-in without visible rails.")
 		return
 	if premium_panel.rotation.distance_to(Vector3.ZERO) > 0.02:
 		_fail("Premium's single rolling panel must keep a fixed orientation without swinging or rotating.")
@@ -476,15 +473,12 @@ func _run() -> void:
 		if not FileAccess.file_exists(texture_path) or load(texture_path) == null:
 			_fail("An Elite gate Glass or Metal PBR texture is missing or failed to import: " + texture_path)
 			return
-	if str(elite_gate.get_meta("gate_type", "")) != "elite" or str(elite_gate.get_meta("gate_geometry_stage", "")) != "step_2_textured_geometry" or bool(elite_gate.get_meta("geometry_only", true)) or bool(elite_gate.get_meta("textureless", true)) or not bool(elite_gate.get_meta("textures_applied", false)) or str(elite_gate.get_meta("gate_motion_mode", "")) != "dual_leaf_horizontal_rolling_slide_with_curved_entry" or str(elite_gate.get_meta("gate_track_mode", "")) != "curved_entry_transition_to_parallel_clearance_lane_per_leaf_rollers" or str(elite_gate.get_meta("gate_primary_material", "")) != "glass" or str(elite_gate.get_meta("gate_accent_material", "")) != "metal":
+	if str(elite_gate.get_meta("gate_type", "")) != "elite" or str(elite_gate.get_meta("gate_geometry_stage", "")) != "step_2_textured_geometry" or bool(elite_gate.get_meta("geometry_only", true)) or bool(elite_gate.get_meta("textureless", true)) or not bool(elite_gate.get_meta("textures_applied", false)) or str(elite_gate.get_meta("gate_motion_mode", "")) != "dual_leaf_horizontal_rolling_slide_with_curved_entry" or str(elite_gate.get_meta("gate_track_mode", "")) != "scripted_curved_entry_to_parallel_clearance_lane_no_visible_rails" or str(elite_gate.get_meta("gate_primary_material", "")) != "glass" or str(elite_gate.get_meta("gate_accent_material", "")) != "metal":
 		_fail("Elite must identify itself as a textured smoked-glass rolling gate with metal detail finishes.")
 		return
 	var elite_geometry := elite_gate.find_children("*", "GeometryInstance3D", true, false)
-	var elite_entry_rails := elite_assembly.find_children("EliteEntryRail_*", "MeshInstance3D", true, false)
-	var elite_track_bed := (elite_assembly.get_node("RollerTrackBase") as MeshInstance3D).mesh as BoxMesh
-	var elite_running_rail := (elite_assembly.get_node("RollerRunningRail") as MeshInstance3D).mesh as CylinderMesh
-	if elite_geometry.size() < 130 or elite_entry_rails.size() != 48 or elite_track_bed == null or not is_equal_approx(elite_track_bed.size.z, 0.32) or elite_running_rail == null or not is_equal_approx(elite_running_rail.top_radius, 0.025) or elite_gate.get_node_or_null("RollingAssembly/RollerTrackGuide") == null or elite_gate.get_node_or_null("RollingAssembly/RollerTrackGuideBack") == null:
-		_fail("Elite must retain a dense, scene-authored architectural assembly across both glass leaves and the roller tracks.")
+	if elite_geometry.size() < 130 or elite_assembly.get_node_or_null("RollerTrackBase") != null or elite_assembly.get_node_or_null("RollerTrackGuide") != null or elite_assembly.get_node_or_null("RollerTrackGuideBack") != null or elite_assembly.get_node_or_null("RollerRunningRail") != null or elite_assembly.find_children("EliteEntryRail_*", "MeshInstance3D", true, false).size() != 0:
+		_fail("Elite must retain its dense glass-and-metal gate assembly with all visible guide, running and curved-entry rails removed.")
 		return
 	var elite_has_box := false
 	var elite_has_cylinder := false
@@ -550,7 +544,7 @@ func _run() -> void:
 		for roller_pivot_value in leaf.find_children("RollerPivot_*", "Node3D", true, false):
 			var roller_pivot := roller_pivot_value as Node3D
 			if not is_equal_approx(roller_pivot.global_position.z, 0.31):
-				_fail("Both Elite leaves must place their rollers on the same running-rail lane despite the mirrored right leaf.")
+				_fail("Both Elite leaves must keep their concealed carriage rollers aligned despite the mirrored right leaf.")
 				return
 		var leaf_collision := leaf.get_node_or_null("LeafCollision") as CollisionShape3D
 		var leaf_box := leaf_collision.shape as BoxShape3D if leaf_collision != null else null
@@ -593,7 +587,7 @@ func _run() -> void:
 	await process_frame
 	await physics_frame
 	if elite_left.position.distance_to(elite_left_closed + Vector3(-3.82, 0.0, 0.50)) > 0.02 or elite_right.position.distance_to(elite_right_closed + Vector3(3.82, 0.0, 0.50)) > 0.02 or not is_equal_approx(elite_assembly.position.z, 0.50) or not is_equal_approx(elite_left.global_position.z, 0.50) or not is_equal_approx(elite_right.global_position.z, 0.50):
-		_fail("Elite must finish opening both leaves on the same 0.50 m parallel clearance lane after their curved lead-ins.")
+		_fail("Elite must finish opening both leaves on the same 0.50 m parallel clearance lane after their scripted curved lead-ins without visible rails.")
 		return
 	if elite_left.quaternion.angle_to(Quaternion(Vector3.UP, 0.0)) > 0.02 or elite_right.quaternion.angle_to(Quaternion(Vector3.UP, PI)) > 0.02:
 		_fail("Elite leaves must keep their fixed facing and never rotate like swing doors.")
@@ -605,7 +599,7 @@ func _run() -> void:
 		_fail("Elite must return both leaves to their exact closed track positions.")
 		return
 
-	print("WOOD_GATE_PHYSICS_SMOKE_TEST: PASS (Wood and Standard regression, textured Premium metal gate plus glass-primary Elite gate, boundary-flush closed poses, curved lead-ins, narrow sculpted rails, solid panels and physics)")
+	print("WOOD_GATE_PHYSICS_SMOKE_TEST: PASS (Wood and Standard regression, textured Premium metal gate plus glass-primary Elite gate, boundary-flush closed poses, scripted curved lead-ins without visible rails, solid panels and physics)")
 	quit(0)
 
 
