@@ -652,21 +652,42 @@ func _run() -> void:
 		var glass_fence := fence_plot.get_node_or_null("GlassFence") as Node3D
 		var fence_batches: Array[Node] = []
 		var standard_gate_batches: Array[Node] = []
+		var premium_gate_batches: Array[Node] = []
+		var elite_gate_batches: Array[Node] = []
 		for batch_value in fence_plot.find_children("*", "MultiMeshInstance3D", true, false):
-			if str(batch_value.get_path()).contains("StandardGate"):
+			var batch_path := str(batch_value.get_path())
+			if batch_path.contains("StandardGate"):
 				standard_gate_batches.append(batch_value)
+			elif batch_path.contains("PremiumGate"):
+				premium_gate_batches.append(batch_value)
+			elif batch_path.contains("EliteGate"):
+				elite_gate_batches.append(batch_value)
 			else:
 				fence_batches.append(batch_value)
 		if fence_batches.size() != 65:
-			_fail("Each four-option fence assembly must retain 24 Wood, eight Brick, 20 Metal and 13 Glass side/LOD batches.")
+			_fail("Each four-option fence assembly must retain 24 Wood, eight Brick, 20 Metal and 13 Glass side/LOD batches, excluding all gate assemblies.")
 			return
 		if standard_gate_batches.size() != 8:
 			_fail("Each plot must keep the eight Standard gate bar/finial MultiMesh batches separate from fence LOD accounting.")
 			return
+		if premium_gate_batches.size() != 20:
+			_fail("Each plot must keep all twenty Premium sculpted scroll and detail MultiMesh batches separate from fence LOD accounting.")
+			return
+		if not elite_gate_batches.is_empty():
+			_fail("Elite Stage 1 must keep its authored mesh-instance sculpted geometry separate from fence and gate MultiMesh batching.")
+			return
 		for gate_side in ["North", "South"]:
 			var standard_gate := fence_plot.get_node_or_null(gate_side + "StandardGate") as Node3D
+			var premium_gate := fence_plot.get_node_or_null(gate_side + "PremiumGate") as Node3D
+			var elite_gate := fence_plot.get_node_or_null(gate_side + "EliteGate") as Node3D
 			if standard_gate == null or standard_gate.visible or bool(standard_gate.call("is_gate_enabled")):
 				_fail("Standard gate geometry must exist on both openings but remain inactive beside the default Wood gates.")
+				return
+			if premium_gate == null or premium_gate.visible or bool(premium_gate.call("is_gate_enabled")):
+				_fail("Premium gate geometry must exist on both openings but remain inactive beside the default Wood gates.")
+				return
+			if elite_gate == null or elite_gate.visible or bool(elite_gate.call("is_gate_enabled")):
+				_fail("Elite gate geometry must exist on both openings but remain inactive beside the default Wood gates.")
 				return
 		var brick_fence := fence_plot.get_node_or_null("BrickFence") as Node3D
 		var brick_fence_physics := brick_fence.get_node_or_null("FencePhysics") as StaticBody3D if brick_fence != null else null
