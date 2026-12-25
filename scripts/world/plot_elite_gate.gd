@@ -5,8 +5,9 @@ const GATE_ANIMATION_SECONDS := 0.96
 const GATE_SLIDE_DISTANCE := 3.82
 const ROLLER_RADIUS_METRES := 0.085
 
-@onready var _left_leaf: AnimatableBody3D = $LeftLeaf
-@onready var _right_leaf: AnimatableBody3D = $RightLeaf
+@onready var _rolling_assembly: Node3D = $RollingAssembly
+@onready var _left_leaf: AnimatableBody3D = $RollingAssembly/LeftLeaf
+@onready var _right_leaf: AnimatableBody3D = $RollingAssembly/RightLeaf
 
 var _left_closed_position := Vector3.ZERO
 var _right_closed_position := Vector3.ZERO
@@ -42,6 +43,10 @@ func _ready() -> void:
 	set_meta("gate_geometry_stage", "step_2_textured_geometry")
 	set_meta("gate_motion_mode", "dual_leaf_horizontal_rolling_slide")
 	set_meta("gate_track_mode", "continuous_floor_track_with_per_leaf_rollers")
+	set_meta("gate_track_standoff_metres", _rolling_assembly.position.z)
+	set_meta("gate_track_plane", "plot_facing_parallel_clearance_plane")
+	set_meta("gate_fence_boundary_anchor", "gate_root")
+	set_meta("gate_travel_axis", "local_x_only")
 	set_meta("gate_physics_mode", "one_physics_synced_animatable_body_per_sliding_leaf")
 	set_meta("gate_animation_interpolation", "smooth_horizontal_position_tween_no_rotation")
 	set_meta("gate_open", false)
@@ -113,8 +118,11 @@ func set_gate_open(should_open: bool, animate: bool = true) -> void:
 	if is_instance_valid(_gate_tween) and _gate_tween.is_running():
 		_gate_tween.kill()
 
-	var left_target := _left_closed_position + Vector3(-GATE_SLIDE_DISTANCE if should_open else 0.0, 0.0, 0.0)
-	var right_target := _right_closed_position + Vector3(GATE_SLIDE_DISTANCE if should_open else 0.0, 0.0, 0.0)
+	var left_target := _left_closed_position
+	var right_target := _right_closed_position
+	if should_open:
+		left_target.x -= GATE_SLIDE_DISTANCE
+		right_target.x += GATE_SLIDE_DISTANCE
 	var roller_target_angle := GATE_SLIDE_DISTANCE / ROLLER_RADIUS_METRES if should_open else 0.0
 	if not animate or not is_inside_tree():
 		_left_leaf.position = left_target
