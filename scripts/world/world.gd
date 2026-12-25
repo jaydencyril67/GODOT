@@ -3,12 +3,21 @@ extends Node3D
 signal back_requested
 signal construction_worksite_requested
 signal project_launch_requested
+signal world_loading_progress(progress: float, status: String)
+signal world_loading_completed
+
 
 const WorksiteGlassButtonScript = preload("res://scripts/phone_worksite_glass_arrow_button.gd")
 const WorksiteGlassStyle = preload("res://scripts/worksites/universal_worksite_glass_style.gd")
 const WORLD_GRASS_MATERIAL: StandardMaterial3D = preload("res://scenes/world/world_grass_material.tres")
 const WORLD_CONCRETE_MATERIAL: StandardMaterial3D = preload("res://scenes/world/world_concrete_plot_material.tres")
 const WORLD_INTERLOCK_MATERIAL: StandardMaterial3D = preload("res://scenes/world/world_interlock_plot_material.tres")
+const BRICK_FENCE_SCENE_PATH := "res://scenes/world/brick_fence_step_1.tscn"
+const METAL_FENCE_SCENE_PATH := "res://scenes/world/world_plot_metal_fence_geometry.tscn"
+const GLASS_FENCE_SCENE_PATH := "res://scenes/world/world_plot_glass_fence_geometry.tscn"
+const STANDARD_GATE_SCENE_PATH := "res://scenes/world/standard_gate_step_1.tscn"
+const PREMIUM_GATE_SCENE_PATH := "res://scenes/world/premium_gate_step_1.tscn"
+const ELITE_GATE_SCENE_PATH := "res://scenes/world/elite_gate_step_1.tscn"
 
 # 50 hectares = 500,000 m². Equal dimensions keep the World perfectly square.
 const WORLD_SIZE := 707.1067811865476
@@ -64,6 +73,8 @@ var last_look_position := Vector2.ZERO
 var _selected_floor_ground_id := ""
 var _selected_fence_type_id := ""
 var _selected_gate_type_id := ""
+var _loaded_world_variant_scenes: Dictionary = {}
+var _requested_world_variant_scenes: Dictionary = {}
 @onready var _floor_change_panel: PanelContainer = get_node_or_null("WorldFloorChangeControls/FloorChangePanel") as PanelContainer
 @onready var _floor_selection_label: Label = get_node_or_null("WorldFloorChangeControls/FloorChangePanel/FloorChangeContent/FloorSelectionLabel") as Label
 @onready var _change_floor_button: Button = get_node_or_null("WorldFloorChangeControls/FloorChangePanel/FloorChangeContent/ChangeFloorButton") as Button
@@ -144,6 +155,16 @@ class WorldJoystick extends Control:
 
 
 func _ready() -> void:
+	# Keep the World responsive while the authored scene has been instantiated.
+	# The large setup path is deliberately spread across frames so the loading
+	# screen can render and report meaningful progress instead of freezing.
+	set_process(false)
+	set_process_input(false)
+	set_physics_process(false)
+	set_meta("world_initialization_state", "loading")
+	_report_world_loading_progress(0.08, "Preparing the 30-plot layout...")
+	await get_tree().process_frame
+
 	set_meta("world_area_hectares", 50.0)
 	set_meta("world_area_square_metres", WORLD_WIDTH * WORLD_DEPTH)
 	set_meta("world_dimensions_metres", Vector2(WORLD_WIDTH, WORLD_DEPTH))
@@ -161,8 +182,20 @@ func _ready() -> void:
 		world_plots.set_meta("plot_grid_rows", WORLD_PLOT_ROWS)
 	else:
 		push_error("[World] The authored 30-plot WorldPlots scene is missing.")
+		set_meta("world_initialization_state", "failed")
+		_report_world_loading_progress(1.0, "World setup failed.")
+		return
+
+	_report_world_loading_progress(0.22, "Creating the player and camera...")
+	await get_tree().process_frame
 	_build_player()
+
+	_report_world_loading_progress(0.43, "Building mobile and desktop controls...")
+	await get_tree().process_frame
 	_build_controls()
+
+	_report_world_loading_progress(0.68, "Connecting movement and gate interactions...")
+	await get_tree().process_frame
 	_ensure_movement_input_actions()
 	if is_instance_valid(_world_interaction_manager) and _world_interaction_manager.has_method("configure") and is_instance_valid(interaction_button):
 		_world_interaction_manager.call(
@@ -178,16 +211,31 @@ func _ready() -> void:
 		)
 	else:
 		push_error("[World] The authored contextual gate interaction system is unavailable.")
-	set_process(true)
-	set_process_input(true)
-	set_physics_process(true)
 	if is_instance_valid(_change_floor_button):
-		_change_floor_button.pressed.connect(_on_change_floor_button_pressed)
+		if not _change_floor_button.pressed.is_connected(_on_change_floor_button_pressed):
+			_change_floor_button.pressed.connect(_on_change_floor_button_pressed)
 		_change_floor_button.add_theme_font_override("font", WorksiteGlassStyle.make_strong_font())
 		_change_floor_button.set_meta("button_visual_design", "plot_worksite_glass_panel")
 	_update_floor_change_button_state()
+
+	_report_world_loading_progress(0.88, "Finalizing the World...")
+	await get_tree().process_frame
+	set_process(true)
+	set_process_input(true)
+	set_physics_process(true)
 	if not OS.has_feature("mobile"):
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	await get_tree().process_frame
+	set_meta("world_initialization_state", "complete")
+	_report_world_loading_progress(1.0, "World ready.")
+	world_loading_completed.emit()
+
+
+func _report_world_loading_progress(progress: float, status: String) -> void:
+	var normalized_progress := clampf(progress, 0.0, 1.0)
+	set_meta("world_loading_progress", normalized_progress)
+	set_meta("world_loading_status", status)
+	world_loading_progress.emit(normalized_progress, status)
 
 
 
@@ -545,6 +593,8 @@ func set_fence_change_mode(fence_type_id: String) -> bool:
 	_selected_floor_ground_id = ""
 	_selected_fence_type_id = fence_type_id
 	_selected_gate_type_id = ""
+	if fence_type_id != "wood_fence":
+		_begin_world_variant_load(_get_fence_scene_path(fence_type_id))
 	_floor_selection_label.text = "BRICK FENCE" if fence_type_id == "brick_fence" else ("METAL FENCE" if fence_type_id == "metal_fence" else ("GLASS FENCE" if fence_type_id == "glass_fence" else "WOOD FENCE"))
 	_floor_change_panel.visible = true
 	var floor_controls_layer := get_node_or_null("WorldFloorChangeControls") as CanvasLayer
@@ -569,6 +619,8 @@ func set_gate_change_mode(gate_type_id: String) -> bool:
 	_selected_floor_ground_id = ""
 	_selected_fence_type_id = ""
 	_selected_gate_type_id = gate_type_id
+	if gate_type_id != "wood_gate":
+		_begin_world_variant_load(_get_gate_scene_path(gate_type_id))
 	_floor_selection_label.text = "ELITE GATE" if gate_type_id == "elite_gate" else ("PREMIUM GATE" if gate_type_id == "premium_gate" else ("STANDARD GATE" if gate_type_id == "standard_gate" else "WOOD GATE"))
 	_floor_change_panel.visible = true
 	var floor_controls_layer := get_node_or_null("WorldFloorChangeControls") as CanvasLayer
@@ -628,14 +680,21 @@ func _update_floor_change_button_state() -> void:
 func _on_change_floor_button_pressed() -> void:
 	var current_plot := get_current_world_plot()
 	if not _selected_gate_type_id.is_empty():
-		if not is_instance_valid(current_plot) or not _apply_gate_type_to_plot(current_plot, _selected_gate_type_id):
+		var selected_gate_type := _selected_gate_type_id
+		_change_floor_button.disabled = true
+		_floor_selection_label.text = "LOADING " + selected_gate_type.replace("_", " ").to_upper() + "..."
+		var gate_applied := false
+		if is_instance_valid(current_plot):
+			gate_applied = await _apply_gate_type_to_plot(current_plot, selected_gate_type)
+		if not gate_applied:
+			_floor_selection_label.text = selected_gate_type.replace("_", " ").to_upper()
 			_update_floor_change_button_state()
 			return
 		var gate_plot_id := str(current_plot.get_meta("plot_id", current_plot.name))
-		current_plot.set_meta("gate_type", _selected_gate_type_id)
+		current_plot.set_meta("gate_type", selected_gate_type)
 		current_plot.set_meta("gate_finish_changed", true)
 		set_meta("last_gate_changed_plot_id", gate_plot_id)
-		set_meta("last_gate_changed_type", _selected_gate_type_id)
+		set_meta("last_gate_changed_type", selected_gate_type)
 		_selected_gate_type_id = ""
 		set_meta("selected_gate_type_id", "")
 		set_meta("gate_change_mode_armed", false)
@@ -646,13 +705,20 @@ func _on_change_floor_button_pressed() -> void:
 		_update_floor_change_button_state()
 		return
 	if not _selected_fence_type_id.is_empty():
-		if not is_instance_valid(current_plot) or not _apply_fence_type_to_plot(current_plot, _selected_fence_type_id):
+		var selected_fence_type := _selected_fence_type_id
+		_change_floor_button.disabled = true
+		_floor_selection_label.text = "LOADING " + selected_fence_type.replace("_", " ").to_upper() + "..."
+		var fence_applied := false
+		if is_instance_valid(current_plot):
+			fence_applied = await _apply_fence_type_to_plot(current_plot, selected_fence_type)
+		if not fence_applied:
+			_floor_selection_label.text = selected_fence_type.replace("_", " ").to_upper()
 			_update_floor_change_button_state()
 			return
 		var fence_plot_id := str(current_plot.get_meta("plot_id", current_plot.name))
-		current_plot.set_meta("fence_type", _selected_fence_type_id)
+		current_plot.set_meta("fence_type", selected_fence_type)
 		set_meta("last_fence_changed_plot_id", fence_plot_id)
-		set_meta("last_fence_changed_type", _selected_fence_type_id)
+		set_meta("last_fence_changed_type", selected_fence_type)
 		_selected_fence_type_id = ""
 		set_meta("selected_fence_type_id", "")
 		set_meta("fence_change_mode_armed", false)
@@ -693,6 +759,100 @@ func _on_change_floor_button_pressed() -> void:
 	_update_floor_change_button_state()
 
 
+func _get_fence_scene_path(fence_type_id: String) -> String:
+	match fence_type_id:
+		"brick_fence":
+			return BRICK_FENCE_SCENE_PATH
+		"metal_fence":
+			return METAL_FENCE_SCENE_PATH
+		"glass_fence":
+			return GLASS_FENCE_SCENE_PATH
+		_:
+			return ""
+
+
+func _get_fence_node_name(fence_type_id: String) -> String:
+	match fence_type_id:
+		"brick_fence":
+			return "BrickFence"
+		"metal_fence":
+			return "MetalFence"
+		"glass_fence":
+			return "GlassFence"
+		_:
+			return ""
+
+
+func _get_gate_scene_path(gate_type_id: String) -> String:
+	match gate_type_id:
+		"standard_gate":
+			return STANDARD_GATE_SCENE_PATH
+		"premium_gate":
+			return PREMIUM_GATE_SCENE_PATH
+		"elite_gate":
+			return ELITE_GATE_SCENE_PATH
+		_:
+			return ""
+
+
+func _get_gate_suffix(gate_type_id: String) -> String:
+	match gate_type_id:
+		"standard_gate":
+			return "Standard"
+		"premium_gate":
+			return "Premium"
+		"elite_gate":
+			return "Elite"
+		_:
+			return "Wood"
+
+
+func _begin_world_variant_load(scene_path: String) -> void:
+	if scene_path.is_empty() or _loaded_world_variant_scenes.has(scene_path) or _requested_world_variant_scenes.has(scene_path):
+		return
+	if ResourceLoader.has_cached(scene_path):
+		var cached_scene := ResourceLoader.load(scene_path, "PackedScene", ResourceLoader.CACHE_MODE_REUSE) as PackedScene
+		if cached_scene != null:
+			_loaded_world_variant_scenes[scene_path] = cached_scene
+			return
+	var request_error := ResourceLoader.load_threaded_request(scene_path, "PackedScene", true, ResourceLoader.CACHE_MODE_REUSE)
+	if request_error == OK or request_error == ERR_BUSY:
+		_requested_world_variant_scenes[scene_path] = true
+	else:
+		push_error("[World] Could not start background loading for %s (error %d)." % [scene_path, request_error])
+
+
+func _load_world_variant_scene(scene_path: String) -> PackedScene:
+	if scene_path.is_empty():
+		return null
+	if _loaded_world_variant_scenes.has(scene_path):
+		return _loaded_world_variant_scenes[scene_path] as PackedScene
+	_begin_world_variant_load(scene_path)
+	var progress: Array = []
+	while true:
+		var status := ResourceLoader.load_threaded_get_status(scene_path, progress)
+		if status == ResourceLoader.THREAD_LOAD_LOADED:
+			var packed_scene := ResourceLoader.load_threaded_get(scene_path) as PackedScene
+			if packed_scene != null:
+				_loaded_world_variant_scenes[scene_path] = packed_scene
+			_requested_world_variant_scenes.erase(scene_path)
+			return packed_scene
+		if status == ResourceLoader.THREAD_LOAD_FAILED or status == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
+			_requested_world_variant_scenes.erase(scene_path)
+			push_error("[World] Background loading failed for %s." % scene_path)
+			return null
+		await get_tree().process_frame
+
+
+func _set_fence_physics_enabled(fence_root: Node3D, enabled: bool) -> bool:
+	var physics := fence_root.get_node_or_null("FencePhysics") as StaticBody3D
+	if not is_instance_valid(physics):
+		return false
+	physics.collision_layer = 1 if enabled else 0
+	physics.collision_mask = 1 if enabled else 0
+	return true
+
+
 func _apply_fence_type_to_plot(current_plot: Node3D, fence_type_id: String) -> bool:
 	if fence_type_id not in ["wood_fence", "brick_fence", "metal_fence", "glass_fence"]:
 		return false
@@ -700,63 +860,74 @@ func _apply_fence_type_to_plot(current_plot: Node3D, fence_type_id: String) -> b
 	if plot_suffix == current_plot.name or plot_suffix.is_empty():
 		return false
 	var world_fences := get_node_or_null("WorldPlotFences") as Node3D
-	var wood_fence := world_fences.get_node_or_null("PlotFence_" + plot_suffix) as Node3D if is_instance_valid(world_fences) else null
-	var brick_fence := wood_fence.get_node_or_null("BrickFence") as Node3D if is_instance_valid(wood_fence) else null
-	var metal_fence := wood_fence.get_node_or_null("MetalFence") as Node3D if is_instance_valid(wood_fence) else null
-	var glass_fence := wood_fence.get_node_or_null("GlassFence") as Node3D if is_instance_valid(wood_fence) else null
-	if not is_instance_valid(wood_fence) or not is_instance_valid(brick_fence) or not is_instance_valid(metal_fence) or not is_instance_valid(glass_fence):
-		push_warning("[World] The authored Wood/Brick/Metal/Glass fence assembly is incomplete for %s." % current_plot.name)
-		return false
-	var wood_physics := wood_fence.get_node_or_null("FencePhysics") as StaticBody3D
-	var brick_physics := brick_fence.get_node_or_null("FencePhysics") as StaticBody3D
-	var metal_physics := metal_fence.get_node_or_null("FencePhysics") as StaticBody3D
-	var glass_physics := glass_fence.get_node_or_null("FencePhysics") as StaticBody3D
-	if not is_instance_valid(wood_physics) or not is_instance_valid(brick_physics) or not is_instance_valid(metal_physics) or not is_instance_valid(glass_physics):
-		push_warning("[World] A fence collision body is missing for %s." % current_plot.name)
+	var plot_fence := world_fences.get_node_or_null("PlotFence_" + plot_suffix) as Node3D if is_instance_valid(world_fences) else null
+	if not is_instance_valid(plot_fence):
+		push_warning("[World] The authored Wood fence assembly is missing for %s." % current_plot.name)
 		return false
 
-	var north_gate := wood_fence.get_node_or_null("NorthWoodGate") as Node3D
-	var south_gate := wood_fence.get_node_or_null("SouthWoodGate") as Node3D
-	for visual_value in wood_fence.find_children("*", "GeometryInstance3D", true, false):
-		var wood_visual := visual_value as GeometryInstance3D
-		if wood_visual == null:
-			continue
-		if brick_fence.is_ancestor_of(wood_visual) or metal_fence.is_ancestor_of(wood_visual) or glass_fence.is_ancestor_of(wood_visual):
-			continue
-		if is_instance_valid(north_gate) and north_gate.is_ancestor_of(wood_visual):
-			continue
-		if is_instance_valid(south_gate) and south_gate.is_ancestor_of(wood_visual):
-			continue
-		wood_visual.visible = fence_type_id == "wood_fence"
+	var selected_fence: Node3D = null
+	if fence_type_id != "wood_fence":
+		var scene_path := _get_fence_scene_path(fence_type_id)
+		var packed_scene := await _load_world_variant_scene(scene_path)
+		if packed_scene == null:
+			return false
+		var node_name := _get_fence_node_name(fence_type_id)
+		selected_fence = plot_fence.get_node_or_null(node_name) as Node3D
+		if not is_instance_valid(selected_fence):
+			selected_fence = packed_scene.instantiate() as Node3D
+			if not is_instance_valid(selected_fence):
+				push_error("[World] The %s fence scene could not be instantiated." % fence_type_id)
+				return false
+			selected_fence.name = node_name
+			selected_fence.set_meta("plot_id", str(current_plot.get_meta("plot_id", current_plot.name)))
+			plot_fence.add_child(selected_fence)
+			# Large fence geometry is introduced one plot at a time, after the
+			# threaded resource load has finished, so the active World keeps
+			# presenting frames while the selected component is assembled.
+			await get_tree().process_frame
 
-	for visual_value in brick_fence.find_children("*", "GeometryInstance3D", true, false):
-		var brick_visual := visual_value as GeometryInstance3D
-		if brick_visual != null:
-			brick_visual.visible = fence_type_id == "brick_fence"
-	for visual_value in metal_fence.find_children("*", "GeometryInstance3D", true, false):
-		var metal_visual := visual_value as GeometryInstance3D
-		if metal_visual != null:
-			metal_visual.visible = fence_type_id == "metal_fence"
-	for visual_value in glass_fence.find_children("*", "GeometryInstance3D", true, false):
-		var glass_visual := visual_value as GeometryInstance3D
-		if glass_visual != null:
-			glass_visual.visible = fence_type_id == "glass_fence"
+	var gate_node_names := [
+		"NorthWoodGate", "SouthWoodGate", "NorthStandardGate", "SouthStandardGate",
+		"NorthPremiumGate", "SouthPremiumGate", "NorthEliteGate", "SouthEliteGate"
+	]
+	for visual_value in plot_fence.find_children("*", "GeometryInstance3D", true, false):
+		var visual := visual_value as GeometryInstance3D
+		if visual == null:
+			continue
+		var belongs_to_gate := false
+		for gate_node_name in gate_node_names:
+			var gate_root := plot_fence.get_node_or_null(gate_node_name)
+			if is_instance_valid(gate_root) and gate_root.is_ancestor_of(visual):
+				belongs_to_gate = true
+				break
+		var belongs_to_alternate_fence := false
+		for alternate_name in ["BrickFence", "MetalFence", "GlassFence"]:
+			var alternate_root := plot_fence.get_node_or_null(alternate_name)
+			if is_instance_valid(alternate_root) and alternate_root.is_ancestor_of(visual):
+				belongs_to_alternate_fence = true
+				break
+		if not belongs_to_gate and not belongs_to_alternate_fence:
+			visual.visible = fence_type_id == "wood_fence"
 
-	brick_fence.visible = fence_type_id == "brick_fence"
-	metal_fence.visible = fence_type_id == "metal_fence"
-	glass_fence.visible = fence_type_id == "glass_fence"
-	wood_physics.collision_layer = 1 if fence_type_id == "wood_fence" else 0
-	wood_physics.collision_mask = 1 if fence_type_id == "wood_fence" else 0
-	brick_physics.collision_layer = 1 if fence_type_id == "brick_fence" else 0
-	brick_physics.collision_mask = 1 if fence_type_id == "brick_fence" else 0
-	metal_physics.collision_layer = 1 if fence_type_id == "metal_fence" else 0
-	metal_physics.collision_mask = 1 if fence_type_id == "metal_fence" else 0
-	glass_physics.collision_layer = 1 if fence_type_id == "glass_fence" else 0
-	glass_physics.collision_mask = 1 if fence_type_id == "glass_fence" else 0
-	wood_fence.set_meta("active_fence_type", fence_type_id)
-	brick_fence.set_meta("active_fence_type", fence_type_id)
-	metal_fence.set_meta("active_fence_type", fence_type_id)
-	glass_fence.set_meta("active_fence_type", fence_type_id)
+	if not _set_fence_physics_enabled(plot_fence, fence_type_id == "wood_fence"):
+		push_warning("[World] The default Wood fence collision is missing for %s." % current_plot.name)
+		return false
+	for alternate_name in ["BrickFence", "MetalFence", "GlassFence"]:
+		var alternate_root := plot_fence.get_node_or_null(alternate_name) as Node3D
+		if not is_instance_valid(alternate_root):
+			continue
+		var active := alternate_root == selected_fence
+		alternate_root.visible = active
+		for alternate_visual_value in alternate_root.find_children("*", "GeometryInstance3D", true, false):
+			var alternate_visual := alternate_visual_value as GeometryInstance3D
+			if alternate_visual != null:
+				alternate_visual.visible = active
+		if not _set_fence_physics_enabled(alternate_root, active):
+			push_warning("[World] The %s fence collision is missing for %s." % [alternate_name, current_plot.name])
+			return false
+		alternate_root.set_meta("active_fence_type", fence_type_id)
+
+	plot_fence.set_meta("active_fence_type", fence_type_id)
 	current_plot.set_meta("fence_type", fence_type_id)
 	current_plot.set_meta("fence_finish_changed", true)
 	return true
@@ -774,34 +945,55 @@ func _apply_gate_type_to_plot(current_plot: Node3D, gate_type_id: String) -> boo
 		push_warning("[World] The authored gate assembly is missing for %s." % current_plot.name)
 		return false
 
-	var gate_variants: Array[Dictionary] = [
-		{"suffix": "Wood", "id": "wood_gate"},
-		{"suffix": "Standard", "id": "standard_gate"},
-		{"suffix": "Premium", "id": "premium_gate"},
-		{"suffix": "Elite", "id": "elite_gate"}
-	]
-	for side in ["North", "South"]:
-		for variant in gate_variants:
-			var gate := plot_fence.get_node_or_null(side + str(variant["suffix"]) + "Gate") as Node3D
+	var gate_suffix := _get_gate_suffix(gate_type_id)
+	if gate_type_id != "wood_gate":
+		var packed_gate := await _load_world_variant_scene(_get_gate_scene_path(gate_type_id))
+		if packed_gate == null:
+			return false
+		for side in ["North", "South"]:
+			var gate_name := side + gate_suffix + "Gate"
+			if plot_fence.get_node_or_null(gate_name) != null:
+				continue
+			var gate := packed_gate.instantiate() as Node3D
 			if not is_instance_valid(gate):
-				push_warning("[World] The %s/%s gate is missing on %s." % [side.to_lower(), str(variant["suffix"]), current_plot.name])
+				push_error("[World] The %s gate scene could not be instantiated." % gate_type_id)
 				return false
-			if not gate.has_method("set_gate_enabled"):
-				push_warning("[World] The %s/%s gate has no enable control on %s." % [side.to_lower(), str(variant["suffix"]), current_plot.name])
-				return false
+			gate.name = gate_name
+			gate.position = Vector3(0.0, 0.0, -55.050678 if side == "North" else 55.050678)
+			if side == "South":
+				gate.rotation.y = PI
+			gate.set_meta("plot_id", str(current_plot.get_meta("plot_id", current_plot.name)))
+			gate.set_meta("gate_side", side.to_lower())
+			plot_fence.add_child(gate)
+			if gate.has_method("set_gate_enabled"):
+				gate.call("set_gate_enabled", false)
+			gate.visible = false
+			# Premium/Elite assemblies can be substantially heavier than a
+			# wooden gate. Add each opening separately to avoid one large hitch.
+			await get_tree().process_frame
 
 	for side in ["North", "South"]:
-		for variant in gate_variants:
-			var variant_id := str(variant["id"])
-			var gate := plot_fence.get_node_or_null(side + str(variant["suffix"]) + "Gate") as Node3D
+		for variant_id in ["wood_gate", "standard_gate", "premium_gate", "elite_gate"]:
+			var variant_suffix := _get_gate_suffix(variant_id)
+			var gate := plot_fence.get_node_or_null(side + variant_suffix + "Gate") as Node3D
+			if not is_instance_valid(gate):
+				continue
 			var should_enable := variant_id == gate_type_id
+			if not gate.has_method("set_gate_enabled"):
+				push_warning("[World] The %s/%s gate has no enable control on %s." % [side.to_lower(), variant_suffix, current_plot.name])
+				return false
 			gate.visible = should_enable
 			gate.call("set_gate_enabled", should_enable)
 			gate.set_meta("active_gate_type", gate_type_id)
 
+	for side in ["North", "South"]:
+		if plot_fence.get_node_or_null(side + gate_suffix + "Gate") == null:
+			push_warning("[World] The %s/%s gate could not be fitted on %s." % [side.to_lower(), gate_suffix, current_plot.name])
+			return false
 	current_plot.set_meta("gate_type", gate_type_id)
 	current_plot.set_meta("gate_finish_changed", true)
 	return true
+
 
 
 func _get_plot_floor_material(ground_id: String) -> StandardMaterial3D:
