@@ -287,15 +287,15 @@ func _build_controls() -> void:
 	jump_button.pressed.connect(_request_jump)
 	root.add_child(jump_button)
 
-	interaction_button = _make_worksite_glass_button("WorldInteractionButton", "OPEN", ACTION_BUTTON_SIZE, 12)
+	interaction_button = _make_worksite_glass_button("WorldInteractionButton", "OPEN", ACTION_BUTTON_SIZE, 24)
 	interaction_button.anchor_left = 1.0
 	interaction_button.anchor_right = 1.0
 	interaction_button.anchor_top = 0.0
 	interaction_button.anchor_bottom = 0.0
-	interaction_button.offset_left = -82.0
+	interaction_button.offset_left = -146.0
 	interaction_button.offset_right = -18.0
 	interaction_button.offset_top = 18.0
-	interaction_button.offset_bottom = 82.0
+	interaction_button.offset_bottom = 146.0
 	interaction_button.set_meta("control_side", "right")
 	interaction_button.tooltip_text = "Open or close the wooden plot gate."
 	interaction_button.visible = false
