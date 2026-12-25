@@ -420,7 +420,7 @@ func _run() -> void:
 		return
 	for roller_pivot_value in premium_roller_pivots:
 		var roller_pivot := roller_pivot_value as Node3D
-		if absf(roller_pivot.rotation.z - premium_roller_target_angle) > 0.05:
+		if absf(wrapf(roller_pivot.rotation.z - premium_roller_target_angle, -PI, PI)) > 0.05:
 			_fail("All four Premium rollers must rotate with the panel's one-direction rolling movement.")
 			return
 	premium_gate.call("set_gate_open", false, false)
