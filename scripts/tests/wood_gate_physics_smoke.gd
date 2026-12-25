@@ -402,7 +402,6 @@ func _run() -> void:
 		if not is_equal_approx(roller_pivot.global_position.z, 0.31):
 			_fail("Premium's mirrored roller groups must share the same aligned running-rail lane.")
 			return
-		return
 	if premium_panel.get_node_or_null("CentralStructuralStile") == null or premium_panel.get_node_or_null("CentralSpineTrim") == null:
 		_fail("Premium's single panel must retain a finished central reinforcement without a two-leaf meeting seam.")
 		return
