@@ -1,203 +1,173 @@
 [gd_scene load_steps=35 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/plot_elite_gate.gd" id="1_elite_gate_script"]
-[ext_resource type="Texture2D" path="res://Textures/Metal/Albedo.jpg" id="2_metal_albedo"]
-[ext_resource type="Texture2D" path="res://Textures/Metal/Metalic.jpg" id="3_metal_metallic"]
-[ext_resource type="Texture2D" path="res://Textures/Metal/Normal.jpg" id="4_metal_normal"]
-[ext_resource type="Texture2D" path="res://Textures/Metal/Roughness.jpg" id="5_metal_roughness"]
-[ext_resource type="Texture2D" path="res://Textures/Metal/Ao.jpg" id="6_metal_ao"]
+[ext_resource type="Texture2D" path="res://Textures/Glass/Albedo.jpg" id="2_glass_albedo"]
+[ext_resource type="Texture2D" path="res://Textures/Glass/Normal.jpg" id="3_glass_normal"]
+[ext_resource type="Texture2D" path="res://Textures/Glass/Roughness.jpg" id="4_glass_roughness"]
+[ext_resource type="Texture2D" path="res://Textures/Glass/Ao.jpg" id="5_glass_ao"]
+[ext_resource type="Texture2D" path="res://Textures/Metal/Albedo.jpg" id="6_metal_albedo"]
+[ext_resource type="Texture2D" path="res://Textures/Metal/Metalic.jpg" id="7_metal_metallic"]
+[ext_resource type="Texture2D" path="res://Textures/Metal/Normal.jpg" id="8_metal_normal"]
+[ext_resource type="Texture2D" path="res://Textures/Metal/Roughness.jpg" id="9_metal_roughness"]
+[ext_resource type="Texture2D" path="res://Textures/Metal/Ao.jpg" id="10_metal_ao"]
+
+[sub_resource type="StandardMaterial3D" id="EliteGlassMain"]
+transparency = 1
+albedo_color = Color(0.12, 0.16, 0.20, 0.86)
+albedo_texture = ExtResource("2_glass_albedo")
+metallic = 0.08
+roughness = 0.22
+roughness_texture = ExtResource("4_glass_roughness")
+normal_enabled = true
+normal_scale = 0.12
+normal_texture = ExtResource("3_glass_normal")
+ao_enabled = true
+ao_texture = ExtResource("5_glass_ao")
+refraction_enabled = true
+refraction_scale = 0.018
+heightmap_enabled = false
+
+[sub_resource type="StandardMaterial3D" id="EliteGlassHighlight"]
+transparency = 1
+albedo_color = Color(0.26, 0.34, 0.40, 0.70)
+albedo_texture = ExtResource("2_glass_albedo")
+metallic = 0.05
+roughness = 0.18
+roughness_texture = ExtResource("4_glass_roughness")
+normal_enabled = true
+normal_scale = 0.08
+normal_texture = ExtResource("3_glass_normal")
+ao_enabled = true
+ao_texture = ExtResource("5_glass_ao")
+refraction_enabled = true
+refraction_scale = 0.012
+heightmap_enabled = false
 
 [sub_resource type="StandardMaterial3D" id="EliteGraphite"]
-albedo_color = Color(0.20, 0.24, 0.30, 1)
-albedo_texture = ExtResource("2_metal_albedo")
+albedo_color = Color(0.12, 0.15, 0.19, 1)
+albedo_texture = ExtResource("6_metal_albedo")
 metallic = 0.96
-metallic_texture = ExtResource("3_metal_metallic")
+metallic_texture = ExtResource("7_metal_metallic")
 metallic_texture_channel = 4
-roughness = 0.28
-roughness_texture = ExtResource("5_metal_roughness")
-roughness_texture_channel = 4
-normal_enabled = true
-normal_scale = 0.62
-normal_texture = ExtResource("4_metal_normal")
-ao_enabled = true
-ao_texture = ExtResource("6_metal_ao")
-heightmap_enabled = false
-[sub_resource type="StandardMaterial3D" id="EliteRecess"]
-albedo_color = Color(0.085, 0.11, 0.15, 1)
-albedo_texture = ExtResource("2_metal_albedo")
-metallic = 0.94
-metallic_texture = ExtResource("3_metal_metallic")
-metallic_texture_channel = 4
-roughness = 0.36
-roughness_texture = ExtResource("5_metal_roughness")
-roughness_texture_channel = 4
-normal_enabled = true
-normal_scale = 0.64
-normal_texture = ExtResource("4_metal_normal")
-ao_enabled = true
-ao_texture = ExtResource("6_metal_ao")
-heightmap_enabled = false
-[sub_resource type="StandardMaterial3D" id="EliteBronze"]
-albedo_color = Color(0.72, 0.45, 0.23, 1)
-albedo_texture = ExtResource("2_metal_albedo")
-metallic = 0.93
-metallic_texture = ExtResource("3_metal_metallic")
-metallic_texture_channel = 4
-roughness = 0.25
-roughness_texture = ExtResource("5_metal_roughness")
+roughness = 0.30
+roughness_texture = ExtResource("9_metal_roughness")
 roughness_texture_channel = 4
 normal_enabled = true
 normal_scale = 0.58
-normal_texture = ExtResource("4_metal_normal")
+normal_texture = ExtResource("8_metal_normal")
 ao_enabled = true
-ao_texture = ExtResource("6_metal_ao")
+ao_texture = ExtResource("10_metal_ao")
 heightmap_enabled = false
-[sub_resource type="StandardMaterial3D" id="EliteEdge"]
-albedo_color = Color(0.48, 0.54, 0.62, 1)
-albedo_texture = ExtResource("2_metal_albedo")
-metallic = 0.97
-metallic_texture = ExtResource("3_metal_metallic")
+uv1_scale = Vector3(2.0, 2.0, 2.0)
+
+[sub_resource type="StandardMaterial3D" id="EliteSatinMetal"]
+albedo_color = Color(0.58, 0.44, 0.28, 1)
+albedo_texture = ExtResource("6_metal_albedo")
+metallic = 0.94
+metallic_texture = ExtResource("7_metal_metallic")
 metallic_texture_channel = 4
-roughness = 0.27
-roughness_texture = ExtResource("5_metal_roughness")
+roughness = 0.25
+roughness_texture = ExtResource("9_metal_roughness")
 roughness_texture_channel = 4
 normal_enabled = true
-normal_scale = 0.60
-normal_texture = ExtResource("4_metal_normal")
+normal_scale = 0.54
+normal_texture = ExtResource("8_metal_normal")
 ao_enabled = true
-ao_texture = ExtResource("6_metal_ao")
+ao_texture = ExtResource("10_metal_ao")
 heightmap_enabled = false
-[sub_resource type="StandardMaterial3D" id="EliteHighlight"]
-albedo_color = Color(0.91, 0.73, 0.46, 1)
-albedo_texture = ExtResource("2_metal_albedo")
-metallic = 0.94
-metallic_texture = ExtResource("3_metal_metallic")
+uv1_scale = Vector3(2.0, 2.0, 2.0)
+
+[sub_resource type="StandardMaterial3D" id="EliteBrushedSteel"]
+albedo_color = Color(0.62, 0.70, 0.77, 1)
+albedo_texture = ExtResource("6_metal_albedo")
+metallic = 0.98
+metallic_texture = ExtResource("7_metal_metallic")
 metallic_texture_channel = 4
 roughness = 0.22
-roughness_texture = ExtResource("5_metal_roughness")
+roughness_texture = ExtResource("9_metal_roughness")
 roughness_texture_channel = 4
 normal_enabled = true
-normal_scale = 0.56
-normal_texture = ExtResource("4_metal_normal")
+normal_scale = 0.52
+normal_texture = ExtResource("8_metal_normal")
 ao_enabled = true
-ao_texture = ExtResource("6_metal_ao")
+ao_texture = ExtResource("10_metal_ao")
 heightmap_enabled = false
-[sub_resource type="BoxMesh" id="SolidPanelMesh"]
-material = SubResource("EliteGraphite")
+uv1_scale = Vector3(2.0, 2.0, 2.0)
+
+[sub_resource type="BoxMesh" id="EliteGlassPanelMesh"]
+material = SubResource("EliteGlassMain")
 size = Vector3(3.82, 1.86, 0.16)
 
-[sub_resource type="BoxMesh" id="OuterRailMesh"]
+[sub_resource type="BoxMesh" id="EliteFrameRailMesh"]
 material = SubResource("EliteGraphite")
-size = Vector3(3.82, 0.16, 0.25)
+size = Vector3(3.82, 0.13, 0.22)
 
-[sub_resource type="BoxMesh" id="OuterStileMesh"]
+[sub_resource type="BoxMesh" id="EliteFrameStileMesh"]
 material = SubResource("EliteGraphite")
-size = Vector3(0.18, 1.86, 0.25)
+size = Vector3(0.15, 1.86, 0.22)
 
-[sub_resource type="BoxMesh" id="InsetFieldMesh"]
-material = SubResource("EliteRecess")
-size = Vector3(3.42, 1.48, 0.035)
+[sub_resource type="BoxMesh" id="EliteInnerRailMesh"]
+material = SubResource("EliteBrushedSteel")
+size = Vector3(3.48, 0.036, 0.045)
 
-[sub_resource type="BoxMesh" id="InnerRailMesh"]
-material = SubResource("EliteEdge")
-size = Vector3(3.43, 0.065, 0.105)
+[sub_resource type="BoxMesh" id="EliteInnerStileMesh"]
+material = SubResource("EliteBrushedSteel")
+size = Vector3(0.036, 1.58, 0.045)
 
-[sub_resource type="BoxMesh" id="InnerStileMesh"]
-material = SubResource("EliteEdge")
-size = Vector3(0.065, 1.49, 0.105)
+[sub_resource type="BoxMesh" id="EliteAccentBandMesh"]
+material = SubResource("EliteSatinMetal")
+size = Vector3(2.92, 0.045, 0.055)
 
-[sub_resource type="BoxMesh" id="PanelReliefMesh"]
+[sub_resource type="BoxMesh" id="EliteFineLineMesh"]
+material = SubResource("EliteBrushedSteel")
+size = Vector3(2.92, 0.018, 0.032)
+
+[sub_resource type="BoxMesh" id="EliteMullionMesh"]
 material = SubResource("EliteGraphite")
-size = Vector3(1.10, 1.18, 0.07)
+size = Vector3(0.055, 1.22, 0.065)
 
-[sub_resource type="BoxMesh" id="FineRevealMesh"]
-material = SubResource("EliteBronze")
-size = Vector3(2.92, 0.028, 0.045)
+[sub_resource type="BoxMesh" id="EliteCornerBraceMesh"]
+material = SubResource("EliteSatinMetal")
+size = Vector3(0.24, 0.032, 0.045)
 
-[sub_resource type="BoxMesh" id="AccentBandMesh"]
-material = SubResource("EliteBronze")
-size = Vector3(2.80, 0.045, 0.06)
+[sub_resource type="BoxMesh" id="EliteCenterPlateMesh"]
+material = SubResource("EliteSatinMetal")
+size = Vector3(0.12, 0.30, 0.045)
 
-[sub_resource type="CylinderMesh" id="FluteMesh"]
-material = SubResource("EliteEdge")
-top_radius = 0.027
-bottom_radius = 0.027
-height = 1.23
-radial_segments = 12
-rings = 2
+[sub_resource type="BoxMesh" id="EliteFastenerSlotMesh"]
+material = SubResource("EliteGraphite")
+size = Vector3(0.022, 0.0035, 0.004)
 
-[sub_resource type="CylinderMesh" id="ScrollRodMesh"]
-material = SubResource("EliteBronze")
-top_radius = 0.026
-bottom_radius = 0.026
-height = 0.3
-radial_segments = 12
-rings = 2
+[sub_resource type="CylinderMesh" id="EliteFluteMesh"]
+material = SubResource("EliteBrushedSteel")
+top_radius = 0.017
+bottom_radius = 0.017
+height = 1.20
+radial_segments = 32
+rings = 4
 
-[sub_resource type="CylinderMesh" id="FineScrollRodMesh"]
-material = SubResource("EliteHighlight")
-top_radius = 0.012
-bottom_radius = 0.012
-height = 0.22
-radial_segments = 10
-rings = 2
+[sub_resource type="CylinderMesh" id="EliteDiamondRibMesh"]
+material = SubResource("EliteSatinMetal")
+top_radius = 0.014
+bottom_radius = 0.014
+height = 0.76
+radial_segments = 32
+rings = 4
 
-[sub_resource type="SphereMesh" id="ReliefLeafMesh"]
-material = SubResource("EliteBronze")
-radius = 0.115
-height = 0.24
-radial_segments = 16
-rings = 8
-
-[sub_resource type="SphereMesh" id="CrestShieldMesh"]
-material = SubResource("EliteBronze")
-radius = 0.245
-height = 0.44
-radial_segments = 20
-rings = 8
-
-[sub_resource type="SphereMesh" id="CrestInsetMesh"]
-material = SubResource("EliteRecess")
-radius = 0.175
-height = 0.32
-radial_segments = 20
-rings = 8
-
-[sub_resource type="SphereMesh" id="CrestBossMesh"]
-material = SubResource("EliteHighlight")
-radius = 0.092
-height = 0.16
-radial_segments = 16
-rings = 8
-
-[sub_resource type="SphereMesh" id="RivetMesh"]
-material = SubResource("EliteHighlight")
-radius = 0.036
-height = 0.072
-radial_segments = 12
-rings = 8
-
-[sub_resource type="CylinderMesh" id="CrestFinialMesh"]
-material = SubResource("EliteBronze")
-top_radius = 0.1
-bottom_radius = 0.1
-height = 0.2
-radial_segments = 12
-rings = 2
-
-[sub_resource type="BoxShape3D" id="EliteGateLeafCollision"]
-size = Vector3(3.82, 1.86, 0.18)
-
-[sub_resource type="BoxShape3D" id="EliteGateInteractionShape"]
-size = Vector3(7.5, 2.2, 0.14)
-
+[sub_resource type="CylinderMesh" id="EliteFastenerMesh"]
+material = SubResource("EliteSatinMetal")
+top_radius = 0.022
+bottom_radius = 0.022
+height = 0.018
+radial_segments = 32
+rings = 4
 
 [sub_resource type="BoxMesh" id="EliteRollerTrackBedMesh"]
 material = SubResource("EliteGraphite")
 size = Vector3(15.55, 0.07, 0.72)
 
 [sub_resource type="BoxMesh" id="EliteRollerTrackGuideMesh"]
-material = SubResource("EliteEdge")
+material = SubResource("EliteBrushedSteel")
 size = Vector3(15.55, 0.025, 0.055)
 
 [sub_resource type="CylinderMesh" id="EliteRollingWheelMesh"]
@@ -205,8 +175,14 @@ material = SubResource("EliteGraphite")
 top_radius = 0.085
 bottom_radius = 0.085
 height = 0.08
-radial_segments = 24
-rings = 2
+radial_segments = 32
+rings = 4
+
+[sub_resource type="BoxShape3D" id="EliteGateLeafCollision"]
+size = Vector3(3.82, 1.86, 0.18)
+
+[sub_resource type="BoxShape3D" id="EliteGateInteractionShape"]
+size = Vector3(7.5, 2.2, 0.14)
 
 [node name="EliteGate" type="Node3D"]
 script = ExtResource("1_elite_gate_script")
@@ -215,13 +191,16 @@ metadata/gate_opening_width_metres = 7.639228
 metadata/gate_default_closed = true
 metadata/gate_interaction_mode = "camera_aimed_within_2_8m"
 metadata/gate_leaf_count = 2
-metadata/gate_visual_design = "solid_architectural_double_leaf_panels_with_framed_relief_fluting_sculpted_scrollwork_and_paired_shield_crest"
+metadata/gate_visual_design = "solid_dual_leaf_smoked_glass_architectural_rolling_gate_with_precision_chamfered_frame_fluted_reeds_and_geometric_metal_inlays"
 metadata/geometry_only = false
 metadata/textureless = false
 metadata/phase = "step_2_textured_geometry"
 metadata/textures_applied = true
-metadata/material = "elite_metal_pbr_tinted_scene_materials"
-metadata/pbr_maps = "albedo_metallic_normal_roughness_ambient_occlusion_no_displacement"
+metadata/material = "elite_smoked_glass_primary_with_tinted_metal_pbr_accents"
+metadata/gate_material = "elite_smoked_glass_primary_with_tinted_metal_pbr_accents"
+metadata/gate_primary_material = "glass"
+metadata/gate_accent_material = "metal"
+metadata/pbr_maps = "glass_albedo_normal_roughness_ambient_occlusion_and_metal_albedo_metallic_normal_roughness_ambient_occlusion_no_displacement"
 metadata/visual_gaps = false
 metadata/gate_motion_mode = "dual_leaf_horizontal_rolling_slide"
 metadata/gate_track_mode = "continuous_floor_track_with_per_leaf_rollers"
@@ -244,424 +223,528 @@ mesh = SubResource("EliteRollerTrackGuideMesh")
 cast_shadow = 1
 gi_mode = 0
 
-
 [node name="LeftLeaf" type="AnimatableBody3D" parent="."]
 position = Vector3(-3.819614, 0.0, 0.0)
+rotation = Vector3(0.0, 0.0, 0.0)
 sync_to_physics = true
 collision_layer = 1
 collision_mask = 1
 metadata/leaf_side = "left"
 metadata/leaf_span_metres = 3.82
 metadata/leaf_height_metres = 1.86
-
 [node name="RollerPivot_Outer" type="Node3D" parent="LeftLeaf"]
 position = Vector3(0.88, 0.18, 0.31)
-
 [node name="RollerWheel" type="MeshInstance3D" parent="LeftLeaf/RollerPivot_Outer"]
 rotation = Vector3(1.570796, 0.0, 0.0)
 mesh = SubResource("EliteRollingWheelMesh")
 cast_shadow = 1
 gi_mode = 0
-
 [node name="RollerPivot_Inner" type="Node3D" parent="LeftLeaf"]
 position = Vector3(2.94, 0.18, 0.31)
-
 [node name="RollerWheel" type="MeshInstance3D" parent="LeftLeaf/RollerPivot_Inner"]
 rotation = Vector3(1.570796, 0.0, 0.0)
 mesh = SubResource("EliteRollingWheelMesh")
 cast_shadow = 1
 gi_mode = 0
-
 [node name="SolidPanelSkin" type="MeshInstance3D" parent="LeftLeaf"]
-position = Vector3(1.91, 0.93, 0.0)
-mesh = SubResource("SolidPanelMesh")
+position = Vector3(1.9100, 0.9300, 0.0000)
+rotation = Vector3(0.000000, 0.000000, 0.000000)
+mesh = SubResource("EliteGlassPanelMesh")
 cast_shadow = 1
 gi_mode = 0
-
 [node name="OuterStructuralRail_Top" type="MeshInstance3D" parent="LeftLeaf"]
-position = Vector3(1.91, 1.78, 0.075)
-mesh = SubResource("OuterRailMesh")
+position = Vector3(1.9100, 1.7950, 0.0000)
+rotation = Vector3(0.000000, 0.000000, 0.000000)
+mesh = SubResource("EliteFrameRailMesh")
 cast_shadow = 1
 gi_mode = 0
-
 [node name="OuterStructuralRail_Bottom" type="MeshInstance3D" parent="LeftLeaf"]
-position = Vector3(1.91, 0.08, 0.075)
-mesh = SubResource("OuterRailMesh")
+position = Vector3(1.9100, 0.0650, 0.0000)
+rotation = Vector3(0.000000, 0.000000, 0.000000)
+mesh = SubResource("EliteFrameRailMesh")
 cast_shadow = 1
 gi_mode = 0
-
 [node name="OuterStructuralStile" type="MeshInstance3D" parent="LeftLeaf"]
-position = Vector3(0.10, 0.93, 0.075)
-mesh = SubResource("OuterStileMesh")
+position = Vector3(0.0750, 0.9300, 0.0000)
+rotation = Vector3(0.000000, 0.000000, 0.000000)
+mesh = SubResource("EliteFrameStileMesh")
 cast_shadow = 1
 gi_mode = 0
-
 [node name="MeetingStructuralStile" type="MeshInstance3D" parent="LeftLeaf"]
-position = Vector3(3.72, 0.93, 0.075)
-mesh = SubResource("OuterStileMesh")
+position = Vector3(3.7450, 0.9300, 0.0000)
+rotation = Vector3(0.000000, 0.000000, 0.000000)
+mesh = SubResource("EliteFrameStileMesh")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="RecessedField" type="MeshInstance3D" parent="LeftLeaf"]
-position = Vector3(1.91, 0.93, 0.095)
-mesh = SubResource("InsetFieldMesh")
+[node name="FrontInnerFrame_Top" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(1.9100, 1.6850, 0.1260)
+rotation = Vector3(0.000000, 0.000000, 0.000000)
+mesh = SubResource("EliteInnerRailMesh")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="InnerFrame_Top" type="MeshInstance3D" parent="LeftLeaf"]
-position = Vector3(1.91, 1.64, 0.135)
-mesh = SubResource("InnerRailMesh")
+[node name="FrontInnerFrame_Bottom" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(1.9100, 0.1750, 0.1260)
+rotation = Vector3(0.000000, 0.000000, 0.000000)
+mesh = SubResource("EliteInnerRailMesh")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="InnerFrame_Bottom" type="MeshInstance3D" parent="LeftLeaf"]
-position = Vector3(1.91, 0.22, 0.135)
-mesh = SubResource("InnerRailMesh")
+[node name="FrontInnerFrame_Outer" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(0.3000, 0.9300, 0.1260)
+rotation = Vector3(0.000000, 0.000000, 0.000000)
+mesh = SubResource("EliteInnerStileMesh")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="InnerFrame_Outer" type="MeshInstance3D" parent="LeftLeaf"]
-position = Vector3(0.28, 0.93, 0.135)
-mesh = SubResource("InnerStileMesh")
+[node name="FrontInnerFrame_Meeting" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(3.5200, 0.9300, 0.1260)
+rotation = Vector3(0.000000, 0.000000, 0.000000)
+mesh = SubResource("EliteInnerStileMesh")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="InnerFrame_Meeting" type="MeshInstance3D" parent="LeftLeaf"]
-position = Vector3(3.54, 0.93, 0.135)
-mesh = SubResource("InnerStileMesh")
+[node name="FrontUpperAccentBand" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(1.9100, 1.4550, 0.1570)
+rotation = Vector3(0.000000, 0.000000, 0.000000)
+mesh = SubResource("EliteAccentBandMesh")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="UpperPanelRelief" type="MeshInstance3D" parent="LeftLeaf"]
-position = Vector3(1.18, 1.18, 0.145)
-scale = Vector3(1.0, 0.47, 0.72)
-mesh = SubResource("PanelReliefMesh")
+[node name="FrontLowerAccentBand" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(1.9100, 0.4050, 0.1570)
+rotation = Vector3(0.000000, 0.000000, 0.000000)
+mesh = SubResource("EliteAccentBandMesh")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="LowerPanelRelief" type="MeshInstance3D" parent="LeftLeaf"]
-position = Vector3(1.18, 0.68, 0.145)
-scale = Vector3(1.0, 0.47, 0.72)
-mesh = SubResource("PanelReliefMesh")
+[node name="FrontUpperFineLine" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(1.9100, 1.3850, 0.1670)
+rotation = Vector3(0.000000, 0.000000, 0.000000)
+mesh = SubResource("EliteFineLineMesh")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="FineReveal_Upper" type="MeshInstance3D" parent="LeftLeaf"]
-position = Vector3(1.18, 1.18, 0.186)
-mesh = SubResource("FineRevealMesh")
+[node name="FrontLowerFineLine" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(1.9100, 0.4750, 0.1670)
+rotation = Vector3(0.000000, 0.000000, 0.000000)
+mesh = SubResource("EliteFineLineMesh")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="FineReveal_Lower" type="MeshInstance3D" parent="LeftLeaf"]
-position = Vector3(1.18, 0.68, 0.186)
-mesh = SubResource("FineRevealMesh")
+[node name="FrontOuterMullion" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(0.5500, 0.9300, 0.1300)
+rotation = Vector3(0.000000, 0.000000, 0.000000)
+mesh = SubResource("EliteMullionMesh")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="LongBronzeAccent" type="MeshInstance3D" parent="LeftLeaf"]
-position = Vector3(1.18, 0.93, 0.193)
-mesh = SubResource("AccentBandMesh")
+[node name="FrontInnerMullion" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(3.2700, 0.9300, 0.1300)
+rotation = Vector3(0.000000, 0.000000, 0.000000)
+mesh = SubResource("EliteMullionMesh")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="FlutedReed_1" type="MeshInstance3D" parent="LeftLeaf"]
-position = Vector3(0.550, 0.93, 0.173)
-mesh = SubResource("FluteMesh")
+[node name="FrontFlutedReed_1" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(0.7700, 0.9300, 0.1450)
+rotation = Vector3(0.000000, 0.000000, 0.000000)
+mesh = SubResource("EliteFluteMesh")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="FlutedReed_2" type="MeshInstance3D" parent="LeftLeaf"]
-position = Vector3(0.790, 0.93, 0.173)
-mesh = SubResource("FluteMesh")
+[node name="FrontFlutedReed_2" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(0.8900, 0.9300, 0.1450)
+rotation = Vector3(0.000000, 0.000000, 0.000000)
+mesh = SubResource("EliteFluteMesh")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="FlutedReed_3" type="MeshInstance3D" parent="LeftLeaf"]
-position = Vector3(1.030, 0.93, 0.173)
-mesh = SubResource("FluteMesh")
+[node name="FrontFlutedReed_3" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(2.9300, 0.9300, 0.1450)
+rotation = Vector3(0.000000, 0.000000, 0.000000)
+mesh = SubResource("EliteFluteMesh")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="FlutedReed_4" type="MeshInstance3D" parent="LeftLeaf"]
-position = Vector3(1.270, 0.93, 0.173)
-mesh = SubResource("FluteMesh")
+[node name="FrontFlutedReed_4" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(3.0500, 0.9300, 0.1450)
+rotation = Vector3(0.000000, 0.000000, 0.000000)
+mesh = SubResource("EliteFluteMesh")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="FlutedReed_5" type="MeshInstance3D" parent="LeftLeaf"]
-position = Vector3(1.510, 0.93, 0.173)
-mesh = SubResource("FluteMesh")
+[node name="FrontDiamondRib_1" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(1.6400, 1.1900, 0.1720)
+rotation = Vector3(0.000000, 0.000000, 2.480000)
+mesh = SubResource("EliteDiamondRibMesh")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="CrestShield" type="MeshInstance3D" parent="LeftLeaf"]
-position = Vector3(3.12, 0.94, 0.205)
-scale = Vector3(1.0, 1.16, 0.36)
-mesh = SubResource("CrestShieldMesh")
+[node name="FrontDiamondRib_2" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(2.1800, 1.1900, 0.1720)
+rotation = Vector3(0.000000, 0.000000, -2.480000)
+mesh = SubResource("EliteDiamondRibMesh")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="CrestRecess" type="MeshInstance3D" parent="LeftLeaf"]
-position = Vector3(3.12, 0.94, 0.257)
-scale = Vector3(1.0, 1.17, 0.28)
-mesh = SubResource("CrestInsetMesh")
+[node name="FrontDiamondRib_3" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(2.1800, 0.6700, 0.1720)
+rotation = Vector3(0.000000, 0.000000, -2.480000)
+mesh = SubResource("EliteDiamondRibMesh")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="CrestBoss" type="MeshInstance3D" parent="LeftLeaf"]
-position = Vector3(3.12, 0.94, 0.298)
-scale = Vector3(1.25, 1.0, 0.32)
-mesh = SubResource("CrestBossMesh")
+[node name="FrontDiamondRib_4" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(1.6400, 0.6700, 0.1720)
+rotation = Vector3(0.000000, 0.000000, 2.480000)
+mesh = SubResource("EliteDiamondRibMesh")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="CrestFinial" type="MeshInstance3D" parent="LeftLeaf"]
-position = Vector3(3.12, 1.29, 0.22)
-mesh = SubResource("CrestFinialMesh")
+[node name="FrontCentralSpine" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(1.9100, 0.9300, 0.1800)
+rotation = Vector3(0.000000, 0.000000, 0.000000)
+mesh = SubResource("EliteCenterPlateMesh")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="CrestLowerFinial" type="MeshInstance3D" parent="LeftLeaf"]
-position = Vector3(3.12, 0.59, 0.22)
-rotation = Vector3(0.0, 0.0, 3.141593)
-mesh = SubResource("CrestFinialMesh")
+[node name="FrontChamferBrace_1" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(0.3800, 0.3100, 0.1580)
+rotation = Vector3(0.000000, 0.000000, 0.785000)
+mesh = SubResource("EliteCornerBraceMesh")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="SculptedScroll_01" type="MeshInstance3D" parent="LeftLeaf"]
-position = Vector3(2.72, 1.57, 0.231)
-rotation = Vector3(0.0, 0.0, -0.82)
-mesh = SubResource("ScrollRodMesh")
+[node name="FrontChamferBrace_2" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(3.4400, 0.3100, 0.1580)
+rotation = Vector3(0.000000, 0.000000, -0.785000)
+mesh = SubResource("EliteCornerBraceMesh")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="SculptedScroll_02" type="MeshInstance3D" parent="LeftLeaf"]
-position = Vector3(2.87, 1.42, 0.231)
-rotation = Vector3(0.0, 0.0, -0.9)
-mesh = SubResource("ScrollRodMesh")
+[node name="FrontChamferBrace_3" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(0.3800, 1.5500, 0.1580)
+rotation = Vector3(0.000000, 0.000000, -0.785000)
+mesh = SubResource("EliteCornerBraceMesh")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="SculptedScroll_03" type="MeshInstance3D" parent="LeftLeaf"]
-position = Vector3(2.99, 1.25, 0.231)
-rotation = Vector3(0.0, 0.0, -1.08)
-mesh = SubResource("ScrollRodMesh")
+[node name="FrontChamferBrace_4" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(3.4400, 1.5500, 0.1580)
+rotation = Vector3(0.000000, 0.000000, 0.785000)
+mesh = SubResource("EliteCornerBraceMesh")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="SculptedScroll_04" type="MeshInstance3D" parent="LeftLeaf"]
-position = Vector3(3.04, 1.07, 0.231)
-rotation = Vector3(0.0, 0.0, -1.34)
-mesh = SubResource("ScrollRodMesh")
+[node name="FrontFlushBolt_1" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(0.2000, 0.1900, 0.1740)
+rotation = Vector3(1.570796, 0.000000, 0.000000)
+mesh = SubResource("EliteFastenerMesh")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="SculptedScroll_05" type="MeshInstance3D" parent="LeftLeaf"]
-position = Vector3(2.99, 0.83, 0.231)
-rotation = Vector3(0.0, 0.0, -1.72)
-mesh = SubResource("ScrollRodMesh")
+[node name="FrontBoltSlot_1" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(0.2000, 0.1900, 0.1850)
+rotation = Vector3(0.000000, 0.000000, 0.250000)
+mesh = SubResource("EliteFastenerSlotMesh")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="SculptedScroll_06" type="MeshInstance3D" parent="LeftLeaf"]
-position = Vector3(2.88, 0.65, 0.231)
-rotation = Vector3(0.0, 0.0, -2.05)
-mesh = SubResource("ScrollRodMesh")
+[node name="FrontFlushBolt_2" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(3.6200, 0.1900, 0.1740)
+rotation = Vector3(1.570796, 0.000000, 0.000000)
+mesh = SubResource("EliteFastenerMesh")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="SculptedScroll_07" type="MeshInstance3D" parent="LeftLeaf"]
-position = Vector3(2.71, 0.5, 0.231)
-rotation = Vector3(0.0, 0.0, -2.23)
-mesh = SubResource("ScrollRodMesh")
+[node name="FrontBoltSlot_2" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(3.6200, 0.1900, 0.1850)
+rotation = Vector3(0.000000, 0.000000, 0.250000)
+mesh = SubResource("EliteFastenerSlotMesh")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="SculptedScroll_08" type="MeshInstance3D" parent="LeftLeaf"]
-position = Vector3(3.34, 1.52, 0.231)
-rotation = Vector3(0.0, 0.0, 0.82)
-mesh = SubResource("ScrollRodMesh")
+[node name="FrontFlushBolt_3" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(0.2000, 1.6700, 0.1740)
+rotation = Vector3(1.570796, 0.000000, 0.000000)
+mesh = SubResource("EliteFastenerMesh")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="SculptedScroll_09" type="MeshInstance3D" parent="LeftLeaf"]
-position = Vector3(3.47, 1.35, 0.231)
-rotation = Vector3(0.0, 0.0, 0.92)
-mesh = SubResource("ScrollRodMesh")
+[node name="FrontBoltSlot_3" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(0.2000, 1.6700, 0.1850)
+rotation = Vector3(0.000000, 0.000000, 0.250000)
+mesh = SubResource("EliteFastenerSlotMesh")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="SculptedScroll_10" type="MeshInstance3D" parent="LeftLeaf"]
-position = Vector3(3.55, 1.15, 0.231)
-rotation = Vector3(0.0, 0.0, 1.1)
-mesh = SubResource("ScrollRodMesh")
+[node name="FrontFlushBolt_4" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(3.6200, 1.6700, 0.1740)
+rotation = Vector3(1.570796, 0.000000, 0.000000)
+mesh = SubResource("EliteFastenerMesh")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="SculptedScroll_11" type="MeshInstance3D" parent="LeftLeaf"]
-position = Vector3(3.57, 0.91, 0.231)
-rotation = Vector3(0.0, 0.0, 1.42)
-mesh = SubResource("ScrollRodMesh")
+[node name="FrontBoltSlot_4" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(3.6200, 1.6700, 0.1850)
+rotation = Vector3(0.000000, 0.000000, 0.250000)
+mesh = SubResource("EliteFastenerSlotMesh")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="SculptedScroll_12" type="MeshInstance3D" parent="LeftLeaf"]
-position = Vector3(3.52, 0.68, 0.231)
-rotation = Vector3(0.0, 0.0, 1.78)
-mesh = SubResource("ScrollRodMesh")
+[node name="FrontFlushBolt_5" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(0.5600, 0.3800, 0.1740)
+rotation = Vector3(1.570796, 0.000000, 0.000000)
+mesh = SubResource("EliteFastenerMesh")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="SculptedScroll_13" type="MeshInstance3D" parent="LeftLeaf"]
-position = Vector3(3.39, 0.49, 0.231)
-rotation = Vector3(0.0, 0.0, 2.08)
-mesh = SubResource("ScrollRodMesh")
+[node name="FrontBoltSlot_5" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(0.5600, 0.3800, 0.1850)
+rotation = Vector3(0.000000, 0.000000, 0.250000)
+mesh = SubResource("EliteFastenerSlotMesh")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="SculptedLeaf_01" type="MeshInstance3D" parent="LeftLeaf"]
-position = Vector3(2.58, 1.61, 0.245)
-rotation = Vector3(0.0, 0.0, -0.72)
-scale = Vector3(0.82, 1.15, 0.55)
-mesh = SubResource("ReliefLeafMesh")
+[node name="FrontFlushBolt_6" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(3.2600, 0.3800, 0.1740)
+rotation = Vector3(1.570796, 0.000000, 0.000000)
+mesh = SubResource("EliteFastenerMesh")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="SculptedLeaf_02" type="MeshInstance3D" parent="LeftLeaf"]
-position = Vector3(2.81, 1.32, 0.245)
-rotation = Vector3(0.0, 0.0, -0.22)
-scale = Vector3(0.82, 1.15, 0.55)
-mesh = SubResource("ReliefLeafMesh")
+[node name="FrontBoltSlot_6" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(3.2600, 0.3800, 0.1850)
+rotation = Vector3(0.000000, 0.000000, 0.250000)
+mesh = SubResource("EliteFastenerSlotMesh")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="SculptedLeaf_03" type="MeshInstance3D" parent="LeftLeaf"]
-position = Vector3(2.82, 0.58, 0.245)
-rotation = Vector3(0.0, 0.0, 0.35)
-scale = Vector3(0.82, 1.15, 0.55)
-mesh = SubResource("ReliefLeafMesh")
+[node name="FrontFlushBolt_7" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(0.5600, 1.4800, 0.1740)
+rotation = Vector3(1.570796, 0.000000, 0.000000)
+mesh = SubResource("EliteFastenerMesh")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="SculptedLeaf_04" type="MeshInstance3D" parent="LeftLeaf"]
-position = Vector3(3.47, 1.57, 0.245)
-rotation = Vector3(0.0, 0.0, 0.85)
-scale = Vector3(0.82, 1.15, 0.55)
-mesh = SubResource("ReliefLeafMesh")
+[node name="FrontBoltSlot_7" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(0.5600, 1.4800, 0.1850)
+rotation = Vector3(0.000000, 0.000000, 0.250000)
+mesh = SubResource("EliteFastenerSlotMesh")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="SculptedLeaf_05" type="MeshInstance3D" parent="LeftLeaf"]
-position = Vector3(3.62, 1.22, 0.245)
-rotation = Vector3(0.0, 0.0, 1.25)
-scale = Vector3(0.82, 1.15, 0.55)
-mesh = SubResource("ReliefLeafMesh")
+[node name="FrontFlushBolt_8" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(3.2600, 1.4800, 0.1740)
+rotation = Vector3(1.570796, 0.000000, 0.000000)
+mesh = SubResource("EliteFastenerMesh")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="SculptedLeaf_06" type="MeshInstance3D" parent="LeftLeaf"]
-position = Vector3(3.57, 0.55, 0.245)
-rotation = Vector3(0.0, 0.0, 2.15)
-scale = Vector3(0.82, 1.15, 0.55)
-mesh = SubResource("ReliefLeafMesh")
+[node name="FrontBoltSlot_8" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(3.2600, 1.4800, 0.1850)
+rotation = Vector3(0.000000, 0.000000, 0.250000)
+mesh = SubResource("EliteFastenerSlotMesh")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="SculptedLeaf_07" type="MeshInstance3D" parent="LeftLeaf"]
-position = Vector3(2.95, 1.76, 0.245)
-rotation = Vector3(0.0, 0.0, -0.35)
-scale = Vector3(0.82, 1.15, 0.55)
-mesh = SubResource("ReliefLeafMesh")
+[node name="BackInnerFrame_Top" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(1.9100, 1.6850, -0.1260)
+rotation = Vector3(0.000000, 0.000000, 0.000000)
+mesh = SubResource("EliteInnerRailMesh")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="SculptedLeaf_08" type="MeshInstance3D" parent="LeftLeaf"]
-position = Vector3(3.02, 0.36, 0.245)
-rotation = Vector3(0.0, 0.0, 0.35)
-scale = Vector3(0.82, 1.15, 0.55)
-mesh = SubResource("ReliefLeafMesh")
+[node name="BackInnerFrame_Bottom" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(1.9100, 0.1750, -0.1260)
+rotation = Vector3(0.000000, 0.000000, 0.000000)
+mesh = SubResource("EliteInnerRailMesh")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="ScrollHighlight_Upper" type="MeshInstance3D" parent="LeftLeaf"]
-position = Vector3(2.88, 1.37, 0.264)
-rotation = Vector3(0.0, 0.0, -0.95)
-mesh = SubResource("FineScrollRodMesh")
+[node name="BackInnerFrame_Outer" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(0.3000, 0.9300, -0.1260)
+rotation = Vector3(0.000000, 0.000000, 0.000000)
+mesh = SubResource("EliteInnerStileMesh")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="ScrollHighlight_Lower" type="MeshInstance3D" parent="LeftLeaf"]
-position = Vector3(3.45, 0.70, 0.264)
-rotation = Vector3(0.0, 0.0, 1.86)
-mesh = SubResource("FineScrollRodMesh")
+[node name="BackInnerFrame_Meeting" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(3.5200, 0.9300, -0.1260)
+rotation = Vector3(0.000000, 0.000000, 0.000000)
+mesh = SubResource("EliteInnerStileMesh")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="FrameRivet_1" type="MeshInstance3D" parent="LeftLeaf"]
-position = Vector3(0.2, 0.18, 0.22)
-scale = Vector3(1.0, 1.0, 0.44)
-mesh = SubResource("RivetMesh")
+[node name="BackUpperAccentBand" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(1.9100, 1.4550, -0.1570)
+rotation = Vector3(0.000000, 0.000000, 0.000000)
+mesh = SubResource("EliteAccentBandMesh")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="FrameRivet_2" type="MeshInstance3D" parent="LeftLeaf"]
-position = Vector3(0.2, 1.68, 0.22)
-scale = Vector3(1.0, 1.0, 0.44)
-mesh = SubResource("RivetMesh")
+[node name="BackLowerAccentBand" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(1.9100, 0.4050, -0.1570)
+rotation = Vector3(0.000000, 0.000000, 0.000000)
+mesh = SubResource("EliteAccentBandMesh")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="FrameRivet_3" type="MeshInstance3D" parent="LeftLeaf"]
-position = Vector3(1.88, 0.18, 0.22)
-scale = Vector3(1.0, 1.0, 0.44)
-mesh = SubResource("RivetMesh")
+[node name="BackUpperFineLine" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(1.9100, 1.3850, -0.1670)
+rotation = Vector3(0.000000, 0.000000, 0.000000)
+mesh = SubResource("EliteFineLineMesh")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="FrameRivet_4" type="MeshInstance3D" parent="LeftLeaf"]
-position = Vector3(1.88, 1.68, 0.22)
-scale = Vector3(1.0, 1.0, 0.44)
-mesh = SubResource("RivetMesh")
+[node name="BackLowerFineLine" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(1.9100, 0.4750, -0.1670)
+rotation = Vector3(0.000000, 0.000000, 0.000000)
+mesh = SubResource("EliteFineLineMesh")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="FrameRivet_5" type="MeshInstance3D" parent="LeftLeaf"]
-position = Vector3(3.6, 0.18, 0.22)
-scale = Vector3(1.0, 1.0, 0.44)
-mesh = SubResource("RivetMesh")
+[node name="BackOuterMullion" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(0.5500, 0.9300, -0.1300)
+rotation = Vector3(0.000000, 0.000000, 0.000000)
+mesh = SubResource("EliteMullionMesh")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="FrameRivet_6" type="MeshInstance3D" parent="LeftLeaf"]
-position = Vector3(3.6, 1.68, 0.22)
-scale = Vector3(1.0, 1.0, 0.44)
-mesh = SubResource("RivetMesh")
+[node name="BackInnerMullion" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(3.2700, 0.9300, -0.1300)
+rotation = Vector3(0.000000, 0.000000, 0.000000)
+mesh = SubResource("EliteMullionMesh")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="CrestMicroStud_1" type="MeshInstance3D" parent="LeftLeaf"]
-position = Vector3(3.12, 0.760, 0.305)
-scale = Vector3(0.72, 0.72, 0.38)
-mesh = SubResource("RivetMesh")
+[node name="BackFlutedReed_1" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(0.7700, 0.9300, -0.1450)
+rotation = Vector3(0.000000, 0.000000, 0.000000)
+mesh = SubResource("EliteFluteMesh")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="CrestMicroStud_2" type="MeshInstance3D" parent="LeftLeaf"]
-position = Vector3(3.12, 0.940, 0.305)
-scale = Vector3(0.72, 0.72, 0.38)
-mesh = SubResource("RivetMesh")
+[node name="BackFlutedReed_2" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(0.8900, 0.9300, -0.1450)
+rotation = Vector3(0.000000, 0.000000, 0.000000)
+mesh = SubResource("EliteFluteMesh")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="CrestMicroStud_3" type="MeshInstance3D" parent="LeftLeaf"]
-position = Vector3(3.12, 1.120, 0.305)
-scale = Vector3(0.72, 0.72, 0.38)
-mesh = SubResource("RivetMesh")
+[node name="BackFlutedReed_3" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(2.9300, 0.9300, -0.1450)
+rotation = Vector3(0.000000, 0.000000, 0.000000)
+mesh = SubResource("EliteFluteMesh")
 cast_shadow = 1
 gi_mode = 0
-
+[node name="BackFlutedReed_4" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(3.0500, 0.9300, -0.1450)
+rotation = Vector3(0.000000, 0.000000, 0.000000)
+mesh = SubResource("EliteFluteMesh")
+cast_shadow = 1
+gi_mode = 0
+[node name="BackDiamondRib_1" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(1.6400, 1.1900, -0.1720)
+rotation = Vector3(0.000000, 0.000000, 2.480000)
+mesh = SubResource("EliteDiamondRibMesh")
+cast_shadow = 1
+gi_mode = 0
+[node name="BackDiamondRib_2" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(2.1800, 1.1900, -0.1720)
+rotation = Vector3(0.000000, 0.000000, -2.480000)
+mesh = SubResource("EliteDiamondRibMesh")
+cast_shadow = 1
+gi_mode = 0
+[node name="BackDiamondRib_3" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(2.1800, 0.6700, -0.1720)
+rotation = Vector3(0.000000, 0.000000, -2.480000)
+mesh = SubResource("EliteDiamondRibMesh")
+cast_shadow = 1
+gi_mode = 0
+[node name="BackDiamondRib_4" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(1.6400, 0.6700, -0.1720)
+rotation = Vector3(0.000000, 0.000000, 2.480000)
+mesh = SubResource("EliteDiamondRibMesh")
+cast_shadow = 1
+gi_mode = 0
+[node name="BackCentralSpine" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(1.9100, 0.9300, -0.1800)
+rotation = Vector3(0.000000, 0.000000, 0.000000)
+mesh = SubResource("EliteCenterPlateMesh")
+cast_shadow = 1
+gi_mode = 0
+[node name="BackChamferBrace_1" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(0.3800, 0.3100, -0.1580)
+rotation = Vector3(0.000000, 0.000000, 0.785000)
+mesh = SubResource("EliteCornerBraceMesh")
+cast_shadow = 1
+gi_mode = 0
+[node name="BackChamferBrace_2" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(3.4400, 0.3100, -0.1580)
+rotation = Vector3(0.000000, 0.000000, -0.785000)
+mesh = SubResource("EliteCornerBraceMesh")
+cast_shadow = 1
+gi_mode = 0
+[node name="BackChamferBrace_3" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(0.3800, 1.5500, -0.1580)
+rotation = Vector3(0.000000, 0.000000, -0.785000)
+mesh = SubResource("EliteCornerBraceMesh")
+cast_shadow = 1
+gi_mode = 0
+[node name="BackChamferBrace_4" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(3.4400, 1.5500, -0.1580)
+rotation = Vector3(0.000000, 0.000000, 0.785000)
+mesh = SubResource("EliteCornerBraceMesh")
+cast_shadow = 1
+gi_mode = 0
+[node name="BackFlushBolt_1" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(0.2000, 0.1900, -0.1740)
+rotation = Vector3(1.570796, 0.000000, 0.000000)
+mesh = SubResource("EliteFastenerMesh")
+cast_shadow = 1
+gi_mode = 0
+[node name="BackBoltSlot_1" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(0.2000, 0.1900, -0.1850)
+rotation = Vector3(0.000000, 0.000000, 0.250000)
+mesh = SubResource("EliteFastenerSlotMesh")
+cast_shadow = 1
+gi_mode = 0
+[node name="BackFlushBolt_2" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(3.6200, 0.1900, -0.1740)
+rotation = Vector3(1.570796, 0.000000, 0.000000)
+mesh = SubResource("EliteFastenerMesh")
+cast_shadow = 1
+gi_mode = 0
+[node name="BackBoltSlot_2" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(3.6200, 0.1900, -0.1850)
+rotation = Vector3(0.000000, 0.000000, 0.250000)
+mesh = SubResource("EliteFastenerSlotMesh")
+cast_shadow = 1
+gi_mode = 0
+[node name="BackFlushBolt_3" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(0.2000, 1.6700, -0.1740)
+rotation = Vector3(1.570796, 0.000000, 0.000000)
+mesh = SubResource("EliteFastenerMesh")
+cast_shadow = 1
+gi_mode = 0
+[node name="BackBoltSlot_3" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(0.2000, 1.6700, -0.1850)
+rotation = Vector3(0.000000, 0.000000, 0.250000)
+mesh = SubResource("EliteFastenerSlotMesh")
+cast_shadow = 1
+gi_mode = 0
+[node name="BackFlushBolt_4" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(3.6200, 1.6700, -0.1740)
+rotation = Vector3(1.570796, 0.000000, 0.000000)
+mesh = SubResource("EliteFastenerMesh")
+cast_shadow = 1
+gi_mode = 0
+[node name="BackBoltSlot_4" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(3.6200, 1.6700, -0.1850)
+rotation = Vector3(0.000000, 0.000000, 0.250000)
+mesh = SubResource("EliteFastenerSlotMesh")
+cast_shadow = 1
+gi_mode = 0
+[node name="BackFlushBolt_5" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(0.5600, 0.3800, -0.1740)
+rotation = Vector3(1.570796, 0.000000, 0.000000)
+mesh = SubResource("EliteFastenerMesh")
+cast_shadow = 1
+gi_mode = 0
+[node name="BackBoltSlot_5" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(0.5600, 0.3800, -0.1850)
+rotation = Vector3(0.000000, 0.000000, 0.250000)
+mesh = SubResource("EliteFastenerSlotMesh")
+cast_shadow = 1
+gi_mode = 0
+[node name="BackFlushBolt_6" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(3.2600, 0.3800, -0.1740)
+rotation = Vector3(1.570796, 0.000000, 0.000000)
+mesh = SubResource("EliteFastenerMesh")
+cast_shadow = 1
+gi_mode = 0
+[node name="BackBoltSlot_6" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(3.2600, 0.3800, -0.1850)
+rotation = Vector3(0.000000, 0.000000, 0.250000)
+mesh = SubResource("EliteFastenerSlotMesh")
+cast_shadow = 1
+gi_mode = 0
+[node name="BackFlushBolt_7" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(0.5600, 1.4800, -0.1740)
+rotation = Vector3(1.570796, 0.000000, 0.000000)
+mesh = SubResource("EliteFastenerMesh")
+cast_shadow = 1
+gi_mode = 0
+[node name="BackBoltSlot_7" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(0.5600, 1.4800, -0.1850)
+rotation = Vector3(0.000000, 0.000000, 0.250000)
+mesh = SubResource("EliteFastenerSlotMesh")
+cast_shadow = 1
+gi_mode = 0
+[node name="BackFlushBolt_8" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(3.2600, 1.4800, -0.1740)
+rotation = Vector3(1.570796, 0.000000, 0.000000)
+mesh = SubResource("EliteFastenerMesh")
+cast_shadow = 1
+gi_mode = 0
+[node name="BackBoltSlot_8" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(3.2600, 1.4800, -0.1850)
+rotation = Vector3(0.000000, 0.000000, 0.250000)
+mesh = SubResource("EliteFastenerSlotMesh")
+cast_shadow = 1
+gi_mode = 0
 [node name="LeafCollision" type="CollisionShape3D" parent="LeftLeaf"]
-position = Vector3(1.91, 0.93, 0.0)
 shape = SubResource("EliteGateLeafCollision")
 
 [node name="RightLeaf" type="AnimatableBody3D" parent="."]
@@ -673,415 +756,519 @@ collision_mask = 1
 metadata/leaf_side = "right"
 metadata/leaf_span_metres = 3.82
 metadata/leaf_height_metres = 1.86
-
 [node name="RollerPivot_Outer" type="Node3D" parent="RightLeaf"]
 position = Vector3(0.88, 0.18, 0.31)
-
 [node name="RollerWheel" type="MeshInstance3D" parent="RightLeaf/RollerPivot_Outer"]
 rotation = Vector3(1.570796, 0.0, 0.0)
 mesh = SubResource("EliteRollingWheelMesh")
 cast_shadow = 1
 gi_mode = 0
-
 [node name="RollerPivot_Inner" type="Node3D" parent="RightLeaf"]
 position = Vector3(2.94, 0.18, 0.31)
-
 [node name="RollerWheel" type="MeshInstance3D" parent="RightLeaf/RollerPivot_Inner"]
 rotation = Vector3(1.570796, 0.0, 0.0)
 mesh = SubResource("EliteRollingWheelMesh")
 cast_shadow = 1
 gi_mode = 0
-
 [node name="SolidPanelSkin" type="MeshInstance3D" parent="RightLeaf"]
-position = Vector3(1.91, 0.93, 0.0)
-mesh = SubResource("SolidPanelMesh")
+position = Vector3(1.9100, 0.9300, 0.0000)
+rotation = Vector3(0.000000, 0.000000, 0.000000)
+mesh = SubResource("EliteGlassPanelMesh")
 cast_shadow = 1
 gi_mode = 0
-
 [node name="OuterStructuralRail_Top" type="MeshInstance3D" parent="RightLeaf"]
-position = Vector3(1.91, 1.78, 0.075)
-mesh = SubResource("OuterRailMesh")
+position = Vector3(1.9100, 1.7950, 0.0000)
+rotation = Vector3(0.000000, 0.000000, 0.000000)
+mesh = SubResource("EliteFrameRailMesh")
 cast_shadow = 1
 gi_mode = 0
-
 [node name="OuterStructuralRail_Bottom" type="MeshInstance3D" parent="RightLeaf"]
-position = Vector3(1.91, 0.08, 0.075)
-mesh = SubResource("OuterRailMesh")
+position = Vector3(1.9100, 0.0650, 0.0000)
+rotation = Vector3(0.000000, 0.000000, 0.000000)
+mesh = SubResource("EliteFrameRailMesh")
 cast_shadow = 1
 gi_mode = 0
-
 [node name="OuterStructuralStile" type="MeshInstance3D" parent="RightLeaf"]
-position = Vector3(0.10, 0.93, 0.075)
-mesh = SubResource("OuterStileMesh")
+position = Vector3(0.0750, 0.9300, 0.0000)
+rotation = Vector3(0.000000, 0.000000, 0.000000)
+mesh = SubResource("EliteFrameStileMesh")
 cast_shadow = 1
 gi_mode = 0
-
 [node name="MeetingStructuralStile" type="MeshInstance3D" parent="RightLeaf"]
-position = Vector3(3.72, 0.93, 0.075)
-mesh = SubResource("OuterStileMesh")
+position = Vector3(3.7450, 0.9300, 0.0000)
+rotation = Vector3(0.000000, 0.000000, 0.000000)
+mesh = SubResource("EliteFrameStileMesh")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="RecessedField" type="MeshInstance3D" parent="RightLeaf"]
-position = Vector3(1.91, 0.93, 0.095)
-mesh = SubResource("InsetFieldMesh")
+[node name="FrontInnerFrame_Top" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(1.9100, 1.6850, 0.1260)
+rotation = Vector3(0.000000, 0.000000, 0.000000)
+mesh = SubResource("EliteInnerRailMesh")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="InnerFrame_Top" type="MeshInstance3D" parent="RightLeaf"]
-position = Vector3(1.91, 1.64, 0.135)
-mesh = SubResource("InnerRailMesh")
+[node name="FrontInnerFrame_Bottom" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(1.9100, 0.1750, 0.1260)
+rotation = Vector3(0.000000, 0.000000, 0.000000)
+mesh = SubResource("EliteInnerRailMesh")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="InnerFrame_Bottom" type="MeshInstance3D" parent="RightLeaf"]
-position = Vector3(1.91, 0.22, 0.135)
-mesh = SubResource("InnerRailMesh")
+[node name="FrontInnerFrame_Outer" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(0.3000, 0.9300, 0.1260)
+rotation = Vector3(0.000000, 0.000000, 0.000000)
+mesh = SubResource("EliteInnerStileMesh")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="InnerFrame_Outer" type="MeshInstance3D" parent="RightLeaf"]
-position = Vector3(0.28, 0.93, 0.135)
-mesh = SubResource("InnerStileMesh")
+[node name="FrontInnerFrame_Meeting" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(3.5200, 0.9300, 0.1260)
+rotation = Vector3(0.000000, 0.000000, 0.000000)
+mesh = SubResource("EliteInnerStileMesh")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="InnerFrame_Meeting" type="MeshInstance3D" parent="RightLeaf"]
-position = Vector3(3.54, 0.93, 0.135)
-mesh = SubResource("InnerStileMesh")
+[node name="FrontUpperAccentBand" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(1.9100, 1.4550, 0.1570)
+rotation = Vector3(0.000000, 0.000000, 0.000000)
+mesh = SubResource("EliteAccentBandMesh")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="UpperPanelRelief" type="MeshInstance3D" parent="RightLeaf"]
-position = Vector3(1.18, 1.18, 0.145)
-scale = Vector3(1.0, 0.47, 0.72)
-mesh = SubResource("PanelReliefMesh")
+[node name="FrontLowerAccentBand" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(1.9100, 0.4050, 0.1570)
+rotation = Vector3(0.000000, 0.000000, 0.000000)
+mesh = SubResource("EliteAccentBandMesh")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="LowerPanelRelief" type="MeshInstance3D" parent="RightLeaf"]
-position = Vector3(1.18, 0.68, 0.145)
-scale = Vector3(1.0, 0.47, 0.72)
-mesh = SubResource("PanelReliefMesh")
+[node name="FrontUpperFineLine" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(1.9100, 1.3850, 0.1670)
+rotation = Vector3(0.000000, 0.000000, 0.000000)
+mesh = SubResource("EliteFineLineMesh")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="FineReveal_Upper" type="MeshInstance3D" parent="RightLeaf"]
-position = Vector3(1.18, 1.18, 0.186)
-mesh = SubResource("FineRevealMesh")
+[node name="FrontLowerFineLine" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(1.9100, 0.4750, 0.1670)
+rotation = Vector3(0.000000, 0.000000, 0.000000)
+mesh = SubResource("EliteFineLineMesh")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="FineReveal_Lower" type="MeshInstance3D" parent="RightLeaf"]
-position = Vector3(1.18, 0.68, 0.186)
-mesh = SubResource("FineRevealMesh")
+[node name="FrontOuterMullion" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(0.5500, 0.9300, 0.1300)
+rotation = Vector3(0.000000, 0.000000, 0.000000)
+mesh = SubResource("EliteMullionMesh")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="LongBronzeAccent" type="MeshInstance3D" parent="RightLeaf"]
-position = Vector3(1.18, 0.93, 0.193)
-mesh = SubResource("AccentBandMesh")
+[node name="FrontInnerMullion" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(3.2700, 0.9300, 0.1300)
+rotation = Vector3(0.000000, 0.000000, 0.000000)
+mesh = SubResource("EliteMullionMesh")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="FlutedReed_1" type="MeshInstance3D" parent="RightLeaf"]
-position = Vector3(0.550, 0.93, 0.173)
-mesh = SubResource("FluteMesh")
+[node name="FrontFlutedReed_1" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(0.7700, 0.9300, 0.1450)
+rotation = Vector3(0.000000, 0.000000, 0.000000)
+mesh = SubResource("EliteFluteMesh")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="FlutedReed_2" type="MeshInstance3D" parent="RightLeaf"]
-position = Vector3(0.790, 0.93, 0.173)
-mesh = SubResource("FluteMesh")
+[node name="FrontFlutedReed_2" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(0.8900, 0.9300, 0.1450)
+rotation = Vector3(0.000000, 0.000000, 0.000000)
+mesh = SubResource("EliteFluteMesh")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="FlutedReed_3" type="MeshInstance3D" parent="RightLeaf"]
-position = Vector3(1.030, 0.93, 0.173)
-mesh = SubResource("FluteMesh")
+[node name="FrontFlutedReed_3" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(2.9300, 0.9300, 0.1450)
+rotation = Vector3(0.000000, 0.000000, 0.000000)
+mesh = SubResource("EliteFluteMesh")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="FlutedReed_4" type="MeshInstance3D" parent="RightLeaf"]
-position = Vector3(1.270, 0.93, 0.173)
-mesh = SubResource("FluteMesh")
+[node name="FrontFlutedReed_4" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(3.0500, 0.9300, 0.1450)
+rotation = Vector3(0.000000, 0.000000, 0.000000)
+mesh = SubResource("EliteFluteMesh")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="FlutedReed_5" type="MeshInstance3D" parent="RightLeaf"]
-position = Vector3(1.510, 0.93, 0.173)
-mesh = SubResource("FluteMesh")
+[node name="FrontDiamondRib_1" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(1.6400, 1.1900, 0.1720)
+rotation = Vector3(0.000000, 0.000000, 2.480000)
+mesh = SubResource("EliteDiamondRibMesh")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="CrestShield" type="MeshInstance3D" parent="RightLeaf"]
-position = Vector3(3.12, 0.94, 0.205)
-scale = Vector3(1.0, 1.16, 0.36)
-mesh = SubResource("CrestShieldMesh")
+[node name="FrontDiamondRib_2" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(2.1800, 1.1900, 0.1720)
+rotation = Vector3(0.000000, 0.000000, -2.480000)
+mesh = SubResource("EliteDiamondRibMesh")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="CrestRecess" type="MeshInstance3D" parent="RightLeaf"]
-position = Vector3(3.12, 0.94, 0.257)
-scale = Vector3(1.0, 1.17, 0.28)
-mesh = SubResource("CrestInsetMesh")
+[node name="FrontDiamondRib_3" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(2.1800, 0.6700, 0.1720)
+rotation = Vector3(0.000000, 0.000000, -2.480000)
+mesh = SubResource("EliteDiamondRibMesh")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="CrestBoss" type="MeshInstance3D" parent="RightLeaf"]
-position = Vector3(3.12, 0.94, 0.298)
-scale = Vector3(1.25, 1.0, 0.32)
-mesh = SubResource("CrestBossMesh")
+[node name="FrontDiamondRib_4" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(1.6400, 0.6700, 0.1720)
+rotation = Vector3(0.000000, 0.000000, 2.480000)
+mesh = SubResource("EliteDiamondRibMesh")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="CrestFinial" type="MeshInstance3D" parent="RightLeaf"]
-position = Vector3(3.12, 1.29, 0.22)
-mesh = SubResource("CrestFinialMesh")
+[node name="FrontCentralSpine" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(1.9100, 0.9300, 0.1800)
+rotation = Vector3(0.000000, 0.000000, 0.000000)
+mesh = SubResource("EliteCenterPlateMesh")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="CrestLowerFinial" type="MeshInstance3D" parent="RightLeaf"]
-position = Vector3(3.12, 0.59, 0.22)
-rotation = Vector3(0.0, 0.0, 3.141593)
-mesh = SubResource("CrestFinialMesh")
+[node name="FrontChamferBrace_1" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(0.3800, 0.3100, 0.1580)
+rotation = Vector3(0.000000, 0.000000, 0.785000)
+mesh = SubResource("EliteCornerBraceMesh")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="SculptedScroll_01" type="MeshInstance3D" parent="RightLeaf"]
-position = Vector3(2.72, 1.57, 0.231)
-rotation = Vector3(0.0, 0.0, -0.82)
-mesh = SubResource("ScrollRodMesh")
+[node name="FrontChamferBrace_2" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(3.4400, 0.3100, 0.1580)
+rotation = Vector3(0.000000, 0.000000, -0.785000)
+mesh = SubResource("EliteCornerBraceMesh")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="SculptedScroll_02" type="MeshInstance3D" parent="RightLeaf"]
-position = Vector3(2.87, 1.42, 0.231)
-rotation = Vector3(0.0, 0.0, -0.9)
-mesh = SubResource("ScrollRodMesh")
+[node name="FrontChamferBrace_3" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(0.3800, 1.5500, 0.1580)
+rotation = Vector3(0.000000, 0.000000, -0.785000)
+mesh = SubResource("EliteCornerBraceMesh")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="SculptedScroll_03" type="MeshInstance3D" parent="RightLeaf"]
-position = Vector3(2.99, 1.25, 0.231)
-rotation = Vector3(0.0, 0.0, -1.08)
-mesh = SubResource("ScrollRodMesh")
+[node name="FrontChamferBrace_4" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(3.4400, 1.5500, 0.1580)
+rotation = Vector3(0.000000, 0.000000, 0.785000)
+mesh = SubResource("EliteCornerBraceMesh")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="SculptedScroll_04" type="MeshInstance3D" parent="RightLeaf"]
-position = Vector3(3.04, 1.07, 0.231)
-rotation = Vector3(0.0, 0.0, -1.34)
-mesh = SubResource("ScrollRodMesh")
+[node name="FrontFlushBolt_1" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(0.2000, 0.1900, 0.1740)
+rotation = Vector3(1.570796, 0.000000, 0.000000)
+mesh = SubResource("EliteFastenerMesh")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="SculptedScroll_05" type="MeshInstance3D" parent="RightLeaf"]
-position = Vector3(2.99, 0.83, 0.231)
-rotation = Vector3(0.0, 0.0, -1.72)
-mesh = SubResource("ScrollRodMesh")
+[node name="FrontBoltSlot_1" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(0.2000, 0.1900, 0.1850)
+rotation = Vector3(0.000000, 0.000000, 0.250000)
+mesh = SubResource("EliteFastenerSlotMesh")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="SculptedScroll_06" type="MeshInstance3D" parent="RightLeaf"]
-position = Vector3(2.88, 0.65, 0.231)
-rotation = Vector3(0.0, 0.0, -2.05)
-mesh = SubResource("ScrollRodMesh")
+[node name="FrontFlushBolt_2" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(3.6200, 0.1900, 0.1740)
+rotation = Vector3(1.570796, 0.000000, 0.000000)
+mesh = SubResource("EliteFastenerMesh")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="SculptedScroll_07" type="MeshInstance3D" parent="RightLeaf"]
-position = Vector3(2.71, 0.5, 0.231)
-rotation = Vector3(0.0, 0.0, -2.23)
-mesh = SubResource("ScrollRodMesh")
+[node name="FrontBoltSlot_2" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(3.6200, 0.1900, 0.1850)
+rotation = Vector3(0.000000, 0.000000, 0.250000)
+mesh = SubResource("EliteFastenerSlotMesh")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="SculptedScroll_08" type="MeshInstance3D" parent="RightLeaf"]
-position = Vector3(3.34, 1.52, 0.231)
-rotation = Vector3(0.0, 0.0, 0.82)
-mesh = SubResource("ScrollRodMesh")
+[node name="FrontFlushBolt_3" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(0.2000, 1.6700, 0.1740)
+rotation = Vector3(1.570796, 0.000000, 0.000000)
+mesh = SubResource("EliteFastenerMesh")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="SculptedScroll_09" type="MeshInstance3D" parent="RightLeaf"]
-position = Vector3(3.47, 1.35, 0.231)
-rotation = Vector3(0.0, 0.0, 0.92)
-mesh = SubResource("ScrollRodMesh")
+[node name="FrontBoltSlot_3" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(0.2000, 1.6700, 0.1850)
+rotation = Vector3(0.000000, 0.000000, 0.250000)
+mesh = SubResource("EliteFastenerSlotMesh")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="SculptedScroll_10" type="MeshInstance3D" parent="RightLeaf"]
-position = Vector3(3.55, 1.15, 0.231)
-rotation = Vector3(0.0, 0.0, 1.1)
-mesh = SubResource("ScrollRodMesh")
+[node name="FrontFlushBolt_4" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(3.6200, 1.6700, 0.1740)
+rotation = Vector3(1.570796, 0.000000, 0.000000)
+mesh = SubResource("EliteFastenerMesh")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="SculptedScroll_11" type="MeshInstance3D" parent="RightLeaf"]
-position = Vector3(3.57, 0.91, 0.231)
-rotation = Vector3(0.0, 0.0, 1.42)
-mesh = SubResource("ScrollRodMesh")
+[node name="FrontBoltSlot_4" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(3.6200, 1.6700, 0.1850)
+rotation = Vector3(0.000000, 0.000000, 0.250000)
+mesh = SubResource("EliteFastenerSlotMesh")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="SculptedScroll_12" type="MeshInstance3D" parent="RightLeaf"]
-position = Vector3(3.52, 0.68, 0.231)
-rotation = Vector3(0.0, 0.0, 1.78)
-mesh = SubResource("ScrollRodMesh")
+[node name="FrontFlushBolt_5" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(0.5600, 0.3800, 0.1740)
+rotation = Vector3(1.570796, 0.000000, 0.000000)
+mesh = SubResource("EliteFastenerMesh")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="SculptedScroll_13" type="MeshInstance3D" parent="RightLeaf"]
-position = Vector3(3.39, 0.49, 0.231)
-rotation = Vector3(0.0, 0.0, 2.08)
-mesh = SubResource("ScrollRodMesh")
+[node name="FrontBoltSlot_5" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(0.5600, 0.3800, 0.1850)
+rotation = Vector3(0.000000, 0.000000, 0.250000)
+mesh = SubResource("EliteFastenerSlotMesh")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="SculptedLeaf_01" type="MeshInstance3D" parent="RightLeaf"]
-position = Vector3(2.58, 1.61, 0.245)
-rotation = Vector3(0.0, 0.0, -0.72)
-scale = Vector3(0.82, 1.15, 0.55)
-mesh = SubResource("ReliefLeafMesh")
+[node name="FrontFlushBolt_6" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(3.2600, 0.3800, 0.1740)
+rotation = Vector3(1.570796, 0.000000, 0.000000)
+mesh = SubResource("EliteFastenerMesh")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="SculptedLeaf_02" type="MeshInstance3D" parent="RightLeaf"]
-position = Vector3(2.81, 1.32, 0.245)
-rotation = Vector3(0.0, 0.0, -0.22)
-scale = Vector3(0.82, 1.15, 0.55)
-mesh = SubResource("ReliefLeafMesh")
+[node name="FrontBoltSlot_6" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(3.2600, 0.3800, 0.1850)
+rotation = Vector3(0.000000, 0.000000, 0.250000)
+mesh = SubResource("EliteFastenerSlotMesh")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="SculptedLeaf_03" type="MeshInstance3D" parent="RightLeaf"]
-position = Vector3(2.82, 0.58, 0.245)
-rotation = Vector3(0.0, 0.0, 0.35)
-scale = Vector3(0.82, 1.15, 0.55)
-mesh = SubResource("ReliefLeafMesh")
+[node name="FrontFlushBolt_7" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(0.5600, 1.4800, 0.1740)
+rotation = Vector3(1.570796, 0.000000, 0.000000)
+mesh = SubResource("EliteFastenerMesh")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="SculptedLeaf_04" type="MeshInstance3D" parent="RightLeaf"]
-position = Vector3(3.47, 1.57, 0.245)
-rotation = Vector3(0.0, 0.0, 0.85)
-scale = Vector3(0.82, 1.15, 0.55)
-mesh = SubResource("ReliefLeafMesh")
+[node name="FrontBoltSlot_7" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(0.5600, 1.4800, 0.1850)
+rotation = Vector3(0.000000, 0.000000, 0.250000)
+mesh = SubResource("EliteFastenerSlotMesh")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="SculptedLeaf_05" type="MeshInstance3D" parent="RightLeaf"]
-position = Vector3(3.62, 1.22, 0.245)
-rotation = Vector3(0.0, 0.0, 1.25)
-scale = Vector3(0.82, 1.15, 0.55)
-mesh = SubResource("ReliefLeafMesh")
+[node name="FrontFlushBolt_8" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(3.2600, 1.4800, 0.1740)
+rotation = Vector3(1.570796, 0.000000, 0.000000)
+mesh = SubResource("EliteFastenerMesh")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="SculptedLeaf_06" type="MeshInstance3D" parent="RightLeaf"]
-position = Vector3(3.57, 0.55, 0.245)
-rotation = Vector3(0.0, 0.0, 2.15)
-scale = Vector3(0.82, 1.15, 0.55)
-mesh = SubResource("ReliefLeafMesh")
+[node name="FrontBoltSlot_8" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(3.2600, 1.4800, 0.1850)
+rotation = Vector3(0.000000, 0.000000, 0.250000)
+mesh = SubResource("EliteFastenerSlotMesh")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="SculptedLeaf_07" type="MeshInstance3D" parent="RightLeaf"]
-position = Vector3(2.95, 1.76, 0.245)
-rotation = Vector3(0.0, 0.0, -0.35)
-scale = Vector3(0.82, 1.15, 0.55)
-mesh = SubResource("ReliefLeafMesh")
+[node name="BackInnerFrame_Top" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(1.9100, 1.6850, -0.1260)
+rotation = Vector3(0.000000, 0.000000, 0.000000)
+mesh = SubResource("EliteInnerRailMesh")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="SculptedLeaf_08" type="MeshInstance3D" parent="RightLeaf"]
-position = Vector3(3.02, 0.36, 0.245)
-rotation = Vector3(0.0, 0.0, 0.35)
-scale = Vector3(0.82, 1.15, 0.55)
-mesh = SubResource("ReliefLeafMesh")
+[node name="BackInnerFrame_Bottom" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(1.9100, 0.1750, -0.1260)
+rotation = Vector3(0.000000, 0.000000, 0.000000)
+mesh = SubResource("EliteInnerRailMesh")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="ScrollHighlight_Upper" type="MeshInstance3D" parent="RightLeaf"]
-position = Vector3(2.88, 1.37, 0.264)
-rotation = Vector3(0.0, 0.0, -0.95)
-mesh = SubResource("FineScrollRodMesh")
+[node name="BackInnerFrame_Outer" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(0.3000, 0.9300, -0.1260)
+rotation = Vector3(0.000000, 0.000000, 0.000000)
+mesh = SubResource("EliteInnerStileMesh")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="ScrollHighlight_Lower" type="MeshInstance3D" parent="RightLeaf"]
-position = Vector3(3.45, 0.70, 0.264)
-rotation = Vector3(0.0, 0.0, 1.86)
-mesh = SubResource("FineScrollRodMesh")
+[node name="BackInnerFrame_Meeting" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(3.5200, 0.9300, -0.1260)
+rotation = Vector3(0.000000, 0.000000, 0.000000)
+mesh = SubResource("EliteInnerStileMesh")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="FrameRivet_1" type="MeshInstance3D" parent="RightLeaf"]
-position = Vector3(0.2, 0.18, 0.22)
-scale = Vector3(1.0, 1.0, 0.44)
-mesh = SubResource("RivetMesh")
+[node name="BackUpperAccentBand" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(1.9100, 1.4550, -0.1570)
+rotation = Vector3(0.000000, 0.000000, 0.000000)
+mesh = SubResource("EliteAccentBandMesh")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="FrameRivet_2" type="MeshInstance3D" parent="RightLeaf"]
-position = Vector3(0.2, 1.68, 0.22)
-scale = Vector3(1.0, 1.0, 0.44)
-mesh = SubResource("RivetMesh")
+[node name="BackLowerAccentBand" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(1.9100, 0.4050, -0.1570)
+rotation = Vector3(0.000000, 0.000000, 0.000000)
+mesh = SubResource("EliteAccentBandMesh")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="FrameRivet_3" type="MeshInstance3D" parent="RightLeaf"]
-position = Vector3(1.88, 0.18, 0.22)
-scale = Vector3(1.0, 1.0, 0.44)
-mesh = SubResource("RivetMesh")
+[node name="BackUpperFineLine" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(1.9100, 1.3850, -0.1670)
+rotation = Vector3(0.000000, 0.000000, 0.000000)
+mesh = SubResource("EliteFineLineMesh")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="FrameRivet_4" type="MeshInstance3D" parent="RightLeaf"]
-position = Vector3(1.88, 1.68, 0.22)
-scale = Vector3(1.0, 1.0, 0.44)
-mesh = SubResource("RivetMesh")
+[node name="BackLowerFineLine" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(1.9100, 0.4750, -0.1670)
+rotation = Vector3(0.000000, 0.000000, 0.000000)
+mesh = SubResource("EliteFineLineMesh")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="FrameRivet_5" type="MeshInstance3D" parent="RightLeaf"]
-position = Vector3(3.6, 0.18, 0.22)
-scale = Vector3(1.0, 1.0, 0.44)
-mesh = SubResource("RivetMesh")
+[node name="BackOuterMullion" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(0.5500, 0.9300, -0.1300)
+rotation = Vector3(0.000000, 0.000000, 0.000000)
+mesh = SubResource("EliteMullionMesh")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="FrameRivet_6" type="MeshInstance3D" parent="RightLeaf"]
-position = Vector3(3.6, 1.68, 0.22)
-scale = Vector3(1.0, 1.0, 0.44)
-mesh = SubResource("RivetMesh")
+[node name="BackInnerMullion" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(3.2700, 0.9300, -0.1300)
+rotation = Vector3(0.000000, 0.000000, 0.000000)
+mesh = SubResource("EliteMullionMesh")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="CrestMicroStud_1" type="MeshInstance3D" parent="RightLeaf"]
-position = Vector3(3.12, 0.760, 0.305)
-scale = Vector3(0.72, 0.72, 0.38)
-mesh = SubResource("RivetMesh")
+[node name="BackFlutedReed_1" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(0.7700, 0.9300, -0.1450)
+rotation = Vector3(0.000000, 0.000000, 0.000000)
+mesh = SubResource("EliteFluteMesh")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="CrestMicroStud_2" type="MeshInstance3D" parent="RightLeaf"]
-position = Vector3(3.12, 0.940, 0.305)
-scale = Vector3(0.72, 0.72, 0.38)
-mesh = SubResource("RivetMesh")
+[node name="BackFlutedReed_2" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(0.8900, 0.9300, -0.1450)
+rotation = Vector3(0.000000, 0.000000, 0.000000)
+mesh = SubResource("EliteFluteMesh")
 cast_shadow = 1
 gi_mode = 0
-
-[node name="CrestMicroStud_3" type="MeshInstance3D" parent="RightLeaf"]
-position = Vector3(3.12, 1.120, 0.305)
-scale = Vector3(0.72, 0.72, 0.38)
-mesh = SubResource("RivetMesh")
+[node name="BackFlutedReed_3" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(2.9300, 0.9300, -0.1450)
+rotation = Vector3(0.000000, 0.000000, 0.000000)
+mesh = SubResource("EliteFluteMesh")
 cast_shadow = 1
 gi_mode = 0
-
+[node name="BackFlutedReed_4" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(3.0500, 0.9300, -0.1450)
+rotation = Vector3(0.000000, 0.000000, 0.000000)
+mesh = SubResource("EliteFluteMesh")
+cast_shadow = 1
+gi_mode = 0
+[node name="BackDiamondRib_1" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(1.6400, 1.1900, -0.1720)
+rotation = Vector3(0.000000, 0.000000, 2.480000)
+mesh = SubResource("EliteDiamondRibMesh")
+cast_shadow = 1
+gi_mode = 0
+[node name="BackDiamondRib_2" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(2.1800, 1.1900, -0.1720)
+rotation = Vector3(0.000000, 0.000000, -2.480000)
+mesh = SubResource("EliteDiamondRibMesh")
+cast_shadow = 1
+gi_mode = 0
+[node name="BackDiamondRib_3" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(2.1800, 0.6700, -0.1720)
+rotation = Vector3(0.000000, 0.000000, -2.480000)
+mesh = SubResource("EliteDiamondRibMesh")
+cast_shadow = 1
+gi_mode = 0
+[node name="BackDiamondRib_4" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(1.6400, 0.6700, -0.1720)
+rotation = Vector3(0.000000, 0.000000, 2.480000)
+mesh = SubResource("EliteDiamondRibMesh")
+cast_shadow = 1
+gi_mode = 0
+[node name="BackCentralSpine" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(1.9100, 0.9300, -0.1800)
+rotation = Vector3(0.000000, 0.000000, 0.000000)
+mesh = SubResource("EliteCenterPlateMesh")
+cast_shadow = 1
+gi_mode = 0
+[node name="BackChamferBrace_1" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(0.3800, 0.3100, -0.1580)
+rotation = Vector3(0.000000, 0.000000, 0.785000)
+mesh = SubResource("EliteCornerBraceMesh")
+cast_shadow = 1
+gi_mode = 0
+[node name="BackChamferBrace_2" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(3.4400, 0.3100, -0.1580)
+rotation = Vector3(0.000000, 0.000000, -0.785000)
+mesh = SubResource("EliteCornerBraceMesh")
+cast_shadow = 1
+gi_mode = 0
+[node name="BackChamferBrace_3" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(0.3800, 1.5500, -0.1580)
+rotation = Vector3(0.000000, 0.000000, -0.785000)
+mesh = SubResource("EliteCornerBraceMesh")
+cast_shadow = 1
+gi_mode = 0
+[node name="BackChamferBrace_4" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(3.4400, 1.5500, -0.1580)
+rotation = Vector3(0.000000, 0.000000, 0.785000)
+mesh = SubResource("EliteCornerBraceMesh")
+cast_shadow = 1
+gi_mode = 0
+[node name="BackFlushBolt_1" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(0.2000, 0.1900, -0.1740)
+rotation = Vector3(1.570796, 0.000000, 0.000000)
+mesh = SubResource("EliteFastenerMesh")
+cast_shadow = 1
+gi_mode = 0
+[node name="BackBoltSlot_1" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(0.2000, 0.1900, -0.1850)
+rotation = Vector3(0.000000, 0.000000, 0.250000)
+mesh = SubResource("EliteFastenerSlotMesh")
+cast_shadow = 1
+gi_mode = 0
+[node name="BackFlushBolt_2" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(3.6200, 0.1900, -0.1740)
+rotation = Vector3(1.570796, 0.000000, 0.000000)
+mesh = SubResource("EliteFastenerMesh")
+cast_shadow = 1
+gi_mode = 0
+[node name="BackBoltSlot_2" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(3.6200, 0.1900, -0.1850)
+rotation = Vector3(0.000000, 0.000000, 0.250000)
+mesh = SubResource("EliteFastenerSlotMesh")
+cast_shadow = 1
+gi_mode = 0
+[node name="BackFlushBolt_3" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(0.2000, 1.6700, -0.1740)
+rotation = Vector3(1.570796, 0.000000, 0.000000)
+mesh = SubResource("EliteFastenerMesh")
+cast_shadow = 1
+gi_mode = 0
+[node name="BackBoltSlot_3" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(0.2000, 1.6700, -0.1850)
+rotation = Vector3(0.000000, 0.000000, 0.250000)
+mesh = SubResource("EliteFastenerSlotMesh")
+cast_shadow = 1
+gi_mode = 0
+[node name="BackFlushBolt_4" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(3.6200, 1.6700, -0.1740)
+rotation = Vector3(1.570796, 0.000000, 0.000000)
+mesh = SubResource("EliteFastenerMesh")
+cast_shadow = 1
+gi_mode = 0
+[node name="BackBoltSlot_4" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(3.6200, 1.6700, -0.1850)
+rotation = Vector3(0.000000, 0.000000, 0.250000)
+mesh = SubResource("EliteFastenerSlotMesh")
+cast_shadow = 1
+gi_mode = 0
+[node name="BackFlushBolt_5" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(0.5600, 0.3800, -0.1740)
+rotation = Vector3(1.570796, 0.000000, 0.000000)
+mesh = SubResource("EliteFastenerMesh")
+cast_shadow = 1
+gi_mode = 0
+[node name="BackBoltSlot_5" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(0.5600, 0.3800, -0.1850)
+rotation = Vector3(0.000000, 0.000000, 0.250000)
+mesh = SubResource("EliteFastenerSlotMesh")
+cast_shadow = 1
+gi_mode = 0
+[node name="BackFlushBolt_6" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(3.2600, 0.3800, -0.1740)
+rotation = Vector3(1.570796, 0.000000, 0.000000)
+mesh = SubResource("EliteFastenerMesh")
+cast_shadow = 1
+gi_mode = 0
+[node name="BackBoltSlot_6" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(3.2600, 0.3800, -0.1850)
+rotation = Vector3(0.000000, 0.000000, 0.250000)
+mesh = SubResource("EliteFastenerSlotMesh")
+cast_shadow = 1
+gi_mode = 0
+[node name="BackFlushBolt_7" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(0.5600, 1.4800, -0.1740)
+rotation = Vector3(1.570796, 0.000000, 0.000000)
+mesh = SubResource("EliteFastenerMesh")
+cast_shadow = 1
+gi_mode = 0
+[node name="BackBoltSlot_7" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(0.5600, 1.4800, -0.1850)
+rotation = Vector3(0.000000, 0.000000, 0.250000)
+mesh = SubResource("EliteFastenerSlotMesh")
+cast_shadow = 1
+gi_mode = 0
+[node name="BackFlushBolt_8" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(3.2600, 1.4800, -0.1740)
+rotation = Vector3(1.570796, 0.000000, 0.000000)
+mesh = SubResource("EliteFastenerMesh")
+cast_shadow = 1
+gi_mode = 0
+[node name="BackBoltSlot_8" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(3.2600, 1.4800, -0.1850)
+rotation = Vector3(0.000000, 0.000000, 0.250000)
+mesh = SubResource("EliteFastenerSlotMesh")
+cast_shadow = 1
+gi_mode = 0
 [node name="LeafCollision" type="CollisionShape3D" parent="RightLeaf"]
-position = Vector3(1.91, 0.93, 0.0)
 shape = SubResource("EliteGateLeafCollision")
 
 [node name="OutsideInteractionTarget" type="Area3D" parent="."]
