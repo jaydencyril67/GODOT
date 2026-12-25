@@ -949,6 +949,8 @@ func _hide_world_loading_screen() -> void:
 func _fail_world_loading(message: String) -> void:
 	push_error("[DigitalWorld] " + message)
 	_hide_world_loading_screen()
+	if is_instance_valid(local_world_tool):
+		local_world_tool.queue_free()
 	local_world_tool = null
 	_show_menu()
 
