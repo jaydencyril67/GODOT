@@ -9,6 +9,8 @@ const COLUMNS := 6
 const ROWS := 5
 const PLOT_COUNT := COLUMNS * ROWS
 const ROAD_WIDTH := 24.0
+const GATE_FENCE_BOUNDARY_Z := 55.050678
+const GATE_TRACK_STANDOFF_METRES := 0.50
 const EDGE_MARGIN := 6.0
 const PLOT_WIDTH := (WIDTH - 2.0 * EDGE_MARGIN - (COLUMNS + 1) * ROAD_WIDTH) / COLUMNS
 const PLOT_DEPTH := (DEPTH - 2.0 * EDGE_MARGIN - (ROWS + 1) * ROAD_WIDTH) / ROWS
@@ -275,6 +277,9 @@ func _run() -> void:
 	if first_premium_gate == null or first_south_premium_gate == null:
 		_fail("The Premium gates were not fitted on demand to Plot_01.")
 		return
+	if not _has_plot_facing_gate_clearance(first_premium_gate, "north") or not _has_plot_facing_gate_clearance(first_south_premium_gate, "south"):
+		_fail("Both Premium openings must keep their root and interaction targets on the exact fence boundary while the rolling assembly is offset 0.50 m inward, parallel to the fence.")
+		return
 	var first_north_wood_for_premium := world_fences.get_node_or_null("PlotFence_01/NorthWoodGate") as Node3D
 	var first_south_wood_for_premium := world_fences.get_node_or_null("PlotFence_01/SouthWoodGate") as Node3D
 	if not first_premium_gate.visible or not first_south_premium_gate.visible or not bool(first_premium_gate.call("is_gate_enabled")) or not bool(first_south_premium_gate.call("is_gate_enabled")):
@@ -305,6 +310,17 @@ func _run() -> void:
 	if bool(first_premium_gate.call("is_gate_open")) or interaction_button.text != "Open":
 		_fail("The Premium gate must close and restore the shared contextual action to Open.")
 		return
+	var premium_panel := first_premium_gate.get_node("RollingAssembly/GatePanel") as AnimatableBody3D
+	var premium_assembly := first_premium_gate.get_node("RollingAssembly") as Node3D
+	var premium_closed_local := premium_panel.position
+	first_premium_gate.call("set_gate_open", true, false)
+	if premium_panel.position.distance_to(premium_closed_local + Vector3(7.639228, 0.0, 0.0)) > 0.02 or not is_equal_approx(premium_assembly.position.z, GATE_TRACK_STANDOFF_METRES) or not is_equal_approx(first_premium_gate.position.z, -GATE_FENCE_BOUNDARY_Z):
+		_fail("Premium must roll along the parallel plot-facing track without changing its fence-normal offset or leaving the boundary-aligned gate root.")
+		return
+	first_premium_gate.call("set_gate_open", false, false)
+	if premium_panel.position.distance_to(premium_closed_local) > 0.02:
+		_fail("Premium must return to its exact boundary-aligned closed panel position.")
+		return
 
 	var elite_scene := load("res://scenes/world/elite_gate_step_1.tscn") as PackedScene
 	var elite_source := FileAccess.get_file_as_string("res://scenes/world/elite_gate_step_1.tscn")
@@ -329,6 +345,9 @@ func _run() -> void:
 	first_south_elite_gate = world_fences.get_node_or_null("PlotFence_01/SouthEliteGate") as Node3D
 	if first_elite_gate == null or first_south_elite_gate == null or str(first_elite_gate.get_meta("gate_type", "")) != "elite":
 		_fail("The authored Elite gates were not fitted on demand with their identity preserved.")
+		return
+	if not _has_plot_facing_gate_clearance(first_elite_gate, "north") or not _has_plot_facing_gate_clearance(first_south_elite_gate, "south"):
+		_fail("Both Elite openings must keep their root and interaction targets on the exact fence boundary while both rolling leaves use a 0.50 m inward parallel track.")
 		return
 	if not first_elite_gate.visible or not first_south_elite_gate.visible or not bool(first_elite_gate.call("is_gate_enabled")) or not bool(first_south_elite_gate.call("is_gate_enabled")):
 		_fail("Applying Elite Gate must activate both openings on the selected plot.")
@@ -357,6 +376,19 @@ func _run() -> void:
 	interaction_button.pressed.emit()
 	if bool(first_elite_gate.call("is_gate_open")) or interaction_button.text != "Open":
 		_fail("The Elite gate must close and restore the shared contextual action to Open.")
+		return
+	var elite_assembly := first_elite_gate.get_node("RollingAssembly") as Node3D
+	var elite_left_leaf := first_elite_gate.get_node("RollingAssembly/LeftLeaf") as AnimatableBody3D
+	var elite_right_leaf := first_elite_gate.get_node("RollingAssembly/RightLeaf") as AnimatableBody3D
+	var elite_left_closed := elite_left_leaf.position
+	var elite_right_closed := elite_right_leaf.position
+	first_elite_gate.call("set_gate_open", true, false)
+	if elite_left_leaf.position.distance_to(elite_left_closed + Vector3(-3.82, 0.0, 0.0)) > 0.02 or elite_right_leaf.position.distance_to(elite_right_closed + Vector3(3.82, 0.0, 0.0)) > 0.02 or not is_equal_approx(elite_assembly.position.z, GATE_TRACK_STANDOFF_METRES) or not is_equal_approx(first_elite_gate.position.z, -GATE_FENCE_BOUNDARY_Z):
+		_fail("Elite must slide both leaves only along its parallel plot-facing track without entering the fence plane.")
+		return
+	first_elite_gate.call("set_gate_open", false, false)
+	if elite_left_leaf.position.distance_to(elite_left_closed) > 0.02 or elite_right_leaf.position.distance_to(elite_right_closed) > 0.02:
+		_fail("Elite must return both leaves to their exact boundary-aligned closed positions.")
 		return
 
 	if not bool(_world.call("set_gate_change_mode", "wood_gate")):
@@ -428,6 +460,17 @@ func _run() -> void:
 	print("WORLD_GRASS_SPAWN_SMOKE_TEST: PASS (30 authored grass plots, 60 default Wood gates and Standard, Premium and Elite gates loaded only when selected, one-plot Wood/Standard/Premium/Elite switching, contextual Wood/Standard/Premium/Elite open/close interaction, textured timber fence perimeters, current Grass PBR maps, 13 asphalt corridors, 41 road segments, 24-metre roads, 50-hectare floor collision)")
 	_finish(0)
 
+
+
+func _has_plot_facing_gate_clearance(gate: Node3D, side: String) -> bool:
+	if not is_instance_valid(gate) or side not in ["north", "south"]:
+		return false
+	var assembly := gate.get_node_or_null("RollingAssembly") as Node3D
+	var outside_target := gate.get_node_or_null("OutsideInteractionTarget") as Area3D
+	var inside_target := gate.get_node_or_null("InsideInteractionTarget") as Area3D
+	var expected_boundary_z := -GATE_FENCE_BOUNDARY_Z if side == "north" else GATE_FENCE_BOUNDARY_Z
+	var expected_yaw := 0.0 if side == "north" else PI
+	return assembly != null and is_equal_approx(assembly.position.z, GATE_TRACK_STANDOFF_METRES) and is_equal_approx(gate.position.z, expected_boundary_z) and absf(wrapf(gate.rotation.y - expected_yaw, -PI, PI)) < 0.001 and outside_target != null and inside_target != null and outside_target.get_parent() == gate and inside_target.get_parent() == gate and is_equal_approx(float(gate.get_meta("gate_track_standoff_metres", -1.0)), GATE_TRACK_STANDOFF_METRES) and str(gate.get_meta("gate_track_plane", "")) == "plot_facing_parallel_clearance_plane"
 
 
 func _wait_for_world_meta(meta_name: String, expected_value: String, max_frames: int = 600) -> bool:
