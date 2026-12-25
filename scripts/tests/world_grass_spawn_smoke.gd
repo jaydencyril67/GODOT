@@ -314,8 +314,8 @@ func _run() -> void:
 
 	var elite_scene := load("res://scenes/world/elite_gate_step_1.tscn") as PackedScene
 	var elite_source := FileAccess.get_file_as_string("res://scenes/world/elite_gate_step_1.tscn")
-	if elite_scene == null or elite_source.is_empty() or not elite_source.contains('metadata/phase = "step_1_geometry_only"') or not elite_source.contains("metadata/textureless = true") or elite_source.contains("res://Textures/"):
-		_fail("Elite must load as a separate, fully textureless Stage 1 geometry scene.")
+	if elite_scene == null or elite_source.is_empty() or not elite_source.contains('metadata/phase = "step_2_textured_geometry"') or not elite_source.contains("metadata/textureless = false") or not elite_source.contains("metadata/textures_applied = true") or not elite_source.contains('metadata/gate_primary_material = "glass"') or not elite_source.contains('metadata/gate_accent_material = "metal"') or not elite_source.contains("res://scenes/world/world_glass_fence_material.tres") or not elite_source.contains("res://Textures/Metal/Albedo.jpg"):
+		_fail("Elite must load as the textured Stage 2 smoked-glass primary gate with metal PBR accents.")
 		return
 	if str(first_elite_gate.get_meta("gate_type", "")) != "elite":
 		_fail("The authored Elite gate alternative must expose its Elite gate identity.")
