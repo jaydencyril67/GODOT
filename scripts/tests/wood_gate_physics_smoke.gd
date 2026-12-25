@@ -311,6 +311,10 @@ func _run() -> void:
 	root.add_child(premium_gate)
 	await process_frame
 	await physics_frame
+	var premium_assembly := premium_gate.get_node_or_null("RollingAssembly") as Node3D
+	if premium_assembly == null or not is_equal_approx(premium_assembly.position.z, 0.50) or premium_gate.get_node_or_null("OutsideInteractionTarget").get_parent() != premium_gate or premium_gate.get_node_or_null("InsideInteractionTarget").get_parent() != premium_gate:
+		_fail("Premium must keep its gate root and interaction targets on the fence boundary while the full rolling assembly is offset onto a parallel 0.50 m plot-facing clearance plane.")
+		return
 	var premium_source := FileAccess.get_file_as_string("res://scenes/world/premium_gate_step_1.tscn")
 	if premium_source.is_empty() or not premium_source.contains('metadata/phase = "step_2_textured_geometry"') or not premium_source.contains("metadata/textures_applied = true") or premium_source.contains("Displacement") or premium_source.contains("heightmap_texture"):
 		_fail("Premium must be a fully textured Stage 2 gate using the current Metal PBR maps without displacement.")
@@ -323,7 +327,7 @@ func _run() -> void:
 		_fail("Premium must identify itself as a textured Stage 2 single-panel metal rolling gate.")
 		return
 	var premium_geometry := premium_gate.find_children("*", "GeometryInstance3D", true, false)
-	if premium_geometry.size() < 48 or premium_gate.get_node_or_null("RollerTrackBase") == null or premium_gate.get_node_or_null("RollerTrackGuide") == null or premium_gate.get_node_or_null("RollerTrackGuideBack") == null:
+	if premium_geometry.size() < 48 or premium_gate.get_node_or_null("RollingAssembly/RollerTrackBase") == null or premium_gate.get_node_or_null("RollingAssembly/RollerTrackGuide") == null or premium_gate.get_node_or_null("RollingAssembly/RollerTrackGuideBack") == null:
 		_fail("Premium must retain a detailed authored geometry assembly on one continuous solid panel and its full-width roller track.")
 		return
 	var premium_colour_variants: Array[Color] = []
@@ -412,8 +416,8 @@ func _run() -> void:
 	premium_gate.call("set_gate_open", true, false)
 	await process_frame
 	await physics_frame
-	if premium_panel.position.distance_to(premium_closed_position + Vector3(7.639228, 0.0, 0.0)) > 0.02:
-		_fail("Premium must move its single full-width panel in one direction along the track, not split into two halves.")
+	if premium_panel.position.distance_to(premium_closed_position + Vector3(7.639228, 0.0, 0.0)) > 0.02 or not is_equal_approx(premium_assembly.position.z, 0.50):
+		_fail("Premium must move its single full-width panel only along the local X track while its parallel clearance assembly remains 0.50 m off the fence plane.")
 		return
 	if premium_panel.rotation.distance_to(Vector3.ZERO) > 0.02:
 		_fail("Premium's single rolling panel must keep a fixed orientation without swinging or rotating.")
@@ -441,6 +445,10 @@ func _run() -> void:
 	root.add_child(elite_gate)
 	await process_frame
 	await physics_frame
+	var elite_assembly := elite_gate.get_node_or_null("RollingAssembly") as Node3D
+	if elite_assembly == null or not is_equal_approx(elite_assembly.position.z, 0.50) or elite_gate.get_node_or_null("OutsideInteractionTarget").get_parent() != elite_gate or elite_gate.get_node_or_null("InsideInteractionTarget").get_parent() != elite_gate:
+		_fail("Elite must keep its gate root and interaction targets on the fence boundary while both sliding leaves and the roller track use the same parallel 0.50 m plot-facing clearance plane.")
+		return
 	var elite_source := FileAccess.get_file_as_string("res://scenes/world/elite_gate_step_1.tscn")
 	if elite_source.is_empty() or not elite_source.contains('metadata/phase = "step_2_textured_geometry"') or not elite_source.contains("metadata/textures_applied = true") or elite_source.contains("Displacement") or elite_source.contains("heightmap_texture") or not elite_source.contains('metadata/gate_motion_mode = "dual_leaf_horizontal_rolling_slide"') or not elite_source.contains('metadata/gate_primary_material = "glass"') or not elite_source.contains('metadata/gate_accent_material = "metal"') or not elite_source.contains('path="res://scenes/world/world_glass_fence_material.tres"'):
 		_fail("Elite must be a smoked-glass-primary Stage 2 rolling gate with metal accents and no displacement maps.")
@@ -453,7 +461,7 @@ func _run() -> void:
 		_fail("Elite must identify itself as a textured smoked-glass rolling gate with metal detail finishes.")
 		return
 	var elite_geometry := elite_gate.find_children("*", "GeometryInstance3D", true, false)
-	if elite_geometry.size() < 130 or elite_gate.get_node_or_null("RollerTrackBase") == null or elite_gate.get_node_or_null("RollerTrackGuide") == null or elite_gate.get_node_or_null("RollerTrackGuideBack") == null:
+	if elite_geometry.size() < 130 or elite_gate.get_node_or_null("RollingAssembly/RollerTrackBase") == null or elite_gate.get_node_or_null("RollingAssembly/RollerTrackGuide") == null or elite_gate.get_node_or_null("RollingAssembly/RollerTrackGuideBack") == null:
 		_fail("Elite must retain a dense, scene-authored architectural assembly across both glass leaves and the roller tracks.")
 		return
 	var elite_has_box := false
@@ -545,8 +553,8 @@ func _run() -> void:
 	elite_gate.call("set_gate_open", true, false)
 	await process_frame
 	await physics_frame
-	if elite_left.position.distance_to(elite_left_closed + Vector3(-3.82, 0.0, 0.0)) > 0.02 or elite_right.position.distance_to(elite_right_closed + Vector3(3.82, 0.0, 0.0)) > 0.02:
-		_fail("Elite must slide both solid glass leaves horizontally outward on the roller track.")
+	if elite_left.position.distance_to(elite_left_closed + Vector3(-3.82, 0.0, 0.0)) > 0.02 or elite_right.position.distance_to(elite_right_closed + Vector3(3.82, 0.0, 0.0)) > 0.02 or not is_equal_approx(elite_assembly.position.z, 0.50):
+		_fail("Elite must slide both solid glass leaves only along local X while the complete rolling assembly remains 0.50 m off the fence plane.")
 		return
 	if elite_left.quaternion.angle_to(Quaternion(Vector3.UP, 0.0)) > 0.02 or elite_right.quaternion.angle_to(Quaternion(Vector3.UP, PI)) > 0.02:
 		_fail("Elite leaves must keep their fixed facing and never rotate like swing doors.")
