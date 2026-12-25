@@ -334,8 +334,8 @@ func _run() -> void:
 
 	var elite_scene := load("res://scenes/world/elite_gate_step_1.tscn") as PackedScene
 	var elite_source := FileAccess.get_file_as_string("res://scenes/world/elite_gate_step_1.tscn")
-	if elite_scene == null or elite_source.is_empty() or not elite_source.contains('metadata/phase = "step_2_textured_geometry"') or not elite_source.contains("metadata/textureless = false") or not elite_source.contains("metadata/textures_applied = true") or not elite_source.contains('metadata/gate_primary_material = "glass"') or not elite_source.contains('metadata/gate_accent_material = "metal"') or not elite_source.contains("res://scenes/world/world_glass_fence_material.tres") or not elite_source.contains("res://Textures/Metal/Albedo.jpg"):
-		_fail("Elite must load as the textured Stage 2 smoked-glass primary gate with metal PBR accents.")
+	if elite_scene == null or elite_source.is_empty() or not elite_source.contains('metadata/phase = "step_2_textured_geometry"') or not elite_source.contains("metadata/textureless = false") or not elite_source.contains("metadata/textures_applied = true") or not elite_source.contains('metadata/gate_primary_material = "metal"') or not elite_source.contains('metadata/gate_accent_material = "gold_metal"') or elite_source.contains("res://scenes/world/world_glass_fence_material.tres") or not elite_source.contains("res://Textures/EliteGate/Albedo.jpg") or not elite_source.contains("res://Textures/EliteGate/AO.jpg") or not elite_source.contains('[node name="SignaturePillars" type="Node3D" parent="."]'):
+		_fail("Elite must load as the solid black-and-gold Stage 2 slider with the dedicated EliteGate PBR maps and fixed signature pillars.")
 		return
 	if not bool(_world.call("set_gate_change_mode", "elite_gate")):
 		_fail("The World must accept the selected Elite gate from Plot Worksite.")
@@ -477,7 +477,7 @@ func _run() -> void:
 		_fail("An old full-field grass or legacy ground node remains.")
 		return
 
-	print("WORLD_GRASS_SPAWN_SMOKE_TEST: PASS (30 authored grass plots, 60 default Wood gates and Standard, Premium and Elite gates loaded only when selected, one-plot Wood/Standard/Premium/Elite switching, contextual Wood/Standard/Premium/Elite open/close interaction, textured timber fence perimeters, current Grass PBR maps, 13 asphalt corridors, 41 road segments, 24-metre roads, 50-hectare floor collision)")
+	print("WORLD_GRASS_SPAWN_SMOKE_TEST: PASS (30 authored grass plots, 60 default Wood gates and Standard, Premium and Elite gates loaded only when selected, one-plot Wood/Standard/Premium/Elite switching, contextual Wood/Standard/Premium/Elite open/close interaction, solid black-and-gold Elite slider with fixed columns and EliteGate PBR maps, textured timber fence perimeters, current Grass PBR maps, 13 asphalt corridors, 41 road segments, 24-metre roads, 50-hectare floor collision)")
 	_finish(0)
 
 
