@@ -235,7 +235,7 @@ func _run() -> void:
 		if leaf == null or not leaf.sync_to_physics or leaf.collision_layer != 1 or leaf.collision_mask != 1:
 			_fail("Both Standard gate leaves must have independent physics-synchronized collision bodies.")
 			return
-		var leaf_collision := leaf.get_node_or_null("PanelCollision") as CollisionShape3D
+		var leaf_collision := leaf.get_node_or_null("LeafCollision") as CollisionShape3D
 		var leaf_box := leaf_collision.shape as BoxShape3D if leaf_collision != null else null
 		if leaf_box == null or leaf_box.size != Vector3(3.82, 1.86, 0.18):
 			_fail("Each Standard gate leaf must retain the same fitted collision envelope as the Wood gate.")
@@ -267,7 +267,7 @@ func _run() -> void:
 		return
 	for leaf_name in ["LeftLeaf", "RightLeaf"]:
 		var disabled_leaf := standard_gate.get_node(leaf_name) as AnimatableBody3D
-		var disabled_collision := disabled_leaf.get_node("PanelCollision") as CollisionShape3D
+		var disabled_collision := disabled_leaf.get_node("LeafCollision") as CollisionShape3D
 		if disabled_leaf.collision_layer != 0 or not disabled_collision.disabled:
 			_fail("Inactive Standard gate physics must be fully disabled when Wood is selected.")
 			return
@@ -517,7 +517,7 @@ func _run() -> void:
 		if leaf.find_children("RollerPivot_*", "Node3D", true, false).size() != 2 or leaf.find_children("RollerWheel", "MeshInstance3D", true, false).size() != 2:
 			_fail("Each Elite leaf must have two authored rolling-wheel assemblies.")
 			return
-		var leaf_collision := leaf.get_node_or_null("PanelCollision") as CollisionShape3D
+		var leaf_collision := leaf.get_node_or_null("LeafCollision") as CollisionShape3D
 		var leaf_box := leaf_collision.shape as BoxShape3D if leaf_collision != null else null
 		if leaf_box == null or leaf_box.size != Vector3(3.82, 1.86, 0.18):
 			_fail("Each Elite leaf must retain the same fitted collision envelope as the existing gates.")
