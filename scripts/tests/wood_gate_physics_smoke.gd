@@ -65,7 +65,7 @@ func _run() -> void:
 		return
 
 	for leaf in [left, right]:
-		var collision := leaf.get_node_or_null("LeafCollision") as CollisionShape3D
+		var collision := leaf.get_node_or_null("PanelCollision") as CollisionShape3D
 		var box := collision.shape as BoxShape3D if collision != null else null
 		if box == null or box.size != Vector3(3.82, 1.86, 0.18):
 			_fail("Each leaf needs a correctly fitted 3.82 x 1.86 m collision shape.")
@@ -235,7 +235,7 @@ func _run() -> void:
 		if leaf == null or not leaf.sync_to_physics or leaf.collision_layer != 1 or leaf.collision_mask != 1:
 			_fail("Both Standard gate leaves must have independent physics-synchronized collision bodies.")
 			return
-		var leaf_collision := leaf.get_node_or_null("LeafCollision") as CollisionShape3D
+		var leaf_collision := leaf.get_node_or_null("PanelCollision") as CollisionShape3D
 		var leaf_box := leaf_collision.shape as BoxShape3D if leaf_collision != null else null
 		if leaf_box == null or leaf_box.size != Vector3(3.82, 1.86, 0.18):
 			_fail("Each Standard gate leaf must retain the same fitted collision envelope as the Wood gate.")
@@ -267,7 +267,7 @@ func _run() -> void:
 		return
 	for leaf_name in ["LeftLeaf", "RightLeaf"]:
 		var disabled_leaf := standard_gate.get_node(leaf_name) as AnimatableBody3D
-		var disabled_collision := disabled_leaf.get_node("LeafCollision") as CollisionShape3D
+		var disabled_collision := disabled_leaf.get_node("PanelCollision") as CollisionShape3D
 		if disabled_leaf.collision_layer != 0 or not disabled_collision.disabled:
 			_fail("Inactive Standard gate physics must be fully disabled when Wood is selected.")
 			return
@@ -319,7 +319,7 @@ func _run() -> void:
 		if not FileAccess.file_exists(texture_path) or load(texture_path) == null:
 			_fail("A Premium gate Metal PBR texture is missing or failed to import: " + texture_path)
 			return
-	if str(premium_gate.get_meta("gate_type", "")) != "premium" or bool(premium_gate.get_meta("geometry_only", true)) or bool(premium_gate.get_meta("textureless", true)) or str(premium_gate.get_meta("phase", "")) != "step_2_textured_geometry" or not bool(premium_gate.get_meta("textures_applied", false)) or str(premium_gate.get_meta("pbr_maps", "")) != "albedo_metallic_normal_roughness_ambient_occlusion_no_displacement" or str(premium_gate.get_meta("gate_motion_mode", "")) != "single_leaf_horizontal_rolling_slide":
+	if str(premium_gate.get_meta("gate_type", "")) != "premium" or bool(premium_gate.get_meta("geometry_only", true)) or bool(premium_gate.get_meta("textureless", true)) or str(premium_gate.get_meta("phase", "")) != "step_2_textured_geometry" or not bool(premium_gate.get_meta("textures_applied", false)) or str(premium_gate.get_meta("pbr_maps", "")) != "albedo_metallic_normal_roughness_ambient_occlusion_no_displacement" or str(premium_gate.get_meta("gate_motion_mode", "")) != "single_panel_horizontal_rolling_slide":
 		_fail("Premium must identify itself as a textured Stage 2 single-panel metal rolling gate.")
 		return
 	var premium_geometry := premium_gate.find_children("*", "GeometryInstance3D", true, false)
@@ -377,7 +377,7 @@ func _run() -> void:
 	if premium_backing_mesh == null or premium_backing_mesh.size != Vector3(7.639228, 1.86, 0.16):
 		_fail("Premium must have one continuous full-width solid panel with no split at the centre.")
 		return
-	var premium_panel_collision := premium_panel.get_node_or_null("LeafCollision") as CollisionShape3D
+	var premium_panel_collision := premium_panel.get_node_or_null("PanelCollision") as CollisionShape3D
 	var premium_collision_box := premium_panel_collision.shape as BoxShape3D if premium_panel_collision != null else null
 	if premium_collision_box == null or premium_collision_box.size != Vector3(7.639228, 1.86, 0.18):
 		_fail("Premium must use one full-width collision envelope matching the continuous moving panel.")
@@ -387,7 +387,7 @@ func _run() -> void:
 	if premium_roller_pivots.size() != 4 or premium_roller_wheels.size() != 4:
 		_fail("Premium's single panel must ride on four authored rollers spaced across its full width.")
 		return
-	if premium_panel.get_node_or_null("CentralStructuralStile") == null or premium_panel.get_node_or_null("CentralMeetingCap") == null:
+	if premium_panel.get_node_or_null("CentralStructuralStile") == null or premium_panel.get_node_or_null("CentralSpineTrim") == null:
 		_fail("Premium's single panel must retain a finished central reinforcement without a two-leaf meeting seam.")
 		return
 	if premium_panel.get_node_or_null("GoldHorizontalAccent") == null or premium_panel.get_node_or_null("CentralInsetBacking") == null or premium_panel.find_children("CurvedGoldSweep_*", "GeometryInstance3D", true, false).size() < 4:
@@ -517,7 +517,7 @@ func _run() -> void:
 		if leaf.find_children("RollerPivot_*", "Node3D", true, false).size() != 2 or leaf.find_children("RollerWheel", "MeshInstance3D", true, false).size() != 2:
 			_fail("Each Elite leaf must have two authored rolling-wheel assemblies.")
 			return
-		var leaf_collision := leaf.get_node_or_null("LeafCollision") as CollisionShape3D
+		var leaf_collision := leaf.get_node_or_null("PanelCollision") as CollisionShape3D
 		var leaf_box := leaf_collision.shape as BoxShape3D if leaf_collision != null else null
 		if leaf_box == null or leaf_box.size != Vector3(3.82, 1.86, 0.18):
 			_fail("Each Elite leaf must retain the same fitted collision envelope as the existing gates.")
