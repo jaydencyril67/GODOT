@@ -452,6 +452,18 @@ func _check_world_ground_preview(preview_renderer: Control, expected_material_pa
 	return true
 
 
+
+
+func _get_descendants(root: Node) -> Array[Node]:
+	var descendants: Array[Node] = []
+	var pending: Array[Node] = root.get_children()
+	while not pending.is_empty():
+		var current: Node = pending.pop_back()
+		descendants.append(current)
+		pending.append_array(current.get_children())
+	return descendants
+
+
 func _check_isolated_fence_preview(preview_renderer: Control, component_name: String) -> bool:
 	var preview_world := preview_renderer.get_node_or_null("PreviewViewportContainer/PreviewViewport/PreviewWorld") as Node3D
 	var model_root := preview_world.get_node_or_null("PreviewModelRoot") as Node3D if preview_world != null else null
@@ -472,7 +484,9 @@ func _check_isolated_fence_preview(preview_renderer: Control, component_name: St
 
 	var visible_geometry_count := 0
 	var glass_footing_visible := false
-	for item in model_root.find_children("*", "MultiMeshInstance3D", true, false):
+	for item in _get_descendants(model_root):
+		if not (item is MultiMeshInstance3D):
+			continue
 		var fence_batch := item as MultiMeshInstance3D
 		if not fence_batch.visible:
 			continue
@@ -489,7 +503,9 @@ func _check_isolated_fence_preview(preview_renderer: Control, component_name: St
 		_fail("The Glass fence preview must retain its own low concrete footing strip.")
 		return false
 
-	for item in model_root.find_children("*", "MeshInstance3D", true, false):
+	for item in _get_descendants(model_root):
+		if not (item is MeshInstance3D):
+			continue
 		var fence_piece := item as MeshInstance3D
 		if not fence_piece.visible:
 			continue

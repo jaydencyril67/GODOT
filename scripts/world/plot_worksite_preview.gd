@@ -179,7 +179,7 @@ func _prepare_fence_preview(fence_root: Node3D, fence_type: String) -> void:
 	# The authored World assets describe a complete plot perimeter. For the
 	# worksite card, keep one representative north-side run only, so the preview
 	# shows the fence itself rather than a top-down/full-plot composition.
-	for node in fence_root.find_children("*", "Node3D", true, false):
+	for node in _get_descendants(fence_root):
 		if node is MultiMeshInstance3D:
 			var side_instance := node as MultiMeshInstance3D
 			if side_instance.name.begins_with(FENCE_PREVIEW_SIDE):
@@ -203,6 +203,17 @@ func _prepare_fence_preview(fence_root: Node3D, fence_type: String) -> void:
 	# its authored scale, materials, spacing or component proportions.
 	fence_root.position += Vector3(-FENCE_PREVIEW_CENTER, 0.0, FENCE_PREVIEW_NORTH_Z)
 
+
+
+
+func _get_descendants(root: Node) -> Array[Node]:
+	var descendants: Array[Node] = []
+	var pending: Array[Node] = root.get_children()
+	while not pending.is_empty():
+		var current: Node = pending.pop_back()
+		descendants.append(current)
+		pending.append_array(current.get_children())
+	return descendants
 
 func _trim_fence_multimesh(fence_instance: MultiMeshInstance3D) -> void:
 	var source_multimesh := fence_instance.multimesh
