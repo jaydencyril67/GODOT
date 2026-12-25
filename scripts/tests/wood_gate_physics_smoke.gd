@@ -319,12 +319,12 @@ func _run() -> void:
 		if not FileAccess.file_exists(texture_path) or load(texture_path) == null:
 			_fail("A Premium gate Metal PBR texture is missing or failed to import: " + texture_path)
 			return
-	if str(premium_gate.get_meta("gate_type", "")) != "premium" or bool(premium_gate.get_meta("geometry_only", true)) or bool(premium_gate.get_meta("textureless", true)) or str(premium_gate.get_meta("phase", "")) != "step_2_textured_geometry" or not bool(premium_gate.get_meta("textures_applied", false)) or str(premium_gate.get_meta("pbr_maps", "")) != "albedo_metallic_normal_roughness_ambient_occlusion_no_displacement" or str(premium_gate.get_meta("gate_motion_mode", "")) != "dual_leaf_horizontal_rolling_slide":
-		_fail("Premium must identify itself as a textured Stage 2 metal gate.")
+	if str(premium_gate.get_meta("gate_type", "")) != "premium" or bool(premium_gate.get_meta("geometry_only", true)) or bool(premium_gate.get_meta("textureless", true)) or str(premium_gate.get_meta("phase", "")) != "step_2_textured_geometry" or not bool(premium_gate.get_meta("textures_applied", false)) or str(premium_gate.get_meta("pbr_maps", "")) != "albedo_metallic_normal_roughness_ambient_occlusion_no_displacement" or str(premium_gate.get_meta("gate_motion_mode", "")) != "single_leaf_horizontal_rolling_slide":
+		_fail("Premium must identify itself as a textured Stage 2 single-panel metal rolling gate.")
 		return
 	var premium_geometry := premium_gate.find_children("*", "GeometryInstance3D", true, false)
 	if premium_geometry.size() < 48 or premium_gate.get_node_or_null("RollerTrackBase") == null or premium_gate.get_node_or_null("RollerTrackGuide") == null or premium_gate.get_node_or_null("RollerTrackGuideBack") == null:
-		_fail("Premium must retain a detailed authored geometry assembly across both solid leaves.")
+		_fail("Premium must retain a detailed authored geometry assembly on one continuous solid panel and its full-width roller track.")
 		return
 	var premium_colour_variants: Array[Color] = []
 	var has_box_mesh := false
@@ -365,27 +365,35 @@ func _run() -> void:
 	if not has_box_mesh or not has_cylinder_mesh or not has_sphere_mesh or premium_colour_variants.size() < 3:
 		_fail("Premium geometry must mix structured panels, sculpted curved metal and rounded hardware with at least three coordinated tint finishes.")
 		return
-	for leaf_name in ["LeftLeaf", "RightLeaf"]:
-		var leaf := premium_gate.get_node_or_null(leaf_name) as AnimatableBody3D
-		if leaf == null or not leaf.sync_to_physics or leaf.collision_layer != 1 or leaf.collision_mask != 1:
-			_fail("Both Premium leaves must use independent physics-synchronized collision bodies.")
-			return
-		var backing := leaf.get_node_or_null("SolidPanelSkin") as MeshInstance3D
-		var backing_mesh := backing.mesh as BoxMesh if backing != null else null
-		if backing_mesh == null or backing_mesh.size != Vector3(3.82, 1.86, 0.16):
-			_fail("Each Premium leaf must retain a continuous solid panel backing with no see-through opening.")
-			return
-		if leaf.find_children("RollerPivot_*", "Node3D", true, false).size() != 2 or leaf.find_children("RollerWheel", "MeshInstance3D", true, false).size() != 2:
-			_fail("Each Premium leaf must have two authored rolling-wheel assemblies.")
-			return
-		var leaf_collision := leaf.get_node_or_null("LeafCollision") as CollisionShape3D
-		var leaf_box := leaf_collision.shape as BoxShape3D if leaf_collision != null else null
-		if leaf_box == null or leaf_box.size != Vector3(3.82, 1.86, 0.18):
-			_fail("Each Premium leaf must retain the same fitted collision envelope as the existing gates.")
-			return
-		if leaf.get_node_or_null("GoldHorizontalAccent") == null or leaf.get_node_or_null("CentralInsetBacking") == null or leaf.find_children("CurvedGoldSweep_*", "GeometryInstance3D", true, false).size() < 2:
-			_fail("Each Premium leaf must include its horizontal metal accent, diamond medallion and sculpted flowing scrollwork.")
-			return
+	var premium_panel := premium_gate.get_node_or_null("GatePanel") as AnimatableBody3D
+	if premium_panel == null or not premium_panel.sync_to_physics or premium_panel.collision_layer != 1 or premium_panel.collision_mask != 1:
+		_fail("Premium must use one physics-synchronized AnimatableBody3D for its entire solid rolling panel.")
+		return
+	if premium_gate.get_node_or_null("LeftLeaf") != null or premium_gate.get_node_or_null("RightLeaf") != null:
+		_fail("Premium must not contain separate left/right moving gate leaves.")
+		return
+	var premium_backing := premium_panel.get_node_or_null("SolidPanelSkin") as MeshInstance3D
+	var premium_backing_mesh := premium_backing.mesh as BoxMesh if premium_backing != null else null
+	if premium_backing_mesh == null or premium_backing_mesh.size != Vector3(7.639228, 1.86, 0.16):
+		_fail("Premium must have one continuous full-width solid panel with no split at the centre.")
+		return
+	var premium_panel_collision := premium_panel.get_node_or_null("LeafCollision") as CollisionShape3D
+	var premium_collision_box := premium_panel_collision.shape as BoxShape3D if premium_panel_collision != null else null
+	if premium_collision_box == null or premium_collision_box.size != Vector3(7.639228, 1.86, 0.18):
+		_fail("Premium must use one full-width collision envelope matching the continuous moving panel.")
+		return
+	var premium_roller_pivots := premium_panel.find_children("RollerPivot_*", "Node3D", true, false)
+	var premium_roller_wheels := premium_panel.find_children("RollerWheel", "MeshInstance3D", true, false)
+	if premium_roller_pivots.size() != 4 or premium_roller_wheels.size() != 4:
+		_fail("Premium's single panel must ride on four authored rollers spaced across its full width.")
+		return
+	if premium_panel.get_node_or_null("CentralStructuralStile") == null or premium_panel.get_node_or_null("CentralMeetingCap") == null:
+		_fail("Premium's single panel must retain a finished central reinforcement without a two-leaf meeting seam.")
+		return
+	if premium_panel.get_node_or_null("GoldHorizontalAccent") == null or premium_panel.get_node_or_null("CentralInsetBacking") == null or premium_panel.find_children("CurvedGoldSweep_*", "GeometryInstance3D", true, false).size() < 4:
+		_fail("Premium must retain its horizontal metal accent, paired diamond medallions and sculpted flowing scrollwork across the unified panel.")
+		return
+
 	for target_name in ["OutsideInteractionTarget", "InsideInteractionTarget"]:
 		var target := premium_gate.get_node_or_null(target_name) as Area3D
 		if target == null or target.collision_layer != 8 or str(target.get_meta("interaction_type", "")) != "plot_gate":
@@ -399,24 +407,27 @@ func _run() -> void:
 	if not bool(premium_gate.call("is_gate_enabled")) or str(premium_gate.call("get_interaction_action")) != "Open":
 		_fail("Enabling Premium must restore its Open interaction.")
 		return
-	var premium_left := premium_gate.get_node("LeftLeaf") as AnimatableBody3D
-	var premium_right := premium_gate.get_node("RightLeaf") as AnimatableBody3D
-	var premium_left_closed := premium_left.position
-	var premium_right_closed := premium_right.position
+	var premium_closed_position := premium_panel.position
+	var premium_roller_target_angle := 7.639228 / 0.085
 	premium_gate.call("set_gate_open", true, false)
 	await process_frame
 	await physics_frame
-	if premium_left.position.distance_to(premium_left_closed + Vector3(-3.82, 0.0, 0.0)) > 0.02 or premium_right.position.distance_to(premium_right_closed + Vector3(3.82, 0.0, 0.0)) > 0.02:
-		_fail("Premium must slide both leaves horizontally outward on the roller track.")
+	if premium_panel.position.distance_to(premium_closed_position + Vector3(7.639228, 0.0, 0.0)) > 0.02:
+		_fail("Premium must move its single full-width panel in one direction along the track, not split into two halves.")
 		return
-	if premium_left.quaternion.angle_to(Quaternion(Vector3.UP, 0.0)) > 0.02 or premium_right.quaternion.angle_to(Quaternion(Vector3.UP, PI)) > 0.02:
-		_fail("Premium leaves must keep their fixed facing and never rotate like swing doors.")
+	if premium_panel.rotation.distance_to(Vector3.ZERO) > 0.02:
+		_fail("Premium's single rolling panel must keep a fixed orientation without swinging or rotating.")
 		return
+	for roller_pivot_value in premium_roller_pivots:
+		var roller_pivot := roller_pivot_value as Node3D
+		if absf(roller_pivot.rotation.z - premium_roller_target_angle) > 0.05:
+			_fail("All four Premium rollers must rotate with the panel's one-direction rolling movement.")
+			return
 	premium_gate.call("set_gate_open", false, false)
 	await process_frame
 	await physics_frame
-	if premium_left.position.distance_to(premium_left_closed) > 0.02 or premium_right.position.distance_to(premium_right_closed) > 0.02:
-		_fail("Premium must return both leaves to their exact closed track positions.")
+	if premium_panel.position.distance_to(premium_closed_position) > 0.02:
+		_fail("Premium's single solid panel must return to its exact closed track position.")
 		return
 
 	var elite_scene := load("res://scenes/world/elite_gate_step_1.tscn") as PackedScene
