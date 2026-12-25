@@ -700,6 +700,7 @@ func _run() -> void:
 		total_fence_batches += fence_batches.size()
 	if total_fence_batches != 720:
 		_fail("The World default scene must retain exactly 30 plots times 24 Wood side/LOD batches.")
+		return
 	# Physics regression: both centered gate passages stay clear, while the
 	# neighboring fence sections remain solid and block a crossing ray.
 	await physics_frame
