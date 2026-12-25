@@ -1,18 +1,12 @@
 extends SceneTree
 
 const STANDARD_GATE_METAL_MATERIAL := "res://scenes/world/world_metal_fence_material.tres"
-const ELITE_GLASS_TEXTURES := [
-	"res://Textures/Glass/Albedo.jpg",
-	"res://Textures/Glass/Normal.jpg",
-	"res://Textures/Glass/Roughness.jpg",
-	"res://Textures/Glass/Ao.jpg"
-]
-const ELITE_METAL_TEXTURES := [
-	"res://Textures/Metal/Albedo.jpg",
-	"res://Textures/Metal/Metalic.jpg",
-	"res://Textures/Metal/Normal.jpg",
-	"res://Textures/Metal/Roughness.jpg",
-	"res://Textures/Metal/Ao.jpg"
+const ELITE_GATE_TEXTURES := [
+	"res://Textures/EliteGate/Albedo.jpg",
+	"res://Textures/EliteGate/Metalic.jpg",
+	"res://Textures/EliteGate/Normal.jpg",
+	"res://Textures/EliteGate/Roughness.jpg",
+	"res://Textures/EliteGate/AO.jpg"
 ]
 const PREMIUM_METAL_TEXTURES := [
 	"res://Textures/Metal/Albedo.jpg",
@@ -466,24 +460,23 @@ func _run() -> void:
 		_fail("Elite must keep its gate root and interaction targets on the fence boundary while both sliding leaves and the roller track use the same parallel 0.50 m plot-facing clearance plane.")
 		return
 	var elite_source := FileAccess.get_file_as_string("res://scenes/world/elite_gate_step_1.tscn")
-	if elite_source.is_empty() or not elite_source.contains('metadata/phase = "step_2_textured_geometry"') or not elite_source.contains("metadata/textures_applied = true") or elite_source.contains("Displacement") or elite_source.contains("heightmap_texture") or not elite_source.contains('metadata/gate_motion_mode = "dual_leaf_horizontal_rolling_slide_with_curved_entry"') or not elite_source.contains('metadata/gate_primary_material = "glass"') or not elite_source.contains('metadata/gate_accent_material = "metal"') or not elite_source.contains('path="res://scenes/world/world_glass_fence_material.tres"'):
-		_fail("Elite must be a smoked-glass-primary Stage 2 rolling gate with metal accents and no displacement maps.")
+	if elite_source.is_empty() or not elite_source.contains('metadata/phase = "step_2_textured_geometry"') or not elite_source.contains("metadata/textures_applied = true") or elite_source.contains("Displacement") or elite_source.contains("heightmap_texture") or not elite_source.contains('metadata/gate_motion_mode = "dual_leaf_horizontal_rolling_slide_with_curved_entry"') or not elite_source.contains('metadata/gate_primary_material = "metal"') or not elite_source.contains('metadata/gate_accent_material = "gold_metal"') or elite_source.contains("world_glass_fence_material.tres") or not elite_source.contains("res://Textures/EliteGate/Albedo.jpg"):
+		_fail("Elite must use the dedicated five-map black-and-gold PBR material without displacement.")
 		return
-	for texture_path in ELITE_GLASS_TEXTURES + ELITE_METAL_TEXTURES:
+	for texture_path in ELITE_GATE_TEXTURES:
 		if not FileAccess.file_exists(texture_path) or load(texture_path) == null:
-			_fail("An Elite gate Glass or Metal PBR texture is missing or failed to import: " + texture_path)
+			_fail("An EliteGate PBR texture is missing or failed to import: " + texture_path)
 			return
-	if str(elite_gate.get_meta("gate_type", "")) != "elite" or str(elite_gate.get_meta("gate_geometry_stage", "")) != "step_2_textured_geometry" or bool(elite_gate.get_meta("geometry_only", true)) or bool(elite_gate.get_meta("textureless", true)) or not bool(elite_gate.get_meta("textures_applied", false)) or str(elite_gate.get_meta("gate_motion_mode", "")) != "dual_leaf_horizontal_rolling_slide_with_curved_entry" or str(elite_gate.get_meta("gate_track_mode", "")) != "scripted_curved_entry_to_parallel_clearance_lane_no_visible_rails" or str(elite_gate.get_meta("gate_primary_material", "")) != "glass" or str(elite_gate.get_meta("gate_accent_material", "")) != "metal":
-		_fail("Elite must identify itself as a textured smoked-glass rolling gate with metal detail finishes.")
+	if str(elite_gate.get_meta("gate_type", "")) != "elite" or str(elite_gate.get_meta("gate_geometry_stage", "")) != "step_2_textured_geometry" or bool(elite_gate.get_meta("geometry_only", true)) or bool(elite_gate.get_meta("textureless", true)) or not bool(elite_gate.get_meta("textures_applied", false)) or str(elite_gate.get_meta("gate_motion_mode", "")) != "dual_leaf_horizontal_rolling_slide_with_curved_entry" or str(elite_gate.get_meta("gate_track_mode", "")) != "scripted_curved_entry_to_parallel_clearance_lane_no_visible_rails" or str(elite_gate.get_meta("gate_primary_material", "")) != "metal" or str(elite_gate.get_meta("gate_accent_material", "")) != "gold_metal":
+		_fail("Elite must identify itself as a textured dual-leaf metal slider with gold detailing.")
 		return
 	var elite_geometry := elite_gate.find_children("*", "GeometryInstance3D", true, false)
 	if elite_geometry.size() < 130 or elite_assembly.get_node_or_null("RollerTrackBase") != null or elite_assembly.get_node_or_null("RollerTrackGuide") != null or elite_assembly.get_node_or_null("RollerTrackGuideBack") != null or elite_assembly.get_node_or_null("RollerRunningRail") != null or elite_assembly.find_children("EliteEntryRail_*", "MeshInstance3D", true, false).size() != 0:
-		_fail("Elite must retain its dense glass-and-metal gate assembly with all visible guide, running and curved-entry rails removed.")
+		_fail("Elite must retain the detailed two-leaf sliding assembly with no visible guide, running or curved-entry rails.")
 		return
 	var elite_has_box := false
 	var elite_has_cylinder := false
-	var elite_glass_surface_count := 0
-	var elite_metal_surface_count := 0
+	var elite_pbr_surface_count := 0
 	for geometry_value in elite_geometry:
 		var geometry := geometry_value as GeometryInstance3D
 		if geometry.material_override != null:
@@ -496,30 +489,21 @@ func _run() -> void:
 			var multi := (geometry as MultiMeshInstance3D).multimesh
 			mesh = multi.mesh if multi != null else null
 		if mesh == null or mesh.get_surface_count() < 1:
-			_fail("Every Elite visual must use a scene-authored mesh with a material surface.")
+			_fail("Every Elite visual must use an authored mesh with a material surface.")
 			return
 		elite_has_box = elite_has_box or mesh is BoxMesh
 		elite_has_cylinder = elite_has_cylinder or mesh is CylinderMesh
 		for surface_index in range(mesh.get_surface_count()):
 			var material := mesh.surface_get_material(surface_index) as StandardMaterial3D
-			if material == null or material.albedo_texture == null:
-				_fail("Every Elite surface must use a textured Glass or Metal material.")
+			if material == null or material.albedo_texture == null or material.albedo_texture.resource_path != ELITE_GATE_TEXTURES[0]:
+				_fail("Every Elite visual surface must use the dedicated EliteGate albedo map.")
 				return
-			if material.albedo_texture.resource_path == ELITE_GLASS_TEXTURES[0]:
-				elite_glass_surface_count += 1
-				if material.normal_texture == null or material.normal_texture.resource_path != ELITE_GLASS_TEXTURES[1] or material.roughness_texture == null or material.roughness_texture.resource_path != ELITE_GLASS_TEXTURES[2] or material.ao_texture == null or material.ao_texture.resource_path != ELITE_GLASS_TEXTURES[3] or material.heightmap_enabled:
-					_fail("Elite glass must use the current Glass albedo, normal, roughness and AO maps without displacement.")
-					return
-			elif material.albedo_texture.resource_path == ELITE_METAL_TEXTURES[0]:
-				elite_metal_surface_count += 1
-				if material.metallic_texture == null or material.metallic_texture.resource_path != ELITE_METAL_TEXTURES[1] or not material.normal_enabled or material.normal_texture == null or material.normal_texture.resource_path != ELITE_METAL_TEXTURES[2] or material.roughness_texture == null or material.roughness_texture.resource_path != ELITE_METAL_TEXTURES[3] or not material.ao_enabled or material.ao_texture == null or material.ao_texture.resource_path != ELITE_METAL_TEXTURES[4] or material.heightmap_enabled:
-					_fail("Elite metal accents must use the full current five-map Metal PBR set without displacement.")
-					return
-			else:
-				_fail("Elite must not contain unrelated or flat-colour visual materials.")
+			if material.metallic_texture == null or material.metallic_texture.resource_path != ELITE_GATE_TEXTURES[1] or not material.normal_enabled or material.normal_texture == null or material.normal_texture.resource_path != ELITE_GATE_TEXTURES[2] or material.roughness_texture == null or material.roughness_texture.resource_path != ELITE_GATE_TEXTURES[3] or not material.ao_enabled or material.ao_texture == null or material.ao_texture.resource_path != ELITE_GATE_TEXTURES[4] or material.heightmap_enabled:
+				_fail("Every Elite visual must use its complete EliteGate Albedo, Metallic, Normal, Roughness and AO PBR set without displacement.")
 				return
-	if not elite_has_box or not elite_has_cylinder or elite_glass_surface_count < 2 or elite_metal_surface_count < 50:
-		_fail("Elite must be glass-led with substantial PBR metal detailing and finely authored curved hardware.")
+			elite_pbr_surface_count += 1
+	if not elite_has_box or not elite_has_cylinder or elite_pbr_surface_count < 100:
+		_fail("Elite must retain solid framed panels, geometric diamond hardware and full PBR surface coverage.")
 		return
 	if elite_source.contains("CrestShield") or elite_source.contains("SculptedScroll_") or elite_source.contains("SculptedLeaf_"):
 		_fail("The old cartoon-like oversized crest and scroll-rod assembly must not return to the Elite design.")
@@ -532,11 +516,11 @@ func _run() -> void:
 		var backing := leaf.get_node_or_null("SolidPanelSkin") as MeshInstance3D
 		var backing_mesh := backing.mesh as BoxMesh if backing != null else null
 		if backing_mesh == null or backing_mesh.size != Vector3(3.82, 1.86, 0.16):
-			_fail("Each Elite leaf must retain one continuous full-size glass panel with no gaps or see-through openings.")
+			_fail("Each Elite leaf must retain one continuous full-size opaque PBR panel with no gaps.")
 			return
 		var backing_material := backing_mesh.material as StandardMaterial3D
-		if backing_material == null or backing_material.albedo_texture == null or backing_material.albedo_texture.resource_path != ELITE_GLASS_TEXTURES[0]:
-			_fail("The main full-size Elite gate panel must use the Glass albedo texture as its primary surface.")
+		if backing_material == null or backing_material.albedo_texture == null or backing_material.albedo_texture.resource_path != ELITE_GATE_TEXTURES[0]:
+			_fail("The main full-size Elite gate panel must use the dedicated EliteGate albedo texture.")
 			return
 		if leaf.find_children("RollerPivot_*", "Node3D", true, false).size() != 2 or leaf.find_children("RollerWheel", "MeshInstance3D", true, false).size() != 2:
 			_fail("Each Elite leaf must have two authored rolling-wheel assemblies.")
@@ -551,8 +535,11 @@ func _run() -> void:
 		if leaf_box == null or leaf_box.size != Vector3(3.82, 1.86, 0.18):
 			_fail("Each Elite leaf must retain the same fitted collision envelope as the existing gates.")
 			return
-		if leaf.get_node_or_null("FrontDiamondRib_1") == null or leaf.get_node_or_null("BackDiamondRib_1") == null or leaf.get_node_or_null("FrontFlushBolt_1") == null or leaf.get_node_or_null("BackFlushBolt_1") == null:
-			_fail("Each Elite leaf must have finished geometric inlays and precision hardware on both faces.")
+		if leaf.get_node_or_null("FrontDiamondRib_1") == null or leaf.get_node_or_null("BackDiamondRib_1") == null or leaf.get_node_or_null("FrontFlushBolt_1") == null or leaf.get_node_or_null("BackFlushBolt_1") == null or leaf.get_node_or_null("FrontCenterAccentBand") == null or leaf.get_node_or_null("BackCenterAccentBand") == null:
+			_fail("Each Elite leaf must have the three-band motif, central diamond pair and precision hardware on both faces.")
+			return
+		if not is_equal_approx((leaf.get_node("FrontDiamondRib_1") as Node3D).position.x, 2.84) or not is_equal_approx((leaf.get_node("FrontDiamondRib_2") as Node3D).position.x, 3.38):
+			_fail("Elite diamond ornaments must sit beside the centre meeting seam like the reference design.")
 			return
 	for target_name in ["OutsideInteractionTarget", "InsideInteractionTarget"]:
 		var target := elite_gate.get_node_or_null(target_name) as Area3D
@@ -599,7 +586,7 @@ func _run() -> void:
 		_fail("Elite must return both leaves to their exact closed track positions.")
 		return
 
-	print("WOOD_GATE_PHYSICS_SMOKE_TEST: PASS (Wood and Standard regression, textured Premium metal gate plus glass-primary Elite gate, boundary-flush closed poses, scripted curved lead-ins without visible rails, solid panels and physics)")
+	print("WOOD_GATE_PHYSICS_SMOKE_TEST: PASS (Wood and Standard regression, textured Premium metal gate plus dedicated EliteGate five-map PBR metal slider, paired centre diamonds, three gold bands, boundary-flush two-leaf sliding and physics)")
 	quit(0)
 
 
