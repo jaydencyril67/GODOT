@@ -57,6 +57,7 @@ const COMPANY_CAMPUS_SCENE_PATH := "res://scenes/company_campus.tscn"
 const WORLD_GLOBE_SCENE_PATH := "res://scenes/world_globe.tscn"
 const WORKER_MODEL_FACTORY_SCENE_PATH := "res://scenes/worker_model_factory.tscn"
 const WORLD_SCENE_PATH := "res://scenes/World.tscn"
+const WORLD_LOADING_SCREEN_SCENE: PackedScene = preload("res://scenes/world_loading_screen.tscn")
 const BATTERY_CREATION_WORKSITE_SCENE_PATH := "res://scenes/battery_creation_worksite.tscn"
 const CONFIRM_MODAL_SCRIPT_PATH := "res://scripts/ui/digitalworld_confirm_modal.gd"
 const APIClientScript = preload("res://scripts/network/api_client.gd")
@@ -92,6 +93,7 @@ var company_campus: Node3D
 var campus_phone_return_active := false
 var world_globe: Node3D
 var local_world_tool: Node3D
+var world_loading_screen: CanvasLayer
 var construction_worksite_overlay: CanvasLayer
 var building_worksite_overlay: CanvasLayer
 var plot_worksite_overlay: CanvasLayer
@@ -826,7 +828,129 @@ func _show_menu() -> void:
 
 
 func _open_world() -> void:
-	_open_local_world_tool(WORLD_SCENE_PATH, "world", "World", "World")
+	_open_world_with_loading_screen()
+
+
+func _open_world_with_loading_screen() -> void:
+	pending_authenticated_action = ""
+	current_screen = "world"
+	if is_instance_valid(confirm_modal):
+		confirm_modal.dismiss()
+	_show_world_loading_screen()
+	_set_world_loading_progress(0.02, "Preparing the World scene...")
+	# Give the authored loading screen a frame to render before unloading the
+	# landing environment or requesting the heavier World PackedScene.
+	await get_tree().process_frame
+	_clear_world()
+	if is_instance_valid(ui_layer):
+		ui_layer.hide()
+		if ui_layer != create_ui_layer:
+			ui_layer.queue_free()
+	ui_layer = null
+	ui_root = null
+
+	_set_world_loading_progress(0.06, "Loading World resources...")
+	var request_error := ResourceLoader.load_threaded_request(
+		WORLD_SCENE_PATH,
+		"PackedScene",
+		true,
+		ResourceLoader.CACHE_MODE_REUSE
+	)
+	if request_error != OK and request_error != ERR_BUSY:
+		push_error("[DigitalWorld] Threaded World loading could not start (error %d)." % request_error)
+		_fail_world_loading("The World resources could not be loaded.")
+		return
+
+	var resource_progress: Array = []
+	var load_status := ResourceLoader.load_threaded_get_status(WORLD_SCENE_PATH, resource_progress)
+	while load_status == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+		var resource_fraction := float(resource_progress[0]) if not resource_progress.is_empty() else 0.0
+		_set_world_loading_progress(0.06 + resource_fraction * 0.54, "Loading World resources...")
+		await get_tree().process_frame
+		resource_progress.clear()
+		load_status = ResourceLoader.load_threaded_get_status(WORLD_SCENE_PATH, resource_progress)
+	if load_status != ResourceLoader.THREAD_LOAD_LOADED:
+		push_error("[DigitalWorld] Threaded World loading finished with status %d." % load_status)
+		_fail_world_loading("The World scene could not be prepared.")
+		return
+
+	_set_world_loading_progress(0.64, "Assembling the 30-plot World...")
+	await get_tree().process_frame
+	var packed_scene := ResourceLoader.load_threaded_get(WORLD_SCENE_PATH) as PackedScene
+	if packed_scene == null:
+		_fail_world_loading("The World scene resource was unavailable.")
+		return
+	var load_started_usec := Time.get_ticks_usec()
+	local_world_tool = packed_scene.instantiate() as Node3D
+	var instantiate_seconds := float(Time.get_ticks_usec() - load_started_usec) / 1000000.0
+	set_meta("world_scene_instantiate_seconds", instantiate_seconds)
+	if not is_instance_valid(local_world_tool):
+		_fail_world_loading("The World scene could not be assembled.")
+		return
+	local_world_tool.name = "World"
+	if local_world_tool.has_signal("construction_worksite_requested"):
+		local_world_tool.connect("construction_worksite_requested", Callable(self, "_open_construction_worksite"))
+	if local_world_tool.has_signal("project_launch_requested"):
+		local_world_tool.connect("project_launch_requested", Callable(self, "_open_create_from_world"))
+	if local_world_tool.has_signal("back_requested"):
+		local_world_tool.connect("back_requested", Callable(self, "_show_menu"))
+	if local_world_tool.has_signal("world_loading_progress"):
+		local_world_tool.connect("world_loading_progress", Callable(self, "_on_world_initialization_progress"))
+	add_child(local_world_tool)
+
+	# World._ready() intentionally yields through several setup stages. Keep the
+	# overlay visible until that lifecycle explicitly reports completion.
+	while is_instance_valid(local_world_tool):
+		var initialization_state := str(local_world_tool.get_meta("world_initialization_state", "loading"))
+		if initialization_state == "complete":
+			break
+		if initialization_state == "failed":
+			_fail_world_loading("World initialization could not be completed.")
+			return
+		var world_fraction := float(local_world_tool.get_meta("world_loading_progress", 0.68))
+		var world_status := str(local_world_tool.get_meta("world_loading_status", "Finalizing the World..."))
+		_set_world_loading_progress(0.64 + world_fraction * 0.36, world_status)
+		await get_tree().process_frame
+	if not is_instance_valid(local_world_tool):
+		_fail_world_loading("The World scene was closed before loading finished.")
+		return
+	_set_world_loading_progress(1.0, "World ready.")
+	await get_tree().process_frame
+	_hide_world_loading_screen()
+
+
+func _show_world_loading_screen() -> void:
+	if is_instance_valid(world_loading_screen):
+		world_loading_screen.queue_free()
+	world_loading_screen = WORLD_LOADING_SCREEN_SCENE.instantiate() as CanvasLayer
+	if not is_instance_valid(world_loading_screen):
+		push_error("[DigitalWorld] The authored World loading screen could not be created.")
+		return
+	world_loading_screen.name = "WorldLoadingScreen"
+	add_child(world_loading_screen)
+	world_loading_screen.call("set_progress", 0.0, "Preparing your World...")
+
+
+func _set_world_loading_progress(progress: float, status: String) -> void:
+	if is_instance_valid(world_loading_screen):
+		world_loading_screen.call("set_progress", progress * 100.0, status)
+
+
+func _on_world_initialization_progress(progress: float, status: String) -> void:
+	_set_world_loading_progress(0.64 + progress * 0.36, status)
+
+
+func _hide_world_loading_screen() -> void:
+	if is_instance_valid(world_loading_screen):
+		world_loading_screen.queue_free()
+	world_loading_screen = null
+
+
+func _fail_world_loading(message: String) -> void:
+	push_error("[DigitalWorld] " + message)
+	_hide_world_loading_screen()
+	local_world_tool = null
+	_show_menu()
 
 
 func _open_create_from_world() -> void:
