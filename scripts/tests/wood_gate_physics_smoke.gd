@@ -398,7 +398,109 @@ func _run() -> void:
 		_fail("Premium must return both leaves to their exact closed rotations.")
 		return
 
-	print("WOOD_GATE_PHYSICS_SMOKE_TEST: PASS (Wood and Standard regression plus textured Premium Stage 2 sculpted metal geometry, five-map PBR tints, solid panels, per-leaf physics and shortest-arc swing)")
+	var elite_scene := load("res://scenes/world/elite_gate_step_1.tscn") as PackedScene
+	if elite_scene == null:
+		_fail("The authored Elite Stage 1 gate scene could not be loaded.")
+		return
+	var elite_gate := elite_scene.instantiate() as Node3D
+	if elite_gate == null:
+		_fail("The Elite gate scene did not instantiate as Node3D.")
+		return
+	root.add_child(elite_gate)
+	await process_frame
+	await physics_frame
+	var elite_source := FileAccess.get_file_as_string("res://scenes/world/elite_gate_step_1.tscn")
+	if elite_source.is_empty() or not elite_source.contains('metadata/phase = "step_1_geometry_only"') or not elite_source.contains("metadata/geometry_only = true") or not elite_source.contains("metadata/textureless = true") or not elite_source.contains("metadata/textures_applied = false") or elite_source.contains("res://Textures/") or elite_source.contains("heightmap_texture"):
+		_fail("Elite must remain a pure, textureless Stage 1 geometry model with no PBR or displacement maps.")
+		return
+	if str(elite_gate.get_meta("gate_type", "")) != "elite" or str(elite_gate.get_meta("gate_geometry_stage", "")) != "step_1_geometry_only" or not bool(elite_gate.get_meta("geometry_only", false)) or not bool(elite_gate.get_meta("textureless", false)) or bool(elite_gate.get_meta("textures_applied", true)):
+		_fail("Elite must identify itself as the textureless Stage 1 gate.")
+		return
+	var elite_geometry := elite_gate.find_children("*", "GeometryInstance3D", true, false)
+	if elite_geometry.size() < 100:
+		_fail("Elite must retain a high-detail authored solid geometry assembly across both leaves.")
+		return
+	var elite_mesh_types := {"box": false, "cylinder": false, "sphere": false}
+	var elite_material_colours: Array[Color] = []
+	for geometry_value in elite_geometry:
+		var geometry := geometry_value as GeometryInstance3D
+		if geometry.material_override != null:
+			_fail("Elite geometry must use scene-authored flat-colour surface materials, not runtime overrides.")
+			return
+		var mesh: Mesh = null
+		if geometry is MeshInstance3D:
+			mesh = (geometry as MeshInstance3D).mesh
+		elif geometry is MultiMeshInstance3D:
+			var multi := (geometry as MultiMeshInstance3D).multimesh
+			mesh = multi.mesh if multi != null else null
+		if mesh == null or mesh.get_surface_count() < 1:
+			_fail("Every Elite visual must use a scene-authored mesh with a material surface.")
+			return
+		elite_mesh_types["box"] = bool(elite_mesh_types["box"]) or mesh is BoxMesh
+		elite_mesh_types["cylinder"] = bool(elite_mesh_types["cylinder"]) or mesh is CylinderMesh
+		elite_mesh_types["sphere"] = bool(elite_mesh_types["sphere"]) or mesh is SphereMesh
+		for surface_index in range(mesh.get_surface_count()):
+			var material := mesh.surface_get_material(surface_index) as StandardMaterial3D
+			if material == null or material.albedo_texture != null or material.metallic_texture != null or material.normal_texture != null or material.roughness_texture != null or material.ao_texture != null or material.heightmap_enabled:
+				_fail("Elite Stage 1 materials must be plain geometry colours with no textures or height/displacement maps.")
+				return
+			var colour_seen := false
+			for existing_colour in elite_material_colours:
+				if existing_colour.is_equal_approx(material.albedo_color):
+					colour_seen = true
+					break
+			if not colour_seen:
+				elite_material_colours.append(material.albedo_color)
+	if not bool(elite_mesh_types["box"]) or not bool(elite_mesh_types["cylinder"]) or not bool(elite_mesh_types["sphere"]) or elite_material_colours.size() < 4:
+		_fail("Elite must combine solid panel forms, curved sculpted relief and multiple coordinated geometry-only material colours.")
+		return
+	for leaf_name in ["LeftLeaf", "RightLeaf"]:
+		var leaf := elite_gate.get_node_or_null(leaf_name) as AnimatableBody3D
+		if leaf == null or not leaf.sync_to_physics or leaf.collision_layer != 1 or leaf.collision_mask != 1:
+			_fail("Both Elite leaves must use independent physics-synchronized collision bodies.")
+			return
+		var backing := leaf.get_node_or_null("SolidPanelSkin") as MeshInstance3D
+		var backing_mesh := backing.mesh as BoxMesh if backing != null else null
+		if backing_mesh == null or backing_mesh.size != Vector3(3.82, 1.86, 0.16):
+			_fail("Each Elite leaf must retain a continuous solid panel with no gaps or see-through openings.")
+			return
+		var leaf_collision := leaf.get_node_or_null("LeafCollision") as CollisionShape3D
+		var leaf_box := leaf_collision.shape as BoxShape3D if leaf_collision != null else null
+		if leaf_box == null or leaf_box.size != Vector3(3.82, 1.86, 0.18):
+			_fail("Each Elite leaf must retain the same fitted collision envelope as the existing gates.")
+			return
+		if leaf.get_node_or_null("CrestShield") == null or leaf.find_children("SculptedScroll_*", "GeometryInstance3D", true, false).size() < 10 or leaf.find_children("SculptedLeaf_*", "GeometryInstance3D", true, false).size() < 6:
+			_fail("Each Elite leaf must include its raised shield crest and carefully sculpted curved relief work.")
+			return
+	for target_name in ["OutsideInteractionTarget", "InsideInteractionTarget"]:
+		var target := elite_gate.get_node_or_null(target_name) as Area3D
+		if target == null or target.collision_layer != 8 or str(target.get_meta("interaction_type", "")) != "plot_gate":
+			_fail("Elite must expose the same two-sided generic plot gate interaction targets.")
+			return
+	elite_gate.call("set_gate_enabled", false)
+	if bool(elite_gate.call("is_gate_enabled")) or str(elite_gate.call("get_interaction_action")) != "":
+		_fail("A disabled Elite gate must not offer an Open/Close interaction.")
+		return
+	elite_gate.call("set_gate_enabled", true)
+	if not bool(elite_gate.call("is_gate_enabled")) or str(elite_gate.call("get_interaction_action")) != "Open":
+		_fail("Enabling Elite must restore its Open interaction.")
+		return
+	var elite_left := elite_gate.get_node("LeftLeaf") as AnimatableBody3D
+	var elite_right := elite_gate.get_node("RightLeaf") as AnimatableBody3D
+	elite_gate.call("set_gate_open", true, false)
+	await process_frame
+	await physics_frame
+	if elite_left.quaternion.angle_to(Quaternion(Vector3.UP, -PI * 0.5)) > 0.02 or elite_right.quaternion.angle_to(Quaternion(Vector3.UP, PI * 1.5)) > 0.02:
+		_fail("Elite must open through the same controlled opposing 90-degree leaf swing.")
+		return
+	elite_gate.call("set_gate_open", false, false)
+	await process_frame
+	await physics_frame
+	if elite_left.quaternion.angle_to(Quaternion(Vector3.UP, 0.0)) > 0.02 or elite_right.quaternion.angle_to(Quaternion(Vector3.UP, PI)) > 0.02:
+		_fail("Elite must return both leaves to their exact closed rotations.")
+		return
+
+	print("WOOD_GATE_PHYSICS_SMOKE_TEST: PASS (Wood and Standard regression, textured Premium Stage 2 and textureless Elite Stage 1 geometry, solid panels, per-leaf physics and shortest-arc swing)")
 	quit(0)
 
 
