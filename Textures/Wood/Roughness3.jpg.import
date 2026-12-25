@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b10hl2minmc3i"
-path="res://.godot/imported/Roughness3.jpg-9eba3badc5993a428d3f0a5e981b471c.ctex"
+path.etc2="res://.godot/imported/Roughness3.jpg-9eba3badc5993a428d3f0a5e981b471c.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://Textures/Wood/Roughness3.jpg"
-dest_files=["res://.godot/imported/Roughness3.jpg-9eba3badc5993a428d3f0a5e981b471c.ctex"]
+dest_files=["res://.godot/imported/Roughness3.jpg-9eba3badc5993a428d3f0a5e981b471c.etc2.ctex"]
 
 [params]
 
@@ -40,4 +41,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

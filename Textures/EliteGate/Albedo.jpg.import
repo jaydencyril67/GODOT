@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dhldflyqpye5o"
-path="res://.godot/imported/Displacement.jpg-3c4be46a240240c07c1e5e25b284bf20.ctex"
+uid="uid://dq7nwk6n5o4dh"
+path="res://.godot/imported/Albedo.jpg-3944b4e25b62b1db4d68ec29f3d64093.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://Textures/Grass/Displacement.jpg"
-dest_files=["res://.godot/imported/Displacement.jpg-3c4be46a240240c07c1e5e25b284bf20.ctex"]
+source_file="res://Textures/EliteGate/Albedo.jpg"
+dest_files=["res://.godot/imported/Albedo.jpg-3944b4e25b62b1db4d68ec29f3d64093.ctex"]
 
 [params]
 
