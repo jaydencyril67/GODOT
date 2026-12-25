@@ -14,10 +14,10 @@ const PLOT_WIDTH := (WIDTH - 2.0 * EDGE_MARGIN - (COLUMNS + 1) * ROAD_WIDTH) / C
 const PLOT_DEPTH := (DEPTH - 2.0 * EDGE_MARGIN - (ROWS + 1) * ROAD_WIDTH) / ROWS
 const COLUMN_PITCH := PLOT_WIDTH + ROAD_WIDTH
 const ROW_PITCH := PLOT_DEPTH + ROAD_WIDTH
-const GRASS_COLOR := "res://Textures/Grass/Albedo2.jpg"
-const GRASS_NORMAL := "res://Textures/Grass/Normal2.jpg"
-const GRASS_ROUGHNESS := "res://Textures/Grass/Roughness2.jpg"
-const GRASS_AO := "res://Textures/Grass/Ao2.jpg"
+const GRASS_COLOR := "res://Textures/Grass/Albedo.jpg"
+const GRASS_NORMAL := "res://Textures/Grass/Normal.jpg"
+const GRASS_ROUGHNESS := "res://Textures/Grass/Roughness.jpg"
+const GRASS_AO := "res://Textures/Grass/Ao.jpg"
 const ASPHALT_COLOR := "res://Textures/Asphalt/Asphalt026C_1K-JPG_Color.jpg"
 const WOOD_FENCE_MATERIAL := "res://scenes/world/world_wood_fence_material.tres"
 const WOOD_GATE_MATERIAL := "res://scenes/world/world_wood_gate_material.tres"
@@ -302,7 +302,7 @@ func _run() -> void:
 		_fail("An old full-field grass or legacy ground node remains.")
 		return
 
-	print("WORLD_GRASS_SPAWN_SMOKE_TEST: PASS (30 authored grass plots, 60 default Wood gates and 60 inactive Standard alternatives, one-plot gate switching both ways, contextual Wood and Standard open/close interaction, textured timber fence perimeters, Grass002 PBR maps, 13 asphalt corridors, 41 road segments, 24-metre roads, 50-hectare floor collision)")
+	print("WORLD_GRASS_SPAWN_SMOKE_TEST: PASS (30 authored grass plots, 60 default Wood gates and 60 inactive Standard alternatives, one-plot gate switching both ways, contextual Wood and Standard open/close interaction, textured timber fence perimeters, current Grass PBR maps, 13 asphalt corridors, 41 road segments, 24-metre roads, 50-hectare floor collision)")
 	_finish(0)
 
 
