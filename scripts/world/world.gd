@@ -842,6 +842,7 @@ func _load_world_variant_scene(scene_path: String) -> PackedScene:
 			push_error("[World] Background loading failed for %s." % scene_path)
 			return null
 		await get_tree().process_frame
+	return null
 
 
 func _set_fence_physics_enabled(fence_root: Node3D, enabled: bool) -> bool:
@@ -951,7 +952,7 @@ func _apply_gate_type_to_plot(current_plot: Node3D, gate_type_id: String) -> boo
 		if packed_gate == null:
 			return false
 		for side in ["North", "South"]:
-			var gate_name := side + gate_suffix + "Gate"
+			var gate_name: String = str(side) + gate_suffix + "Gate"
 			if plot_fence.get_node_or_null(gate_name) != null:
 				continue
 			var gate := packed_gate.instantiate() as Node3D
@@ -978,7 +979,7 @@ func _apply_gate_type_to_plot(current_plot: Node3D, gate_type_id: String) -> boo
 			var gate := plot_fence.get_node_or_null(side + variant_suffix + "Gate") as Node3D
 			if not is_instance_valid(gate):
 				continue
-			var should_enable := variant_id == gate_type_id
+			var should_enable: bool = str(variant_id) == gate_type_id
 			if not gate.has_method("set_gate_enabled"):
 				push_warning("[World] The %s/%s gate has no enable control on %s." % [side.to_lower(), variant_suffix, current_plot.name])
 				return false
