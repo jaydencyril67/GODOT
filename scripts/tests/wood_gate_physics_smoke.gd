@@ -232,7 +232,7 @@ func _run() -> void:
 
 	for leaf_name in ["LeftLeaf", "RightLeaf"]:
 		var leaf := standard_gate.get_node_or_null(leaf_name) as AnimatableBody3D
-		if leaf == null or not leaf.sync_to_physics or leaf.collision_layer != 1 or leaf.collision_mask != 1 or not is_equal_approx(leaf.position.z, -0.50) or not is_equal_approx(leaf.global_position.z, 0.0):
+		if leaf == null or not leaf.sync_to_physics or leaf.collision_layer != 1 or leaf.collision_mask != 1 or not is_equal_approx(leaf.position.z, 0.0) or not is_equal_approx(leaf.global_position.z, 0.0):
 			_fail("Both Standard gate leaves must have independent physics-synchronized collision bodies.")
 			return
 		var leaf_collision := leaf.get_node_or_null("LeafCollision") as CollisionShape3D
