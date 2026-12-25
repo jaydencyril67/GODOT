@@ -254,6 +254,25 @@ func _ready() -> void:
 	await get_tree().process_frame
 	_build_controls()
 
+	# The phone builds its multi-page interface in its own small batches. Wait
+	# for that deferred setup as well; otherwise the loading screen could vanish
+	# while hidden phone pages and their shared glass buttons are still missing.
+	var world_phone := get_node_or_null("WorldPhone")
+	var phone_setup_frames := 0
+	while is_instance_valid(world_phone) and str(world_phone.get_meta("phone_host_scene", "")) != "world" and phone_setup_frames < 180:
+		var phone_fraction := clampf(float(phone_setup_frames) / 180.0, 0.0, 1.0)
+		_report_world_loading_progress(
+			0.76 + phone_fraction * 0.10,
+			"Preparing the World phone interface..."
+		)
+		await get_tree().process_frame
+		phone_setup_frames += 1
+	if not is_instance_valid(world_phone) or str(world_phone.get_meta("phone_host_scene", "")) != "world":
+		push_error("[World] The World phone interface did not finish initialization.")
+		set_meta("world_initialization_state", "failed")
+		_report_world_loading_progress(1.0, "World setup failed.")
+		return
+
 	_report_world_loading_progress(0.88, "Connecting movement and gate interactions...")
 	await get_tree().process_frame
 	_ensure_movement_input_actions()
