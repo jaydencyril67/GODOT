@@ -316,17 +316,20 @@ func _run() -> void:
 	var premium_panel := first_premium_gate.get_node("RollingAssembly/GatePanel") as AnimatableBody3D
 	var premium_assembly := first_premium_gate.get_node("RollingAssembly") as Node3D
 	var premium_closed_local := premium_panel.position
+	if not is_equal_approx(premium_panel.global_position.z, first_premium_gate.global_position.z) or not is_equal_approx(premium_panel.position.z, -GATE_TRACK_STANDOFF_METRES):
+		_fail("Premium must begin closed with its panel exactly on the fence boundary, not on the offset clearance lane.")
+		return
 	first_premium_gate.call("set_gate_open", true, false)
 	await process_frame
 	await physics_frame
-	if premium_panel.position.distance_to(premium_closed_local + Vector3(7.639228, 0.0, 0.0)) > 0.02 or not is_equal_approx(premium_assembly.position.z, GATE_TRACK_STANDOFF_METRES) or not is_equal_approx(first_premium_gate.position.z, -GATE_FENCE_BOUNDARY_Z):
-		_fail("Premium must roll along the parallel plot-facing track without changing its fence-normal offset or leaving the boundary-aligned gate root.")
+	if premium_panel.position.distance_to(premium_closed_local + Vector3(7.639228, 0.0, 0.50)) > 0.02 or not is_equal_approx(premium_panel.global_position.z, first_premium_gate.global_position.z + GATE_TRACK_STANDOFF_METRES) or not is_equal_approx(premium_assembly.position.z, GATE_TRACK_STANDOFF_METRES) or not is_equal_approx(first_premium_gate.position.z, -GATE_FENCE_BOUNDARY_Z):
+		_fail("Premium must follow the curved lead-in into the 0.50 m inward clearance lane while its gate root stays anchored to the fence boundary.")
 		return
 	first_premium_gate.call("set_gate_open", false, false)
 	await process_frame
 	await physics_frame
-	if premium_panel.position.distance_to(premium_closed_local) > 0.02:
-		_fail("Premium must return to its exact boundary-aligned closed panel position.")
+	if premium_panel.position.distance_to(premium_closed_local) > 0.02 or not is_equal_approx(premium_panel.global_position.z, first_premium_gate.global_position.z):
+		_fail("Premium must return flush to the exact fence boundary when closed.")
 		return
 
 	var elite_scene := load("res://scenes/world/elite_gate_step_1.tscn") as PackedScene
@@ -392,17 +395,20 @@ func _run() -> void:
 	var elite_right_leaf := first_elite_gate.get_node("RollingAssembly/RightLeaf") as AnimatableBody3D
 	var elite_left_closed := elite_left_leaf.position
 	var elite_right_closed := elite_right_leaf.position
+	if not is_equal_approx(elite_left_leaf.global_position.z, first_elite_gate.global_position.z) or not is_equal_approx(elite_right_leaf.global_position.z, first_elite_gate.global_position.z) or not is_equal_approx(elite_left_leaf.position.z, -GATE_TRACK_STANDOFF_METRES) or not is_equal_approx(elite_right_leaf.position.z, -GATE_TRACK_STANDOFF_METRES):
+		_fail("Elite must begin closed with both leaves aligned exactly on the fence boundary.")
+		return
 	first_elite_gate.call("set_gate_open", true, false)
 	await process_frame
 	await physics_frame
-	if elite_left_leaf.position.distance_to(elite_left_closed + Vector3(-3.82, 0.0, 0.0)) > 0.02 or elite_right_leaf.position.distance_to(elite_right_closed + Vector3(3.82, 0.0, 0.0)) > 0.02 or not is_equal_approx(elite_assembly.position.z, GATE_TRACK_STANDOFF_METRES) or not is_equal_approx(first_elite_gate.position.z, -GATE_FENCE_BOUNDARY_Z):
-		_fail("Elite must slide both leaves only along its parallel plot-facing track without entering the fence plane.")
+	if elite_left_leaf.position.distance_to(elite_left_closed + Vector3(-3.82, 0.0, 0.50)) > 0.02 or elite_right_leaf.position.distance_to(elite_right_closed + Vector3(3.82, 0.0, 0.50)) > 0.02 or not is_equal_approx(elite_left_leaf.global_position.z, first_elite_gate.global_position.z + GATE_TRACK_STANDOFF_METRES) or not is_equal_approx(elite_right_leaf.global_position.z, first_elite_gate.global_position.z + GATE_TRACK_STANDOFF_METRES) or not is_equal_approx(elite_assembly.position.z, GATE_TRACK_STANDOFF_METRES) or not is_equal_approx(first_elite_gate.position.z, -GATE_FENCE_BOUNDARY_Z):
+		_fail("Elite must follow both curved lead-ins into the 0.50 m inward clearance lane while the root stays anchored at the fence boundary.")
 		return
 	first_elite_gate.call("set_gate_open", false, false)
 	await process_frame
 	await physics_frame
-	if elite_left_leaf.position.distance_to(elite_left_closed) > 0.02 or elite_right_leaf.position.distance_to(elite_right_closed) > 0.02:
-		_fail("Elite must return both leaves to their exact boundary-aligned closed positions.")
+	if elite_left_leaf.position.distance_to(elite_left_closed) > 0.02 or elite_right_leaf.position.distance_to(elite_right_closed) > 0.02 or not is_equal_approx(elite_left_leaf.global_position.z, first_elite_gate.global_position.z) or not is_equal_approx(elite_right_leaf.global_position.z, first_elite_gate.global_position.z):
+		_fail("Elite must return both leaves flush to the fence boundary without gaps when closed.")
 		return
 
 	if not bool(_world.call("set_gate_change_mode", "wood_gate")):
