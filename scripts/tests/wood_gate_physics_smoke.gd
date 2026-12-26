@@ -2,18 +2,17 @@ extends SceneTree
 
 const STANDARD_GATE_METAL_MATERIAL := "res://scenes/world/world_metal_fence_material.tres"
 const ELITE_GATE_TEXTURES := [
-	"res://Textures/EliteGate/Albedo.jpg",
-	"res://Textures/EliteGate/Metalic.jpg",
-	"res://Textures/EliteGate/Normal.jpg",
-	"res://Textures/EliteGate/Roughness.jpg",
-	"res://Textures/EliteGate/AO.jpg"
+	"res://Textures/EliteGate/1Albedo.jpg",
+	"res://Textures/EliteGate/1Metalic.jpg",
+	"res://Textures/EliteGate/1Normal.jpg",
+	"res://Textures/EliteGate/1Roughness.jpg",
+	"res://Textures/EliteGate/1AO.jpg"
 ]
 const PREMIUM_METAL_TEXTURES := [
-	"res://Textures/Metal/Albedo.jpg",
-	"res://Textures/Metal/Metalic.jpg",
-	"res://Textures/Metal/Normal.jpg",
-	"res://Textures/Metal/Roughness.jpg",
-	"res://Textures/Metal/Ao.jpg"
+	"res://Textures/Metal/1Albedo.jpg",
+	"res://Textures/Metal/1Metalic.jpg",
+	"res://Textures/Metal/1Normal.jpg",
+		"res://Textures/Metal/1Ao.jpg"
 ]
 ## Regression coverage for the authored wooden gate visuals and moving physics.
 
@@ -352,7 +351,7 @@ func _run() -> void:
 		if not FileAccess.file_exists(texture_path) or load(texture_path) == null:
 			_fail("A Premium gate Metal PBR texture is missing or failed to import: " + texture_path)
 			return
-	if str(premium_gate.get_meta("gate_type", "")) != "premium" or bool(premium_gate.get_meta("geometry_only", true)) or bool(premium_gate.get_meta("textureless", true)) or str(premium_gate.get_meta("phase", "")) != "step_2_textured_geometry" or not bool(premium_gate.get_meta("textures_applied", false)) or str(premium_gate.get_meta("pbr_maps", "")) != "albedo_metallic_normal_roughness_ambient_occlusion_no_displacement" or str(premium_gate.get_meta("gate_motion_mode", "")) != "single_panel_horizontal_rolling_slide_with_curved_entry" or str(premium_gate.get_meta("gate_track_mode", "")) != "scripted_curved_entry_to_parallel_clearance_lane_no_visible_rails":
+	if str(premium_gate.get_meta("gate_type", "")) != "premium" or bool(premium_gate.get_meta("geometry_only", true)) or bool(premium_gate.get_meta("textureless", true)) or str(premium_gate.get_meta("phase", "")) != "step_2_textured_geometry" or not bool(premium_gate.get_meta("textures_applied", false)) or str(premium_gate.get_meta("pbr_maps", "")) != "albedo_metallic_normal_scalar_roughness_ambient_occlusion_no_displacement" or str(premium_gate.get_meta("gate_motion_mode", "")) != "single_panel_horizontal_rolling_slide_with_curved_entry" or str(premium_gate.get_meta("gate_track_mode", "")) != "scripted_curved_entry_to_parallel_clearance_lane_no_visible_rails":
 		_fail("Premium must identify itself as a textured Stage 2 single-panel metal rolling gate.")
 		return
 	var premium_geometry := premium_gate.find_children("*", "GeometryInstance3D", true, false)
@@ -385,8 +384,8 @@ func _run() -> void:
 			if material == null or material.albedo_texture == null or material.albedo_texture.resource_path != PREMIUM_METAL_TEXTURES[0]:
 				_fail("Every Premium surface must use the current Metal albedo texture.")
 				return
-			if material.metallic_texture == null or material.metallic_texture.resource_path != PREMIUM_METAL_TEXTURES[1] or not material.normal_enabled or material.normal_texture == null or material.normal_texture.resource_path != PREMIUM_METAL_TEXTURES[2] or material.roughness_texture == null or material.roughness_texture.resource_path != PREMIUM_METAL_TEXTURES[3] or not material.ao_enabled or material.ao_texture == null or material.ao_texture.resource_path != PREMIUM_METAL_TEXTURES[4] or material.heightmap_enabled:
-				_fail("Every Premium material must use the full current five-map metal PBR set with displacement disabled.")
+			if material.metallic_texture == null or material.metallic_texture.resource_path != PREMIUM_METAL_TEXTURES[1] or not material.normal_enabled or material.normal_texture == null or material.normal_texture.resource_path != PREMIUM_METAL_TEXTURES[2] or material.roughness_texture != null or material.roughness < 0.15 or material.roughness > 0.6 or not material.ao_enabled or material.ao_texture == null or material.ao_texture.resource_path != PREMIUM_METAL_TEXTURES[3] or material.heightmap_enabled:
+				_fail("Every Premium material must use the current four-map Metal set with scalar roughness and displacement disabled.")
 				return
 			var seen_colour := false
 			for existing_colour in premium_colour_variants:
@@ -540,7 +539,7 @@ func _run() -> void:
 		_fail("Elite must keep its gate root and interaction targets on the fence boundary while both sliding leaves and the roller track use the same parallel 0.50 m plot-facing clearance plane.")
 		return
 	var elite_source := FileAccess.get_file_as_string("res://scenes/world/elite_gate_step_1.tscn")
-	if elite_source.is_empty() or not elite_source.contains('metadata/phase = "step_2_textured_geometry"') or not elite_source.contains("metadata/textures_applied = true") or elite_source.contains("Displacement") or elite_source.contains("heightmap_texture") or not elite_source.contains('metadata/gate_motion_mode = "dual_leaf_horizontal_rolling_slide_with_curved_entry"') or not elite_source.contains('metadata/gate_primary_material = "metal"') or not elite_source.contains('metadata/gate_accent_material = "gold_metal"') or elite_source.contains("world_glass_fence_material.tres") or not elite_source.contains("res://Textures/EliteGate/Albedo.jpg"):
+	if elite_source.is_empty() or not elite_source.contains('metadata/phase = "step_2_textured_geometry"') or not elite_source.contains("metadata/textures_applied = true") or elite_source.contains("Displacement") or elite_source.contains("heightmap_texture") or not elite_source.contains('metadata/gate_motion_mode = "dual_leaf_horizontal_rolling_slide_with_curved_entry"') or not elite_source.contains('metadata/gate_primary_material = "metal"') or not elite_source.contains('metadata/gate_accent_material = "gold_metal"') or elite_source.contains("world_glass_fence_material.tres") or not elite_source.contains("res://Textures/EliteGate/1Albedo.jpg"):
 		_fail("Elite must use the dedicated five-map black-and-gold PBR material without displacement.")
 		return
 	for texture_path in ELITE_GATE_TEXTURES:

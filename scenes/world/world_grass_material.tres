@@ -1,10 +1,10 @@
 [gd_resource type="StandardMaterial3D" load_steps=6 format=3]
 
-[ext_resource type="Texture2D" path="res://Textures/Grass/grass_dec_26_basecolor.jpg" id="1_grass_albedo"]
-[ext_resource type="Texture2D" path="res://Textures/Grass/grass_dec_26_normal.jpg" id="2_grass_normal"]
-[ext_resource type="Texture2D" path="res://Textures/Grass/grass_dec_26_roughness.jpg" id="3_grass_roughness"]
-[ext_resource type="Texture2D" path="res://Textures/Grass/grass_dec_26_ao.jpg" id="4_grass_ao"]
-[ext_resource type="Texture2D" path="res://Textures/Grass/grass_dec_26_height.jpg" id="5_grass_height"]
+[ext_resource type="Texture2D" path="res://Textures/Grass/Basecolor.jpg" id="1_grass_albedo"]
+[ext_resource type="Texture2D" path="res://Textures/Grass/Normal.jpg" id="2_grass_normal"]
+[ext_resource type="Texture2D" path="res://Textures/Grass/roughness.jpg" id="3_grass_roughness"]
+[ext_resource type="Texture2D" path="res://Textures/Grass/Ao.jpg" id="4_grass_ao"]
+[ext_resource type="Texture2D" path="res://Textures/Grass/Height.jpg" id="5_grass_height"]
 
 [resource]
 albedo_texture = ExtResource("1_grass_albedo")

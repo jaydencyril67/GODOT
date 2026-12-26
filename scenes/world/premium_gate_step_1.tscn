@@ -1,11 +1,10 @@
-[gd_scene load_steps=42 format=3]
+[gd_scene load_steps=41 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/plot_premium_gate.gd" id="1_premium_gate_script"]
-[ext_resource type="Texture2D" path="res://Textures/Metal/Albedo.jpg" id="2_metal_albedo"]
-[ext_resource type="Texture2D" path="res://Textures/Metal/Metalic.jpg" id="3_metal_metallic"]
-[ext_resource type="Texture2D" path="res://Textures/Metal/Normal.jpg" id="4_metal_normal"]
-[ext_resource type="Texture2D" path="res://Textures/Metal/Roughness.jpg" id="5_metal_roughness"]
-[ext_resource type="Texture2D" path="res://Textures/Metal/Ao.jpg" id="6_metal_ao"]
+[ext_resource type="Texture2D" path="res://Textures/Metal/1Albedo.jpg" id="2_metal_albedo"]
+[ext_resource type="Texture2D" path="res://Textures/Metal/1Metalic.jpg" id="3_metal_metallic"]
+[ext_resource type="Texture2D" path="res://Textures/Metal/1Normal.jpg" id="4_metal_normal"]
+[ext_resource type="Texture2D" path="res://Textures/Metal/1Ao.jpg" id="6_metal_ao"]
 
 [sub_resource type="StandardMaterial3D" id="PremiumSteel"]
 albedo_color = Color(0.88, 0.91, 0.96, 1)
@@ -14,8 +13,6 @@ metallic = 0.94
 metallic_texture = ExtResource("3_metal_metallic")
 metallic_texture_channel = 4
 roughness = 0.31
-roughness_texture = ExtResource("5_metal_roughness")
-roughness_texture_channel = 4
 normal_enabled = true
 normal_scale = 0.68
 normal_texture = ExtResource("4_metal_normal")
@@ -33,8 +30,6 @@ metallic = 0.96
 metallic_texture = ExtResource("3_metal_metallic")
 metallic_texture_channel = 4
 roughness = 0.27
-roughness_texture = ExtResource("5_metal_roughness")
-roughness_texture_channel = 4
 normal_enabled = true
 normal_scale = 0.58
 normal_texture = ExtResource("4_metal_normal")
@@ -52,8 +47,6 @@ metallic = 0.91
 metallic_texture = ExtResource("3_metal_metallic")
 metallic_texture_channel = 4
 roughness = 0.25
-roughness_texture = ExtResource("5_metal_roughness")
-roughness_texture_channel = 4
 normal_enabled = true
 normal_scale = 0.54
 normal_texture = ExtResource("4_metal_normal")
@@ -71,8 +64,6 @@ metallic = 0.93
 metallic_texture = ExtResource("3_metal_metallic")
 metallic_texture_channel = 4
 roughness = 0.24
-roughness_texture = ExtResource("5_metal_roughness")
-roughness_texture_channel = 4
 normal_enabled = true
 normal_scale = 0.52
 normal_texture = ExtResource("4_metal_normal")
@@ -298,7 +289,7 @@ metadata/textureless = false
 metadata/phase = "step_2_textured_geometry"
 metadata/textures_applied = true
 metadata/material = "premium_metal_pbr_tinted_scene_materials"
-metadata/pbr_maps = "albedo_metallic_normal_roughness_ambient_occlusion_no_displacement"
+metadata/pbr_maps = "albedo_metallic_normal_scalar_roughness_ambient_occlusion_no_displacement"
 metadata/visual_gaps = false
 metadata/gate_closed_boundary_offset_metres = 0.0
 metadata/gate_open_clearance_metres = 0.50

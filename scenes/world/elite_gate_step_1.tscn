@@ -1,11 +1,11 @@
 [gd_scene load_steps=36 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/plot_elite_gate.gd" id="1_elite_gate_script"]
-[ext_resource type="Texture2D" path="res://Textures/EliteGate/Albedo.jpg" id="2_elite_albedo"]
-[ext_resource type="Texture2D" path="res://Textures/EliteGate/Metalic.jpg" id="3_elite_metallic"]
-[ext_resource type="Texture2D" path="res://Textures/EliteGate/Normal.jpg" id="4_elite_normal"]
-[ext_resource type="Texture2D" path="res://Textures/EliteGate/Roughness.jpg" id="5_elite_roughness"]
-[ext_resource type="Texture2D" path="res://Textures/EliteGate/AO.jpg" id="6_elite_ao"]
+[ext_resource type="Texture2D" path="res://Textures/EliteGate/1Albedo.jpg" id="2_elite_albedo"]
+[ext_resource type="Texture2D" path="res://Textures/EliteGate/1Metalic.jpg" id="3_elite_metallic"]
+[ext_resource type="Texture2D" path="res://Textures/EliteGate/1Normal.jpg" id="4_elite_normal"]
+[ext_resource type="Texture2D" path="res://Textures/EliteGate/1Roughness.jpg" id="5_elite_roughness"]
+[ext_resource type="Texture2D" path="res://Textures/EliteGate/1AO.jpg" id="6_elite_ao"]
 
 
 [sub_resource type="StandardMaterial3D" id="EliteGraphite"]

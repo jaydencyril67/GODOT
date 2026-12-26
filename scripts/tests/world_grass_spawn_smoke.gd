@@ -16,17 +16,17 @@ const PLOT_WIDTH := (WIDTH - 2.0 * EDGE_MARGIN - (COLUMNS + 1) * ROAD_WIDTH) / C
 const PLOT_DEPTH := (DEPTH - 2.0 * EDGE_MARGIN - (ROWS + 1) * ROAD_WIDTH) / ROWS
 const COLUMN_PITCH := PLOT_WIDTH + ROAD_WIDTH
 const ROW_PITCH := PLOT_DEPTH + ROAD_WIDTH
-const GRASS_COLOR := "res://Textures/Grass/grass_dec_26_basecolor.jpg"
-const GRASS_NORMAL := "res://Textures/Grass/grass_dec_26_normal.jpg"
-const GRASS_ROUGHNESS := "res://Textures/Grass/grass_dec_26_roughness.jpg"
-const GRASS_AO := "res://Textures/Grass/grass_dec_26_ao.jpg"
-const GRASS_HEIGHT := "res://Textures/Grass/grass_dec_26_height.jpg"
-const ASPHALT_COLOR := "res://Textures/Asphalt/Asphalt026C_1K-JPG_Color.jpg"
+const GRASS_COLOR := "res://Textures/Grass/Basecolor.jpg"
+const GRASS_NORMAL := "res://Textures/Grass/Normal.jpg"
+const GRASS_ROUGHNESS := "res://Textures/Grass/roughness.jpg"
+const GRASS_AO := "res://Textures/Grass/Ao.jpg"
+const GRASS_HEIGHT := "res://Textures/Grass/Height.jpg"
+const ASPHALT_COLOR := "res://Textures/Asphalt/Color.jpg"
 const WOOD_FENCE_MATERIAL := "res://scenes/world/world_wood_fence_material.tres"
 const WOOD_GATE_MATERIAL := "res://scenes/world/world_wood_gate_material.tres"
-const ASPHALT_NORMAL := "res://Textures/Asphalt/Asphalt026C_1K-JPG_NormalGL.jpg"
-const ASPHALT_ROUGHNESS := "res://Textures/Asphalt/Asphalt026C_1K-JPG_Roughness.jpg"
-const ASPHALT_AO := "res://Textures/Asphalt/Asphalt026C_1K-JPG_AmbientOcclusion.jpg"
+const ASPHALT_NORMAL := "res://Textures/Asphalt/NormalGL.jpg"
+const ASPHALT_ROUGHNESS := "res://Textures/Asphalt/Roughness.jpg"
+const ASPHALT_AO := "res://Textures/Asphalt/AmbientOcclusion.jpg"
 var _world: Node3D
 
 
@@ -338,7 +338,7 @@ func _run() -> void:
 
 	var elite_scene := load("res://scenes/world/elite_gate_step_1.tscn") as PackedScene
 	var elite_source := FileAccess.get_file_as_string("res://scenes/world/elite_gate_step_1.tscn")
-	if elite_scene == null or elite_source.is_empty() or not elite_source.contains('metadata/phase = "step_2_textured_geometry"') or not elite_source.contains("metadata/textureless = false") or not elite_source.contains("metadata/textures_applied = true") or not elite_source.contains('metadata/gate_primary_material = "metal"') or not elite_source.contains('metadata/gate_accent_material = "gold_metal"') or elite_source.contains("res://scenes/world/world_glass_fence_material.tres") or not elite_source.contains("res://Textures/EliteGate/Albedo.jpg") or not elite_source.contains("res://Textures/EliteGate/AO.jpg") or not elite_source.contains('[node name="SignaturePillars" type="Node3D" parent="."]'):
+	if elite_scene == null or elite_source.is_empty() or not elite_source.contains('metadata/phase = "step_2_textured_geometry"') or not elite_source.contains("metadata/textureless = false") or not elite_source.contains("metadata/textures_applied = true") or not elite_source.contains('metadata/gate_primary_material = "metal"') or not elite_source.contains('metadata/gate_accent_material = "gold_metal"') or elite_source.contains("res://scenes/world/world_glass_fence_material.tres") or not elite_source.contains("res://Textures/EliteGate/1Albedo.jpg") or not elite_source.contains("res://Textures/EliteGate/1AO.jpg") or not elite_source.contains('[node name="SignaturePillars" type="Node3D" parent="."]'):
 		_fail("Elite must load as the solid black-and-gold Stage 2 slider with the dedicated EliteGate PBR maps and fixed signature pillars.")
 		return
 	if not bool(_world.call("set_gate_change_mode", "elite_gate")):

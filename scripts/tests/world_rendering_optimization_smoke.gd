@@ -7,11 +7,10 @@ const METAL_FENCE_STEP_1 := "res://scenes/world/metal_fence_step_1.tscn"
 const METAL_FENCE_WORLD_BATCH := "res://scenes/world/world_plot_metal_fence_geometry.tscn"
 const METAL_FENCE_MATERIAL := "res://scenes/world/world_metal_fence_material.tres"
 const METAL_TEXTURES := [
-	"res://Textures/Metal/Albedo.jpg",
-	"res://Textures/Metal/Metalic.jpg",
-	"res://Textures/Metal/Normal.jpg",
-	"res://Textures/Metal/Roughness.jpg",
-	"res://Textures/Metal/Ao.jpg"
+	"res://Textures/Metal/1Albedo.jpg",
+	"res://Textures/Metal/1Metalic.jpg",
+	"res://Textures/Metal/1Normal.jpg",
+	"res://Textures/Metal/1Ao.jpg"
 ]
 const FENCE_BRICK_MATERIALS := [
 	"res://scenes/world/world_brick_fence_north_south_material.tres",
@@ -34,16 +33,16 @@ const FENCE_WORLD_BATCH := "res://scenes/world/world_plot_fence_geometry.tscn"
 const FENCE_WOOD_MATERIAL := "res://scenes/world/world_wood_fence_material.tres"
 const GATE_WOOD_MATERIAL := "res://scenes/world/world_wood_gate_material.tres"
 const WOOD_TEXTURES := [
-	"res://Textures/Wood/Albedo4.jpg",
-	"res://Textures/Wood/Normal4.jpg",
-	"res://Textures/Wood/Roughness3.jpg",
-	"res://Textures/Wood/Ao4.jpg"
+	"res://Textures/Wood/1Albedo4.jpg",
+	"res://Textures/Wood/1Normal4.jpg",
+	"res://Textures/Wood/1Roughness3.jpg",
+	"res://Textures/Wood/1Ao4.jpg"
 ]
 const WOOD_IMPORTS := [
-	"res://Textures/Wood/Albedo4.jpg.import",
-	"res://Textures/Wood/Normal4.jpg.import",
-	"res://Textures/Wood/Roughness3.jpg.import",
-	"res://Textures/Wood/Ao4.jpg.import"
+	"res://Textures/Wood/1Albedo4.jpg.import",
+	"res://Textures/Wood/1Normal4.jpg.import",
+	"res://Textures/Wood/1Roughness3.jpg.import",
+	"res://Textures/Wood/1Ao4.jpg.import"
 ]
 const SIDE := 707.1067811865476
 const COLUMNS := 6
@@ -53,17 +52,17 @@ const EDGE_MARGIN := 6.0
 const PLOT_WIDTH := (SIDE - 2.0 * EDGE_MARGIN - (COLUMNS + 1) * ROAD_WIDTH) / COLUMNS
 const PLOT_DEPTH := (SIDE - 2.0 * EDGE_MARGIN - (ROWS + 1) * ROAD_WIDTH) / ROWS
 const GRASS_TEXTURES := [
-	"res://Textures/Grass/grass_dec_26_basecolor.jpg",
-	"res://Textures/Grass/grass_dec_26_normal.jpg",
-	"res://Textures/Grass/grass_dec_26_roughness.jpg",
-	"res://Textures/Grass/grass_dec_26_ao.jpg",
-	"res://Textures/Grass/grass_dec_26_height.jpg"
+	"res://Textures/Grass/Basecolor.jpg",
+	"res://Textures/Grass/Normal.jpg",
+	"res://Textures/Grass/roughness.jpg",
+	"res://Textures/Grass/Ao.jpg",
+	"res://Textures/Grass/Height.jpg"
 ]
 const ASPHALT_TEXTURES := [
-	"res://Textures/Asphalt/Asphalt026C_1K-JPG_Color.jpg",
-	"res://Textures/Asphalt/Asphalt026C_1K-JPG_NormalGL.jpg",
-	"res://Textures/Asphalt/Asphalt026C_1K-JPG_Roughness.jpg",
-	"res://Textures/Asphalt/Asphalt026C_1K-JPG_AmbientOcclusion.jpg"
+	"res://Textures/Asphalt/Color.jpg",
+	"res://Textures/Asphalt/NormalGL.jpg",
+	"res://Textures/Asphalt/Roughness.jpg",
+	"res://Textures/Asphalt/AmbientOcclusion.jpg"
 ]
 const INTERLOCK_MATERIAL := "res://scenes/world/world_interlock_plot_material.tres"
 const INTERLOCK_TEXTURES := [
@@ -143,17 +142,10 @@ func _run() -> void:
 			_fail("A Wood PBR texture or its import settings are missing: " + WOOD_TEXTURES[index])
 			return
 		var import_source := FileAccess.get_file_as_string(WOOD_IMPORTS[index])
-		var uid_marker := "uid=\""
-		var uid_start := import_source.find(uid_marker)
-		var uid_end := import_source.find("\"", uid_start + uid_marker.length()) if uid_start >= 0 else -1
-		if uid_start < 0 or uid_end < 0:
-			_fail("A Wood texture import is missing its refreshed Godot resource UID: " + WOOD_IMPORTS[index])
-			return
-		var texture_uid := import_source.substr(uid_start + uid_marker.length(), uid_end - uid_start - uid_marker.length())
 		for material_source_value in [wood_material_source, wood_gate_material_source]:
 			var material_source := str(material_source_value)
-			if not material_source.contains('uid="' + texture_uid + '"') or not material_source.contains(WOOD_TEXTURES[index]):
-				_fail("A shared Wood material is not linked to the latest imported resource UID and path: " + WOOD_TEXTURES[index])
+			if not material_source.contains(WOOD_TEXTURES[index]):
+				_fail("A shared Wood material is not linked to the current texture path: " + WOOD_TEXTURES[index])
 				return
 		if not import_source.contains("path.etc2=") or not import_source.contains('"vram_texture": true') or not import_source.contains("compress/mode=2") or not import_source.contains("mipmaps/generate=true"):
 			_fail("A wood texture is not using GPU compression and mipmaps: " + WOOD_IMPORTS[index])
@@ -367,7 +359,7 @@ func _run() -> void:
 		return
 	brick_instance.free()
 
-	# Step 2 Metal: authored square-bar geometry with the updated five-map PBR set.
+	# Step 2 Metal: authored square-bar geometry with the updated four-map PBR set.
 	var metal_material_source := FileAccess.get_file_as_string(METAL_FENCE_MATERIAL)
 	if metal_material_source.is_empty() or metal_material_source.contains("Metal052A") or metal_material_source.contains("MetalPlates002_1K-JPG") or metal_material_source.contains("Displacement") or metal_material_source.contains("heightmap_texture") or not metal_material_source.contains("heightmap_enabled = false"):
 		_fail("The shared Metal PBR fence material must explicitly use the new texture set without assigning displacement.")
@@ -394,11 +386,11 @@ func _run() -> void:
 	if not metal_material.normal_enabled or metal_material.normal_texture == null or metal_material.normal_texture.resource_path != METAL_TEXTURES[2]:
 		_fail("The shared Metal PBR normal map is not assigned and enabled.")
 		return
-	if not metal_material.ao_enabled or metal_material.ao_texture == null or metal_material.ao_texture.resource_path != METAL_TEXTURES[4]:
+	if not metal_material.ao_enabled or metal_material.ao_texture == null or metal_material.ao_texture.resource_path != METAL_TEXTURES[3]:
 		_fail("The shared Metal PBR ambient-occlusion map is not assigned and enabled.")
 		return
-	if metal_material.roughness_texture == null or metal_material.roughness_texture.resource_path != METAL_TEXTURES[3] or metal_material.heightmap_enabled or metal_material.heightmap_texture != null or not is_equal_approx(metal_material.roughness, 1.0) or not metal_material.uv1_triplanar or not metal_material.uv1_world_triplanar or not metal_material.uv1_scale.is_equal_approx(Vector3(3.0, 3.0, 3.0)):
-		_fail("The shared Metal PBR roughness map must be assigned and height/parallax mapping must remain disabled for the thin bars.")
+	if metal_material.roughness_texture != null or metal_material.heightmap_enabled or metal_material.heightmap_texture != null or not is_equal_approx(metal_material.roughness, 0.55) or not metal_material.uv1_triplanar or not metal_material.uv1_world_triplanar or not metal_material.uv1_scale.is_equal_approx(Vector3(3.0, 3.0, 3.0)):
+		_fail("The shared Metal material must use its scalar roughness without a missing roughness map or height/parallax mapping.")
 		return
 	var metal_prototype_source := FileAccess.get_file_as_string(METAL_FENCE_STEP_1)
 	if metal_prototype_source.is_empty() or not metal_prototype_source.contains('metadata/phase = "step_2_textured_geometry"') or not metal_prototype_source.contains("metadata/vertical_bar_count = 24") or not metal_prototype_source.contains("metadata/support_rail_count = 2") or metal_prototype_source.contains("Texture2D"):

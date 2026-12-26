@@ -1,10 +1,9 @@
-[gd_resource type="StandardMaterial3D" load_steps=6 format=3]
+[gd_resource type="StandardMaterial3D" load_steps=5 format=3]
 
-[ext_resource type="Texture2D" path="res://Textures/Metal/Albedo.jpg" id="1_albedo"]
-[ext_resource type="Texture2D" path="res://Textures/Metal/Metalic.jpg" id="2_metallic"]
-[ext_resource type="Texture2D" path="res://Textures/Metal/Normal.jpg" id="3_normal"]
-[ext_resource type="Texture2D" path="res://Textures/Metal/Roughness.jpg" id="4_roughness"]
-[ext_resource type="Texture2D" path="res://Textures/Metal/Ao.jpg" id="5_ao"]
+[ext_resource type="Texture2D" path="res://Textures/Metal/1Albedo.jpg" id="1_albedo"]
+[ext_resource type="Texture2D" path="res://Textures/Metal/1Metalic.jpg" id="2_metallic"]
+[ext_resource type="Texture2D" path="res://Textures/Metal/1Normal.jpg" id="3_normal"]
+[ext_resource type="Texture2D" path="res://Textures/Metal/1Ao.jpg" id="5_ao"]
 
 [resource]
 resource_name = "WorldSharedMetalPBR"
@@ -13,9 +12,7 @@ albedo_texture = ExtResource("1_albedo")
 metallic = 1.0
 metallic_texture = ExtResource("2_metallic")
 metallic_texture_channel = 4
-roughness = 1.0
-roughness_texture = ExtResource("4_roughness")
-roughness_texture_channel = 4
+roughness = 0.55
 normal_enabled = true
 normal_scale = 0.7
 normal_texture = ExtResource("3_normal")
