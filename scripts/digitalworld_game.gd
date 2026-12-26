@@ -95,6 +95,7 @@ var world_loading_screen: CanvasLayer
 var _world_loading_in_progress := false
 var construction_worksite_overlay: CanvasLayer
 var plot_worksite_overlay: CanvasLayer
+var building_worksite_overlay: CanvasLayer
 var battery_creation_worksite: Control
 var research_allocation_dashboard: Control
 var project_dashboard: Control
@@ -1022,6 +1023,41 @@ func _on_construction_worksite_requested(worksite: String) -> void:
 	match worksite:
 		"PLOT":
 			_open_plot_worksite_from_construction()
+		"BUILDING":
+			_open_building_worksite_from_construction()
+
+
+func _open_building_worksite_from_construction() -> void:
+	if is_instance_valid(building_worksite_overlay):
+		return
+	var packed_scene := _load_feature_scene("res://scenes/building_worksite.tscn", "Building Worksite")
+	if packed_scene == null:
+		return
+	building_worksite_overlay = packed_scene.instantiate() as CanvasLayer
+	if not is_instance_valid(building_worksite_overlay):
+		push_error("[DigitalWorld] Building Worksite CanvasLayer could not be instantiated.")
+		building_worksite_overlay = null
+		return
+	var page := building_worksite_overlay.get_node_or_null("BuildingWorksite") as Control
+	if not is_instance_valid(page):
+		building_worksite_overlay.queue_free()
+		building_worksite_overlay = null
+		push_error("[DigitalWorld] Building Worksite page is missing.")
+		return
+	if is_instance_valid(construction_worksite_overlay):
+		construction_worksite_overlay.hide()
+	add_child(building_worksite_overlay)
+	if page.has_signal("back_requested"):
+		page.connect("back_requested", _close_building_worksite_to_construction)
+	page.set_meta("opened_from_construction", true)
+
+
+func _close_building_worksite_to_construction() -> void:
+	if is_instance_valid(building_worksite_overlay):
+		building_worksite_overlay.queue_free()
+	building_worksite_overlay = null
+	if is_instance_valid(construction_worksite_overlay):
+		construction_worksite_overlay.show()
 
 
 func _open_plot_worksite_from_construction() -> void:
