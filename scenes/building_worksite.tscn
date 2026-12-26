@@ -131,7 +131,7 @@ metadata/standard_worksite_shell = true
 metadata/worksite_domain = "building"
 metadata/worksite_layout = "phone_creation_split_preview_controls"
 metadata/scene_authored = true
-metadata/worksite_stage = "building_shape_floor_body_type_controls"
+metadata/worksite_stage = "building_shape_floor_body_type_width_depth_controls"
 
 [node name="DarkBackground" type="ColorRect" parent="BuildingWorksite"]
 layout_mode = 1
@@ -546,7 +546,7 @@ script = ExtResource("3_glass_arrow")
 points_right = false
 
 [node name="BuildingDepthSlider" type="Control" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BuildingDepthContent/BuildingDepthLayout/BuildingDepthSelector"]
-custom_minimum_size = Vector2(1100, 42)
+custom_minimum_size = Vector2(180, 42)
 layout_mode = 2
 size_flags_horizontal = 4
 mouse_filter = 0
