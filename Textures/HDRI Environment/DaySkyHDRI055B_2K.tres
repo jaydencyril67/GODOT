@@ -4,3 +4,5 @@
 panorama = ExtResource("acg_4dukngjy")
 [resource]
 sky_material = SubResource("acg_49xwpl8c")
+radiance_size = 2
+process_mode = 2
