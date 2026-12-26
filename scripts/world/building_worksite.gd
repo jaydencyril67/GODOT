@@ -87,12 +87,12 @@ func _update_body_type_label() -> void:
 
 
 func _update_section_display() -> void:
-	var controls_region: NodePath = ^"ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion"
-	var shape_host: Control = get_node(controls_region / ^"BuildingSectionContentHost")
-	var floor_host: Control = get_node(controls_region / ^"FloorCountContent")
-	var body_type_host: Control = get_node(controls_region / ^"BodyTypeContent")
-	var heading: Label = get_node(controls_region / ^"BuildingSectionHeaderRow/BuildingSectionHeading")
-	var counter: Label = get_node(controls_region / ^"BuildingSectionHeaderRow/BuildingSectionCounter")
+	var controls_region: String = "ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion"
+	var shape_host: Control = get_node(controls_region + "/" + "BuildingSectionContentHost")
+	var floor_host: Control = get_node(controls_region + "/" + "FloorCountContent")
+	var body_type_host: Control = get_node(controls_region + "/" + "BodyTypeContent")
+	var heading: Label = get_node(controls_region + "/" + "BuildingSectionHeaderRow/BuildingSectionHeading")
+	var counter: Label = get_node(controls_region + "/" + "BuildingSectionHeaderRow/BuildingSectionCounter")
 
 	shape_host.visible = current_section_index == 0
 	floor_host.visible = current_section_index == 1
