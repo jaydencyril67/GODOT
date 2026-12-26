@@ -334,7 +334,7 @@ script = ExtResource("3_glass_arrow")
 points_right = false
 
 [node name="FloorCountSlider" type="Control" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/FloorCountContent/FloorCountLayout/FloorCountSelector"]
-custom_minimum_size = Vector2(42, 299)
+custom_minimum_size = Vector2(42, 320)
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 0
@@ -465,7 +465,7 @@ script = ExtResource("3_glass_arrow")
 points_right = false
 
 [node name="BuildingWidthSlider" type="Control" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BuildingWidthContent/BuildingWidthLayout/BuildingWidthSelector"]
-custom_minimum_size = Vector2(42, 234)
+custom_minimum_size = Vector2(42, 320)
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 0
