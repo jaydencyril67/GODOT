@@ -1,7 +1,7 @@
 [gd_scene load_steps=11 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/world.gd" id="1_world"]
-[ext_resource type="Sky" path="res://Textures/HDRI Environment/DaySkyHDRI063B_2K.tres" id="6_world_sky"]
+[ext_resource type="Sky" path="res://Textures/HDRI Environment/DaySkyHDRI055B_2K.tres" id="6_world_sky"]
 [ext_resource type="PackedScene" path="res://scenes/world/world_plots.tscn" id="7_world_plots"]
 [ext_resource type="PackedScene" path="res://scenes/world/world_asphalt_road_network.tscn" id="8_world_asphalt"]
 [ext_resource type="Script" path="res://scripts/world/world_phone.gd" id="9_world_phone"]
@@ -15,11 +15,13 @@ size = Vector3(707.1067811865476, 0.5, 707.1067811865476)
 background_mode = 2
 sky = ExtResource("6_world_sky")
 ambient_light_source = 3
-ambient_light_energy = 1.35
-ambient_light_sky_contribution = 1.0
+ambient_light_color = Color(0.82, 0.86, 0.92, 1)
+ambient_light_energy = 1.1
+ambient_light_sky_contribution = 0.65
+background_energy_multiplier = 0.92
 reflected_light_source = 1
 tonemap_mode = 2
-tonemap_exposure = 1.25
+tonemap_exposure = 1.0
 
 [node name="World" type="Node3D"]
 script = ExtResource("1_world")
@@ -29,8 +31,8 @@ environment = SubResource("WorldEnvironmentResource")
 
 [node name="Sunlight" type="DirectionalLight3D" parent="."]
 rotation_degrees = Vector3(-45, -30, 0)
-light_energy = 0.85
-light_indirect_energy = 0.9
+light_energy = 0.75
+light_indirect_energy = 0.8
 light_angular_distance = 0.5
 shadow_enabled = false
 shadow_opacity = 0.0
