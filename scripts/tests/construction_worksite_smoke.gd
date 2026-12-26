@@ -163,7 +163,7 @@ func _run_test() -> void:
 	var shape_label := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BuildingSectionContentHost/BuildingShapeSelector/BuildingShapeHeading") as Label
 	var shape_previous := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BuildingSectionContentHost/BuildingShapeSelector/PreviousBuildingShapeButton") as Button
 	var shape_next := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BuildingSectionContentHost/BuildingShapeSelector/NextBuildingShapeButton") as Button
-		var floor_host := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/FloorCountContent") as Control
+	var floor_host := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/FloorCountContent") as Control
 	var floor_slider := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/FloorCountContent/FloorCountLayout/FloorCountSelector/FloorCountSlider") as VSlider
 	var floor_value := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/FloorCountContent/FloorCountLayout/FloorCountValue") as Label
 	var floor_previous := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/FloorCountContent/FloorCountLayout/FloorCountSelector/PreviousFloorButton") as Button
