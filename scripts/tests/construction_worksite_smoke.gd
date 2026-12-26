@@ -194,11 +194,18 @@ func _run_test() -> void:
 	var depth_value := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BuildingDepthContent/BuildingDepthLayout/BuildingDepthValue") as Label
 	var depth_previous := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BuildingDepthContent/BuildingDepthLayout/BuildingDepthSelector/PreviousBuildingDepthButton") as Button
 	var depth_next := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BuildingDepthContent/BuildingDepthLayout/BuildingDepthSelector/NextBuildingDepthButton") as Button
+	var navigation_host := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/NavigationContent") as Control
+	var stairs_value := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/NavigationContent/NavigationLayout/StairsSelector/StairsSwitchRow/StairsValue") as Label
+	var stairs_previous := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/NavigationContent/NavigationLayout/StairsSelector/StairsSwitchRow/PreviousStairsButton") as Button
+	var stairs_next := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/NavigationContent/NavigationLayout/StairsSelector/StairsSwitchRow/NextStairsButton") as Button
+	var elevator_value := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/NavigationContent/NavigationLayout/ElevatorSelector/ElevatorSwitchRow/ElevatorValue") as Label
+	var elevator_previous := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/NavigationContent/NavigationLayout/ElevatorSelector/ElevatorSwitchRow/PreviousElevatorButton") as Button
+	var elevator_next := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/NavigationContent/NavigationLayout/ElevatorSelector/ElevatorSwitchRow/NextElevatorButton") as Button
 	if building_header == null or building_header.text != "BUILDING WORKSITE" or building_back == null or preview_region == null or controls_region == null or footer_region == null or building_previous == null or building_next == null:
 		_fail("Building Worksite must retain the Plot Worksite shell structure and header/back navigation.")
 		return
-	if preview_region.get_child_count() != 0 or controls_region.get_child_count() != 6 or footer_region.get_child_count() != 3 or building_page.find_children("*", "Button", true, false).size() != 13:
-		_fail("Building Worksite must keep the preview empty and author all five sections plus the three shell navigation buttons.")
+	if preview_region.get_child_count() != 0 or controls_region.get_child_count() != 7 or footer_region.get_child_count() != 3 or building_page.find_children("*", "Button", true, false).size() != 17:
+		_fail("Building Worksite must keep the preview empty and author all six sections plus the three shell navigation buttons.")
 		return
 	for building_button in building_page.find_children("*", "Button", true, false):
 		if building_button.mouse_filter != Control.MOUSE_FILTER_STOP:
@@ -220,8 +227,8 @@ func _run_test() -> void:
 	if not building_previous.get_script() is Script or not building_next.get_script() is Script or building_previous.get("points_right") != false or building_next.get("points_right") != true:
 		_fail("Building Worksite footer buttons must use the shared circular glass-arrow design with correct left/right directions.")
 		return
-	if floor_host == null or floor_host.visible or floor_slider == null or floor_value == null or floor_previous == null or floor_next == null or body_type_host == null or body_type_host.visible or body_type_label == null or body_type_label.text != "CONVENTIONAL" or body_type_previous == null or body_type_next == null or width_host == null or width_host.visible or width_slider == null or width_value == null or width_value.text != "5 m" or width_previous == null or width_next == null or depth_host == null or depth_host.visible or depth_slider == null or depth_value == null or depth_value.text != "5 m" or depth_previous == null or depth_next == null:
-		_fail("Floors, Body Type, Building Width and Building Depth must be authored as hidden sections with their required controls.")
+	if floor_host == null or floor_host.visible or floor_slider == null or floor_value == null or floor_previous == null or floor_next == null or body_type_host == null or body_type_host.visible or body_type_label == null or body_type_label.text != "CONVENTIONAL" or body_type_previous == null or body_type_next == null or width_host == null or width_host.visible or width_slider == null or width_value == null or width_value.text != "5 m" or width_previous == null or width_next == null or depth_host == null or depth_host.visible or depth_slider == null or depth_value == null or depth_value.text != "5 m" or depth_previous == null or depth_next == null or navigation_host == null or navigation_host.visible or stairs_value == null or stairs_value.text != "0" or stairs_previous == null or stairs_next == null or elevator_value == null or elevator_value.text != "0" or elevator_previous == null or elevator_next == null:
+		_fail("Navigation must be authored as a hidden section with Stairs and Elevator selectors both initialized to zero.")
 		return
 	if floor_slider.min_value != 1.0 or floor_slider.max_value != 30.0 or floor_slider.step != 1.0 or floor_slider.value != 1.0:
 		_fail("Custom floor slider must span integer values 1 through 30.")
@@ -317,6 +324,9 @@ func _run_test() -> void:
 	if floor_slider.value != 1.0:
 		_fail("Floor count must not go below 1.")
 		return
+	if not stairs_previous.disabled or not stairs_next.disabled or not elevator_previous.disabled or not elevator_next.disabled or stairs_value.text != "0" or elevator_value.text != "0":
+		_fail("At one floor, Stairs and Elevator must reset to zero and disable every switch button.")
+		return
 	building_next.pressed.emit()
 	if section_heading.text != "BODY TYPE" or not body_type_host.visible or floor_host.visible:
 		_fail("Bottom-right navigation must reveal Body Type as section 03 and hide Number of Floors.")
@@ -389,9 +399,66 @@ func _run_test() -> void:
 	if depth_slider.value != 5.0 or depth_value.text != "5 m":
 		_fail("Building Depth must not go below 5 metres.")
 		return
+	building_next.pressed.emit()
+	if section_heading.text != "NAVIGATION" or not navigation_host.visible or depth_host.visible:
+		_fail("Bottom-right navigation must reveal Navigation as section 06 after Building Depth.")
+		return
+	if not stairs_previous.get_script() is Script or not stairs_next.get_script() is Script or stairs_previous.get("points_right") != false or stairs_next.get("points_right") != true or not elevator_previous.get_script() is Script or not elevator_next.get_script() is Script or elevator_previous.get("points_right") != false or elevator_next.get("points_right") != true:
+		_fail("Stairs and Elevator must use the shared circular left/right switch buttons.")
+		return
+	if not stairs_previous.disabled or not stairs_next.disabled or not elevator_previous.disabled or not elevator_next.disabled:
+		_fail("Both Navigation selectors must be disabled while the building has one floor.")
+		return
+	stairs_next.pressed.emit()
+	elevator_next.pressed.emit()
+	if stairs_value.text != "0" or elevator_value.text != "0":
+		_fail("Disabled Navigation buttons must not change either count while the building has one floor.")
+		return
+	floor_slider.set_value_and_emit(2.0)
+	if floor_value.text != "2" or stairs_previous.disabled or stairs_next.disabled or elevator_previous.disabled or elevator_next.disabled:
+		_fail("Selecting two floors must enable the Stairs and Elevator switch buttons.")
+		return
+	stairs_next.pressed.emit()
+	stairs_next.pressed.emit()
+	elevator_next.pressed.emit()
+	if stairs_value.text != "2" or elevator_value.text != "1":
+		_fail("Navigation right switches must increment Stairs and Elevator counts independently.")
+		return
+	stairs_previous.pressed.emit()
+	elevator_previous.pressed.emit()
+	if stairs_value.text != "1" or elevator_value.text != "0":
+		_fail("Navigation left switches must decrement their own count independently.")
+		return
+	for index in range(12):
+		stairs_next.pressed.emit()
+		elevator_next.pressed.emit()
+	if stairs_value.text != "10" or elevator_value.text != "10":
+		_fail("Stairs and Elevator selections must stop at ten.")
+		return
+	stairs_next.pressed.emit()
+	elevator_next.pressed.emit()
+	if stairs_value.text != "10" or elevator_value.text != "10":
+		_fail("Navigation selections must not exceed ten.")
+		return
+	floor_slider.set_value_and_emit(1.0)
+	if floor_value.text != "1" or stairs_value.text != "0" or elevator_value.text != "0" or not stairs_previous.disabled or not stairs_next.disabled or not elevator_previous.disabled or not elevator_next.disabled:
+		_fail("Returning to one floor must reset both Navigation counts to zero and disable all four switches.")
+		return
+	floor_slider.set_value_and_emit(3.0)
+	if floor_value.text != "3" or stairs_value.text != "0" or elevator_value.text != "0" or stairs_next.disabled or elevator_next.disabled:
+		_fail("Returning to two or more floors must re-enable both Navigation selectors at zero.")
+		return
+	building_previous.pressed.emit()
+	if section_heading.text != "BUILDING DEPTH" or not depth_host.visible or navigation_host.visible:
+		_fail("Bottom-left navigation must return from Navigation to Building Depth.")
+		return
 	building_previous.pressed.emit()
 	if section_heading.text != "BUILDING WIDTH" or not width_host.visible or depth_host.visible:
 		_fail("Bottom-left navigation must return from Building Depth to Building Width.")
+		return
+	building_previous.pressed.emit()
+	if section_heading.text != "BODY TYPE" or not body_type_host.visible or width_host.visible:
+		_fail("Bottom-left navigation must return from Building Width to Body Type.")
 		return
 	building_previous.pressed.emit()
 	if section_heading.text != "BODY TYPE" or not body_type_host.visible or width_host.visible:
@@ -436,7 +503,11 @@ func _run_test() -> void:
 		'_on_building_width_slider_value_changed"',
 		'_on_previous_building_depth_pressed"',
 		'_on_next_building_depth_pressed"',
-		'_on_building_depth_slider_value_changed"'
+		'_on_building_depth_slider_value_changed"',
+		'_on_previous_stairs_pressed"',
+		'_on_next_stairs_pressed"',
+		'_on_previous_elevator_pressed"',
+		'_on_next_elevator_pressed"'
 	]
 	for connection_method in required_building_connections:
 		if not building_scene_source.contains(connection_method):

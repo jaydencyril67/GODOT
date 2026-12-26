@@ -13,6 +13,8 @@ var current_section_index: int = 0
 var floor_count: int = 1
 var building_width_meters: int = 5
 var building_depth_meters: int = 5
+var stairs_count: int = 0
+var elevator_count: int = 0
 
 
 func _ready() -> void:
@@ -27,6 +29,8 @@ func _ready() -> void:
 	_set_floor_count(floor_count)
 	_set_building_width(building_width_meters)
 	_set_building_depth(building_depth_meters)
+	_set_navigation_count_labels()
+	_update_navigation_availability()
 
 
 func _set_container_input_passthrough(node: Node) -> void:
@@ -57,7 +61,7 @@ func _on_previous_section_pressed() -> void:
 
 
 func _on_next_section_pressed() -> void:
-	current_section_index = mini(4, current_section_index + 1)
+	current_section_index = mini(5, current_section_index + 1)
 	_update_section_display()
 	next_section_requested.emit()
 
@@ -97,6 +101,7 @@ func _update_section_display() -> void:
 	var body_type_host: Control = get_node(controls_region + "/" + "BodyTypeContent")
 	var width_host: Control = get_node(controls_region + "/" + "BuildingWidthContent")
 	var depth_host: Control = get_node(controls_region + "/" + "BuildingDepthContent")
+	var navigation_host: Control = get_node(controls_region + "/" + "NavigationContent")
 	var heading: Label = get_node(controls_region + "/" + "BuildingSectionHeaderRow/BuildingSectionHeading")
 	var counter: Label = get_node(controls_region + "/" + "BuildingSectionHeaderRow/BuildingSectionCounter")
 
@@ -105,8 +110,9 @@ func _update_section_display() -> void:
 	body_type_host.visible = current_section_index == 2
 	width_host.visible = current_section_index == 3
 	depth_host.visible = current_section_index == 4
-	heading.text = ["BUILDING SHAPE", "NUMBER OF FLOORS", "BODY TYPE", "BUILDING WIDTH", "BUILDING DEPTH"][current_section_index]
-	counter.text = ["01", "02", "03", "04", "05"][current_section_index]
+	navigation_host.visible = current_section_index == 5
+	heading.text = ["BUILDING SHAPE", "NUMBER OF FLOORS", "BODY TYPE", "BUILDING WIDTH", "BUILDING DEPTH", "NAVIGATION"][current_section_index]
+	counter.text = ["01", "02", "03", "04", "05", "06"][current_section_index]
 
 
 func _on_previous_floor_pressed() -> void:
@@ -127,6 +133,11 @@ func _set_floor_count(value: int, update_slider: bool = true) -> void:
 	if update_slider:
 		slider.set_value_no_signal(floor_count)
 	$ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/FloorCountContent/FloorCountLayout/FloorCountValue.text = str(floor_count)
+	if floor_count == 1:
+		stairs_count = 0
+		elevator_count = 0
+		_set_navigation_count_labels()
+	_update_navigation_availability()
 
 
 func _on_previous_building_width_pressed() -> void:
@@ -166,4 +177,56 @@ func _set_building_depth(value: int, update_slider: bool = true) -> void:
 	if update_slider:
 		slider.set_value_no_signal(building_depth_meters)
 	$ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BuildingDepthContent/BuildingDepthLayout/BuildingDepthValue.text = str(building_depth_meters) + " m"
+
+func _on_previous_stairs_pressed() -> void:
+	if floor_count < 2:
+		return
+	_set_stairs_count(stairs_count - 1)
+
+
+func _on_next_stairs_pressed() -> void:
+	if floor_count < 2:
+		return
+	_set_stairs_count(stairs_count + 1)
+
+
+func _on_previous_elevator_pressed() -> void:
+	if floor_count < 2:
+		return
+	_set_elevator_count(elevator_count - 1)
+
+
+func _on_next_elevator_pressed() -> void:
+	if floor_count < 2:
+		return
+	_set_elevator_count(elevator_count + 1)
+
+
+func _set_stairs_count(value: int) -> void:
+	stairs_count = clampi(value, 0, 10)
+	$ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/NavigationContent/NavigationLayout/StairsSelector/StairsSwitchRow/StairsValue.text = str(stairs_count)
+
+
+func _set_elevator_count(value: int) -> void:
+	elevator_count = clampi(value, 0, 10)
+	$ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/NavigationContent/NavigationLayout/ElevatorSelector/ElevatorSwitchRow/ElevatorValue.text = str(elevator_count)
+
+
+func _set_navigation_count_labels() -> void:
+	$ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/NavigationContent/NavigationLayout/StairsSelector/StairsSwitchRow/StairsValue.text = str(stairs_count)
+	$ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/NavigationContent/NavigationLayout/ElevatorSelector/ElevatorSwitchRow/ElevatorValue.text = str(elevator_count)
+
+
+func _update_navigation_availability() -> void:
+	var navigation_enabled := floor_count >= 2
+	var navigation_button_paths := [
+		"ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/NavigationContent/NavigationLayout/StairsSelector/StairsSwitchRow/PreviousStairsButton",
+		"ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/NavigationContent/NavigationLayout/StairsSelector/StairsSwitchRow/NextStairsButton",
+		"ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/NavigationContent/NavigationLayout/ElevatorSelector/ElevatorSwitchRow/PreviousElevatorButton",
+		"ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/NavigationContent/NavigationLayout/ElevatorSelector/ElevatorSwitchRow/NextElevatorButton"
+	]
+	for button_path in navigation_button_paths:
+		var button := get_node(button_path) as Button
+		button.disabled = not navigation_enabled
+		button.queue_redraw()
 
