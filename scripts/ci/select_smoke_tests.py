@@ -15,10 +15,6 @@ ALL_TEST_JOBS = (
     "camera-worksite-smoke",
     "construction-worksite-layout-smoke",
     "plot-worksite-layout-smoke",
-    "building-worksite-square-only-smoke",
-    "facade-opening-clearance-smoke",
-    "building-internal-layout-smoke",
-    "skyscraper-blue-glass-smoke",
     "research-dashboard-smoke",
     "project-dashboard-smoke",
     "product-studio-smoke",
@@ -38,7 +34,6 @@ ALL_TEST_JOBS = (
     "worker-character-assets-animation-smoke",
     "worker-model-factory-smoke",
     "universal-worksite-component-smoke",
-    "construction-skeleton-engine-smoke",
     "smart-cache-manager-smoke",
     "staff-worksites-smoke",
 )
@@ -75,41 +70,6 @@ RULES: dict[str, tuple[str, ...]] = {
         "scripts/digitalworld_game.gd",
         "scenes/plot_worksite.tscn",
         "scripts/tests/plot_worksite_smoke.gd",
-    ),
-    "building-worksite-square-only-smoke": (
-        "scripts/world/building_cost_engine.gd",
-        "scripts/world/building_engine.gd",
-        "scripts/world/building_worksite.gd",
-        "scenes/building_worksite.tscn",
-        "scripts/world/building_runtime.gd",
-        "scripts/tests/building_worksite_smoke.gd",
-    ),
-    "facade-opening-clearance-smoke": (
-        "scripts/world/building_engine.gd",
-        "scripts/world/building_internal_layout.gd",
-        "scripts/world/building_runtime.gd",
-        "scripts/world/skyscraper_facade_builder.gd",
-        "scenes/building_runtime.tscn",
-        "scripts/tests/test_factory_facade_alignment_smoke.gd",
-        "scripts/tests/test_factory_lobby_facade_regression.gd",
-        "scripts/tests/conventional_window_orientation_smoke.gd",
-        "scripts/tests/test_factory_smoke.gd",
-    ),
-    "building-internal-layout-smoke": (
-        "scripts/world/building_engine.gd",
-        "scripts/world/building_internal_layout.gd",
-        "scripts/world/building_runtime.gd",
-        "scripts/world/building_elevator_system.gd",
-        "scenes/building_runtime.tscn",
-        "scripts/tests/building_internal_layout_smoke.gd",
-        "scripts/tests/test_factory_elevator_cabin_occlusion_smoke.gd",
-        "scripts/tests/test_factory_smoke.gd",
-    ),
-    "skyscraper-blue-glass-smoke": (
-        "scripts/world/skyscraper_facade_builder.gd",
-        "scripts/world/architectural_glass_library.gd",
-        "shaders/architectural_glass.gdshader",
-        "scripts/tests/skyscraper_facade_panel_material_smoke.gd",
     ),
     "research-dashboard-smoke": (
         "scripts/digitalworld_research_manager.gd",
@@ -594,18 +554,9 @@ def validate_workflow_test_job_ids() -> None:
 def run_self_tests() -> None:
     cases = [
         (
-            ["scripts/world/building_engine.gd"],
-            {
-                "building-worksite-square-only-smoke",
-                "facade-opening-clearance-smoke",
-                "building-internal-layout-smoke",
-            },
-        ),
-        (
             ["scripts/world/fence_worker_actor.gd"],
             {
                                 "ground-construction-smoke",
-                "construction-skeleton-engine-smoke",
             },
         ),
         (
@@ -768,14 +719,6 @@ def run_self_tests() -> None:
         (
             ["scenes/construction_worksite.tscn", "scripts/construction_worksite.gd"],
             {"construction-worksite-layout-smoke", "product-studio-smoke"},
-        ),
-        (
-            ["scripts/tests/building_worksite_smoke.gd"],
-            {"building-worksite-square-only-smoke"},
-        ),
-        (
-            ["scenes/building_worksite.tscn"],
-            {"building-worksite-square-only-smoke", "project-dashboard-smoke"},
         ),
         (
             ["README.md"],
