@@ -20,6 +20,7 @@ const GRASS_COLOR := "res://Textures/Grass/grass_dec_26_basecolor.jpg"
 const GRASS_NORMAL := "res://Textures/Grass/grass_dec_26_normal.jpg"
 const GRASS_ROUGHNESS := "res://Textures/Grass/grass_dec_26_roughness.jpg"
 const GRASS_AO := "res://Textures/Grass/grass_dec_26_ao.jpg"
+const GRASS_HEIGHT := "res://Textures/Grass/grass_dec_26_height.jpg"
 const ASPHALT_COLOR := "res://Textures/Asphalt/Asphalt026C_1K-JPG_Color.jpg"
 const WOOD_FENCE_MATERIAL := "res://scenes/world/world_wood_fence_material.tres"
 const WOOD_GATE_MATERIAL := "res://scenes/world/world_wood_gate_material.tres"
@@ -92,6 +93,9 @@ func _run() -> void:
 			return
 		if material.roughness_texture != load(GRASS_ROUGHNESS) or not material.ao_enabled or material.ao_texture != load(GRASS_AO):
 			_fail("The Grass Roughness or AO map is missing from " + plot_id)
+			return
+		if not material.heightmap_enabled or material.heightmap_texture != load(GRASS_HEIGHT):
+			_fail("The Grass Height map is missing from " + plot_id)
 			return
 		if not is_equal_approx(plot.scale.x, PLOT_WIDTH) or not is_equal_approx(plot.scale.z, PLOT_DEPTH):
 			_fail("Plot dimensions do not match the enlarged 6 x 5 layout: " + plot_id)

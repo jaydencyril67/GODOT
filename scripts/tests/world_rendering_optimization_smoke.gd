@@ -56,7 +56,8 @@ const GRASS_TEXTURES := [
 	"res://Textures/Grass/grass_dec_26_basecolor.jpg",
 	"res://Textures/Grass/grass_dec_26_normal.jpg",
 	"res://Textures/Grass/grass_dec_26_roughness.jpg",
-	"res://Textures/Grass/grass_dec_26_ao.jpg"
+	"res://Textures/Grass/grass_dec_26_ao.jpg",
+	"res://Textures/Grass/grass_dec_26_height.jpg"
 ]
 const ASPHALT_TEXTURES := [
 	"res://Textures/Asphalt/Asphalt026C_1K-JPG_Color.jpg",
