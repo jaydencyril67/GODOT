@@ -7,7 +7,6 @@ signal ground_upgrade_requested(ground_id: String, cost: int, duration_days: int
 const GroundSurfaceLibraryScript = preload("res://scripts/world/ground_surface_library.gd")
 const CAMPUS_PLOT_GROUND_SIZE := Vector2(88.0, 138.0)
 const GROUND_PREVIEW_SIZE := Vector2(8.0, 12.5454545)
-const AuthoredSceneLoader = preload("res://scripts/core/authored_scene_loader.gd")
 
 const TEXT_MAIN := Color("#EEE9DF")
 const TEXT_MUTED := Color("#AAA49A")
