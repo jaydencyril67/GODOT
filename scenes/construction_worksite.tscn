@@ -173,6 +173,26 @@ content_margin_top = 16.0
 content_margin_right = 18.0
 content_margin_bottom = 16.0
 
+[sub_resource type="StyleBoxFlat" id="BuildingCardStyle"]
+bg_color = Color(0.92, 0.97, 1.0, 0.13)
+border_color = Color(0.93, 0.98, 1.0, 0.62)
+border_width_left = 1
+border_width_top = 2
+border_width_right = 1
+border_width_bottom = 1
+corner_radius_top_left = 18
+corner_radius_top_right = 18
+corner_radius_bottom_right = 18
+corner_radius_bottom_left = 18
+shadow_color = Color(0.0, 0.08, 0.16, 0.32)
+shadow_size = 14
+shadow_offset = Vector2(0, 5)
+anti_aliasing = true
+content_margin_left = 18.0
+content_margin_top = 16.0
+content_margin_right = 18.0
+content_margin_bottom = 16.0
+
 [node name="ConstructionWorksiteOverlay" type="CanvasLayer"]
 layer = 50
 
@@ -391,6 +411,85 @@ autowrap_mode = 3
 text = "Explore the wider Digital World. This option is not active yet."
 
 [node name="OpenWorksiteButton" type="Button" parent="ConstructionWorksite/ContentMargin/PageLayout/WorksiteGrid/ExploreCard/CardContent"]
+layout_mode = 2
+disabled = true
+custom_minimum_size = Vector2(0, 54)
+size_flags_horizontal = 3
+focus_mode = 0
+text = "EXPLORE"
+theme_override_font_sizes/font_size = 17
+theme_override_colors/font_color = Color(0.96, 0.99, 1.0, 1.0)
+theme_override_colors/font_hover_color = Color(1.0, 1.0, 1.0, 1.0)
+theme_override_colors/font_pressed_color = Color(0.90, 0.97, 1.0, 1.0)
+theme_override_colors/font_focus_color = Color(1.0, 1.0, 1.0, 1.0)
+theme_override_styles/normal = SubResource("PrimaryNormal")
+theme_override_styles/hover = SubResource("PrimaryHover")
+theme_override_styles/pressed = SubResource("PrimaryPressed")
+theme_override_styles/focus = SubResource("PrimaryNormal")
+
+[node name="BuildingCard" type="PanelContainer" parent="ConstructionWorksite/ContentMargin/PageLayout/WorksiteGrid"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+custom_minimum_size = Vector2(0, 130)
+theme_override_styles/panel = SubResource("BuildingCard")
+
+[node name="CardContent" type="VBoxContainer" parent="ConstructionWorksite/ContentMargin/PageLayout/WorksiteGrid/BuildingCard"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 7
+
+[node name="CardTopLine" type="HBoxContainer" parent="ConstructionWorksite/ContentMargin/PageLayout/WorksiteGrid/BuildingCard/CardContent"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="CardIndex" type="Label" parent="ConstructionWorksite/ContentMargin/PageLayout/WorksiteGrid/BuildingCard/CardContent/CardTopLine"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(0.823529, 0.631373, 0.360784, 1.0)
+text = "03  /  COMING SOON"
+
+[node name="CardMark" type="Label" parent="ConstructionWorksite/ContentMargin/PageLayout/WorksiteGrid/BuildingCard/CardContent/CardTopLine"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+theme_override_colors/font_color = Color(0.823529, 0.631373, 0.360784, 1.0)
+horizontal_alignment = 2
+text = "✦"
+
+[node name="CardTitle" type="Label" parent="ConstructionWorksite/ContentMargin/PageLayout/WorksiteGrid/BuildingCard/CardContent"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 25
+theme_override_colors/font_color = Color(0.956863, 0.964706, 0.980392, 1.0)
+theme_override_colors/font_outline_color = Color(0.04, 0.10, 0.16, 0.72)
+theme_override_constants/outline_size = 2
+theme_override_colors/font_shadow_color = Color(0.0, 0.04, 0.10, 0.58)
+theme_override_constants/shadow_offset_x = 1
+theme_override_constants/shadow_offset_y = 3
+text = "BUILDING"
+
+[node name="CardDescriptor" type="Label" parent="ConstructionWorksite/ContentMargin/PageLayout/WorksiteGrid/BuildingCard/CardContent"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+theme_override_colors/font_color = Color(0.86, 0.94, 1.0, 1.0)
+text = "BUILDING WORKSITE"
+
+[node name="CardDivider" type="ColorRect" parent="ConstructionWorksite/ContentMargin/PageLayout/WorksiteGrid/BuildingCard/CardContent"]
+custom_minimum_size = Vector2(0, 1)
+layout_mode = 2
+mouse_filter = 2
+color = Color(0.58, 0.46, 0.29, 0.3)
+
+[node name="CardDescription" type="Label" parent="ConstructionWorksite/ContentMargin/PageLayout/WorksiteGrid/BuildingCard/CardContent"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_font_sizes/font_size = 15
+theme_override_colors/font_color = Color(0.94, 0.97, 1.0, 0.96)
+autowrap_mode = 3
+text = "The Building Worksite is being redesigned and is not available yet."
+
+[node name="OpenWorksiteButton" type="Button" parent="ConstructionWorksite/ContentMargin/PageLayout/WorksiteGrid/BuildingCard/CardContent"]
 layout_mode = 2
 disabled = true
 custom_minimum_size = Vector2(0, 54)
