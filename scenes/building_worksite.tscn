@@ -1,0 +1,173 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/building_worksite.gd" id="1_building_worksite"]
+[ext_resource type="FontFile" path="res://assets/fonts/STIXTwoText[wght].ttf" id="2_stix_font"]
+
+[sub_resource type="FontVariation" id="BuildingWorksiteFont"]
+base_font = ExtResource("2_stix_font")
+variation_embolden = 0.8
+
+[sub_resource type="StyleBoxFlat" id="BuildingWorksiteButtonNormal"]
+bg_color = Color(0.12549, 0.137255, 0.14902, 1)
+border_color = Color(0.270588, 0.282353, 0.290196, 1)
+border_width_left = 1
+border_width_top = 2
+border_width_right = 1
+border_width_bottom = 1
+corner_radius_top_left = 11
+corner_radius_top_right = 11
+corner_radius_bottom_right = 11
+corner_radius_bottom_left = 11
+shadow_color = Color(0, 0, 0, 0.30)
+shadow_size = 4
+shadow_offset = Vector2(0, 2)
+anti_aliasing = true
+content_margin_left = 12.0
+content_margin_top = 12.0
+content_margin_right = 12.0
+content_margin_bottom = 12.0
+
+[sub_resource type="StyleBoxFlat" id="BuildingWorksiteButtonHover"]
+bg_color = Color(0.164706, 0.180392, 0.188235, 1)
+border_color = Color(0.478431, 0.498039, 0.505882, 1)
+border_width_left = 1
+border_width_top = 2
+border_width_right = 1
+border_width_bottom = 1
+corner_radius_top_left = 11
+corner_radius_top_right = 11
+corner_radius_bottom_right = 11
+corner_radius_bottom_left = 11
+shadow_color = Color(0, 0, 0, 0.30)
+shadow_size = 5
+shadow_offset = Vector2(0, 2)
+anti_aliasing = true
+content_margin_left = 12.0
+content_margin_top = 12.0
+content_margin_right = 12.0
+content_margin_bottom = 12.0
+
+[sub_resource type="StyleBoxFlat" id="BuildingWorksiteButtonPressed"]
+bg_color = Color(0.094118, 0.101961, 0.109804, 1)
+border_color = Color(0.772549, 0.541176, 0.227451, 1)
+border_width_left = 1
+border_width_top = 2
+border_width_right = 1
+border_width_bottom = 1
+corner_radius_top_left = 11
+corner_radius_top_right = 11
+corner_radius_bottom_right = 11
+corner_radius_bottom_left = 11
+shadow_color = Color(0, 0, 0, 0.30)
+shadow_size = 2
+shadow_offset = Vector2(0, 2)
+anti_aliasing = true
+content_margin_left = 12.0
+content_margin_top = 12.0
+content_margin_right = 12.0
+content_margin_bottom = 12.0
+
+[node name="BuildingWorksiteOverlay" type="CanvasLayer"]
+layer = 50
+
+[node name="BuildingWorksite" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_fonts/font = SubResource("BuildingWorksiteFont")
+script = ExtResource("1_building_worksite")
+metadata/standard_worksite_shell = true
+metadata/worksite_domain = "building"
+metadata/worksite_layout = "phone_creation_split_preview_controls"
+metadata/scene_authored = true
+metadata/worksite_stage = "empty_shell"
+
+[node name="DarkBackground" type="ColorRect" parent="BuildingWorksite"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.12, 0.12, 0.13, 1)
+mouse_filter = 2
+
+[node name="ContentMargin" type="MarginContainer" parent="BuildingWorksite"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 14.0
+offset_top = 12.0
+offset_right = -14.0
+offset_bottom = -12.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="PageLayout" type="VBoxContainer" parent="BuildingWorksite/ContentMargin"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 10
+
+[node name="HeaderRow" type="HBoxContainer" parent="BuildingWorksite/ContentMargin/PageLayout"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 48)
+size_flags_horizontal = 3
+theme_override_constants/separation = 12
+
+[node name="Header" type="Label" parent="BuildingWorksite/ContentMargin/PageLayout/HeaderRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "BUILDING WORKSITE"
+theme_override_colors/font_color = Color(0.94902, 0.929412, 0.894118, 1)
+theme_override_font_sizes/font_size = 23
+vertical_alignment = 1
+
+[node name="BackToConstruction" type="Button" parent="BuildingWorksite/ContentMargin/PageLayout/HeaderRow"]
+custom_minimum_size = Vector2(120, 48)
+layout_mode = 2
+focus_mode = 0
+text = "BACK  ‹"
+theme_override_font_sizes/font_size = 16
+theme_override_colors/font_color = Color(0.96, 0.96, 0.94, 1)
+theme_override_colors/font_hover_color = Color(1, 1, 1, 1)
+theme_override_colors/font_pressed_color = Color(0.96, 0.86, 0.70, 1)
+theme_override_styles/normal = SubResource("BuildingWorksiteButtonNormal")
+theme_override_styles/hover = SubResource("BuildingWorksiteButtonHover")
+theme_override_styles/pressed = SubResource("BuildingWorksiteButtonPressed")
+theme_override_styles/focus = SubResource("BuildingWorksiteButtonNormal")
+
+[node name="BuildingWorksiteWorkspace" type="HBoxContainer" parent="BuildingWorksite/ContentMargin/PageLayout"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 0
+metadata/invisible_two_region_split = true
+
+[node name="BuildingPreviewRegion" type="Control" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+size_flags_stretch_ratio = 1.0
+mouse_filter = 1
+metadata/region_role = "empty_future_preview_host"
+
+[node name="BuildingControlsRegion" type="VBoxContainer" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+size_flags_stretch_ratio = 1.0
+theme_override_constants/separation = 8
+metadata/region_role = "empty_future_controls_host"
+
+[node name="WorksiteFooter" type="Control" parent="BuildingWorksite/ContentMargin/PageLayout"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 58)
+size_flags_horizontal = 3
+metadata/region_role = "empty_future_footer_host"
+
+[connection signal="pressed" from="BuildingWorksite/ContentMargin/PageLayout/HeaderRow/BackToConstruction" to="BuildingWorksite" method="_on_back_pressed"]
