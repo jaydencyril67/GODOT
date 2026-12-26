@@ -468,18 +468,31 @@ func _check_isolated_fence_preview(preview_renderer: Control, component_name: St
 	var preview_world := preview_renderer.get_node_or_null("PreviewViewportContainer/PreviewViewport/PreviewWorld") as Node3D
 	var model_root := preview_world.get_node_or_null("PreviewModelRoot") as Node3D if preview_world != null else null
 	var full_plot_ground := preview_world.get_node_or_null("PreviewGroundFullPlot") as Node3D if preview_world != null else null
-	if model_root == null or full_plot_ground == null:
-		_fail("Fence preview must keep its authored 3D model root and separate ground control.")
+	var gate_style_ground := preview_world.get_node_or_null("PreviewGroundGatePad") as MeshInstance3D if preview_world != null else null
+	var preview_camera := preview_world.get_node_or_null("PreviewCamera") as Camera3D if preview_world != null else null
+	if model_root == null or full_plot_ground == null or gate_style_ground == null or preview_camera == null:
+		_fail("Fence preview must keep its authored model root and the same ground pad and camera used by gate previews.")
 		return false
-	if full_plot_ground.visible or bool(preview_renderer.get_meta("preview_fence_ground_visible", true)):
-		_fail("Fence preview must not display the full plot ground plane.")
+	if full_plot_ground.visible or not gate_style_ground.visible or not bool(preview_renderer.get_meta("preview_fence_ground_visible", false)):
+		_fail("Fence preview must use the gate-style ground pad, not the full plot ground plane.")
 		return false
 	var preview_caption := preview_renderer.get_node_or_null("PreviewFootnote") as Label
-	if preview_caption == null or not preview_caption.text.begins_with("FENCE SECTION"):
-		_fail("Fence preview caption must describe a component section, not a full plot perimeter.")
+	if preview_caption == null or not preview_caption.text.begins_with("FENCE OPENING DETAIL"):
+		_fail("Fence preview caption must match the gate-style component presentation.")
 		return false
-	if not bool(preview_renderer.get_meta("preview_fence_isolated", false)) or str(preview_renderer.get_meta("preview_fence_side", "")) != "North" or not is_equal_approx(float(preview_renderer.get_meta("preview_fence_segment_length", 0.0)), 15.0):
-		_fail("Fence preview must isolate one 15-metre World-scene fence run.")
+	if (
+		not bool(preview_renderer.get_meta("preview_fence_isolated", false))
+		or str(preview_renderer.get_meta("preview_fence_side", "")) != "North"
+		or not is_equal_approx(float(preview_renderer.get_meta("preview_fence_segment_length", 0.0)), 7.64)
+		or str(preview_renderer.get_meta("preview_presentation_style", "")) != "gate_component"
+	):
+		_fail("Fence preview must isolate one gate-width north-side fence panel and use the gate component presentation style.")
+		return false
+
+	var expected_camera_direction := Vector3(0.14, 0.31, 1.0).normalized()
+	var expected_camera_position := Vector3(0.0, 0.96, 0.0) + expected_camera_direction * 18.0
+	if preview_camera.global_position.distance_to(expected_camera_position) > 0.001:
+		_fail("Fence and gate previews must use the exact same three-quarter camera position.")
 		return false
 
 	var visible_geometry_count := 0
@@ -513,8 +526,8 @@ func _check_isolated_fence_preview(preview_renderer: Control, component_name: St
 			_fail("Fence preview must not show plot or unrelated geometry beside the selected fence component.")
 			return false
 		var brick_box := fence_piece.mesh as BoxMesh
-		if brick_box == null or brick_box.size.x > 15.01:
-			_fail("Brick fence preview must crop its wall, belt and coping meshes to the isolated section.")
+		if brick_box == null or brick_box.size.x > 7.65:
+			_fail("Brick fence preview must crop its wall, belt and coping meshes to the gate-width display panel.")
 			return false
 		visible_geometry_count += 1
 
@@ -528,13 +541,12 @@ func _check_isolated_fence_preview(preview_renderer: Control, component_name: St
 				debug_summary.append("%s<%s> visible=%s instances=%d" % [debug_node.name, debug_node.get_class(), str(debug_node.visible), debug_count])
 			elif debug_node is MeshInstance3D:
 				var debug_mesh := debug_node as MeshInstance3D
-				debug_summary.append("%s<%s> visible=%s" % [debug_node.name, debug_node.get_class(), str(debug_node.visible)])
+				debug_summary.append("%s<%s> visible=%s" % [debug_node.name, debug_node.get_class(), str(debug_mesh.visible)])
 			else:
 				debug_summary.append("%s<%s>" % [debug_node.name, debug_node.get_class()])
 		_fail("Fence preview has no visible batches (descendants=%d): %s" % [debug_descendants.size(), " | ".join(debug_summary)])
 		return false
 	return true
-
 
 func _check_selector(
 	selector: HBoxContainer,
