@@ -1,6 +1,8 @@
 extends SceneTree
 
 const WORLD_SCENE := "res://scenes/World.tscn"
+const WORLD_SKY_RESOURCE := "res://Textures/HDRI Environment/DaySkyHDRI055B_2K.tres"
+const WORLD_SKY_PANORAMA := "res://Textures/HDRI Environment/DaySkyHDRI055B_2K_HDR.exr"
 const GRASS_COLOR := "res://Textures/Grass/Basecolor.jpg"
 const ASPHALT_COLOR := "res://Textures/Asphalt/Color.jpg"
 const CONCRETE_COLOR := "res://Textures/Concrete/Albedo.jpg"
@@ -82,23 +84,31 @@ func _run_smoke_test() -> void:
 	if panorama_material == null or panorama_material.panorama == null:
 		_fail("World sky is not using a loaded PanoramaSkyMaterial.")
 		return
-	if sky.environment.sky.resource_path != "res://Textures/HDRI Environment/DaySkyHDRI063B_2K.tres":
-		_fail("World sky is not using the uploaded DaySkyHDRI063B Sky resource.")
+	if sky.environment.sky.resource_path != WORLD_SKY_RESOURCE:
+		_fail("World sky is not using the uploaded DaySkyHDRI055B Sky resource.")
 		return
-	if panorama_material.panorama.resource_path != "res://Textures/HDRI Environment/DaySkyHDRI063B_2K_HDR.exr":
-		_fail("World sky resource is not loading the matching DaySkyHDRI063B 2K HDR panorama.")
+	if panorama_material.panorama.resource_path != WORLD_SKY_PANORAMA:
+		_fail("World sky resource is not loading the matching DaySkyHDRI055B 2K HDR panorama.")
 		return
 	if sky.environment.ambient_light_source != Environment.AMBIENT_SOURCE_SKY:
 		_fail("World ambient lighting is not sourced from the HDRI sky.")
 		return
-	if sky.environment.ambient_light_energy < 1.0:
-		_fail("World daylight ambient fill is too weak for a clear daytime scene.")
+	if sky.environment.ambient_light_energy < 1.0 or sky.environment.ambient_light_sky_contribution <= 0.5 or sky.environment.ambient_light_sky_contribution >= 0.85:
+		_fail("World daylight must combine HDRI sky illumination with a separate neutral ambient fill.")
+		return
+	var ambient_fill := sky.environment.ambient_light_color
+	if ambient_fill.r < 0.75 or ambient_fill.g < 0.75 or ambient_fill.b < 0.75:
+		_fail("World neutral ambient fill must keep shaded grass and plot details readable.")
+		return
+	if sky.environment.background_energy_multiplier < 0.85 or sky.environment.background_energy_multiplier > 0.98:
+		_fail("World sky background brightness must be balanced independently of HDRI-based scene illumination.")
+		return
 		return
 	if sky.environment.reflected_light_source != Environment.REFLECTION_SOURCE_DISABLED:
 		_fail("World must not use real-time environment reflections.")
 		return
 	var sunlight := _world.get_node_or_null("Sunlight") as DirectionalLight3D
-	if sunlight == null or sunlight.light_energy < 0.8 or sunlight.light_indirect_energy < 0.5 or sunlight.shadow_enabled:
+	if sunlight == null or sunlight.light_energy < 0.7 or sunlight.light_indirect_energy < 0.7 or sunlight.shadow_enabled:
 		_fail("World must provide direct and indirect daytime sunlight while keeping real-time shadows disabled for mobile performance.")
 		return
 	if sky.environment.sky.radiance_size != Sky.RADIANCE_SIZE_128 or sky.environment.sky.process_mode != Sky.PROCESS_MODE_INCREMENTAL:
@@ -106,6 +116,9 @@ func _run_smoke_test() -> void:
 		return
 	if sky.environment.tonemap_mode != Environment.TONE_MAPPER_FILMIC:
 		_fail("World HDRI environment lost the existing filmic tonemapper.")
+		return
+	if sky.environment.tonemap_exposure < 0.95 or sky.environment.tonemap_exposure > 1.05:
+		_fail("World daylight exposure must remain close to neutral to preserve sky and ground detail.")
 		return
 
 	var camera := _world.get_node_or_null("PlayerCharacter/FirstPersonCameraPivot/PlayerCamera") as Camera3D
