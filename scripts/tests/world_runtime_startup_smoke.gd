@@ -115,8 +115,8 @@ func _run_smoke_test() -> void:
 	if ambient_fill.r < 0.84 or ambient_fill.g < 0.88 or ambient_fill.b < 0.94:
 		_fail("World soft neutral daylight fill must keep shaded grass and plot details readable.")
 		return
-	if sky.environment.background_energy_multiplier < 0.98 or sky.environment.background_energy_multiplier > 1.02:
-		_fail("World sky background must retain its neutral source brightness independently of scene illumination.")
+	if sky.environment.background_energy_multiplier < 1.58 or sky.environment.background_energy_multiplier > 1.62:
+		_fail("World visible sky background must be moderately lifted while ambient scene illumination stays independently controlled.")
 		return
 	if sky.environment.reflected_light_source != Environment.REFLECTION_SOURCE_DISABLED:
 		_fail("World must not use real-time environment reflections.")
