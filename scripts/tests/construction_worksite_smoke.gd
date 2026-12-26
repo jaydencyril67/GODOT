@@ -40,7 +40,7 @@ func _run_test() -> void:
 		return
 	var expected := [
 		{"node": "PlotCard", "title": "PLOT", "signal": "PLOT", "active": true},
-		{"node": "BuildingCard", "title": "BUILDING", "signal": "", "active": false},
+		{"node": "BuildingCard", "title": "BUILDING", "signal": "BUILDING", "active": true},
 		{"node": "ExploreCard", "title": "EXPLORE", "signal": "", "active": false},
 		{"node": "MarketCard", "title": "MARKET", "signal": "", "active": false}
 	]
@@ -77,8 +77,8 @@ func _run_test() -> void:
 			if not button.disabled:
 				_fail(entry.title + " must remain dormant.")
 				return
-	if received != ["PLOT"]:
-		_fail("Only Plot must emit an active worksite navigation request.")
+	if received != ["PLOT", "BUILDING"]:
+		_fail("Plot and Building must emit their active worksite navigation requests.")
 		return
 
 	var scene_source := FileAccess.get_file_as_string(SCENE_PATH)
@@ -139,9 +139,44 @@ func _run_test() -> void:
 		return
 		return
 
+	var building_scene := load("res://scenes/building_worksite.tscn") as PackedScene
+	if building_scene == null:
+		_fail("The authored Building Worksite scene could not be loaded.")
+		return
+	var building_layer := building_scene.instantiate() as CanvasLayer
+	var building_page := building_layer.get_node_or_null("BuildingWorksite") as Control if building_layer != null else null
+	if building_page == null:
+		_fail("Building Worksite must be an authored CanvasLayer with its page Control.")
+		return
+	var building_header := building_page.get_node_or_null("ContentMargin/PageLayout/HeaderRow/Header") as Label
+	var building_back := building_page.get_node_or_null("ContentMargin/PageLayout/HeaderRow/BackToConstruction") as Button
+	var preview_region := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingPreviewRegion")
+	var controls_region := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion")
+	var footer_region := building_page.get_node_or_null("ContentMargin/PageLayout/WorksiteFooter")
+	if building_header == null or building_header.text != "BUILDING WORKSITE" or building_back == null or preview_region == null or controls_region == null or footer_region == null:
+		_fail("Building Worksite must retain the Plot Worksite shell structure and header/back navigation.")
+		return
+	if preview_region.get_child_count() != 0 or controls_region.get_child_count() != 0 or footer_region.get_child_count() != 0 or building_page.find_children("*", "Button", true, false).size() != 1:
+		_fail("The initial Building Worksite must remain empty apart from its Back navigation button.")
+		return
+	var building_back_requested := [false]
+	building_page.back_requested.connect(func() -> void:
+		building_back_requested[0] = true
+	)
+	building_back.pressed.emit()
+	if not building_back_requested[0]:
+		_fail("Building Worksite Back must emit its navigation signal.")
+		return
+	building_layer.free()
+
+	var building_controller_source := FileAccess.get_file_as_string("res://scripts/world/building_worksite.gd")
+	if building_controller_source.contains(".new()") or building_controller_source.contains("add_child(") or building_controller_source.contains("instantiate("):
+		_fail("Building Worksite controller must not generate UI nodes at runtime.")
+		return
+
 	var game_script := FileAccess.get_file_as_string("res://scripts/digitalworld_game.gd")
-	if not game_script.contains("construction_worksite_requested") or not game_script.contains("_open_construction_worksite") or game_script.contains("_open_building_worksite_from_construction") or not game_script.contains("_open_plot_worksite_from_construction") or game_script.contains("building_worksite.tscn") or not game_script.contains("plot_worksite.tscn"):
-		_fail("The main game scene is missing the Construction Worksite navigation handler.")
+	if not game_script.contains("construction_worksite_requested") or not game_script.contains("_open_construction_worksite") or not game_script.contains("_open_building_worksite_from_construction") or not game_script.contains("_close_building_worksite_to_construction") or not game_script.contains("_open_plot_worksite_from_construction") or not game_script.contains("building_worksite.tscn") or not game_script.contains("plot_worksite.tscn"):
+		_fail("The main game scene is missing the Construction, Plot or Building Worksite navigation handlers.")
 		return
 
 	print("CONSTRUCTION_WORKSITE_SMOKE_TEST: PASS")
