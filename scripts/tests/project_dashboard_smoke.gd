@@ -29,9 +29,9 @@ func _run_test() -> void:
 		_fail("The Project home must contain one responsive Ground destination.")
 		return
 	var ground_card := dashboard.find_child("ProjectCategoryGround", true, false) as PanelContainer
-	var ground_button := dashboard.find_child("OpenGroundWorksiteButton", true, false) as Button
+	var ground_entry_button := dashboard.find_child("OpenGroundWorksiteButton", true, false) as Button
 	var ground_title := dashboard.find_child("GroundTitle", true, false) as Label
-	if ground_card == null or ground_button == null or ground_title == null:
+	if ground_card == null or ground_entry_button == null or ground_title == null:
 		_fail("The retained Ground destination is missing its authored card, title or action.")
 		return
 	if dashboard.find_child("ProjectCategoryBuilding", true, false) != null or dashboard.find_child("OpenBuildingWorksiteButton", true, false) != null:
