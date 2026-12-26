@@ -233,7 +233,7 @@ func _run_test() -> void:
 	if floor_slider.value != 2.0 or floor_value.text != "2":
 		_fail("Right floor arrow must increment the selected floor count by one.")
 		return
-	floor_slider.value = 21.0
+	floor_slider.set_value_and_emit(21.0)
 	if floor_value.text != "21":
 		_fail("Vertical slider must update the displayed floor count.")
 		return
@@ -245,12 +245,12 @@ func _run_test() -> void:
 	if floor_slider.value != 21.0 or floor_value.text != "21":
 		_fail("Left floor arrow must decrement 22 to 21.")
 		return
-	floor_slider.value = 30.0
+	floor_slider.set_value_and_emit(30.0)
 	floor_next.pressed.emit()
 	if floor_slider.value != 30.0:
 		_fail("Floor count must not exceed 30.")
 		return
-	floor_slider.value = 1.0
+	floor_slider.set_value_and_emit(1.0)
 	floor_previous.pressed.emit()
 	if floor_slider.value != 1.0:
 		_fail("Floor count must not go below 1.")
