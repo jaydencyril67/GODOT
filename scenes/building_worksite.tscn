@@ -1,9 +1,8 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/building_worksite.gd" id="1_building_worksite"]
 [ext_resource type="FontFile" path="res://assets/fonts/STIXTwoText[wght].ttf" id="2_stix_font"]
 [ext_resource type="Script" path="res://scripts/phone_worksite_glass_arrow_button.gd" id="3_glass_arrow"]
-[ext_resource type="Script" path="res://scripts/plot_worksite_glass_panel_button.gd" id="4_glass_panel"]
 
 [sub_resource type="FontVariation" id="BuildingWorksiteFont"]
 base_font = ExtResource("2_stix_font")
@@ -240,34 +239,6 @@ layout_mode = 2
 focus_mode = 0
 script = ExtResource("3_glass_arrow")
 points_right = true
-
-[node name="SelectBuildingShapeButton" type="Button" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BuildingSectionContentHost"]
-metadata/button_visual_design = "plot_worksite_glass_panel"
-metadata/selection_action = "dummy"
-script = ExtResource("4_glass_panel")
-custom_minimum_size = Vector2(120, 48)
-layout_mode = 1
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -60.0
-offset_top = 43.0
-offset_right = 60.0
-offset_bottom = 91.0
-grow_horizontal = 2
-grow_vertical = 2
-focus_mode = 0
-text = "SELECT"
-theme_override_font_sizes/font_size = 15
-theme_override_colors/font_color = Color(0.945098, 0.933333, 0.909804, 1)
-theme_override_colors/font_hover_color = Color(1, 1, 1, 1)
-theme_override_colors/font_pressed_color = Color(0.94902, 0.85098, 0.713725, 1)
-theme_override_styles/normal = SubResource("BuildingWorksiteButtonNormal")
-theme_override_styles/hover = SubResource("BuildingWorksiteButtonHover")
-theme_override_styles/pressed = SubResource("BuildingWorksiteButtonPressed")
-theme_override_styles/focus = SubResource("BuildingWorksiteButtonNormal")
 
 [node name="FloorCountContent" type="Control" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion"]
 visible = false
