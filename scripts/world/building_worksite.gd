@@ -12,23 +12,6 @@ var current_section_index: int = 0
 var floor_count: int = 1
 
 
-func _ready() -> void:
-	set_meta("standard_worksite_shell", true)
-	set_meta("worksite_domain", "building")
-	set_meta("worksite_layout", "phone_creation_split_preview_controls")
-	set_meta("worksite_stage", "building_worksite_sections")
-	$ContentMargin/PageLayout/HeaderRow/BackToConstruction.pressed.connect(_on_back_pressed)
-	$ContentMargin/PageLayout/WorksiteFooter/PreviousSectionButton.pressed.connect(_on_previous_section_pressed)
-	$ContentMargin/PageLayout/WorksiteFooter/NextSectionButton.pressed.connect(_on_next_section_pressed)
-	$ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/FloorCountContent/FloorCountLayout/FloorCountSelector/PreviousFloorButton.pressed.connect(_on_previous_floor_pressed)
-	$ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/FloorCountContent/FloorCountLayout/FloorCountSelector/NextFloorButton.pressed.connect(_on_next_floor_pressed)
-	$ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/FloorCountContent/FloorCountLayout/FloorCountSelector/FloorCountSlider.value_changed.connect(_on_floor_slider_value_changed)
-	$ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BuildingSectionContentHost/BuildingShapeSelector/PreviousBuildingShapeButton.pressed.connect(_on_previous_building_shape_pressed)
-	$ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BuildingSectionContentHost/BuildingShapeSelector/NextBuildingShapeButton.pressed.connect(_on_next_building_shape_pressed)
-	$ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BodyTypeContent/BodyTypeSelector/PreviousBodyTypeButton.pressed.connect(_on_previous_body_type_pressed)
-	$ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BodyTypeContent/BodyTypeSelector/NextBodyTypeButton.pressed.connect(_on_next_body_type_pressed)
-	_update_building_shape_label()
-	_update_body_type_label()
 
 
 func _on_back_pressed() -> void:
