@@ -418,8 +418,38 @@ func _run() -> void:
 	var premium_street_detail := premium_panel.get_node_or_null("CentralInsetFace") as MeshInstance3D
 	var premium_inner_design := premium_panel.get_node_or_null("RightDesignSection") as Node3D
 	var premium_mirrored_detail := premium_inner_design.get_node_or_null("CentralInsetFace") as MeshInstance3D if premium_inner_design != null else null
-	if premium_street_inset == null or premium_panel.to_global(premium_street_inset.position).z >= -0.05 or premium_street_detail == null or premium_panel.to_global(premium_street_detail.position).z >= -0.05 or premium_mirrored_detail == null or premium_inner_design.to_global(premium_mirrored_detail.position).z <= 0.05:
-		_fail("Premium front and back must each have a finished outward-facing design surface.")
+	if premium_street_inset == null or premium_panel.to_global(premium_street_inset.position).z >= -0.05 or premium_street_detail == null or premium_panel.to_global(premium_street_detail.position).z >= -0.05 or premium_mirrored_detail == null or premium_inner_design.to_global(premium_mirrored_detail.position).z >= -0.05:
+		_fail("Premium's complete front design must keep both panel halves and their diamond detailing on the same outward-facing plane.")
+		return
+
+	var premium_back_design := premium_panel.get_node_or_null("BackDesign") as Node3D
+	var premium_back_inset := premium_back_design.get_node_or_null("InsetPanelSkin") as MeshInstance3D if premium_back_design != null else null
+	var premium_back_detail := premium_back_design.get_node_or_null("CentralInsetFace") as MeshInstance3D if premium_back_design != null else null
+	var premium_back_inner_design := premium_back_design.get_node_or_null("RightDesignSection") as Node3D if premium_back_design != null else null
+	var premium_back_mirrored_detail := premium_back_inner_design.get_node_or_null("CentralInsetFace") as MeshInstance3D if premium_back_inner_design != null else null
+	if premium_back_design == null or premium_back_inset == null or premium_back_detail == null or premium_back_inner_design == null or premium_back_mirrored_detail == null:
+		_fail("Premium must have a complete scene-authored reverse-face copy of its front design.")
+		return
+	if premium_back_design.to_global(premium_back_inset.position).z <= 0.05 or premium_back_design.to_global(premium_back_detail.position).z <= 0.05 or premium_back_inner_design.to_global(premium_back_mirrored_detail.position).z <= 0.05:
+		_fail("Premium's reverse-face inset and both diamond-detail sections must face outward on the back.")
+		return
+
+	var premium_front_diamond_count := 0
+	var premium_back_diamond_count := 0
+	for central_face_value in premium_panel.find_children("CentralInsetFace", "MeshInstance3D", true, false):
+		var central_face := central_face_value as MeshInstance3D
+		if central_face.global_position.z < -0.05:
+			premium_front_diamond_count += 1
+		elif central_face.global_position.z > 0.05:
+			premium_back_diamond_count += 1
+	if premium_front_diamond_count != 2 or premium_back_diamond_count != 2:
+		_fail("Premium must show the same two-diamond motif on both the front and the back.")
+		return
+
+	var premium_back_visuals := premium_back_design.find_children("*", "GeometryInstance3D", true, false)
+	var premium_all_visuals := premium_panel.find_children("*", "GeometryInstance3D", true, false)
+	if premium_back_visuals.is_empty() or premium_back_visuals.size() * 2 != premium_all_visuals.size() - 4 or premium_back_design.find_children("RollerPivot_*", "Node3D", true, false).size() != 0 or premium_back_design.get_node_or_null("PanelCollision") != null:
+		_fail("Premium's reverse face must mirror the complete authored visual assembly without duplicating carriage rollers or collision.")
 		return
 
 	var premium_panel_collision := premium_panel.get_node_or_null("PanelCollision") as CollisionShape3D
