@@ -2,7 +2,7 @@ shader_type sky;
 
 // Preserve the uploaded AmbientCG HDR panorama while lifting only its
 // darker sky regions. Bright cloud and sun peaks retain their source exposure.
-uniform sampler2D panorama : filter_linear, repeat_disable;
+uniform sampler2D panorama : filter_linear, repeat_enable;
 uniform float energy_multiplier = 1.5;
 uniform float shadow_gamma = 0.68;
 uniform float shadow_lift_start = 0.025;
