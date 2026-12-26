@@ -972,7 +972,7 @@ func _open_create_from_world() -> void:
 	local_world_tool.set_process_input(false)
 	local_world_tool.set_physics_process(false)
 	_show_create_scene()
-	if is_instance_valid(create_ui_layer) and create_ui_layer.is_visible_in_tree():
+	if is_instance_valid(create_ui_layer) and create_ui_layer.visible:
 		# CanvasLayer controls do not inherit Node3D visibility. Hide the
 		# World-owned HUD explicitly as well as the 3D World itself.
 		local_world_tool.call("set_world_controls_visible", false)
