@@ -559,7 +559,8 @@ func _run() -> void:
 	# The widened gate passage ends at two real gate posts on each open side.
 	# Short transition rails connect those posts to the first full fence bay.
 	var gate_opening_half_width := 3.819614
-	var gate_transition_rail_center_x := 4.774518
+	# Gate-end transition pieces now begin outside the 0.05 m pillar clearance.
+	var gate_transition_rail_center_x := 5.0507
 	for gate_side in ["North", "South"]:
 		for batch_suffix in ["BoardsNear", "BoardsFar", "Rails", "Posts", "PostCaps", "TopCaps"]:
 			var gate_batch := perimeter_instance.get_node_or_null(gate_side + batch_suffix) as MultiMeshInstance3D
