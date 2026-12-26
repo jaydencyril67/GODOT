@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/world/building_worksite.gd" id="1_building_worksite"]
 [ext_resource type="FontFile" path="res://assets/fonts/STIXTwoText[wght].ttf" id="2_stix_font"]
+[ext_resource type="Script" path="res://scripts/phone_worksite_glass_arrow_button.gd" id="3_glass_arrow"]
 
 [sub_resource type="FontVariation" id="BuildingWorksiteFont"]
 base_font = ExtResource("2_stix_font")
@@ -164,10 +165,32 @@ size_flags_stretch_ratio = 1.0
 theme_override_constants/separation = 8
 metadata/region_role = "empty_future_controls_host"
 
-[node name="WorksiteFooter" type="Control" parent="BuildingWorksite/ContentMargin/PageLayout"]
+[node name="WorksiteFooter" type="HBoxContainer" parent="BuildingWorksite/ContentMargin/PageLayout"]
 layout_mode = 2
 custom_minimum_size = Vector2(0, 58)
 size_flags_horizontal = 3
-metadata/region_role = "empty_future_footer_host"
+theme_override_constants/separation = 0
+metadata/region_role = "navigation_footer"
+
+[node name="PreviousSectionButton" type="Button" parent="BuildingWorksite/ContentMargin/PageLayout/WorksiteFooter"]
+custom_minimum_size = Vector2(54, 54)
+layout_mode = 2
+focus_mode = 0
+script = ExtResource("3_glass_arrow")
+points_right = false
+metadata/navigation_role = "previous_section"
+
+[node name="WorksiteFooterSpacer" type="Control" parent="BuildingWorksite/ContentMargin/PageLayout/WorksiteFooter"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="NextSectionButton" type="Button" parent="BuildingWorksite/ContentMargin/PageLayout/WorksiteFooter"]
+custom_minimum_size = Vector2(54, 54)
+layout_mode = 2
+focus_mode = 0
+script = ExtResource("3_glass_arrow")
+points_right = true
+metadata/navigation_role = "next_section"
 
 [connection signal="pressed" from="BuildingWorksite/ContentMargin/PageLayout/HeaderRow/BackToConstruction" to="BuildingWorksite" method="_on_back_pressed"]
