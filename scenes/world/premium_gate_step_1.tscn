@@ -599,26 +599,26 @@ multimesh = SubResource("ContourRight")
 cast_shadow = 1
 gi_mode = 0
 [node name="CentralInsetBacking" type="MeshInstance3D" parent="RollingAssembly/GatePanel/RightDesignSection"]
-position = Vector3(1.91, 0.93, 0.17)
+position = Vector3(1.91, 0.93, -0.17)
 rotation = Vector3(0.0, 0.0, 0.785398)
 mesh = SubResource("DiamondBackingMesh")
 cast_shadow = 1
 gi_mode = 0
 [node name="CentralInsetFace" type="MeshInstance3D" parent="RollingAssembly/GatePanel/RightDesignSection"]
-position = Vector3(1.91, 0.93, 0.217)
+position = Vector3(1.91, 0.93, -0.217)
 rotation = Vector3(0.0, 0.0, 0.785398)
 mesh = SubResource("DiamondInsetMesh")
 cast_shadow = 1
 gi_mode = 0
 [node name="CentralGoldMedallion" type="MeshInstance3D" parent="RollingAssembly/GatePanel/RightDesignSection"]
-position = Vector3(1.91, 0.93, 0.26)
+position = Vector3(1.91, 0.93, -0.26)
 rotation = Vector3(0.0, 0.0, 0.0)
 scale = Vector3(1.0, 1.0, 0.38)
 mesh = SubResource("MedallionMesh")
 cast_shadow = 1
 gi_mode = 0
 [node name="CentralRosetteStud" type="MeshInstance3D" parent="RollingAssembly/GatePanel/RightDesignSection"]
-position = Vector3(1.91, 0.93, 0.305)
+position = Vector3(1.91, 0.93, -0.305)
 rotation = Vector3(0.0, 0.0, 0.0)
 scale = Vector3(1.0, 1.0, 0.52)
 mesh = SubResource("RosetteStudMesh")
