@@ -20,10 +20,10 @@ const FENCE_BRICK_MATERIALS := [
 ]
 const FENCE_BRICK_COPING_MATERIAL := "res://scenes/world/world_brick_fence_coping_material.tres"
 const BRICK_TEXTURES := [
-	"res://Textures/Bricks/Albedo.jpg",
-	"res://Textures/Bricks/Normal.jpg",
-	"res://Textures/Bricks/Roughness.jpg",
-	"res://Textures/Bricks/Ao.jpg"
+	"res://Textures/Bricks/file_00000000aa1491f485401d8a9630e707_diffuse.jpg",
+	"res://Textures/Bricks/file_00000000aa1491f485401d8a9630e707_normal.jpg",
+	"res://Textures/Bricks/file_00000000aa1491f485401d8a9630e707_roughness.jpg",
+	"res://Textures/Bricks/file_00000000aa1491f485401d8a9630e707_ao.jpg"
 ]
 const BRICK_UV_SCALES := [
 	Vector3(0.25, 0.625, 0.25),
@@ -222,7 +222,7 @@ func _run() -> void:
 			_fail("The Brick fence material must load the complete Bricks PBR texture set.")
 			return
 		if brick_material.albedo_texture.resource_path != BRICK_TEXTURES[0] or brick_material.normal_texture.resource_path != BRICK_TEXTURES[1] or brick_material.roughness_texture.resource_path != BRICK_TEXTURES[2] or brick_material.ao_texture.resource_path != BRICK_TEXTURES[3] or not brick_material.normal_enabled or not brick_material.ao_enabled or brick_material.roughness_texture_channel != 4 or brick_material.ao_texture_channel != 4:
-			_fail("The Brick fence material does not reference the correct Bricks Color, NormalGL, Roughness and AO maps.")
+			_fail("The Brick fence material does not reference the correct Bricks Diffuse, NormalGL, Roughness and AO maps.")
 			return
 		if not brick_material.uv1_scale.is_equal_approx(BRICK_UV_SCALES[material_index]):
 			_fail("The Brick fence material must use the enlarged, consistent real-world brick repeat scale.")
