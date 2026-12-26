@@ -152,20 +152,35 @@ func _run_test() -> void:
 	var building_back := building_page.get_node_or_null("ContentMargin/PageLayout/HeaderRow/BackToConstruction") as Button
 	var preview_region := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingPreviewRegion")
 	var controls_region := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion")
-	var footer_region := building_page.get_node_or_null("ContentMargin/PageLayout/WorksiteFooter")
-	if building_header == null or building_header.text != "BUILDING WORKSITE" or building_back == null or preview_region == null or controls_region == null or footer_region == null:
+	var footer_region := building_page.get_node_or_null("ContentMargin/PageLayout/WorksiteFooter") as HBoxContainer
+	var building_previous := building_page.get_node_or_null("ContentMargin/PageLayout/WorksiteFooter/PreviousSectionButton") as Button
+	var building_next := building_page.get_node_or_null("ContentMargin/PageLayout/WorksiteFooter/NextSectionButton") as Button
+	if building_header == null or building_header.text != "BUILDING WORKSITE" or building_back == null or preview_region == null or controls_region == null or footer_region == null or building_previous == null or building_next == null:
 		_fail("Building Worksite must retain the Plot Worksite shell structure and header/back navigation.")
 		return
-	if preview_region.get_child_count() != 0 or controls_region.get_child_count() != 0 or footer_region.get_child_count() != 0 or building_page.find_children("*", "Button", true, false).size() != 1:
-		_fail("The initial Building Worksite must remain empty apart from its Back navigation button.")
+	if preview_region.get_child_count() != 0 or controls_region.get_child_count() != 0 or footer_region.get_child_count() != 3 or building_page.find_children("*", "Button", true, false).size() != 3:
+		_fail("The initial Building Worksite must keep empty preview/control hosts and the Back, bottom-left and bottom-right navigation buttons.")
+		return
+	if not building_previous.get_script() is Script or not building_next.get_script() is Script or building_previous.get("points_right") != false or building_next.get("points_right") != true:
+		_fail("Building Worksite footer buttons must use the shared circular glass-arrow design with correct left/right directions.")
 		return
 	var building_back_requested := [false]
+	var building_previous_requested := [false]
+	var building_next_requested := [false]
 	building_page.back_requested.connect(func() -> void:
 		building_back_requested[0] = true
 	)
+	building_page.previous_section_requested.connect(func() -> void:
+		building_previous_requested[0] = true
+	)
+	building_page.next_section_requested.connect(func() -> void:
+		building_next_requested[0] = true
+	)
 	building_back.pressed.emit()
-	if not building_back_requested[0]:
-		_fail("Building Worksite Back must emit its navigation signal.")
+	building_previous.pressed.emit()
+	building_next.pressed.emit()
+	if not building_back_requested[0] or not building_previous_requested[0] or not building_next_requested[0]:
+		_fail("Building Worksite Back and both bottom navigation buttons must emit their navigation signals.")
 		return
 	building_layer.free()
 
