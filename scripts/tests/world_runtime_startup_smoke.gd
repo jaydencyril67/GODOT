@@ -90,14 +90,17 @@ func _run_smoke_test() -> void:
 	if panorama_material.panorama.resource_path != WORLD_SKY_PANORAMA:
 		_fail("World sky resource is not loading the matching DaySkyHDRI055B 2K HDR panorama.")
 		return
+	if panorama_material.energy_multiplier < 1.4 or panorama_material.energy_multiplier > 1.6:
+		_fail("World DaySkyHDRI055B panorama must use the tuned daylight brightness multiplier.")
+		return
 	if sky.environment.ambient_light_source != Environment.AMBIENT_SOURCE_SKY:
 		_fail("World ambient lighting is not sourced from the HDRI sky.")
 		return
-	if sky.environment.ambient_light_energy < 1.0 or sky.environment.ambient_light_sky_contribution <= 0.5 or sky.environment.ambient_light_sky_contribution >= 0.85:
+	if sky.environment.ambient_light_energy < 1.0 or sky.environment.ambient_light_sky_contribution < 0.15 or sky.environment.ambient_light_sky_contribution > 0.35:
 		_fail("World daylight must combine HDRI sky illumination with a separate neutral ambient fill.")
 		return
 	var ambient_fill := sky.environment.ambient_light_color
-	if ambient_fill.r < 0.75 or ambient_fill.g < 0.75 or ambient_fill.b < 0.75:
+	if ambient_fill.r < 0.85 or ambient_fill.g < 0.85 or ambient_fill.b < 0.95:
 		_fail("World neutral ambient fill must keep shaded grass and plot details readable.")
 		return
 	if sky.environment.background_energy_multiplier < 0.85 or sky.environment.background_energy_multiplier > 0.98:
@@ -107,7 +110,7 @@ func _run_smoke_test() -> void:
 		_fail("World must not use real-time environment reflections.")
 		return
 	var sunlight := _world.get_node_or_null("Sunlight") as DirectionalLight3D
-	if sunlight == null or sunlight.light_energy < 0.7 or sunlight.light_indirect_energy < 0.7 or sunlight.shadow_enabled:
+	if sunlight == null or sunlight.light_energy < 0.9 or sunlight.light_indirect_energy < 0.85 or sunlight.shadow_enabled:
 		_fail("World must provide direct and indirect daytime sunlight while keeping real-time shadows disabled for mobile performance.")
 		return
 	if sky.environment.sky.radiance_size != Sky.RADIANCE_SIZE_128 or sky.environment.sky.process_mode != Sky.PROCESS_MODE_INCREMENTAL:
