@@ -286,8 +286,28 @@ func _run_test() -> void:
 	building_layer.free()
 
 	var building_controller_source := FileAccess.get_file_as_string("res://scripts/world/building_worksite.gd")
-	if building_controller_source.contains(".new()") or building_controller_source.contains("add_child(") or building_controller_source.contains("instantiate("):
-		_fail("Building Worksite controller must not generate UI nodes at runtime.")
+	if building_controller_source.contains(".new()") or building_controller_source.contains("add_child(") or building_controller_source.contains("instantiate(") or building_controller_source.contains(".connect(") or building_controller_source.contains("set_meta("):
+		_fail("Building Worksite controller must not generate UI, connect scene signals at runtime, or replace TSCN-authored metadata.")
+		return
+	var building_scene_source := FileAccess.get_file_as_string("res://scenes/building_worksite.tscn")
+	var required_building_connections := [
+		'_on_back_pressed"',
+		'_on_previous_section_pressed"',
+		'_on_next_section_pressed"',
+		'_on_previous_floor_pressed"',
+		'_on_next_floor_pressed"',
+		'_on_floor_slider_value_changed"',
+		'_on_previous_building_shape_pressed"',
+		'_on_next_building_shape_pressed"',
+		'_on_previous_body_type_pressed"',
+		'_on_next_body_type_pressed"'
+	]
+	for connection_method in required_building_connections:
+		if not building_scene_source.contains(connection_method):
+			_fail("Every Building Worksite interaction must be connected in the TSCN: " + connection_method)
+			return
+	if building_scene_source.count('[node name=') < 35 or not building_scene_source.contains('metadata/scene_authored = true'):
+		_fail("Building Worksite visual controls and layout must remain authored in its TSCN.")
 		return
 
 	var game_script := FileAccess.get_file_as_string("res://scripts/digitalworld_game.gd")
