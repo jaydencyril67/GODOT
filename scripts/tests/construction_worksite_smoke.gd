@@ -31,16 +31,15 @@ func _run_test() -> void:
 	if header == null or header.text != "CONSTRUCTION WORKSITE" or back_button == null:
 		_fail("The page header or Back to World button is missing.")
 		return
-	var primary_button := page.get_node_or_null("ContentMargin/PageLayout/WorksiteGrid/BuildingCard/CardContent/OpenWorksiteButton") as Button
+	var primary_button := page.get_node_or_null("ContentMargin/PageLayout/WorksiteGrid/PlotCard/CardContent/OpenWorksiteButton") as Button
 	if primary_button == null or back_button.get_theme_stylebox("normal") != primary_button.get_theme_stylebox("normal") or back_button.get_theme_stylebox("hover") != primary_button.get_theme_stylebox("hover") or back_button.get_theme_stylebox("pressed") != primary_button.get_theme_stylebox("pressed"):
 		_fail("Back to World must use the same normal, hover and pressed button design as the worksite actions.")
 		return
-	if grid == null or grid.columns != 2 or grid.get_child_count() != 4:
-		_fail("The worksite page must contain exactly four cards in a two-column grid.")
+	if grid == null or grid.columns != 1 or grid.get_child_count() != 3:
+		_fail("The worksite page must contain the retained Plot, Explore and Market cards in one column.")
 		return
 
 	var expected := [
-		{"node": "BuildingCard", "title": "BUILDING", "signal": "BUILDING", "active": true},
 		{"node": "PlotCard", "title": "PLOT", "signal": "PLOT", "active": true},
 		{"node": "ExploreCard", "title": "EXPLORE", "signal": "", "active": false},
 		{"node": "MarketCard", "title": "MARKET", "signal": "", "active": false}
@@ -78,8 +77,8 @@ func _run_test() -> void:
 			if not button.disabled:
 				_fail(entry.title + " must remain dormant.")
 				return
-	if received != ["BUILDING", "PLOT"]:
-		_fail("Only Building and Plot must emit active worksite navigation requests.")
+	if received != ["PLOT"]:
+		_fail("Only Plot must emit an active worksite navigation request.")
 		return
 
 	var scene_source := FileAccess.get_file_as_string(SCENE_PATH)
@@ -99,7 +98,7 @@ func _run_test() -> void:
 		_fail("The page background must remain dark grey.")
 		return
 	if page.get_node_or_null("ContentMargin/PageLayout/WorksiteScroll") != null:
-		_fail("The four-card grid must not retain the old horizontal scroller.")
+		_fail("The three-card grid must not retain the old horizontal scroller.")
 		return
 
 	var back_requested := [false]
