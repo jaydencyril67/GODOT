@@ -410,8 +410,6 @@ func _apply_marketplace_worksite_layout() -> void:
 
 func _marketplace_category_title(category_id: String) -> String:
 	match category_id:
-		"building":
-			return "BUILDING"
 		"ground":
 			return "GROUND"
 	return "MARKETPLACE"
