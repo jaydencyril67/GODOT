@@ -427,6 +427,85 @@ theme_override_styles/hover = SubResource("PrimaryHover")
 theme_override_styles/pressed = SubResource("PrimaryPressed")
 theme_override_styles/focus = SubResource("PrimaryNormal")
 
+[node name="ExploreCard" type="PanelContainer" parent="ConstructionWorksite/ContentMargin/PageLayout/WorksiteGrid"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+custom_minimum_size = Vector2(0, 130)
+theme_override_styles/panel = SubResource("ExploreCard")
+
+[node name="CardContent" type="VBoxContainer" parent="ConstructionWorksite/ContentMargin/PageLayout/WorksiteGrid/ExploreCard"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 7
+
+[node name="CardTopLine" type="HBoxContainer" parent="ConstructionWorksite/ContentMargin/PageLayout/WorksiteGrid/ExploreCard/CardContent"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="CardIndex" type="Label" parent="ConstructionWorksite/ContentMargin/PageLayout/WorksiteGrid/ExploreCard/CardContent/CardTopLine"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(0.823529, 0.631373, 0.360784, 1.0)
+text = "04  /  COMING SOON"
+
+[node name="CardMark" type="Label" parent="ConstructionWorksite/ContentMargin/PageLayout/WorksiteGrid/ExploreCard/CardContent/CardTopLine"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+theme_override_colors/font_color = Color(0.823529, 0.631373, 0.360784, 1.0)
+horizontal_alignment = 2
+text = "✦"
+
+[node name="CardTitle" type="Label" parent="ConstructionWorksite/ContentMargin/PageLayout/WorksiteGrid/ExploreCard/CardContent"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 25
+theme_override_colors/font_color = Color(0.956863, 0.964706, 0.980392, 1.0)
+theme_override_colors/font_outline_color = Color(0.04, 0.10, 0.16, 0.72)
+theme_override_constants/outline_size = 2
+theme_override_colors/font_shadow_color = Color(0.0, 0.04, 0.10, 0.58)
+theme_override_constants/shadow_offset_x = 1
+theme_override_constants/shadow_offset_y = 3
+text = "EXPLORE"
+
+[node name="CardDescriptor" type="Label" parent="ConstructionWorksite/ContentMargin/PageLayout/WorksiteGrid/ExploreCard/CardContent"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+theme_override_colors/font_color = Color(0.86, 0.94, 1.0, 1.0)
+text = "WORLD EXPLORATION"
+
+[node name="CardDivider" type="ColorRect" parent="ConstructionWorksite/ContentMargin/PageLayout/WorksiteGrid/ExploreCard/CardContent"]
+custom_minimum_size = Vector2(0, 1)
+layout_mode = 2
+mouse_filter = 2
+color = Color(0.58, 0.46, 0.29, 0.3)
+
+[node name="CardDescription" type="Label" parent="ConstructionWorksite/ContentMargin/PageLayout/WorksiteGrid/ExploreCard/CardContent"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_font_sizes/font_size = 15
+theme_override_colors/font_color = Color(0.94, 0.97, 1.0, 0.96)
+autowrap_mode = 3
+text = "Explore the wider Digital World. This option is not active yet."
+
+[node name="OpenWorksiteButton" type="Button" parent="ConstructionWorksite/ContentMargin/PageLayout/WorksiteGrid/ExploreCard/CardContent"]
+layout_mode = 2
+disabled = true
+custom_minimum_size = Vector2(0, 54)
+size_flags_horizontal = 3
+focus_mode = 0
+text = "EXPLORE"
+theme_override_font_sizes/font_size = 17
+theme_override_colors/font_color = Color(0.96, 0.99, 1.0, 1.0)
+theme_override_colors/font_hover_color = Color(1.0, 1.0, 1.0, 1.0)
+theme_override_colors/font_pressed_color = Color(0.90, 0.97, 1.0, 1.0)
+theme_override_colors/font_focus_color = Color(1.0, 1.0, 1.0, 1.0)
+theme_override_styles/normal = SubResource("PrimaryNormal")
+theme_override_styles/hover = SubResource("PrimaryHover")
+theme_override_styles/pressed = SubResource("PrimaryPressed")
+theme_override_styles/focus = SubResource("PrimaryNormal")
+
 [node name="BuildingCard" type="PanelContainer" parent="ConstructionWorksite/ContentMargin/PageLayout/WorksiteGrid"]
 layout_mode = 2
 size_flags_horizontal = 3
@@ -528,7 +607,7 @@ layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 13
 theme_override_colors/font_color = Color(0.823529, 0.631373, 0.360784, 1.0)
-text = "04  /  COMING SOON"
+text = "05  /  COMING SOON"
 
 [node name="CardMark" type="Label" parent="ConstructionWorksite/ContentMargin/PageLayout/WorksiteGrid/MarketCard/CardContent/CardTopLine"]
 layout_mode = 2
