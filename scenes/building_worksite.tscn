@@ -1,8 +1,9 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/building_worksite.gd" id="1_building_worksite"]
 [ext_resource type="FontFile" path="res://assets/fonts/STIXTwoText[wght].ttf" id="2_stix_font"]
 [ext_resource type="Script" path="res://scripts/phone_worksite_glass_arrow_button.gd" id="3_glass_arrow"]
+[ext_resource type="Script" path="res://scripts/world/building_floor_custom_slider.gd" id="4_custom_floor_slider"]
 
 [sub_resource type="FontVariation" id="BuildingWorksiteFont"]
 base_font = ExtResource("2_stix_font")
@@ -286,17 +287,30 @@ focus_mode = 0
 script = ExtResource("3_glass_arrow")
 points_right = false
 
-[node name="FloorCountSlider" type="VSlider" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/FloorCountContent/FloorCountLayout/FloorCountSelector"]
+[node name="FloorCountSlider" type="Control" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/FloorCountContent/FloorCountLayout/FloorCountSelector"]
 custom_minimum_size = Vector2(42, 230)
 layout_mode = 2
 size_flags_vertical = 4
+mouse_filter = 0
+script = ExtResource("4_custom_floor_slider")
 min_value = 1.0
 max_value = 30.0
 step = 1.0
 value = 1.0
-tick_count = 30
-ticks_on_both_sides = true
 metadata/selection_range = "1_to_30"
+metadata/slider_style = "custom_authored_track_fill_thumb"
+
+[node name="Track" type="ColorRect" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/FloorCountContent/FloorCountLayout/FloorCountSelector/FloorCountSlider"]
+mouse_filter = 2
+color = Color(0.18, 0.20, 0.23, 1)
+
+[node name="Fill" type="ColorRect" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/FloorCountContent/FloorCountLayout/FloorCountSelector/FloorCountSlider"]
+mouse_filter = 2
+color = Color(0.83, 0.63, 0.36, 1)
+
+[node name="Thumb" type="Panel" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/FloorCountContent/FloorCountLayout/FloorCountSelector/FloorCountSlider"]
+mouse_filter = 2
+theme_override_styles/panel = SubResource("BuildingWorksiteButtonHover")
 
 [node name="NextFloorButton" type="Button" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/FloorCountContent/FloorCountLayout/FloorCountSelector"]
 custom_minimum_size = Vector2(54, 54)
