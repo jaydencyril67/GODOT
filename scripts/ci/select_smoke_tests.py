@@ -317,6 +317,7 @@ RULES: dict[str, tuple[str, ...]] = {
         "Textures/Asphalt/AmbientOcclusion.jpg",
         "Textures/HDRI Environment/DaySkyHDRI055B_2K.tres",
         "Textures/HDRI Environment/DaySkyHDRI055B_2K_HDR.exr",
+        "Textures/HDRI Environment/DaySkyHDRI055B_2K_HDR.exr.import",
         "Textures/Grass/Basecolor.jpg",
         "Textures/Grass/Normal.jpg",
         "Textures/Grass/roughness.jpg",
