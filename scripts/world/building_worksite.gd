@@ -12,6 +12,48 @@ var current_section_index: int = 0
 var floor_count: int = 1
 
 
+func _ready() -> void:
+	# Keep the authored UI touch-transparent between interactive targets. Containers
+	# pass pointer events through; buttons and the custom slider own their hit areas.
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	_set_container_input_passthrough(self)
+	_connect_interaction("ContentMargin/PageLayout/HeaderRow/BackToConstruction", "pressed", "_on_back_pressed")
+	_connect_interaction("ContentMargin/PageLayout/WorksiteFooter/PreviousSectionButton", "pressed", "_on_previous_section_pressed")
+	_connect_interaction("ContentMargin/PageLayout/WorksiteFooter/NextSectionButton", "pressed", "_on_next_section_pressed")
+	_connect_interaction("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BuildingSectionContentHost/BuildingShapeSelector/PreviousBuildingShapeButton", "pressed", "_on_previous_building_shape_pressed")
+	_connect_interaction("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BuildingSectionContentHost/BuildingShapeSelector/NextBuildingShapeButton", "pressed", "_on_next_building_shape_pressed")
+	_connect_interaction("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/FloorCountContent/FloorCountLayout/FloorCountSelector/PreviousFloorButton", "pressed", "_on_previous_floor_pressed")
+	_connect_interaction("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/FloorCountContent/FloorCountLayout/FloorCountSelector/NextFloorButton", "pressed", "_on_next_floor_pressed")
+	_connect_interaction("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/FloorCountContent/FloorCountLayout/FloorCountSelector/FloorCountSlider", "value_changed", "_on_floor_slider_value_changed")
+	_connect_interaction("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BodyTypeContent/BodyTypeSelector/PreviousBodyTypeButton", "pressed", "_on_previous_body_type_pressed")
+	_connect_interaction("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BodyTypeContent/BodyTypeSelector/NextBodyTypeButton", "pressed", "_on_next_body_type_pressed")
+	_update_section_display()
+
+
+func _set_container_input_passthrough(node: Node) -> void:
+	for child in node.get_children():
+		if child is Button:
+			child.mouse_filter = Control.MOUSE_FILTER_STOP
+		elif child is BuildingFloorCustomSlider:
+			child.mouse_filter = Control.MOUSE_FILTER_STOP
+		elif child is Control:
+			child.mouse_filter = Control.MOUSE_FILTER_PASS
+		_set_container_input_passthrough(child)
+
+
+func _connect_interaction(node_path: NodePath, signal_name: String, method_name: String) -> void:
+	var target := get_node_or_null(node_path)
+	var callback := Callable(self, method_name)
+	if target == null:
+		push_error("[BuildingWorksite] Missing interaction node: " + str(node_path))
+		return
+	if not target.has_signal(signal_name):
+		push_error("[BuildingWorksite] Missing signal %s on %s" % [signal_name, str(node_path)])
+		return
+	if not target.is_connected(signal_name, callback):
+		target.connect(signal_name, callback)
+
 
 
 func _on_back_pressed() -> void:
