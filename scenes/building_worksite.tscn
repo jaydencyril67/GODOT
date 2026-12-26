@@ -269,6 +269,71 @@ theme_override_styles/hover = SubResource("BuildingWorksiteButtonHover")
 theme_override_styles/pressed = SubResource("BuildingWorksiteButtonPressed")
 theme_override_styles/focus = SubResource("BuildingWorksiteButtonNormal")
 
+[node name="FloorCountContent" type="Control" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion"]
+visible = false
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+mouse_filter = 1
+metadata/region_role = "number_of_floors_controls_host"
+
+[node name="FloorCountLayout" type="VBoxContainer" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/FloorCountContent"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -110.0
+offset_top = -150.0
+offset_right = 110.0
+offset_bottom = 150.0
+grow_horizontal = 2
+grow_vertical = 2
+alignment = 1
+theme_override_constants/separation = 12
+
+[node name="FloorCountValue" type="Label" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/FloorCountContent/FloorCountLayout"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.94902, 0.929412, 0.894118, 1)
+theme_override_font_sizes/font_size = 30
+text = "1"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="FloorCountSelector" type="HBoxContainer" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/FloorCountContent/FloorCountLayout"]
+custom_minimum_size = Vector2(220, 250)
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_constants/separation = 18
+alignment = 1
+
+[node name="PreviousFloorButton" type="Button" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/FloorCountContent/FloorCountLayout/FloorCountSelector"]
+custom_minimum_size = Vector2(54, 54)
+layout_mode = 2
+focus_mode = 0
+script = ExtResource("3_glass_arrow")
+points_right = false
+
+[node name="FloorCountSlider" type="VSlider" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/FloorCountContent/FloorCountLayout/FloorCountSelector"]
+custom_minimum_size = Vector2(42, 230)
+layout_mode = 2
+size_flags_vertical = 4
+min_value = 1.0
+max_value = 30.0
+step = 1.0
+value = 1.0
+tick_count = 30
+ticks_on_both_sides = true
+metadata/selection_range = "1_to_30"
+
+[node name="NextFloorButton" type="Button" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/FloorCountContent/FloorCountLayout/FloorCountSelector"]
+custom_minimum_size = Vector2(54, 54)
+layout_mode = 2
+focus_mode = 0
+script = ExtResource("3_glass_arrow")
+points_right = true
+
 [node name="WorksiteFooter" type="HBoxContainer" parent="BuildingWorksite/ContentMargin/PageLayout"]
 layout_mode = 2
 custom_minimum_size = Vector2(0, 58)
