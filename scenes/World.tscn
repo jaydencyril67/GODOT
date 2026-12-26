@@ -1,7 +1,7 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene load_steps=11 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/world.gd" id="1_world"]
-[ext_resource type="Texture2D" path="res://Textures/HDRI Environment/DaySkyHDRI069B_2K_HDR.exr" id="6_world_hdri"]
+[ext_resource type="Sky" path="res://Textures/HDRI Environment/DaySkyHDRI063B_2K.tres" id="6_world_sky"]
 [ext_resource type="PackedScene" path="res://scenes/world/world_plots.tscn" id="7_world_plots"]
 [ext_resource type="PackedScene" path="res://scenes/world/world_asphalt_road_network.tscn" id="8_world_asphalt"]
 [ext_resource type="Script" path="res://scripts/world/world_phone.gd" id="9_world_phone"]
@@ -11,19 +11,9 @@
 [sub_resource type="BoxShape3D" id="WorldFloorCollision"]
 size = Vector3(707.1067811865476, 0.5, 707.1067811865476)
 
-[sub_resource type="PanoramaSkyMaterial" id="WorldHDRIMaterial"]
-panorama = ExtResource("6_world_hdri")
-energy_multiplier = 1.10
-filter = true
-
-[sub_resource type="Sky" id="WorldSkyResource"]
-sky_material = SubResource("WorldHDRIMaterial")
-radiance_size = 2
-process_mode = 2
-
 [sub_resource type="Environment" id="WorldEnvironmentResource"]
 background_mode = 2
-sky = SubResource("WorldSkyResource")
+sky = ExtResource("6_world_sky")
 ambient_light_source = 3
 ambient_light_energy = 1.35
 ambient_light_sky_contribution = 1.0
