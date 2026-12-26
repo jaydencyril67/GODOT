@@ -95,8 +95,6 @@ RULES: dict[str, tuple[str, ...]] = {
         "scripts/project_dashboard.gd",
         "scenes/project_dashboard.tscn",
         "scripts/tests/project_dashboard_smoke.gd",
-        "scenes/building_worksite.tscn",
-        "scripts/world/building_worksite.gd",
         "scripts/ui/digitalworld_confirm_modal.gd",
         "scripts/world/ground_construction_manager.gd",
     ),
@@ -343,16 +341,6 @@ RULES: dict[str, tuple[str, ...]] = {
     "api-client-session-smoke": (
         "scripts/network/api_client.gd",
         "scripts/tests/api_client_session_smoke.gd",
-    ),
-    "construction-skeleton-engine-smoke": (
-        "scripts/world/construction_skeleton_engine.gd",
-        "scripts/world/construction_skeleton_worker_profiles.gd",
-        "scripts/tests/construction_skeleton_engine_smoke.gd",
-        "scripts/world/fence_worker_actor.gd",
-        "scripts/realistic_human_character.gd",
-        "scenes/realistic_human_character.tscn",
-        "scripts/world/worker_human_motion_layer.gd",
-        "assets/characters/Security.glb",
     ),
     "worker-character-assets-animation-smoke": (
                 "scripts/world/worker_human_motion_layer.gd",
@@ -696,18 +684,9 @@ def run_self_tests() -> None:
             set(ALL_TEST_JOBS),
         ),
         (
-            ["scripts/world/construction_skeleton_engine.gd"],
-            {"construction-skeleton-engine-smoke"},
-        ),
-        (
             ["scripts/digitalworld_game.gd"],
             set(ALL_TEST_JOBS),
         ),
-        (
-            ["scripts/tests/construction_skeleton_engine_smoke.gd"],
-            {"construction-skeleton-engine-smoke"},
-        ),
-
         (
             ["scripts/tests/construction_worksite_smoke.gd"],
             {"construction-worksite-layout-smoke"},
