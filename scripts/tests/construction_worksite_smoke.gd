@@ -138,6 +138,18 @@ func _run_test() -> void:
 		_fail("The phone Project app must request the Create page, not launch a worksite directly.")
 		return
 		return
+	# The Project icon appears before the phone UI builder finishes its later batches.
+	# Keep the world alive until the asynchronous builder has completed so the test
+	# does not free its script owner while a process_frame await is still pending.
+	var phone_ui_ready := false
+	for frame_index in range(120):
+		if phone_controller.get_meta("phone_ui_build_complete", false):
+			phone_ui_ready = true
+			break
+		await process_frame
+	if not phone_ui_ready:
+		_fail("World phone UI did not finish its batched construction before teardown.")
+		return
 
 	var building_scene := load("res://scenes/building_worksite.tscn") as PackedScene
 	if building_scene == null:
