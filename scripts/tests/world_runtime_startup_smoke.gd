@@ -3,6 +3,7 @@ extends SceneTree
 const WORLD_SCENE := "res://scenes/World.tscn"
 const WORLD_SKY_RESOURCE := "res://Textures/HDRI Environment/DaySkyHDRI055B_2K.tres"
 const WORLD_SKY_PANORAMA := "res://Textures/HDRI Environment/DaySkyHDRI055B_2K_HDR.exr"
+const WORLD_SKY_IMPORT := "res://Textures/HDRI Environment/DaySkyHDRI055B_2K_HDR.exr.import"
 const GRASS_COLOR := "res://Textures/Grass/Basecolor.jpg"
 const ASPHALT_COLOR := "res://Textures/Asphalt/Color.jpg"
 const CONCRETE_COLOR := "res://Textures/Concrete/Albedo.jpg"
@@ -80,48 +81,49 @@ func _run_smoke_test() -> void:
 	if sky.environment.background_mode != Environment.BG_SKY or sky.environment.sky == null:
 		_fail("World HDRI sky background is not configured.")
 		return
-	var sky_material := sky.environment.sky.sky_material as ShaderMaterial
-	if sky_material == null or sky_material.shader == null:
-		_fail("World sky is not using the authored shadow-balanced HDRI shader.")
+	var sky_material := sky.environment.sky.sky_material as PanoramaSkyMaterial
+	if sky_material == null:
+		_fail("World sky must use Godot's native PanoramaSkyMaterial without a brightness-lifting shader.")
 		return
-	var panorama_texture := sky_material.get_shader_parameter("panorama") as Texture2D
+	var panorama_texture := sky_material.panorama
 	if panorama_texture == null:
-		_fail("World daylight shader is missing its uploaded HDRI panorama texture.")
+		_fail("World panorama material is missing its uploaded HDRI texture.")
 		return
 	if sky.environment.sky.resource_path != WORLD_SKY_RESOURCE:
 		_fail("World sky is not using the uploaded DaySkyHDRI055B Sky resource.")
 		return
 	if panorama_texture.resource_path != WORLD_SKY_PANORAMA:
-		_fail("World sky shader is not loading the matching DaySkyHDRI055B 2K HDR panorama.")
+		_fail("World panorama material is not loading the matching DaySkyHDRI055B 2K HDR panorama.")
 		return
-	if not is_equal_approx(float(sky_material.get_shader_parameter("energy_multiplier")), 1.5):
-		_fail("World DaySkyHDRI055B panorama must preserve its tuned daylight energy.")
+	if not is_equal_approx(sky_material.energy_multiplier, 1.0):
+		_fail("World panorama must use its neutral source exposure rather than an added sky multiplier.")
 		return
-	if float(sky_material.get_shader_parameter("shadow_gamma")) < 0.65 or float(sky_material.get_shader_parameter("shadow_gamma")) > 0.72:
-		_fail("World HDRI shader must retain its shadow-lifting gamma configuration.")
+	var sky_import_settings := FileAccess.get_file_as_string(WORLD_SKY_IMPORT)
+	if not sky_import_settings.contains("process/hdr_clamp_exposure=true"):
+		_fail("World HDRI import must clamp extreme HDR peaks to prevent reflection sparkles.")
 		return
-	if float(sky_material.get_shader_parameter("shadow_lift_end")) < 0.10:
-		_fail("World HDRI shader must lift dark panorama regions to avoid night-like views.")
+	if not sky_import_settings.contains("process/hdr_as_srgb=false"):
+		_fail("World HDRI must retain linear HDR color data during import.")
 		return
-	if sky.environment.ambient_light_source != Environment.AMBIENT_SOURCE_SKY:
-		_fail("World ambient lighting is not sourced from the HDRI sky.")
+	if sky.environment.ambient_light_source != Environment.AMBIENT_SOURCE_COLOR:
+		_fail("World ambient fill must be independent of the HDRI radiance.")
 		return
-	if sky.environment.ambient_light_energy < 1.0 or sky.environment.ambient_light_sky_contribution < 0.15 or sky.environment.ambient_light_sky_contribution > 0.35:
-		_fail("World daylight must combine HDRI sky illumination with a separate neutral ambient fill.")
+	if sky.environment.ambient_light_sky_contribution > 0.01 or sky.environment.ambient_light_energy < 0.9 or sky.environment.ambient_light_energy > 1.1:
+		_fail("World must use a controlled neutral ambient fill without sampling the HDRI for scene illumination.")
 		return
 	var ambient_fill := sky.environment.ambient_light_color
-	if ambient_fill.r < 0.85 or ambient_fill.g < 0.85 or ambient_fill.b < 0.95:
-		_fail("World neutral ambient fill must keep shaded grass and plot details readable.")
+	if ambient_fill.r < 0.84 or ambient_fill.g < 0.88 or ambient_fill.b < 0.94:
+		_fail("World soft neutral daylight fill must keep shaded grass and plot details readable.")
 		return
-	if sky.environment.background_energy_multiplier < 0.85 or sky.environment.background_energy_multiplier > 0.98:
-		_fail("World sky background brightness must be balanced independently of HDRI-based scene illumination.")
+	if sky.environment.background_energy_multiplier < 0.98 or sky.environment.background_energy_multiplier > 1.02:
+		_fail("World sky background must retain its neutral source brightness independently of scene illumination.")
 		return
 	if sky.environment.reflected_light_source != Environment.REFLECTION_SOURCE_DISABLED:
 		_fail("World must not use real-time environment reflections.")
 		return
 	var sunlight := _world.get_node_or_null("Sunlight") as DirectionalLight3D
-	if sunlight == null or sunlight.light_energy < 0.9 or sunlight.light_indirect_energy < 0.85 or sunlight.shadow_enabled:
-		_fail("World must provide direct and indirect daytime sunlight while keeping real-time shadows disabled for mobile performance.")
+	if sunlight == null or sunlight.light_energy < 0.7 or sunlight.light_energy > 0.78 or sunlight.light_indirect_energy < 0.75 or sunlight.light_indirect_energy > 0.85 or sunlight.light_specular < 0.3 or sunlight.light_specular > 0.4 or sunlight.shadow_enabled:
+		_fail("World sunlight must keep moderate diffuse energy, restrained specular highlights and mobile-friendly disabled shadows.")
 		return
 	if sky.environment.sky.radiance_size != Sky.RADIANCE_SIZE_128 or sky.environment.sky.process_mode != Sky.PROCESS_MODE_INCREMENTAL:
 		_fail("World HDRI radiance settings are not using the mobile-friendly incremental 128px configuration.")
