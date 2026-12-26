@@ -692,10 +692,10 @@ func _assert_gate_pillar_setup(gate: Node3D, assembly_path: String, left_visual_
 
 func _assert_fence_gate_support_ownership() -> bool:
 	var cases := [
-		{"scene": "res://scenes/world/world_plot_fence_geometry.tscn", "nodes": ["NorthPosts", "NorthPostCaps", "SouthPosts", "SouthPostCaps"], "count": 22, "brick": false},
-		{"scene": "res://scenes/world/world_plot_metal_fence_geometry.tscn", "nodes": ["NorthPosts", "NorthPostCaps", "SouthPosts", "SouthPostCaps"], "count": 22, "brick": false},
-		{"scene": "res://scenes/world/world_plot_glass_fence_geometry.tscn", "nodes": ["NorthSupportPosts", "SouthSupportPosts"], "count": 22, "brick": false},
-		{"scene": "res://scenes/world/brick_fence_step_1.tscn", "nodes": ["FenceGeometry/NorthPilaster", "FenceGeometry/NorthPilasterCap", "FenceGeometry/SouthPilaster", "FenceGeometry/SouthPilasterCap"], "count": 14, "brick": true}
+		{"scene": "res://scenes/world/world_plot_fence_geometry.tscn", "nodes": ["NorthPosts", "NorthPostCaps", "SouthPosts", "SouthPostCaps"], "count": 22, "brick": false, "clearance": ["NorthBoardsNear", "NorthBoardsFar", "NorthRails", "NorthTopCaps", "SouthBoardsNear", "SouthBoardsFar", "SouthRails", "SouthTopCaps"]},
+		{"scene": "res://scenes/world/world_plot_metal_fence_geometry.tscn", "nodes": ["NorthPosts", "NorthPostCaps", "SouthPosts", "SouthPostCaps"], "count": 22, "brick": false, "clearance": ["NorthBoardsNear", "NorthBoardsFar", "NorthRails", "SouthBoardsNear", "SouthBoardsFar", "SouthRails"]},
+		{"scene": "res://scenes/world/world_plot_glass_fence_geometry.tscn", "nodes": ["NorthSupportPosts", "SouthSupportPosts"], "count": 22, "brick": false, "clearance": ["NorthGlassPanels", "SouthGlassPanels", "NorthPanelClamps", "SouthPanelClamps", "ConcretePavement"]},
+		{"scene": "res://scenes/world/brick_fence_step_1.tscn", "nodes": ["FenceGeometry/NorthPilaster", "FenceGeometry/NorthPilasterCap", "FenceGeometry/SouthPilaster", "FenceGeometry/SouthPilasterCap"], "count": 14, "brick": true, "clearance": ["FenceGeometry/WallPanels/NorthWallLeft", "FenceGeometry/WallPanels/NorthWallRight", "FenceGeometry/WallPanels/SouthWallLeft", "FenceGeometry/WallPanels/SouthWallRight", "FenceGeometry/BeltCourse/NorthBeltLeft", "FenceGeometry/BeltCourse/NorthBeltRight", "FenceGeometry/BeltCourse/SouthBeltLeft", "FenceGeometry/BeltCourse/SouthBeltRight", "FenceGeometry/Coping/NorthCopingLeft", "FenceGeometry/Coping/NorthCopingRight", "FenceGeometry/Coping/SouthCopingLeft", "FenceGeometry/Coping/SouthCopingRight"]}
 	]
 	for test_case in cases:
 		var scene_path := str(test_case["scene"])
@@ -706,6 +706,19 @@ func _assert_fence_gate_support_ownership() -> bool:
 			return false
 		root.add_child(fence)
 		await process_frame
+		if not is_equal_approx(float(fence.get_meta("gate_pillar_clearance_metres", -1.0)), 0.05):
+			_fail("Every fence finish must declare the shared 0.05 m gate-pillar clearance: " + scene_path)
+			return false
+		for clearance_path in test_case["clearance"]:
+			if not _assert_gate_pillar_visual_clearance(fence, str(clearance_path), scene_path):
+				return false
+		var fence_physics := fence.get_node_or_null("FencePhysics") as StaticBody3D
+		for collision_name in ["North_Left_Collision", "North_Right_Collision", "South_Left_Collision", "South_Right_Collision"]:
+			var fence_collision := fence_physics.get_node_or_null(collision_name) as CollisionShape3D if fence_physics != null else null
+			var collision_box := fence_collision.shape as BoxShape3D if fence_collision != null else null
+			if collision_box == null or absf(fence_collision.position.x) - collision_box.size.x * 0.5 < 4.39:
+				_fail("Fence collision must stop outside the complete gate-pillar footprint: " + scene_path + " / " + collision_name)
+				return false
 		for node_path in test_case["nodes"]:
 			var batch := fence.get_node_or_null(str(node_path)) as MultiMeshInstance3D
 			var expected_count := int(test_case["count"])
@@ -729,3 +742,40 @@ func _assert_fence_gate_support_ownership() -> bool:
 		fence.queue_free()
 		await process_frame
 	return true
+
+
+
+func _assert_gate_pillar_visual_clearance(fence: Node3D, node_path: String, scene_path: String) -> bool:
+	var node := fence.get_node_or_null(node_path)
+	if node is MultiMeshInstance3D:
+		var batch := node as MultiMeshInstance3D
+		var box := batch.multimesh.mesh as BoxMesh if batch.multimesh != null and batch.multimesh.mesh != null else null
+		if box == null:
+			_fail("Gate-end fence batches must use measurable authored box geometry: " + scene_path + " / " + node_path)
+			return false
+		var buffer: PackedFloat32Array = batch.multimesh.buffer
+		for instance_index in range(batch.multimesh.instance_count):
+			var offset := instance_index * 12
+			var x := buffer[offset + 3]
+			var z := buffer[offset + 11]
+			if absf(absf(z) - 55.11) > 0.35:
+				continue
+			var x_axis := Vector3(buffer[offset], buffer[offset + 4], buffer[offset + 8])
+			var half_width := x_axis.length() * box.size.x * 0.5
+			if absf(x) - half_width < 4.39:
+				_fail("Fence visual geometry overlaps its gate-owned pillar: " + scene_path + " / " + node_path)
+				return false
+		return true
+	if node is MeshInstance3D:
+		var mesh_node := node as MeshInstance3D
+		var box := mesh_node.mesh as BoxMesh if mesh_node.mesh != null else null
+		if box == null:
+			_fail("Brick gate-end runs must use authored box meshes: " + scene_path + " / " + node_path)
+			return false
+		var inner_edge := absf(mesh_node.position.x) - box.size.x * absf(mesh_node.scale.x) * 0.5
+		if inner_edge < 4.39:
+			_fail("Brick wall, belt or coping overlaps its gate-owned pillar: " + scene_path + " / " + node_path)
+			return false
+		return true
+	_fail("A gate-end clearance node is missing: " + scene_path + " / " + node_path)
+	return false
