@@ -168,10 +168,14 @@ func _run_test() -> void:
 	var floor_value := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/FloorCountContent/FloorCountLayout/FloorCountValue") as Label
 	var floor_previous := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/FloorCountContent/FloorCountLayout/FloorCountSelector/PreviousFloorButton") as Button
 	var floor_next := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/FloorCountContent/FloorCountLayout/FloorCountSelector/NextFloorButton") as Button
+	var body_type_host := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BodyTypeContent") as Control
+	var body_type_label := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BodyTypeContent/BodyTypeSelector/BodyTypeHeading") as Label
+	var body_type_previous := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BodyTypeContent/BodyTypeSelector/PreviousBodyTypeButton") as Button
+	var body_type_next := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BodyTypeContent/BodyTypeSelector/NextBodyTypeButton") as Button
 	if building_header == null or building_header.text != "BUILDING WORKSITE" or building_back == null or preview_region == null or controls_region == null or footer_region == null or building_previous == null or building_next == null:
 		_fail("Building Worksite must retain the Plot Worksite shell structure and header/back navigation.")
 		return
-	if preview_region.get_child_count() != 0 or controls_region.get_child_count() != 3 or footer_region.get_child_count() != 3 or building_page.find_children("*", "Button", true, false).size() != 7:
+	if preview_region.get_child_count() != 0 or controls_region.get_child_count() != 4 or footer_region.get_child_count() != 3 or building_page.find_children("*", "Button", true, false).size() != 9:
 		_fail("Building Worksite must keep the preview empty and author its section controls plus the three shell navigation buttons.")
 		return
 	if section_heading == null or section_heading.text != "BUILDING SHAPE" or shape_selector == null or shape_label == null or shape_label.text != "SQUARED" or shape_previous == null or shape_next == null:
@@ -184,7 +188,7 @@ func _run_test() -> void:
 	if not building_previous.get_script() is Script or not building_next.get_script() is Script or building_previous.get("points_right") != false or building_next.get("points_right") != true:
 		_fail("Building Worksite footer buttons must use the shared circular glass-arrow design with correct left/right directions.")
 		return
-	if floor_host == null or floor_host.visible or floor_slider == null or floor_value == null or floor_previous == null or floor_next == null:
+	if floor_host == null or floor_host.visible or floor_slider == null or floor_value == null or floor_previous == null or floor_next == null or body_type_host == null or body_type_host.visible or body_type_label == null or body_type_label.text != "CONVENTIONAL" or body_type_previous == null or body_type_next == null:
 		_fail("Number of Floors must be authored as a second hidden section with a vertical slider and left/right step buttons.")
 		return
 	if floor_slider.min_value != 1.0 or floor_slider.max_value != 30.0 or floor_slider.step != 1.0 or floor_slider.value != 1.0:
@@ -192,6 +196,9 @@ func _run_test() -> void:
 		return
 	if floor_previous.get_script() == null or floor_next.get_script() == null or floor_previous.get("points_right") != false or floor_next.get("points_right") != true:
 		_fail("Floor count step buttons must use the shared glass-arrow buttons on the left and right of the slider.")
+		return
+	if body_type_previous.get_script() == null or body_type_next.get_script() == null or body_type_previous.get("points_right") != false or body_type_next.get("points_right") != true:
+		_fail("Body Type choices must use the shared left/right glass arrow controls.")
 		return
 	var building_back_requested := [false]
 	var building_previous_requested := [false]
@@ -239,6 +246,22 @@ func _run_test() -> void:
 	floor_previous.pressed.emit()
 	if floor_slider.value != 1.0:
 		_fail("Floor count must not go below 1.")
+		return
+	building_next.pressed.emit()
+	if section_heading.text != "BODY TYPE" or not body_type_host.visible or floor_host.visible:
+		_fail("Bottom-right navigation must reveal Body Type as section 03 and hide Number of Floors.")
+		return
+	body_type_next.pressed.emit()
+	if body_type_label.text != "SKYSCRAPER":
+		_fail("Body Type next arrow must switch Conventional to Skyscraper.")
+		return
+	body_type_previous.pressed.emit()
+	if body_type_label.text != "CONVENTIONAL":
+		_fail("Body Type previous arrow must switch Skyscraper to Conventional.")
+		return
+	building_previous.pressed.emit()
+	if section_heading.text != "NUMBER OF FLOORS" or not floor_host.visible:
+		_fail("Bottom-left navigation must return from Body Type to Number of Floors.")
 		return
 	building_previous.pressed.emit()
 	if section_heading.text != "BUILDING SHAPE" or not building_page.get_node("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BuildingSectionContentHost").visible:
