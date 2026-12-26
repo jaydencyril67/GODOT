@@ -103,7 +103,6 @@ func _run_smoke_test() -> void:
 	if sky.environment.background_energy_multiplier < 0.85 or sky.environment.background_energy_multiplier > 0.98:
 		_fail("World sky background brightness must be balanced independently of HDRI-based scene illumination.")
 		return
-		return
 	if sky.environment.reflected_light_source != Environment.REFLECTION_SOURCE_DISABLED:
 		_fail("World must not use real-time environment reflections.")
 		return
