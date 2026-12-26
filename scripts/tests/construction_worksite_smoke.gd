@@ -38,6 +38,9 @@ func _run_test() -> void:
 	if grid == null or grid.columns != 1 or grid.get_child_count() != 3:
 		_fail("The worksite page must contain the retained Plot, Explore and Market cards in one column.")
 		return
+	if grid.get_node_or_null("BuildingCard") != null:
+		_fail("The retired Building Worksite card must not remain in Construction Worksite.")
+		return
 
 	var expected := [
 		{"node": "PlotCard", "title": "PLOT", "signal": "PLOT", "active": true},
