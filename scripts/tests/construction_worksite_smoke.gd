@@ -190,6 +190,16 @@ func _run_test() -> void:
 	if preview_region.get_child_count() != 0 or controls_region.get_child_count() != 4 or footer_region.get_child_count() != 3 or building_page.find_children("*", "Button", true, false).size() != 9:
 		_fail("Building Worksite must keep the preview empty and author its section controls plus the three shell navigation buttons.")
 		return
+	for building_button in building_page.find_children("*", "Button", true, false):
+		if building_button.mouse_filter != Control.MOUSE_FILTER_STOP:
+			_fail("Every Building Worksite button must own a touch hit area.")
+			return
+	if floor_slider.mouse_filter != Control.MOUSE_FILTER_STOP:
+		_fail("The custom floor slider must receive direct touch and drag input.")
+		return
+	if controls_region.mouse_filter != Control.MOUSE_FILTER_PASS:
+		_fail("Building Worksite control containers must pass input through to their buttons.")
+		return
 	if section_heading == null or section_heading.text != "BUILDING SHAPE" or shape_selector == null or shape_label == null or shape_label.text != "SQUARED" or shape_previous == null or shape_next == null:
 		_fail("Building Shape section must expose Squared/Circular choices without a dummy Select button.")
 		return
