@@ -398,3 +398,13 @@ points_right = true
 metadata/navigation_role = "next_section"
 
 [connection signal="pressed" from="BuildingWorksite/ContentMargin/PageLayout/HeaderRow/BackToConstruction" to="BuildingWorksite" method="_on_back_pressed"]
+
+[connection signal="pressed" from="BuildingWorksite/ContentMargin/PageLayout/WorksiteFooter/PreviousSectionButton" to="BuildingWorksite" method="_on_previous_section_pressed"]
+[connection signal="pressed" from="BuildingWorksite/ContentMargin/PageLayout/WorksiteFooter/NextSectionButton" to="BuildingWorksite" method="_on_next_section_pressed"]
+[connection signal="pressed" from="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/FloorCountContent/FloorCountLayout/FloorCountSelector/PreviousFloorButton" to="BuildingWorksite" method="_on_previous_floor_pressed"]
+[connection signal="pressed" from="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/FloorCountContent/FloorCountLayout/FloorCountSelector/NextFloorButton" to="BuildingWorksite" method="_on_next_floor_pressed"]
+[connection signal="value_changed" from="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/FloorCountContent/FloorCountLayout/FloorCountSelector/FloorCountSlider" to="BuildingWorksite" method="_on_floor_slider_value_changed"]
+[connection signal="pressed" from="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BuildingSectionContentHost/BuildingShapeSelector/PreviousBuildingShapeButton" to="BuildingWorksite" method="_on_previous_building_shape_pressed"]
+[connection signal="pressed" from="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BuildingSectionContentHost/BuildingShapeSelector/NextBuildingShapeButton" to="BuildingWorksite" method="_on_next_building_shape_pressed"]
+[connection signal="pressed" from="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BodyTypeContent/BodyTypeSelector/PreviousBodyTypeButton" to="BuildingWorksite" method="_on_previous_body_type_pressed"]
+[connection signal="pressed" from="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BodyTypeContent/BodyTypeSelector/NextBodyTypeButton" to="BuildingWorksite" method="_on_next_body_type_pressed"]
