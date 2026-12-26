@@ -14,7 +14,7 @@ func _ready() -> void:
 	set_meta("standard_worksite_shell", true)
 	set_meta("worksite_domain", "building")
 	set_meta("worksite_layout", "phone_creation_split_preview_controls")
-	set_meta("worksite_stage", "empty_shell")
+	set_meta("worksite_stage", "building_worksite_sections")
 	$ContentMargin/PageLayout/HeaderRow/BackToConstruction.pressed.connect(_on_back_pressed)
 	$ContentMargin/PageLayout/WorksiteFooter/PreviousSectionButton.pressed.connect(_on_previous_section_pressed)
 	$ContentMargin/PageLayout/WorksiteFooter/NextSectionButton.pressed.connect(_on_next_section_pressed)
