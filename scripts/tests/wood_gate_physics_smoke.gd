@@ -250,7 +250,7 @@ func _run() -> void:
 			return
 		var leaf_collision := leaf.get_node_or_null("LeafCollision") as CollisionShape3D
 		var leaf_box := leaf_collision.shape as BoxShape3D if leaf_collision != null else null
-		if leaf_box == null or leaf_box.size != Vector3(3.82, 1.86, 0.30):
+		if leaf_box == null or leaf_box.size != Vector3(3.82, 1.86, 0.42):
 			_fail("Each Standard gate leaf must retain the same fitted collision envelope as the Wood gate.")
 			return
 		var bars := leaf.get_node_or_null("VerticalIronBars") as MultiMeshInstance3D
@@ -419,7 +419,7 @@ func _run() -> void:
 	var premium_inner_design := premium_panel.get_node_or_null("RightDesignSection") as Node3D
 	var premium_mirrored_detail := premium_inner_design.get_node_or_null("CentralInsetFace") as MeshInstance3D if premium_inner_design != null else null
 	if premium_street_inset == null or premium_panel.to_global(premium_street_inset.position).z >= -0.05 or premium_street_detail == null or premium_panel.to_global(premium_street_detail.position).z >= -0.05 or premium_mirrored_detail == null or premium_inner_design.to_global(premium_mirrored_detail.position).z <= 0.05:
-		_fail("Both mirrored Premium panel design sections must present their finished faces toward the street.")
+		_fail("Premium front and back must each have a finished outward-facing design surface.")
 		return
 
 	var premium_panel_collision := premium_panel.get_node_or_null("PanelCollision") as CollisionShape3D

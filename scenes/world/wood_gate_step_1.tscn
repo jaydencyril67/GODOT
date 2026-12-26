@@ -49,7 +49,7 @@ metadata/gate_opening_width_metres = 7.639228
 metadata/gate_default_closed = true
 metadata/gate_interaction_mode = "camera_aimed_within_2_8m"
 metadata/gate_leaf_count = 2
-metadata/gate_visual_design = "20_vertical_boards_three_cross_rails_two_stiles_one_diagonal_wood_brace_per_leaf"
+metadata/gate_visual_design = "20_vertical_boards_three_cross_rails_two_stiles_and_matching_diagonal_braces_on_both_faces"
 metadata/gate_double_sided = true
 metadata/gate_hardware = "none_all_wooden"
 
