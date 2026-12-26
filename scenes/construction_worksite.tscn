@@ -511,7 +511,7 @@ layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
 custom_minimum_size = Vector2(0, 130)
-theme_override_styles/panel = SubResource("BuildingCard")
+theme_override_styles/panel = SubResource("BuildingCardStyle")
 
 [node name="CardContent" type="VBoxContainer" parent="ConstructionWorksite/ContentMargin/PageLayout/WorksiteGrid/BuildingCard"]
 layout_mode = 2
@@ -574,7 +574,7 @@ disabled = true
 custom_minimum_size = Vector2(0, 54)
 size_flags_horizontal = 3
 focus_mode = 0
-text = "EXPLORE"
+text = "BUILDING"
 theme_override_font_sizes/font_size = 17
 theme_override_colors/font_color = Color(0.96, 0.99, 1.0, 1.0)
 theme_override_colors/font_hover_color = Color(1.0, 1.0, 1.0, 1.0)
