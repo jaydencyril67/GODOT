@@ -35,15 +35,12 @@ func _run_test() -> void:
 	if primary_button == null or back_button.get_theme_stylebox("normal") != primary_button.get_theme_stylebox("normal") or back_button.get_theme_stylebox("hover") != primary_button.get_theme_stylebox("hover") or back_button.get_theme_stylebox("pressed") != primary_button.get_theme_stylebox("pressed"):
 		_fail("Back to World must use the same normal, hover and pressed button design as the worksite actions.")
 		return
-	if grid == null or grid.columns != 1 or grid.get_child_count() != 3:
-		_fail("The worksite page must contain the retained Plot, Explore and Market cards in one column.")
+	if grid == null or grid.columns != 1 or grid.get_child_count() != 4:
+		_fail("The worksite page must contain Plot plus the dormant Building, Explore and Market cards in one column.")
 		return
-	if grid.get_node_or_null("BuildingCard") != null:
-		_fail("The retired Building Worksite card must not remain in Construction Worksite.")
-		return
-
 	var expected := [
 		{"node": "PlotCard", "title": "PLOT", "signal": "PLOT", "active": true},
+		{"node": "BuildingCard", "title": "BUILDING", "signal": "", "active": false},
 		{"node": "ExploreCard", "title": "EXPLORE", "signal": "", "active": false},
 		{"node": "MarketCard", "title": "MARKET", "signal": "", "active": false}
 	]
@@ -58,8 +55,8 @@ func _run_test() -> void:
 		if title == null or title.text != entry.title or action == null:
 			_fail("Each card must have its title, description layout and Open Worksite button.")
 			return
-		if card.size.x < 300.0 or card.size.y < 200.0:
-			_fail("The three retained cards must expand evenly across the landscape display.")
+		if card.size.x < 300.0 or card.size.y < 130.0:
+			_fail("All four cards must retain a usable, evenly expanding landscape layout.")
 			return
 		if card.get_theme_stylebox("panel") == null:
 			_fail("Each card must retain its individual authored card color.")
@@ -101,7 +98,7 @@ func _run_test() -> void:
 		_fail("The page background must remain dark grey.")
 		return
 	if page.get_node_or_null("ContentMargin/PageLayout/WorksiteScroll") != null:
-		_fail("The three-card grid must not retain the old horizontal scroller.")
+		_fail("The four-card grid must not retain the old horizontal scroller.")
 		return
 
 	var back_requested := [false]
