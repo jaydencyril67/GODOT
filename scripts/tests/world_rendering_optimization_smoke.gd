@@ -447,7 +447,8 @@ func _run() -> void:
 	if metal_batches.size() != 20 or int(metal_perimeter.get_meta("render_batch_count", 0)) != 20 or bool(metal_perimeter.get_meta("textureless", true)) or not bool(metal_perimeter.get_meta("textures_applied", false)) or str(metal_perimeter.get_meta("material", "")) != METAL_FENCE_MATERIAL or metal_physics == null or metal_physics.collision_layer != 0 or metal_physics.collision_mask != 0 or metal_collisions.size() != 6:
 		_fail("The optimized Metal perimeter must keep 20 side/LOD batches, textured material and six inactive collision segments.")
 		return
-	if int(metal_perimeter.get_meta("near_board_instance_count", 0)) != 2384 or int(metal_perimeter.get_meta("far_board_instance_count", 0)) != 794 or not is_equal_approx(float(metal_perimeter.get_meta("gate_pillar_clearance_metres", -1.0)), 0.05):
+	var metal_notes := metal_perimeter.get_node_or_null("DesignNotes") as Node3D
+	if metal_notes == null or int(metal_notes.get_meta("near_board_instance_count", 0)) != 2384 or int(metal_notes.get_meta("far_board_instance_count", 0)) != 794 or not is_equal_approx(float(metal_perimeter.get_meta("gate_pillar_clearance_metres", -1.0)), 0.05):
 		_fail("The optimized Metal perimeter must report its trimmed LOD totals and 0.05 m gate-pillar clearance.")
 		return
 	var expected_metal_batches := {
@@ -505,7 +506,7 @@ func _run() -> void:
 		if collision_shape == null or collision_shape.shape == null or not (collision_shape.shape is BoxShape3D):
 			_fail("Every fence physics segment must use a valid box collision shape.")
 			return
-	if int(perimeter_instance.get_meta("near_board_instance_count", 0)) != 2384 or int(perimeter_instance.get_meta("far_board_instance_count", 0)) != 794 or not is_equal_approx(float(perimeter_instance.get_meta("gate_pillar_clearance_metres", -1.0)), 0.05):
+	if perimeter_notes == null or int(perimeter_notes.get_meta("near_board_instance_count", 0)) != 2384 or int(perimeter_notes.get_meta("far_board_instance_count", 0)) != 794 or not is_equal_approx(float(perimeter_instance.get_meta("gate_pillar_clearance_metres", -1.0)), 0.05):
 		_fail("The World Wood perimeter must report its trimmed LOD totals and 0.05 m gate-pillar clearance.")
 		return
 	var expected_batches := {
