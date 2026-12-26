@@ -306,6 +306,7 @@ func _build_phone_screen_ui_batched(root: Control) -> void:
 	_add_phone_feature_page("MediaAppScreen", "Media", "Company media and campaigns", "MediaBackToHomeButton", "Media tools will appear here.")
 	_add_phone_feature_page("StatisticsAppScreen", "Statistics", "Company performance overview", "StatisticsBackToHomeButton", "Company statistics will appear here.")
 	await get_tree().process_frame
+	set_meta("phone_ui_build_complete", true)
 
 
 func _add_phone_feature_page(page_name: String, title_text: String, description_text: String, back_button_name: String, message: String) -> void:
