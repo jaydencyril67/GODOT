@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://d0xwmi40cibqf"
-path.etc2="res://.godot/imported/1Ao4.jpg-906f4f34c17ee83adb16964fd97fe746.etc2.ctex"
+path.etc2="res://.godot/imported/1Ao4.jpg-92d0d083800766f75c24263b3dee044f.etc2.ctex"
 metadata={
 "imported_formats": ["etc2_astc"],
 "vram_texture": true
@@ -12,7 +12,7 @@ metadata={
 [deps]
 
 source_file="res://Textures/Wood/1Ao4.jpg"
-dest_files=["res://.godot/imported/1Ao4.jpg-906f4f34c17ee83adb16964fd97fe746.etc2.ctex"]
+dest_files=["res://.godot/imported/1Ao4.jpg-92d0d083800766f75c24263b3dee044f.etc2.ctex"]
 
 [params]
 

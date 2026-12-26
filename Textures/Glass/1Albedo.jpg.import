@@ -2,20 +2,21 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://wolhgtlqklrk"
-path="res://.godot/imported/DaySkyHDRI069B_2K_HDR.exr-7a8833e21fbda16fb514137dc5b9d08c.ctex"
+uid="uid://dco7bgtud0ese"
+path.etc2="res://.godot/imported/1Albedo.jpg-2b9b88c1d264d3f1c7a7e2c3396e49ab.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
-source_file="res://Textures/HDRI Environment/DaySkyHDRI069B_2K_HDR.exr"
-dest_files=["res://.godot/imported/DaySkyHDRI069B_2K_HDR.exr-7a8833e21fbda16fb514137dc5b9d08c.ctex"]
+source_file="res://Textures/Glass/1Albedo.jpg"
+dest_files=["res://.godot/imported/1Albedo.jpg-2b9b88c1d264d3f1c7a7e2c3396e49ab.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
@@ -24,7 +25,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 mipmaps/preserve_alpha_test_coverage=false
 mipmaps/alpha_test_threshold=0.5
@@ -40,4 +41,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0
