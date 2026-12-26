@@ -1,8 +1,9 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/building_worksite.gd" id="1_building_worksite"]
 [ext_resource type="FontFile" path="res://assets/fonts/STIXTwoText[wght].ttf" id="2_stix_font"]
 [ext_resource type="Script" path="res://scripts/phone_worksite_glass_arrow_button.gd" id="3_glass_arrow"]
+[ext_resource type="Script" path="res://scripts/plot_worksite_glass_panel_button.gd" id="4_glass_panel"]
 
 [sub_resource type="FontVariation" id="BuildingWorksiteFont"]
 base_font = ExtResource("2_stix_font")
@@ -84,7 +85,7 @@ metadata/standard_worksite_shell = true
 metadata/worksite_domain = "building"
 metadata/worksite_layout = "phone_creation_split_preview_controls"
 metadata/scene_authored = true
-metadata/worksite_stage = "empty_shell"
+metadata/worksite_stage = "building_shape_controls"
 
 [node name="DarkBackground" type="ColorRect" parent="BuildingWorksite"]
 layout_mode = 1
@@ -163,7 +164,110 @@ size_flags_horizontal = 3
 size_flags_vertical = 3
 size_flags_stretch_ratio = 1.0
 theme_override_constants/separation = 8
-metadata/region_role = "empty_future_controls_host"
+metadata/region_role = "right_controls_host"
+
+[node name="BuildingSectionHeaderRow" type="HBoxContainer" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="BuildingSectionHeading" type="Label" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BuildingSectionHeaderRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.956863, 0.964706, 0.980392, 1)
+theme_override_font_sizes/font_size = 25
+theme_override_colors/font_outline_color = Color(0.04, 0.10, 0.16, 0.72)
+theme_override_constants/outline_size = 2
+theme_override_colors/font_shadow_color = Color(0, 0.04, 0.10, 0.58)
+theme_override_constants/shadow_offset_x = 1
+theme_override_constants/shadow_offset_y = 3
+text = "BUILDING SHAPE"
+vertical_alignment = 1
+
+[node name="BuildingSectionCounter" type="Label" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BuildingSectionHeaderRow"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.823529, 0.631373, 0.360784, 1)
+theme_override_font_sizes/font_size = 13
+text = "01"
+horizontal_alignment = 2
+vertical_alignment = 1
+
+[node name="BuildingSectionContentHost" type="Control" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+mouse_filter = 1
+metadata/region_role = "building_shape_controls_host"
+
+[node name="BuildingShapeSelector" type="HBoxContainer" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BuildingSectionContentHost"]
+custom_minimum_size = Vector2(244, 54)
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -122.0
+offset_top = -27.0
+offset_right = 122.0
+offset_bottom = 27.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 8
+metadata/region_role = "centered_building_shape_selector"
+
+[node name="PreviousBuildingShapeButton" type="Button" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BuildingSectionContentHost/BuildingShapeSelector"]
+custom_minimum_size = Vector2(54, 54)
+layout_mode = 2
+focus_mode = 0
+script = ExtResource("3_glass_arrow")
+points_right = false
+
+[node name="BuildingShapeHeading" type="Label" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BuildingSectionContentHost/BuildingShapeSelector"]
+custom_minimum_size = Vector2(120, 54)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.94902, 0.929412, 0.894118, 1)
+theme_override_font_sizes/font_size = 19
+theme_override_colors/font_outline_color = Color(0.04, 0.10, 0.16, 0.72)
+theme_override_constants/outline_size = 1
+text = "SQUARED"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="NextBuildingShapeButton" type="Button" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BuildingSectionContentHost/BuildingShapeSelector"]
+custom_minimum_size = Vector2(54, 54)
+layout_mode = 2
+focus_mode = 0
+script = ExtResource("3_glass_arrow")
+points_right = true
+
+[node name="SelectBuildingShapeButton" type="Button" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BuildingSectionContentHost"]
+metadata/button_visual_design = "plot_worksite_glass_panel"
+metadata/selection_action = "dummy"
+script = ExtResource("4_glass_panel")
+custom_minimum_size = Vector2(120, 48)
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -60.0
+offset_top = 43.0
+offset_right = 60.0
+offset_bottom = 91.0
+grow_horizontal = 2
+grow_vertical = 2
+focus_mode = 0
+text = "SELECT"
+theme_override_font_sizes/font_size = 15
+theme_override_colors/font_color = Color(0.945098, 0.933333, 0.909804, 1)
+theme_override_colors/font_hover_color = Color(1, 1, 1, 1)
+theme_override_colors/font_pressed_color = Color(0.94902, 0.85098, 0.713725, 1)
+theme_override_styles/normal = SubResource("BuildingWorksiteButtonNormal")
+theme_override_styles/hover = SubResource("BuildingWorksiteButtonHover")
+theme_override_styles/pressed = SubResource("BuildingWorksiteButtonPressed")
+theme_override_styles/focus = SubResource("BuildingWorksiteButtonNormal")
 
 [node name="WorksiteFooter" type="HBoxContainer" parent="BuildingWorksite/ContentMargin/PageLayout"]
 layout_mode = 2
