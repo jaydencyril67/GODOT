@@ -315,6 +315,8 @@ func _run_test() -> void:
 		_fail("The main game scene is missing the Construction, Plot or Building Worksite navigation handlers.")
 		return
 
+	world.free()
+	worksite_layer.free()
 	print("CONSTRUCTION_WORKSITE_SMOKE_TEST: PASS")
 	quit(0)
 
