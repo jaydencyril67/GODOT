@@ -184,18 +184,23 @@ func _run_test() -> void:
 	var body_type_label := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BodyTypeContent/BodyTypeSelector/BodyTypeHeading") as Label
 	var body_type_previous := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BodyTypeContent/BodyTypeSelector/PreviousBodyTypeButton") as Button
 	var body_type_next := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BodyTypeContent/BodyTypeSelector/NextBodyTypeButton") as Button
+	var width_host := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BuildingWidthContent") as Control
+	var width_slider := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BuildingWidthContent/BuildingWidthLayout/BuildingWidthSelector/BuildingWidthSlider") as BuildingFloorCustomSlider
+	var width_value := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BuildingWidthContent/BuildingWidthLayout/BuildingWidthValue") as Label
+	var width_previous := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BuildingWidthContent/BuildingWidthLayout/BuildingWidthSelector/PreviousBuildingWidthButton") as Button
+	var width_next := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BuildingWidthContent/BuildingWidthLayout/BuildingWidthSelector/NextBuildingWidthButton")
 	if building_header == null or building_header.text != "BUILDING WORKSITE" or building_back == null or preview_region == null or controls_region == null or footer_region == null or building_previous == null or building_next == null:
 		_fail("Building Worksite must retain the Plot Worksite shell structure and header/back navigation.")
 		return
-	if preview_region.get_child_count() != 0 or controls_region.get_child_count() != 4 or footer_region.get_child_count() != 3 or building_page.find_children("*", "Button", true, false).size() != 9:
-		_fail("Building Worksite must keep the preview empty and author its section controls plus the three shell navigation buttons.")
+	if preview_region.get_child_count() != 0 or controls_region.get_child_count() != 5 or footer_region.get_child_count() != 3 or building_page.find_children("*", "Button", true, false).size() != 11:
+		_fail("Building Worksite must keep the preview empty and author all four sections plus the three shell navigation buttons.")
 		return
 	for building_button in building_page.find_children("*", "Button", true, false):
 		if building_button.mouse_filter != Control.MOUSE_FILTER_STOP:
 			_fail("Every Building Worksite button must own a touch hit area.")
 			return
-	if floor_slider.mouse_filter != Control.MOUSE_FILTER_STOP:
-		_fail("The custom floor slider must receive direct touch and drag input.")
+	if floor_slider.mouse_filter != Control.MOUSE_FILTER_STOP or width_slider == null or width_slider.mouse_filter != Control.MOUSE_FILTER_STOP:
+		_fail("Both custom Building Worksite sliders must receive direct touch and drag input.")
 		return
 	if controls_region.mouse_filter != Control.MOUSE_FILTER_PASS:
 		_fail("Building Worksite control containers must pass input through to their buttons.")
@@ -210,14 +215,29 @@ func _run_test() -> void:
 	if not building_previous.get_script() is Script or not building_next.get_script() is Script or building_previous.get("points_right") != false or building_next.get("points_right") != true:
 		_fail("Building Worksite footer buttons must use the shared circular glass-arrow design with correct left/right directions.")
 		return
-	if floor_host == null or floor_host.visible or floor_slider == null or floor_value == null or floor_previous == null or floor_next == null or body_type_host == null or body_type_host.visible or body_type_label == null or body_type_label.text != "CONVENTIONAL" or body_type_previous == null or body_type_next == null:
-		_fail("Number of Floors must be authored as a second hidden section with a vertical slider and left/right step buttons.")
+	if floor_host == null or floor_host.visible or floor_slider == null or floor_value == null or floor_previous == null or floor_next == null or body_type_host == null or body_type_host.visible or body_type_label == null or body_type_label.text != "CONVENTIONAL" or body_type_previous == null or body_type_next == null or width_host == null or width_host.visible or width_slider == null or width_value == null or width_value.text != "5 m" or width_previous == null or width_next == null:
+		_fail("Floors, Body Type and Building Width must be authored as hidden sections with their required controls.")
 		return
 	if floor_slider.min_value != 1.0 or floor_slider.max_value != 30.0 or floor_slider.step != 1.0 or floor_slider.value != 1.0:
 		_fail("Custom floor slider must span integer values 1 through 30.")
 		return
-	if floor_slider.get_script() == null or floor_slider.get_script().resource_path != "res://scripts/world/building_floor_custom_slider.gd" or floor_slider.get_node_or_null("Track") is not ColorRect or floor_slider.get_node_or_null("Fill") is not ColorRect or floor_slider.get_node_or_null("Thumb") is not Panel:
-		_fail("Floor selector must use its custom authored track, fill and thumb instead of a Godot default slider.")
+	if floor_slider.get_script() == null or floor_slider.get_script().resource_path != "res://scripts/world/building_floor_custom_slider.gd" or floor_slider.get_node_or_null("Track") is not Panel or floor_slider.get_node_or_null("Fill") is not Panel or floor_slider.get_node_or_null("Thumb") is not Panel:
+		_fail("Floor selector must use its custom authored metal track, fill and thumb instead of a Godot default slider.")
+		return
+	if width_slider.min_value != 5.0 or width_slider.max_value != 80.0 or width_slider.step != 1.0 or width_slider.value != 5.0 or not width_slider.horizontal:
+		_fail("Building Width custom slider must use horizontal integer values from 5 through 80 metres.")
+		return
+	if width_slider.get_script() == null or width_slider.get_script().resource_path != "res://scripts/world/building_floor_custom_slider.gd" or width_slider.get_node_or_null("Track") is not Panel or width_slider.get_node_or_null("Fill") is not Panel or width_slider.get_node_or_null("Thumb") is not Panel:
+		_fail("Building Width must use the same custom authored metal slider parts as Number of Floors.")
+		return
+	var floor_track := floor_slider.get_node_or_null("Track") as Panel
+	var floor_fill := floor_slider.get_node_or_null("Fill") as Panel
+	var floor_thumb := floor_slider.get_node_or_null("Thumb") as Panel
+	var width_track := width_slider.get_node_or_null("Track") as Panel
+	var width_fill := width_slider.get_node_or_null("Fill") as Panel
+	var width_thumb := width_slider.get_node_or_null("Thumb") as Panel
+	if floor_track.get_theme_stylebox("panel") == null or floor_fill.get_theme_stylebox("panel") == null or floor_thumb.get_theme_stylebox("panel") == null or floor_track.get_theme_stylebox("panel") != width_track.get_theme_stylebox("panel") or floor_fill.get_theme_stylebox("panel") != width_fill.get_theme_stylebox("panel") or floor_thumb.get_theme_stylebox("panel") != width_thumb.get_theme_stylebox("panel"):
+		_fail("Every Building Worksite slider must share the same authored button-matched metal and gold styling.")
 		return
 	var floor_scene_source := FileAccess.get_file_as_string("res://scenes/building_worksite.tscn")
 	var floor_slider_source := FileAccess.get_file_as_string("res://scripts/world/building_floor_custom_slider.gd")
@@ -229,6 +249,9 @@ func _run_test() -> void:
 		return
 	if body_type_previous.get_script() == null or body_type_next.get_script() == null or body_type_previous.get("points_right") != false or body_type_next.get("points_right") != true:
 		_fail("Body Type choices must use the shared left/right glass arrow controls.")
+		return
+	if width_previous.get_script() == null or width_next.get_script() == null or width_previous.get("points_right") != false or width_next.get("points_right") != true:
+		_fail("Building Width must use the same left/right glass arrow buttons beside its custom slider.")
 		return
 	var building_back_requested := [false]
 	var building_previous_requested := [false]
@@ -289,6 +312,40 @@ func _run_test() -> void:
 	if body_type_label.text != "CONVENTIONAL":
 		_fail("Body Type previous arrow must switch Skyscraper to Conventional.")
 		return
+	building_next.pressed.emit()
+	if section_heading.text != "BUILDING WIDTH" or not width_host.visible or body_type_host.visible or width_value.text != "5 m":
+		_fail("Bottom-right navigation must reveal Building Width as section 04 after Body Type.")
+		return
+	width_next.pressed.emit()
+	if width_slider.value != 6.0 or width_value.text != "6 m":
+		_fail("Right width arrow must increment the selected building width by one metre.")
+		return
+	width_slider.set_value_and_emit(21.0)
+	if width_value.text != "21 m":
+		_fail("Horizontal Building Width slider must update the displayed metre value.")
+		return
+	width_next.pressed.emit()
+	if width_slider.value != 22.0 or width_value.text != "22 m":
+		_fail("Right width arrow must increment 21 metres to 22 metres.")
+		return
+	width_previous.pressed.emit()
+	if width_slider.value != 21.0 or width_value.text != "21 m":
+		_fail("Left width arrow must decrement 22 metres to 21 metres.")
+		return
+	width_slider.set_value_and_emit(80.0)
+	width_next.pressed.emit()
+	if width_slider.value != 80.0 or width_value.text != "80 m":
+		_fail("Building Width must not exceed 80 metres.")
+		return
+	width_slider.set_value_and_emit(5.0)
+	width_previous.pressed.emit()
+	if width_slider.value != 5.0 or width_value.text != "5 m":
+		_fail("Building Width must not go below 5 metres.")
+		return
+	building_previous.pressed.emit()
+	if section_heading.text != "BODY TYPE" or not body_type_host.visible or width_host.visible:
+		_fail("Bottom-left navigation must return from Building Width to Body Type.")
+		return
 	building_previous.pressed.emit()
 	if section_heading.text != "NUMBER OF FLOORS" or not floor_host.visible:
 		_fail("Bottom-left navigation must return from Body Type to Number of Floors.")
@@ -322,7 +379,10 @@ func _run_test() -> void:
 		'_on_previous_building_shape_pressed"',
 		'_on_next_building_shape_pressed"',
 		'_on_previous_body_type_pressed"',
-		'_on_next_body_type_pressed"'
+		'_on_next_body_type_pressed"',
+		'_on_previous_building_width_pressed"',
+		'_on_next_building_width_pressed"',
+		'_on_building_width_slider_value_changed"'
 	]
 	for connection_method in required_building_connections:
 		if not building_scene_source.contains(connection_method):

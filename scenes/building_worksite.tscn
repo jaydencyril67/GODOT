@@ -1,4 +1,4 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene load_steps=12 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/building_worksite.gd" id="1_building_worksite"]
 [ext_resource type="FontFile" path="res://assets/fonts/STIXTwoText[wght].ttf" id="2_stix_font"]
@@ -68,6 +68,52 @@ content_margin_left = 12.0
 content_margin_top = 12.0
 content_margin_right = 12.0
 content_margin_bottom = 12.0
+
+
+[sub_resource type="StyleBoxFlat" id="BuildingWorksiteSliderTrack"]
+bg_color = Color(0.11, 0.13, 0.15, 1)
+border_color = Color(0.38, 0.41, 0.44, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_right = 5
+corner_radius_bottom_left = 5
+shadow_color = Color(0, 0, 0, 0.38)
+shadow_size = 2
+shadow_offset = Vector2(0, 1)
+anti_aliasing = true
+
+[sub_resource type="StyleBoxFlat" id="BuildingWorksiteSliderFill"]
+bg_color = Color(0.79, 0.59, 0.32, 1)
+border_color = Color(0.95, 0.82, 0.61, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_right = 5
+corner_radius_bottom_left = 5
+anti_aliasing = true
+
+[sub_resource type="StyleBoxFlat" id="BuildingWorksiteSliderThumb"]
+bg_color = Color(0.22, 0.24, 0.26, 1)
+border_color = Color(0.88, 0.75, 0.52, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+corner_radius_top_left = 15
+corner_radius_top_right = 15
+corner_radius_bottom_right = 15
+corner_radius_bottom_left = 15
+shadow_color = Color(0, 0, 0, 0.48)
+shadow_size = 3
+shadow_offset = Vector2(0, 2)
+anti_aliasing = true
 
 [node name="BuildingWorksiteOverlay" type="CanvasLayer"]
 layer = 50
@@ -300,17 +346,17 @@ value = 1.0
 metadata/selection_range = "1_to_30"
 metadata/slider_style = "custom_authored_track_fill_thumb"
 
-[node name="Track" type="ColorRect" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/FloorCountContent/FloorCountLayout/FloorCountSelector/FloorCountSlider"]
+[node name="Track" type="Panel" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/FloorCountContent/FloorCountLayout/FloorCountSelector/FloorCountSlider"]
 mouse_filter = 2
-color = Color(0.18, 0.20, 0.23, 1)
+theme_override_styles/panel = SubResource("BuildingWorksiteSliderTrack")
 
-[node name="Fill" type="ColorRect" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/FloorCountContent/FloorCountLayout/FloorCountSelector/FloorCountSlider"]
+[node name="Fill" type="Panel" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/FloorCountContent/FloorCountLayout/FloorCountSelector/FloorCountSlider"]
 mouse_filter = 2
-color = Color(0.83, 0.63, 0.36, 1)
+theme_override_styles/panel = SubResource("BuildingWorksiteSliderFill")
 
 [node name="Thumb" type="Panel" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/FloorCountContent/FloorCountLayout/FloorCountSelector/FloorCountSlider"]
 mouse_filter = 2
-theme_override_styles/panel = SubResource("BuildingWorksiteButtonHover")
+theme_override_styles/panel = SubResource("BuildingWorksiteSliderThumb")
 
 [node name="NextFloorButton" type="Button" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/FloorCountContent/FloorCountLayout/FloorCountSelector"]
 custom_minimum_size = Vector2(54, 54)
@@ -369,6 +415,88 @@ focus_mode = 0
 script = ExtResource("3_glass_arrow")
 points_right = true
 
+
+[node name="BuildingWidthContent" type="Control" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion"]
+visible = false
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+mouse_filter = 1
+metadata/region_role = "building_width_controls_host"
+
+[node name="BuildingWidthLayout" type="VBoxContainer" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BuildingWidthContent"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -160.0
+offset_top = -80.0
+offset_right = 160.0
+offset_bottom = 80.0
+grow_horizontal = 2
+grow_vertical = 2
+alignment = 1
+theme_override_constants/separation = 14
+
+[node name="BuildingWidthValue" type="Label" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BuildingWidthContent/BuildingWidthLayout"]
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.94902, 0.929412, 0.894118, 1)
+theme_override_font_sizes/font_size = 30
+text = "5 m"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="BuildingWidthSelector" type="HBoxContainer" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BuildingWidthContent/BuildingWidthLayout"]
+custom_minimum_size = Vector2(310, 58)
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_constants/separation = 8
+alignment = 1
+metadata/slider_and_step_controls = "left_increment_button_horizontal_custom_slider_right_increment_button"
+
+[node name="PreviousBuildingWidthButton" type="Button" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BuildingWidthContent/BuildingWidthLayout/BuildingWidthSelector"]
+custom_minimum_size = Vector2(54, 54)
+layout_mode = 2
+focus_mode = 0
+script = ExtResource("3_glass_arrow")
+points_right = false
+
+[node name="BuildingWidthSlider" type="Control" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BuildingWidthContent/BuildingWidthLayout/BuildingWidthSelector"]
+custom_minimum_size = Vector2(180, 42)
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_filter = 0
+script = ExtResource("4_custom_floor_slider")
+min_value = 5.0
+max_value = 80.0
+step = 1.0
+value = 5.0
+horizontal = true
+metadata/selection_range = "5_to_80_meters"
+metadata/slider_style = "custom_authored_metal_track_fill_thumb"
+
+[node name="Track" type="Panel" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BuildingWidthContent/BuildingWidthLayout/BuildingWidthSelector/BuildingWidthSlider"]
+mouse_filter = 2
+theme_override_styles/panel = SubResource("BuildingWorksiteSliderTrack")
+
+[node name="Fill" type="Panel" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BuildingWidthContent/BuildingWidthLayout/BuildingWidthSelector/BuildingWidthSlider"]
+mouse_filter = 2
+theme_override_styles/panel = SubResource("BuildingWorksiteSliderFill")
+
+[node name="Thumb" type="Panel" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BuildingWidthContent/BuildingWidthLayout/BuildingWidthSelector/BuildingWidthSlider"]
+mouse_filter = 2
+theme_override_styles/panel = SubResource("BuildingWorksiteSliderThumb")
+
+[node name="NextBuildingWidthButton" type="Button" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BuildingWidthContent/BuildingWidthLayout/BuildingWidthSelector"]
+custom_minimum_size = Vector2(54, 54)
+layout_mode = 2
+focus_mode = 0
+script = ExtResource("3_glass_arrow")
+points_right = true
+
 [node name="WorksiteFooter" type="HBoxContainer" parent="BuildingWorksite/ContentMargin/PageLayout"]
 layout_mode = 2
 custom_minimum_size = Vector2(0, 58)
@@ -408,3 +536,7 @@ metadata/navigation_role = "next_section"
 [connection signal="pressed" from="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BuildingSectionContentHost/BuildingShapeSelector/NextBuildingShapeButton" to="BuildingWorksite" method="_on_next_building_shape_pressed"]
 [connection signal="pressed" from="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BodyTypeContent/BodyTypeSelector/PreviousBodyTypeButton" to="BuildingWorksite" method="_on_previous_body_type_pressed"]
 [connection signal="pressed" from="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BodyTypeContent/BodyTypeSelector/NextBodyTypeButton" to="BuildingWorksite" method="_on_next_body_type_pressed"]
+
+[connection signal="pressed" from="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BuildingWidthContent/BuildingWidthLayout/BuildingWidthSelector/PreviousBuildingWidthButton" to="BuildingWorksite" method="_on_previous_building_width_pressed"]
+[connection signal="pressed" from="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BuildingWidthContent/BuildingWidthLayout/BuildingWidthSelector/NextBuildingWidthButton" to="BuildingWorksite" method="_on_next_building_width_pressed"]
+[connection signal="value_changed" from="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BuildingWidthContent/BuildingWidthLayout/BuildingWidthSelector/BuildingWidthSlider" to="BuildingWorksite" method="_on_building_width_slider_value_changed"]

@@ -11,11 +11,12 @@ var building_shape_index: int = 0
 var body_type_index: int = 0
 var current_section_index: int = 0
 var floor_count: int = 1
+var building_width_meters: int = 5
 
 
 func _ready() -> void:
 	# The root catches empty-space input; authored containers pass it through.
-	# Buttons and the custom slider retain their own interactive hit areas.
+	# Buttons and both custom sliders retain their own interactive hit areas.
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_set_container_input_passthrough(self)
@@ -23,6 +24,7 @@ func _ready() -> void:
 	_update_building_shape_label()
 	_update_body_type_label()
 	_set_floor_count(floor_count)
+	_set_building_width(building_width_meters)
 
 
 func _set_container_input_passthrough(node: Node) -> void:
@@ -53,7 +55,7 @@ func _on_previous_section_pressed() -> void:
 
 
 func _on_next_section_pressed() -> void:
-	current_section_index = mini(2, current_section_index + 1)
+	current_section_index = mini(3, current_section_index + 1)
 	_update_section_display()
 	next_section_requested.emit()
 
@@ -91,14 +93,16 @@ func _update_section_display() -> void:
 	var shape_host: Control = get_node(controls_region + "/" + "BuildingSectionContentHost")
 	var floor_host: Control = get_node(controls_region + "/" + "FloorCountContent")
 	var body_type_host: Control = get_node(controls_region + "/" + "BodyTypeContent")
+	var width_host: Control = get_node(controls_region + "/" + "BuildingWidthContent")
 	var heading: Label = get_node(controls_region + "/" + "BuildingSectionHeaderRow/BuildingSectionHeading")
 	var counter: Label = get_node(controls_region + "/" + "BuildingSectionHeaderRow/BuildingSectionCounter")
 
 	shape_host.visible = current_section_index == 0
 	floor_host.visible = current_section_index == 1
 	body_type_host.visible = current_section_index == 2
-	heading.text = ["BUILDING SHAPE", "NUMBER OF FLOORS", "BODY TYPE"][current_section_index]
-	counter.text = ["01", "02", "03"][current_section_index]
+	width_host.visible = current_section_index == 3
+	heading.text = ["BUILDING SHAPE", "NUMBER OF FLOORS", "BODY TYPE", "BUILDING WIDTH"][current_section_index]
+	counter.text = ["01", "02", "03", "04"][current_section_index]
 
 
 func _on_previous_floor_pressed() -> void:
@@ -119,3 +123,23 @@ func _set_floor_count(value: int, update_slider: bool = true) -> void:
 	if update_slider:
 		slider.set_value_no_signal(floor_count)
 	$ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/FloorCountContent/FloorCountLayout/FloorCountValue.text = str(floor_count)
+
+
+func _on_previous_building_width_pressed() -> void:
+	_set_building_width(building_width_meters - 1)
+
+
+func _on_next_building_width_pressed() -> void:
+	_set_building_width(building_width_meters + 1)
+
+
+func _on_building_width_slider_value_changed(value: float) -> void:
+	_set_building_width(int(value), false)
+
+
+func _set_building_width(value: int, update_slider: bool = true) -> void:
+	building_width_meters = clampi(value, 5, 80)
+	var slider: BuildingFloorCustomSlider = $ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BuildingWidthContent/BuildingWidthLayout/BuildingWidthSelector/BuildingWidthSlider
+	if update_slider:
+		slider.set_value_no_signal(building_width_meters)
+	$ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BuildingWidthContent/BuildingWidthLayout/BuildingWidthValue.text = str(building_width_meters) + " m"
