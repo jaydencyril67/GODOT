@@ -531,12 +531,12 @@ horizontal_alignment = 1
 vertical_alignment = 1
 
 [node name="BuildingDepthSelector" type="HBoxContainer" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BuildingDepthContent/BuildingDepthLayout"]
-custom_minimum_size = Vector2(310, 58)
+custom_minimum_size = Vector2(310, 250)
 layout_mode = 2
 size_flags_horizontal = 4
 theme_override_constants/separation = 8
 alignment = 1
-metadata/slider_and_step_controls = "left_increment_button_horizontal_custom_slider_right_increment_button"
+metadata/slider_and_step_controls = "vertical_custom_slider_with_side_step_buttons"
 
 [node name="PreviousBuildingDepthButton" type="Button" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BuildingDepthContent/BuildingDepthLayout/BuildingDepthSelector"]
 custom_minimum_size = Vector2(54, 54)
@@ -546,16 +546,16 @@ script = ExtResource("3_glass_arrow")
 points_right = false
 
 [node name="BuildingDepthSlider" type="Control" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BuildingDepthContent/BuildingDepthLayout/BuildingDepthSelector"]
-custom_minimum_size = Vector2(180, 42)
+custom_minimum_size = Vector2(42, 234)
 layout_mode = 2
-size_flags_horizontal = 4
+size_flags_vertical = 4
 mouse_filter = 0
 script = ExtResource("4_custom_floor_slider")
 min_value = 5.0
 max_value = 100.0
 step = 1.0
 value = 5.0
-horizontal = true
+horizontal = false
 metadata/selection_range = "5_to_100_meters"
 metadata/slider_style = "custom_authored_metal_track_fill_thumb"
 
