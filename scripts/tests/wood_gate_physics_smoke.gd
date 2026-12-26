@@ -640,7 +640,7 @@ func _run() -> void:
 	var fence_ownership_valid := await _assert_fence_gate_support_ownership()
 	if not fence_ownership_valid:
 		return
-	print("WOOD_GATE_PHYSICS_SMOKE_TEST: PASS (Wood and Standard regression, textured Premium metal gate plus dedicated EliteGate five-map PBR sliding gate, fixed end pillars, paired centre diamonds, three gold bands, boundary-flush two-leaf sliding and physics)")
+	print("WOOD_GATE_PHYSICS_SMOKE_TEST: PASS (all four gate variants, all four fence variants, 0.05 m gate-pillar visual and physics clearance, gate interaction and moving-leaf physics)")
 	quit(0)
 
 
