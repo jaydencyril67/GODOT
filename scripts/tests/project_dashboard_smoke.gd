@@ -1,7 +1,6 @@
 extends SceneTree
 
 const ProjectDashboardScene: PackedScene = preload("res://scenes/project_dashboard.tscn")
-const BuildingCostEngineScript = preload("res://scripts/world/building_cost_engine.gd")
 const EXPECTED_GROUNDS := ["natural_grass", "concrete_ground", "asphalt_ground", "interlock_tiles"]
 
 
@@ -19,125 +18,24 @@ func _run_test() -> void:
 	dashboard.back_requested.connect(func(): back_requests[0] += 1)
 	await process_frame
 
-	if str(dashboard.get_meta("project_dashboard_version", "")) != "world_project_two_destinations_authored_scene_v5":
-		_fail("The Project screen is not using the two-destination World layout.")
+	if str(dashboard.get_meta("project_dashboard_version", "")) != "world_project_ground_only_authored_scene_v6":
+		_fail("The Project screen is not using the ground-only catalogue while the legacy Building Worksite is retired.")
 		return
-	if str(dashboard.get_meta("active_page", "")) != "projects" or int(dashboard.get_meta("marketplace_category_count", 0)) != 2:
-		_fail("The Project screen must open on exactly four destinations.")
+	if str(dashboard.get_meta("active_page", "")) != "projects" or int(dashboard.get_meta("marketplace_category_count", 0)) != 1:
+		_fail("The Project home must expose only the retained Ground destination.")
 		return
 	var category_grid := dashboard.find_child("ProjectCategoryGrid", true, false) as GridContainer
-	if category_grid == null or category_grid.get_child_count() != 2:
-		_fail("The Project home must contain Building and Ground only.")
+	if category_grid == null or category_grid.get_child_count() != 1 or category_grid.columns != 1:
+		_fail("The Project home must contain one responsive Ground destination.")
 		return
-	var expected_columns := 2 if dashboard.get_viewport_rect().size.x >= 360.0 else 1
-	if category_grid.columns != expected_columns:
-		_fail("The two Project destinations must use the responsive layout.")
+	var ground_card := dashboard.find_child("ProjectCategoryGround", true, false) as PanelContainer
+	var ground_button := dashboard.find_child("OpenGroundWorksiteButton", true, false) as Button
+	var ground_title := dashboard.find_child("GroundTitle", true, false) as Label
+	if ground_card == null or ground_button == null or ground_title == null:
+		_fail("The retained Ground destination is missing its authored card, title or action.")
 		return
-
-	var category_nodes := {
-		"building": "ProjectCategoryBuilding",
-		"ground": "ProjectCategoryGround"
-	}
-	var category_buttons := {
-		"building": "OpenBuildingWorksiteButton",
-		"ground": "OpenGroundWorksiteButton"
-	}
-	var category_titles := {
-		"building": "BuildingTitle",
-		"ground": "GroundTitle"
-	}
-	for category_id in ["building", "ground"]:
-		var card := dashboard.find_child(str(category_nodes[category_id]), true, false) as PanelContainer
-		var button := dashboard.find_child(str(category_buttons[category_id]), true, false) as Button
-		var title := dashboard.find_child(str(category_titles[category_id]), true, false) as Label
-		if card == null or button == null or title == null:
-			_fail("The " + category_id + " destination is missing its authored card, title or action.")
-			return
-	for obsolete_name in ["ProjectCategoryMainBuilding", "ProjectCategoryHotels", "ProjectCategoryUtilities"]:
-		if dashboard.find_child(obsolete_name, true, false) != null:
-			_fail("The obsolete " + obsolete_name + " Project destination must not remain.")
-			return
-
-	# Building opens the exact Worksite scene used by Test Factory.
-	var building_button := dashboard.find_child("OpenBuildingWorksiteButton", true, false) as Button
-	building_button.emit_signal("pressed")
-	await process_frame
-	var worksite := dashboard.find_child("BuildingWorksite", true, false) as CanvasLayer
-	if worksite == null or worksite.find_child("BuildingWorksiteScreen", true, false) == null:
-		_fail("Building must open the shared Building Worksite scene.")
-		return
-	if not bool(worksite.get_meta("opened_from_project_dashboard", false)) or str(worksite.get_meta("shared_building_worksite_scene", "")) != "res://scenes/building_worksite.tscn":
-		_fail("Campus Building must instantiate the same Worksite scene as Test Factory.")
-		return
-	var worksite_screen := worksite.find_child("BuildingWorksiteScreen", true, false) as Control
-	if worksite_screen.theme == null or not bool(worksite_screen.get_meta("custom_worksite_theme_applied", false)):
-		_fail("The shared Building Worksite must retain its custom theme.")
-		return
-	if int(worksite.get("selected_floor_count")) != 10 or int(worksite.get("selected_rooms_per_floor")) != 12:
-		_fail("The campus Building Worksite must start with the Test Factory's default dimensions.")
-		return
-	var live_cost_label := worksite.find_child("BuildingPreviewLiveCost", true, false) as Label
-	var initial_cost_breakdown := BuildingCostEngineScript.get_building_total_cost_breakdown(worksite.call("_get_building_preview_configuration"))
-	if live_cost_label == null or int(worksite.get_meta("building_total_cost", -1)) != int(initial_cost_breakdown.get("total", -2)) or not live_cost_label.text.contains("$"):
-		_fail("The 3D preview must show the complete live building cost calculated from the current Worksite configuration.")
-		return
-	var initial_live_cost := int(worksite.get_meta("building_total_cost", -1))
-	worksite.set("building_width_metres", 50.0)
-	worksite.call("_update_floor_count_display")
-	var updated_cost_breakdown := BuildingCostEngineScript.get_building_total_cost_breakdown(worksite.call("_get_building_preview_configuration"))
-	if int(worksite.get_meta("building_total_cost", -1)) != int(updated_cost_breakdown.get("total", -2)) or int(worksite.get_meta("building_total_cost", -1)) == initial_live_cost:
-		_fail("Changing a building dimension must immediately update the live total inside the 3D preview.")
-		return
-	if not bool(dashboard.get_meta("building_worksite_open", false)) or str(dashboard.get_meta("active_page", "")) != "building_worksite":
-		_fail("The Project screen must track its active Building Worksite.")
-		return
-
-	var worksite_back := worksite.find_child("BuildingWorksiteBackButton", true, false) as Button
-	var worksite_frame := worksite.find_child("BuildingWorksiteFrame", true, false) as MarginContainer
-	if worksite_back == null or worksite_frame == null or worksite_frame.mouse_filter != Control.MOUSE_FILTER_IGNORE:
-		_fail("The shared Building Worksite must expose a touch-accessible Back control above a non-blocking content frame.")
-		return
-	worksite_back.pressed.emit()
-	await process_frame
-	if dashboard.find_child("BuildingWorksite", true, false) != null or bool(dashboard.get_meta("building_worksite_open", true)) or str(dashboard.get_meta("active_page", "")) != "projects":
-		_fail("Pressing Building Worksite Back must close the overlay and restore the Project choices.")
-		return
-	dashboard.call("_open_building_worksite")
-	await process_frame
-	worksite = dashboard.find_child("BuildingWorksite", true, false) as CanvasLayer
-	if worksite == null:
-		_fail("The Building Worksite must be reopenable after using Back.")
-		return
-
-	var emitted_building_configurations: Array[Dictionary] = []
-	dashboard.connect("building_creation_requested", func(configuration: Dictionary) -> void:
-		emitted_building_configurations.append(configuration.duplicate(true))
-	)
-	var create_button := worksite.find_child("CreateBuildingButton", true, false) as Button
-	if create_button != null and create_button.text != "CREATE BUILDING":
-		_fail("The Create action must be visibly labeled CREATE BUILDING.")
-		return
-	if create_button == null:
-		_fail("The shared Worksite is missing its Create Building action.")
-		return
-	create_button.emit_signal("pressed")
-	await process_frame
-	var captured_configuration: Dictionary = dashboard.get_meta("last_building_configuration", {})
-	if captured_configuration.is_empty() or int(captured_configuration.get("floor_count", 0)) != 10 or int(captured_configuration.get("rooms_per_floor", 0)) != 12:
-		_fail("Submitting the Building Worksite must capture its full configuration.")
-		return
-	if str(dashboard.get_meta("campus_building_creation_status", "")) != "awaiting_first_flag":
-		_fail("Submitting a campus building design must advance to first-flag placement, not construction.")
-		return
-	if emitted_building_configurations.size() != 1 or emitted_building_configurations[0] != captured_configuration:
-		_fail("The Project screen did not emit the exact full Building Worksite configuration back to Campus, including both footprint dimensions.")
-		return
-	if int(captured_configuration.get("building_total_cost", -1)) != int(BuildingCostEngineScript.get_building_total_cost_breakdown(captured_configuration).get("total", -2)):
-		_fail("The submitted building configuration must carry the same authoritative total shown live in the 3D preview.")
-		return
-	await process_frame
-	if bool(dashboard.get_meta("building_worksite_open", true)) or str(dashboard.get_meta("active_page", "")) != "projects" or dashboard.find_child("BuildingWorksite", true, false) != null:
-		_fail("Submitting the Building Worksite must close it and return to the Project choices.")
+	if dashboard.find_child("ProjectCategoryBuilding", true, false) != null or dashboard.find_child("OpenBuildingWorksiteButton", true, false) != null:
+		_fail("The retired Building Worksite destination must not remain in the Project scene.")
 		return
 
 	# Ground is its own catalogue and reuses the original plot-ground workflow.
