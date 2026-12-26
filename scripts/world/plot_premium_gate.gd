@@ -33,7 +33,7 @@ func _ready() -> void:
 	set_meta("geometry_only", false)
 	set_meta("textureless", false)
 	set_meta("gate_material", "premium_metal_pbr_bright_tinted_scene_materials")
-	set_meta("pbr_maps", "albedo_metallic_normal_roughness_ambient_occlusion_no_displacement")
+	set_meta("pbr_maps", "albedo_metallic_normal_scalar_roughness_ambient_occlusion_no_displacement")
 	set_meta("phase", "step_2_textured_geometry")
 	set_meta("gate_default_for_plot", false)
 	set_meta("gate_geometry_stage", "step_2_textured_geometry")
