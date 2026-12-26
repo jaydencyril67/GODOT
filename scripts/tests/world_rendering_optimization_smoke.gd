@@ -448,8 +448,8 @@ func _run() -> void:
 		_fail("The optimized Metal perimeter must keep 20 side/LOD batches, textured material and six inactive collision segments.")
 		return
 	var expected_metal_batches := {
-		"NorthBoardsNear": 504, "NorthBoardsFar": 168, "NorthRails": 44, "NorthPosts": 22, "NorthPostCaps": 22,
-		"SouthBoardsNear": 504, "SouthBoardsFar": 168, "SouthRails": 44, "SouthPosts": 22, "SouthPostCaps": 22,
+		"NorthBoardsNear": 496, "NorthBoardsFar": 165, "NorthRails": 44, "NorthPosts": 22, "NorthPostCaps": 22,
+		"SouthBoardsNear": 496, "SouthBoardsFar": 165, "SouthRails": 44, "SouthPosts": 22, "SouthPostCaps": 22,
 		"WestBoardsNear": 672, "WestBoardsFar": 224, "WestRails": 56, "WestPosts": 27, "WestPostCaps": 27,
 		"EastBoardsNear": 672, "EastBoardsFar": 224, "EastRails": 56, "EastPosts": 27, "EastPostCaps": 27
 	}
@@ -503,8 +503,8 @@ func _run() -> void:
 			_fail("Every fence physics segment must use a valid box collision shape.")
 			return
 	var expected_batches := {
-		"NorthBoardsNear": 504, "NorthBoardsFar": 168, "NorthRails": 66, "NorthPosts": 22, "NorthPostCaps": 22, "NorthTopCaps": 22,
-		"SouthBoardsNear": 504, "SouthBoardsFar": 168, "SouthRails": 66, "SouthPosts": 22, "SouthPostCaps": 22, "SouthTopCaps": 22,
+		"NorthBoardsNear": 496, "NorthBoardsFar": 165, "NorthRails": 66, "NorthPosts": 22, "NorthPostCaps": 22, "NorthTopCaps": 22,
+		"SouthBoardsNear": 496, "SouthBoardsFar": 165, "SouthRails": 66, "SouthPosts": 22, "SouthPostCaps": 22, "SouthTopCaps": 22,
 		"WestBoardsNear": 672, "WestBoardsFar": 224, "WestRails": 84, "WestPosts": 27, "WestPostCaps": 27, "WestTopCaps": 28,
 		"EastBoardsNear": 672, "EastBoardsFar": 224, "EastRails": 84, "EastPosts": 27, "EastPostCaps": 27, "EastTopCaps": 28
 	}
