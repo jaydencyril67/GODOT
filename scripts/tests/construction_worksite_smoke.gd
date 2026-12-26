@@ -461,10 +461,6 @@ func _run_test() -> void:
 		_fail("Bottom-left navigation must return from Building Width to Body Type.")
 		return
 	building_previous.pressed.emit()
-	if section_heading.text != "BODY TYPE" or not body_type_host.visible or width_host.visible:
-		_fail("Bottom-left navigation must return from Building Width to Body Type.")
-		return
-	building_previous.pressed.emit()
 	if section_heading.text != "NUMBER OF FLOORS" or not floor_host.visible:
 		_fail("Bottom-left navigation must return from Body Type to Number of Floors.")
 		return
