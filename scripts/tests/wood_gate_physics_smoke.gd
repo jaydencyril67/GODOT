@@ -250,8 +250,8 @@ func _run() -> void:
 			return
 		var leaf_collision := leaf.get_node_or_null("LeafCollision") as CollisionShape3D
 		var leaf_box := leaf_collision.shape as BoxShape3D if leaf_collision != null else null
-		if leaf_box == null or leaf_box.size != Vector3(3.82, 1.86, 0.42):
-			_fail("Each Standard gate leaf must retain the same fitted collision envelope as the Wood gate.")
+		if leaf_box == null or leaf_box.size != Vector3(3.82, 1.86, 0.18):
+			_fail("Each Standard gate leaf must retain its fitted 3.82 x 1.86 x 0.18 m collision envelope.")
 			return
 		var bars := leaf.get_node_or_null("VerticalIronBars") as MultiMeshInstance3D
 		var finials := leaf.get_node_or_null("Finials") as MultiMeshInstance3D
@@ -588,8 +588,8 @@ func _run() -> void:
 				return
 		var leaf_collision := leaf.get_node_or_null("LeafCollision") as CollisionShape3D
 		var leaf_box := leaf_collision.shape as BoxShape3D if leaf_collision != null else null
-		if leaf_box == null or leaf_box.size != Vector3(3.82, 1.86, 0.30):
-			_fail("Each Elite leaf must retain the same fitted collision envelope as the existing gates.")
+		if leaf_box == null or leaf_box.size != Vector3(3.82, 1.86, 0.42):
+			_fail("Each Elite leaf must retain its collision envelope matched to the reduced visual depth.")
 			return
 		if leaf.get_node_or_null("FrontDiamondRib_1") == null or leaf.get_node_or_null("BackDiamondRib_1") == null or leaf.get_node_or_null("FrontFlushBolt_1") == null or leaf.get_node_or_null("BackFlushBolt_1") == null or leaf.get_node_or_null("FrontCenterAccentBand") == null or leaf.get_node_or_null("BackCenterAccentBand") == null:
 			_fail("Each Elite leaf must have the three-band motif, central diamond pair and precision hardware on both faces.")
