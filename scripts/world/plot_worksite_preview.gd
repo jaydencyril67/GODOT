@@ -21,11 +21,11 @@ const FLOOR_MATERIALS: Dictionary = {
 }
 const WORLD_PLOT_SURFACE_SCENE := "res://scenes/world/world_plot_surface.tscn"
 
-# The preview is a short, intact run from the north boundary, away from the
-# centered gate opening. It reuses the World scene meshes and their materials.
+# The preview uses one representative north-side panel, framed to the same
+# opening width and presentation footprint as the gate previews.
 const FENCE_PREVIEW_SIDE := "North"
 const FENCE_PREVIEW_CENTER := -14.0
-const FENCE_PREVIEW_LENGTH := 15.0
+const FENCE_PREVIEW_LENGTH := 7.64
 const FENCE_PREVIEW_HALF_LENGTH := FENCE_PREVIEW_LENGTH * 0.5
 const FENCE_PREVIEW_NORTH_Z := 55.05
 
@@ -78,7 +78,7 @@ func show_component_preview(section_name: String, component_name: String, floor_
 	_status_label.text = ""
 	_apply_floor_material(safe_floor)
 	_ground_full_plot.visible = safe_section == "FLOOR"
-	_ground_gate_pad.visible = safe_section == "GATE"
+	_ground_gate_pad.visible = safe_section in ["GATE", "FENCE"]
 	_clear_preview_model()
 	if not scene_path.is_empty():
 		var packed_scene := load(scene_path) as PackedScene
@@ -107,7 +107,8 @@ func show_component_preview(section_name: String, component_name: String, floor_
 	set_meta("preview_fence_isolated", safe_section == "FENCE" and _model_root.get_child_count() == 1)
 	set_meta("preview_fence_side", FENCE_PREVIEW_SIDE if safe_section == "FENCE" else "")
 	set_meta("preview_fence_segment_length", FENCE_PREVIEW_LENGTH if safe_section == "FENCE" else 0.0)
-	set_meta("preview_fence_ground_visible", _ground_full_plot.visible if safe_section == "FENCE" else false)
+	set_meta("preview_fence_ground_visible", _ground_gate_pad.visible if safe_section == "FENCE" else false)
+	set_meta("preview_presentation_style", "gate_component" if safe_section in ["FENCE", "GATE"] else "full_plot")
 	var required_material_path := str(FLOOR_MATERIALS.get(safe_floor, ""))
 	set_meta("preview_ground_material_path", required_material_path)
 	var component_loaded := scene_path.is_empty() or _model_root.get_child_count() > 0
@@ -349,12 +350,9 @@ func _configure_camera(section_name: String) -> void:
 	var direction := Vector3(0.72, 0.62, 1.0).normalized()
 	var camera_distance := 75.0
 	match section_name:
-		"FENCE":
-			target = Vector3(0.0, 1.0, 0.0)
-			direction = Vector3(0.62, 0.76, 1.0).normalized()
-			camera_distance = 24.0
-			_camera.size = maxf(17.0, 19.0 / aspect)
-		"GATE":
+		"FENCE", "GATE":
+			# Both components use the exact same front three-quarter camera,
+			# distance and orthographic framing for a consistent product preview.
 			target = Vector3(0.0, 0.96, 0.0)
 			direction = Vector3(0.14, 0.31, 1.0).normalized()
 			camera_distance = 18.0
@@ -377,7 +375,7 @@ func _on_preview_resized() -> void:
 func _get_preview_caption(section_name: String, component_name: String) -> String:
 	match section_name:
 		"FENCE":
-			return "FENCE SECTION  •  %s" % component_name.to_upper()
+			return "FENCE OPENING DETAIL  •  %s" % component_name.to_upper()
 		"GATE":
 			return "GATE OPENING DETAIL  •  %s" % component_name.to_upper()
 		"FLOOR":
