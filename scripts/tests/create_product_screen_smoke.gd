@@ -100,6 +100,9 @@ func _run_test() -> void:
 	if not world_open_handler.contains('call("set_world_controls_visible", false)') or not world_open_handler.contains("local_world_tool.hide()"):
 		_fail("Opening Product Studio from World must hide the independent World CanvasLayer HUD.")
 		return
+	if not world_open_handler.contains("create_ui_layer.visible") or world_open_handler.contains("create_ui_layer.is_visible_in_tree"):
+		_fail("World-to-Product Studio navigation must use the CanvasLayer visibility property, not a CanvasItem tree-visibility API.")
+		return
 	if not world_return_handler.contains('call("set_world_controls_visible", true)') or not world_return_handler.contains("local_world_tool.show()"):
 		_fail("Returning from Product Studio must restore the World CanvasLayer HUD.")
 		return
