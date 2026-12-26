@@ -155,11 +155,26 @@ func _run_test() -> void:
 	var footer_region := building_page.get_node_or_null("ContentMargin/PageLayout/WorksiteFooter") as HBoxContainer
 	var building_previous := building_page.get_node_or_null("ContentMargin/PageLayout/WorksiteFooter/PreviousSectionButton") as Button
 	var building_next := building_page.get_node_or_null("ContentMargin/PageLayout/WorksiteFooter/NextSectionButton") as Button
+	var section_heading := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BuildingSectionHeaderRow/BuildingSectionHeading") as Label
+	var shape_selector := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BuildingSectionContentHost/BuildingShapeSelector")
+	var shape_label := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BuildingSectionContentHost/BuildingShapeSelector/BuildingShapeHeading") as Label
+	var shape_previous := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BuildingSectionContentHost/BuildingShapeSelector/PreviousBuildingShapeButton") as Button
+	var shape_next := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BuildingSectionContentHost/BuildingShapeSelector/NextBuildingShapeButton") as Button
+	var shape_select := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BuildingSectionContentHost/SelectBuildingShapeButton") as Button
 	if building_header == null or building_header.text != "BUILDING WORKSITE" or building_back == null or preview_region == null or controls_region == null or footer_region == null or building_previous == null or building_next == null:
 		_fail("Building Worksite must retain the Plot Worksite shell structure and header/back navigation.")
 		return
-	if preview_region.get_child_count() != 0 or controls_region.get_child_count() != 0 or footer_region.get_child_count() != 3 or building_page.find_children("*", "Button", true, false).size() != 3:
-		_fail("The initial Building Worksite must keep empty preview/control hosts and the Back, bottom-left and bottom-right navigation buttons.")
+	if preview_region.get_child_count() != 0 or controls_region.get_child_count() != 2 or footer_region.get_child_count() != 3 or building_page.find_children("*", "Button", true, false).size() != 6:
+		_fail("Building Worksite must keep the preview empty and author its section controls plus the three shell navigation buttons.")
+		return
+	if section_heading == null or section_heading.text != "BUILDING SHAPE" or shape_selector == null or shape_label == null or shape_label.text != "SQUARED" or shape_previous == null or shape_next == null or shape_select == null:
+		_fail("Building Shape section must expose Squared/Circular choices and its Select button.")
+		return
+	if shape_select.text != "SELECT" or shape_select.get_meta("selection_action", "") != "dummy" or shape_select.get_script() == null:
+		_fail("Building Shape Select must retain the shared Plot Worksite panel style and remain explicitly dummy.")
+		return
+	if shape_previous.get_script() == null or shape_next.get_script() == null or shape_previous.get("points_right") != false or shape_next.get("points_right") != true:
+		_fail("Building Shape choices must use the shared left/right glass arrow controls.")
 		return
 	if not building_previous.get_script() is Script or not building_next.get_script() is Script or building_previous.get("points_right") != false or building_next.get("points_right") != true:
 		_fail("Building Worksite footer buttons must use the shared circular glass-arrow design with correct left/right directions.")
@@ -181,6 +196,18 @@ func _run_test() -> void:
 	building_next.pressed.emit()
 	if not building_back_requested[0] or not building_previous_requested[0] or not building_next_requested[0]:
 		_fail("Building Worksite Back and both bottom navigation buttons must emit their navigation signals.")
+		return
+	shape_next.pressed.emit()
+	if shape_label.text != "CIRCULAR":
+		_fail("The next Building Shape arrow must switch from Squared to Circular.")
+		return
+	shape_previous.pressed.emit()
+	if shape_label.text != "SQUARED":
+		_fail("The previous Building Shape arrow must switch from Circular to Squared.")
+		return
+	shape_select.pressed.emit()
+	if shape_label.text != "SQUARED":
+		_fail("The dummy Select button must not apply or change the Building Shape.")
 		return
 	building_layer.free()
 
