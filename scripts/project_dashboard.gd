@@ -3,14 +3,11 @@ extends Control
 
 signal back_requested
 signal ground_upgrade_requested(ground_id: String, cost: int, duration_days: int, plot_id: String)
-signal building_creation_requested(configuration: Dictionary)
 
 const GroundSurfaceLibraryScript = preload("res://scripts/world/ground_surface_library.gd")
 const CAMPUS_PLOT_GROUND_SIZE := Vector2(88.0, 138.0)
 const GROUND_PREVIEW_SIZE := Vector2(8.0, 12.5454545)
-const BUILDING_WORKSITE_SCENE_PATH := "res://scenes/building_worksite.tscn"
 const AuthoredSceneLoader = preload("res://scripts/core/authored_scene_loader.gd")
-const ConfirmModalScript = preload("res://scripts/ui/digitalworld_confirm_modal.gd")
 
 const TEXT_MAIN := Color("#EEE9DF")
 const TEXT_MUTED := Color("#AAA49A")
@@ -58,12 +55,9 @@ const CARD_BORDER := Color("#80663F")
 @onready var marketplace_selection_counter: Label = $ProjectDevelopmentFrame/ProjectDevelopmentPage/ProjectContentBody/MarketplaceWorksiteCanvas/MarketplaceWorksiteNavigation/MarketplaceSelectionCounter
 
 @onready var category_open_buttons: Dictionary = {
-	"building": $ProjectDevelopmentFrame/ProjectDevelopmentPage/ProjectContentBody/ProjectCategoryGrid/ProjectCategoryBuilding/CategoryBuildingContent/OpenBuildingWorksiteButton,
 	"ground": $ProjectDevelopmentFrame/ProjectDevelopmentPage/ProjectContentBody/ProjectCategoryGrid/ProjectCategoryGround/CategoryGroundContent/OpenGroundWorksiteButton
 }
 
-var building_worksite: CanvasLayer
-var confirm_modal: CanvasLayer
 var current_catalogue_category_id := ""
 var current_catalogue_designs: Array[Dictionary] = []
 var current_marketplace_design_index := 0
@@ -103,10 +97,10 @@ func configure_ground_preview_grass_material(campus_grass_surface_material: Stan
 
 
 func _ready() -> void:
-	set_meta("project_dashboard_version", "world_project_two_destinations_authored_scene_v5")
+	set_meta("project_dashboard_version", "world_project_ground_only_authored_scene_v6")
 	set_meta("project_worksite_layout_version", "phone_creation_worksite_preview_controls_independent_navigation_v4")
 	set_meta("project_worksite_shell_pattern", "phone_creation_worksite")
-	set_meta("marketplace_category_count", 2)
+	set_meta("marketplace_category_count", 1)
 	set_meta("ground_catalogue_count", GroundSurfaceLibraryScript.get_designs().size())
 	mouse_filter = Control.MOUSE_FILTER_STOP
 
@@ -151,14 +145,12 @@ func _apply_dashboard_typography() -> void:
 	for node in find_children("*", "Control", true, false):
 		var control := node as Control
 		control.add_theme_font_override("font", stix_font)
-	_apply_menu_3d_label($ProjectDevelopmentFrame/ProjectDevelopmentPage/ProjectContentBody/ProjectCategoryGrid/ProjectCategoryBuilding/CategoryBuildingContent/BuildingTitle as Label, 1)
 	_apply_menu_3d_label($ProjectDevelopmentFrame/ProjectDevelopmentPage/ProjectContentBody/ProjectCategoryGrid/ProjectCategoryGround/CategoryGroundContent/GroundTitle as Label, 1)
 	_apply_menu_3d_label(marketplace_design_title, 1)
 
 
 func _style_category_cards() -> void:
 	var card_names := [
-		"ProjectCategoryBuilding",
 		"ProjectCategoryGround"
 	]
 	for card_name in card_names:
@@ -194,7 +186,7 @@ func _apply_shell_layout() -> void:
 	frame_container.add_theme_constant_override("margin_right", horizontal_margin)
 	frame_container.add_theme_constant_override("margin_top", vertical_margin)
 	frame_container.add_theme_constant_override("margin_bottom", vertical_margin)
-	category_grid.columns = 2 if viewport_size.x >= 360.0 else 1
+	category_grid.columns = 1
 	category_grid.add_theme_constant_override("h_separation", 10 if compact else 18)
 	category_grid.add_theme_constant_override("v_separation", 10 if compact else 18)
 	top_bar.add_theme_constant_override("separation", 8 if compact else 12)
@@ -202,7 +194,7 @@ func _apply_shell_layout() -> void:
 	back_button.custom_minimum_size = Vector2(94.0, 40.0) if compact else Vector2(124.0, 48.0)
 	marketplace_header_progress.custom_minimum_size.x = 142.0 if compact else 194.0
 	marketplace_details_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
-	for card_name in ["ProjectCategoryBuilding", "ProjectCategoryGround"]:
+	for card_name in ["ProjectCategoryGround"]:
 		var card := get_node("ProjectDevelopmentFrame/ProjectDevelopmentPage/ProjectContentBody/ProjectCategoryGrid/" + card_name) as PanelContainer
 		card.custom_minimum_size.y = 108.0 if compact else 170.0
 
@@ -212,7 +204,6 @@ func _show_category_page() -> void:
 	current_page = "projects"
 	set_meta("active_page", current_page)
 	set_meta("active_category", "")
-	set_meta("building_worksite_open", false)
 	_clear_content()
 	category_grid.show()
 	marketplace_worksite_canvas.hide()
@@ -223,98 +214,10 @@ func _show_category_page() -> void:
 func _on_marketplace_category_selected(category_id: String) -> void:
 	current_marketplace_design_index = 0
 	match category_id:
-		"building":
-			_open_building_worksite()
 		"ground":
 			_show_catalogue_worksite(category_id)
 		_:
 			_show_category_page()
-
-
-func _open_building_worksite() -> void:
-	if is_instance_valid(building_worksite):
-		return
-	current_page = "building_worksite"
-	set_meta("active_page", current_page)
-	set_meta("active_category", "building")
-	set_meta("building_worksite_open", true)
-
-	var overlay := AuthoredSceneLoader.instantiate_scene(BUILDING_WORKSITE_SCENE_PATH, "Building Worksite") as CanvasLayer
-	if overlay == null:
-		set_meta("building_worksite_open", false)
-		push_error("[ProjectDashboard] The shared Building Worksite scene could not be instantiated.")
-		return
-	if not is_instance_valid(confirm_modal):
-		confirm_modal = get_tree().root.find_child("DigitalWorld_Confirm_Modal", true, false) as CanvasLayer
-	if not is_instance_valid(confirm_modal):
-		confirm_modal = ConfirmModalScript.new() as CanvasLayer
-		confirm_modal.name = "ProjectDashboard_Confirm_Modal"
-		add_child(confirm_modal)
-
-	overlay.name = "BuildingWorksite"
-	overlay.set_meta("opened_from_project_dashboard", true)
-	overlay.set_meta("shared_building_worksite_scene", "res://scenes/building_worksite.tscn")
-	overlay.call(
-		"configure",
-		confirm_modal,
-		10,
-		12,
-		"Push/Pull",
-		"#C4C1B8",
-		"#E5E1D8",
-		"Square Grid",
-		"#C9C6BD",
-		"Metal",
-		48.0,
-		32.0,
-		false,
-		"Conventional Body",
-		false,
-		"#536DFE",
-		0,
-		false,
-		"#536DFE",
-		0,
-		true,
-		true,
-		1,
-		2
-	)
-	overlay.connect("back_requested", Callable(self, "_close_building_worksite"))
-	overlay.connect("create_building_requested", Callable(self, "_on_building_creation_requested"))
-	building_worksite = overlay
-	add_child(building_worksite)
-
-
-func _close_building_worksite() -> void:
-	if not is_instance_valid(building_worksite):
-		building_worksite = null
-		set_meta("building_worksite_open", false)
-		if current_page == "building_worksite":
-			current_page = "projects"
-			set_meta("active_page", current_page)
-		return
-	var overlay := building_worksite
-	building_worksite = null
-	overlay.queue_free()
-	set_meta("building_worksite_open", false)
-	current_page = "projects"
-	set_meta("active_page", current_page)
-	set_meta("active_category", "")
-
-
-func _on_building_creation_requested(configuration: Dictionary) -> void:
-	var captured_configuration := configuration.duplicate(true)
-	set_meta("last_building_configuration", captured_configuration)
-	set_meta("campus_building_creation_status", "awaiting_first_flag")
-	if is_instance_valid(building_worksite):
-		building_worksite.call("set_creation_pending", false)
-		_close_building_worksite()
-	building_creation_requested.emit(captured_configuration)
-
-
-func _show_empty_category(category_id: String) -> void:
-	_show_catalogue_worksite(category_id)
 
 
 func _set_worksite_page_mode(enabled: bool) -> void:
@@ -709,9 +612,6 @@ func _is_portrait() -> bool:
 
 
 func _on_back_pressed() -> void:
-	if is_instance_valid(building_worksite):
-		_close_building_worksite()
-		return
 	if current_page != "projects":
 		_show_category_page()
 	else:
