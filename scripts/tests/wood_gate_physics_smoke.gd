@@ -83,6 +83,13 @@ func _run() -> void:
 			_fail("Each leaf must contain 20 boards, three rails, two stiles and one wood brace.")
 			return
 
+
+	for leaf in [left, right]:
+		var street_board := leaf.get_node_or_null("Board_01") as MeshInstance3D
+		if street_board == null or leaf.to_global(street_board.position).z >= -0.001:
+			_fail("The finished wooden board face must point out toward the street on both gate leaves.")
+			return
+
 	for mesh_instance in _gate.find_children("*", "MeshInstance3D", true, false):
 		var lower_name := mesh_instance.name.to_lower()
 		if lower_name.contains("lock") or lower_name.contains("hardware") or lower_name.contains("hinge") or lower_name.contains("strap"):
@@ -255,6 +262,14 @@ func _run() -> void:
 			_fail("Each Standard gate leaf must have three horizontal round-iron rails.")
 			return
 
+
+	for leaf_name in ["LeftLeaf", "RightLeaf"]:
+		var standard_leaf := standard_gate.get_node(leaf_name) as AnimatableBody3D
+		var street_rosette := standard_leaf.get_node_or_null("InnerRosette") as MeshInstance3D
+		if street_rosette == null or standard_leaf.to_global(street_rosette.position).z >= -0.001:
+			_fail("The Standard gate's detailed rosette face must point out toward the street on both leaves.")
+			return
+
 	for target_name in ["OutsideInteractionTarget", "InsideInteractionTarget"]:
 		var target := standard_gate.get_node_or_null(target_name) as Area3D
 		if target == null or target.collision_layer != 8 or str(target.get_meta("interaction_type", "")) != "plot_gate":
@@ -387,6 +402,14 @@ func _run() -> void:
 	if premium_backing_mesh == null or premium_backing_mesh.size != Vector3(7.639228, 1.86, 0.16):
 		_fail("Premium must have one continuous full-width solid panel with no split at the centre.")
 		return
+
+	var premium_street_inset := premium_panel.get_node_or_null("InsetPanelSkin") as MeshInstance3D
+	var premium_inner_design := premium_panel.get_node_or_null("RightDesignSection") as Node3D
+	var premium_mirrored_inset := premium_inner_design.get_node_or_null("InsetPanelSkin") as MeshInstance3D if premium_inner_design != null else null
+	if premium_street_inset == null or premium_panel.to_global(premium_street_inset.position).z >= -0.05 or premium_mirrored_inset == null or premium_inner_design.to_global(premium_mirrored_inset.position).z >= -0.05:
+		_fail("Both mirrored Premium panel design sections must present their finished faces toward the street.")
+		return
+
 	var premium_panel_collision := premium_panel.get_node_or_null("PanelCollision") as CollisionShape3D
 	var premium_collision_box := premium_panel_collision.shape as BoxShape3D if premium_panel_collision != null else null
 	if premium_collision_box == null or premium_collision_box.size != Vector3(7.639228, 1.86, 0.18):
@@ -528,6 +551,12 @@ func _run() -> void:
 		if leaf == null or not leaf.sync_to_physics or leaf.collision_layer != 1 or leaf.collision_mask != 1:
 			_fail("Both Elite leaves must use independent physics-synchronized collision bodies.")
 			return
+
+		var elite_street_detail := leaf.get_node_or_null("FrontCentralSpine") as MeshInstance3D
+		if elite_street_detail == null or leaf.to_global(elite_street_detail.position).z >= -0.001:
+			_fail("The Elite gate's detailed front face must point out toward the street on both sliding leaves.")
+			return
+
 		var backing := leaf.get_node_or_null("SolidPanelSkin") as MeshInstance3D
 		var backing_mesh := backing.mesh as BoxMesh if backing != null else null
 		if backing_mesh == null or backing_mesh.size != Vector3(3.82, 1.86, 0.16):
@@ -556,6 +585,12 @@ func _run() -> void:
 		if not is_equal_approx((leaf.get_node("FrontDiamondRib_1") as Node3D).position.x, 2.84) or not is_equal_approx((leaf.get_node("FrontDiamondRib_2") as Node3D).position.x, 3.38):
 			_fail("Elite diamond ornaments must sit beside the centre meeting seam like the reference design.")
 			return
+
+	var elite_street_pillar_inset := elite_pillars.get_node_or_null("WestColumnGoldInset") as MeshInstance3D
+	if elite_street_pillar_inset == null or elite_street_pillar_inset.global_position.z >= -0.22:
+		_fail("The Elite gate pillar's gold detail must face the street-side column surface.")
+		return
+
 	for target_name in ["OutsideInteractionTarget", "InsideInteractionTarget"]:
 		var target := elite_gate.get_node_or_null(target_name) as Area3D
 		if target == null or target.collision_layer != 8 or str(target.get_meta("interaction_type", "")) != "plot_gate":
