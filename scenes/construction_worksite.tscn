@@ -449,7 +449,7 @@ layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 13
 theme_override_colors/font_color = Color(0.823529, 0.631373, 0.360784, 1.0)
-text = "03  /  COMING SOON"
+text = "03  /  WORKSITE"
 
 [node name="CardMark" type="Label" parent="ConstructionWorksite/ContentMargin/PageLayout/WorksiteGrid/BuildingCard/CardContent/CardTopLine"]
 layout_mode = 2
@@ -487,11 +487,10 @@ size_flags_vertical = 3
 theme_override_font_sizes/font_size = 15
 theme_override_colors/font_color = Color(0.94, 0.97, 1.0, 0.96)
 autowrap_mode = 3
-text = "The Building Worksite is being redesigned and is not available yet."
+text = "Open the Building Worksite."
 
 [node name="OpenWorksiteButton" type="Button" parent="ConstructionWorksite/ContentMargin/PageLayout/WorksiteGrid/BuildingCard/CardContent"]
 layout_mode = 2
-disabled = true
 custom_minimum_size = Vector2(0, 54)
 size_flags_horizontal = 3
 focus_mode = 0
@@ -587,3 +586,4 @@ theme_override_styles/focus = SubResource("PrimaryNormal")
 
 [connection signal="pressed" from="ConstructionWorksite/ContentMargin/PageLayout/HeaderRow/BackToWorld" to="ConstructionWorksite" method="_on_back_button_pressed"]
 [connection signal="pressed" from="ConstructionWorksite/ContentMargin/PageLayout/WorksiteGrid/PlotCard/CardContent/OpenWorksiteButton" to="ConstructionWorksite" method="_on_plot_pressed"]
+[connection signal="pressed" from="ConstructionWorksite/ContentMargin/PageLayout/WorksiteGrid/BuildingCard/CardContent/OpenWorksiteButton" to="ConstructionWorksite" method="_on_building_pressed"]
