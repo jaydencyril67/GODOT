@@ -404,9 +404,10 @@ func _run() -> void:
 		return
 
 	var premium_street_inset := premium_panel.get_node_or_null("InsetPanelSkin") as MeshInstance3D
+	var premium_street_detail := premium_panel.get_node_or_null("CentralInsetFace") as MeshInstance3D
 	var premium_inner_design := premium_panel.get_node_or_null("RightDesignSection") as Node3D
-	var premium_mirrored_inset := premium_inner_design.get_node_or_null("InsetPanelSkin") as MeshInstance3D if premium_inner_design != null else null
-	if premium_street_inset == null or premium_panel.to_global(premium_street_inset.position).z >= -0.05 or premium_mirrored_inset == null or premium_inner_design.to_global(premium_mirrored_inset.position).z >= -0.05:
+	var premium_mirrored_detail := premium_inner_design.get_node_or_null("CentralInsetFace") as MeshInstance3D if premium_inner_design != null else null
+	if premium_street_inset == null or premium_panel.to_global(premium_street_inset.position).z >= -0.05 or premium_street_detail == null or premium_panel.to_global(premium_street_detail.position).z >= -0.05 or premium_mirrored_detail == null or premium_inner_design.to_global(premium_mirrored_detail.position).z >= -0.05:
 		_fail("Both mirrored Premium panel design sections must present their finished faces toward the street.")
 		return
 
