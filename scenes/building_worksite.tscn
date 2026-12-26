@@ -497,6 +497,87 @@ focus_mode = 0
 script = ExtResource("3_glass_arrow")
 points_right = true
 
+[node name="BuildingDepthContent" type="Control" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion"]
+visible = false
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+mouse_filter = 1
+metadata/region_role = "building_depth_controls_host"
+
+[node name="BuildingDepthLayout" type="VBoxContainer" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BuildingDepthContent"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -160.0
+offset_top = -100.0
+offset_right = 160.0
+offset_bottom = 100.0
+grow_horizontal = 2
+grow_vertical = 2
+alignment = 1
+theme_override_constants/separation = 14
+
+[node name="BuildingDepthValue" type="Label" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BuildingDepthContent/BuildingDepthLayout"]
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.94902, 0.929412, 0.894118, 1)
+theme_override_font_sizes/font_size = 30
+text = "5 m"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="BuildingDepthSelector" type="HBoxContainer" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BuildingDepthContent/BuildingDepthLayout"]
+custom_minimum_size = Vector2(310, 58)
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_constants/separation = 8
+alignment = 1
+metadata/slider_and_step_controls = "left_increment_button_horizontal_custom_slider_right_increment_button"
+
+[node name="PreviousBuildingDepthButton" type="Button" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BuildingDepthContent/BuildingDepthLayout/BuildingDepthSelector"]
+custom_minimum_size = Vector2(54, 54)
+layout_mode = 2
+focus_mode = 0
+script = ExtResource("3_glass_arrow")
+points_right = false
+
+[node name="BuildingDepthSlider" type="Control" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BuildingDepthContent/BuildingDepthLayout/BuildingDepthSelector"]
+custom_minimum_size = Vector2(1100, 42)
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_filter = 0
+script = ExtResource("4_custom_floor_slider")
+min_value = 5.0
+max_value = 100.0
+step = 1.0
+value = 5.0
+horizontal = true
+metadata/selection_range = "5_to_100_meters"
+metadata/slider_style = "custom_authored_metal_track_fill_thumb"
+
+[node name="Track" type="Panel" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BuildingDepthContent/BuildingDepthLayout/BuildingDepthSelector/BuildingDepthSlider"]
+mouse_filter = 2
+theme_override_styles/panel = SubResource("BuildingWorksiteSliderTrack")
+
+[node name="Fill" type="Panel" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BuildingDepthContent/BuildingDepthLayout/BuildingDepthSelector/BuildingDepthSlider"]
+mouse_filter = 2
+theme_override_styles/panel = SubResource("BuildingWorksiteSliderFill")
+
+[node name="Thumb" type="Panel" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BuildingDepthContent/BuildingDepthLayout/BuildingDepthSelector/BuildingDepthSlider"]
+mouse_filter = 2
+theme_override_styles/panel = SubResource("BuildingWorksiteSliderThumb")
+
+[node name="NextBuildingDepthButton" type="Button" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BuildingDepthContent/BuildingDepthLayout/BuildingDepthSelector"]
+custom_minimum_size = Vector2(54, 54)
+layout_mode = 2
+focus_mode = 0
+script = ExtResource("3_glass_arrow")
+points_right = true
+
 [node name="WorksiteFooter" type="HBoxContainer" parent="BuildingWorksite/ContentMargin/PageLayout"]
 layout_mode = 2
 custom_minimum_size = Vector2(0, 58)
@@ -540,3 +621,7 @@ metadata/navigation_role = "next_section"
 [connection signal="pressed" from="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BuildingWidthContent/BuildingWidthLayout/BuildingWidthSelector/PreviousBuildingWidthButton" to="BuildingWorksite" method="_on_previous_building_width_pressed"]
 [connection signal="pressed" from="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BuildingWidthContent/BuildingWidthLayout/BuildingWidthSelector/NextBuildingWidthButton" to="BuildingWorksite" method="_on_next_building_width_pressed"]
 [connection signal="value_changed" from="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BuildingWidthContent/BuildingWidthLayout/BuildingWidthSelector/BuildingWidthSlider" to="BuildingWorksite" method="_on_building_width_slider_value_changed"]
+
+[connection signal="pressed" from="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BuildingDepthContent/BuildingDepthLayout/BuildingDepthSelector/PreviousBuildingDepthButton" to="BuildingWorksite" method="_on_previous_building_depth_pressed"]
+[connection signal="pressed" from="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BuildingDepthContent/BuildingDepthLayout/BuildingDepthSelector/NextBuildingDepthButton" to="BuildingWorksite" method="_on_next_building_depth_pressed"]
+[connection signal="value_changed" from="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BuildingDepthContent/BuildingDepthLayout/BuildingDepthSelector/BuildingDepthSlider" to="BuildingWorksite" method="_on_building_depth_slider_value_changed"]

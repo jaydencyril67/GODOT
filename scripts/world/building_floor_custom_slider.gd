@@ -3,10 +3,10 @@ class_name BuildingFloorCustomSlider
 
 signal value_changed(value: float)
 
-@export_range(1.0, 80.0, 1.0) var min_value: float = 1.0
-@export_range(1.0, 80.0, 1.0) var max_value: float = 30.0
-@export_range(1.0, 80.0, 1.0) var step: float = 1.0
-@export_range(1.0, 80.0, 1.0) var value: float = 1.0
+@export_range(1.0, 100.0, 1.0) var min_value: float = 1.0
+@export_range(1.0, 100.0, 1.0) var max_value: float = 30.0
+@export_range(1.0, 100.0, 1.0) var step: float = 1.0
+@export_range(1.0, 100.0, 1.0) var value: float = 1.0
 @export var horizontal: bool = false
 
 const TRACK_WIDTH: float = 8.0

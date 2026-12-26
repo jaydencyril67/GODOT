@@ -12,6 +12,7 @@ var body_type_index: int = 0
 var current_section_index: int = 0
 var floor_count: int = 1
 var building_width_meters: int = 5
+var building_depth_meters: int = 5
 
 
 func _ready() -> void:
@@ -25,6 +26,7 @@ func _ready() -> void:
 	_update_body_type_label()
 	_set_floor_count(floor_count)
 	_set_building_width(building_width_meters)
+	_set_building_depth(building_depth_meters)
 
 
 func _set_container_input_passthrough(node: Node) -> void:
@@ -55,7 +57,7 @@ func _on_previous_section_pressed() -> void:
 
 
 func _on_next_section_pressed() -> void:
-	current_section_index = mini(3, current_section_index + 1)
+	current_section_index = mini(4, current_section_index + 1)
 	_update_section_display()
 	next_section_requested.emit()
 
@@ -94,6 +96,7 @@ func _update_section_display() -> void:
 	var floor_host: Control = get_node(controls_region + "/" + "FloorCountContent")
 	var body_type_host: Control = get_node(controls_region + "/" + "BodyTypeContent")
 	var width_host: Control = get_node(controls_region + "/" + "BuildingWidthContent")
+	var depth_host: Control = get_node(controls_region + "/" + "BuildingDepthContent")
 	var heading: Label = get_node(controls_region + "/" + "BuildingSectionHeaderRow/BuildingSectionHeading")
 	var counter: Label = get_node(controls_region + "/" + "BuildingSectionHeaderRow/BuildingSectionCounter")
 
@@ -101,8 +104,9 @@ func _update_section_display() -> void:
 	floor_host.visible = current_section_index == 1
 	body_type_host.visible = current_section_index == 2
 	width_host.visible = current_section_index == 3
-	heading.text = ["BUILDING SHAPE", "NUMBER OF FLOORS", "BODY TYPE", "BUILDING WIDTH"][current_section_index]
-	counter.text = ["01", "02", "03", "04"][current_section_index]
+	depth_host.visible = current_section_index == 4
+	heading.text = ["BUILDING SHAPE", "NUMBER OF FLOORS", "BODY TYPE", "BUILDING WIDTH", "BUILDING DEPTH"][current_section_index]
+	counter.text = ["01", "02", "03", "04", "05"][current_section_index]
 
 
 func _on_previous_floor_pressed() -> void:
@@ -143,3 +147,23 @@ func _set_building_width(value: int, update_slider: bool = true) -> void:
 	if update_slider:
 		slider.set_value_no_signal(building_width_meters)
 	$ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BuildingWidthContent/BuildingWidthLayout/BuildingWidthValue.text = str(building_width_meters) + " m"
+
+func _on_previous_building_depth_pressed() -> void:
+	_set_building_depth(building_depth_meters - 1)
+
+
+func _on_next_building_depth_pressed() -> void:
+	_set_building_depth(building_depth_meters + 1)
+
+
+func _on_building_depth_slider_value_changed(value: float) -> void:
+	_set_building_depth(int(value), false)
+
+
+func _set_building_depth(value: int, update_slider: bool = true) -> void:
+	building_depth_meters = clampi(value, 5, 100)
+	var slider: BuildingFloorCustomSlider = $ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BuildingDepthContent/BuildingDepthLayout/BuildingDepthSelector/BuildingDepthSlider
+	if update_slider:
+		slider.set_value_no_signal(building_depth_meters)
+	$ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BuildingDepthContent/BuildingDepthLayout/BuildingDepthValue.text = str(building_depth_meters) + " m"
+
