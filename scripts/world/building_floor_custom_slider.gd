@@ -1,4 +1,5 @@
 extends Control
+class_name BuildingFloorCustomSlider
 
 signal value_changed(value: float)
 
