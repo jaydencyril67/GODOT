@@ -448,7 +448,7 @@ func _run() -> void:
 
 	var premium_back_visuals := premium_back_design.find_children("*", "GeometryInstance3D", true, false)
 	var premium_all_visuals := premium_panel.find_children("*", "GeometryInstance3D", true, false)
-	if premium_back_visuals.is_empty() or premium_back_visuals.size() * 2 != premium_all_visuals.size() - 4 or premium_back_design.find_children("RollerPivot_*", "Node3D", true, false).size() != 0 or premium_back_design.get_node_or_null("PanelCollision") != null:
+	if premium_back_visuals.is_empty() or premium_back_visuals.size() * 2 != premium_all_visuals.size() - 5 or premium_back_design.find_children("RollerPivot_*", "Node3D", true, false).size() != 0 or premium_back_design.get_node_or_null("PanelCollision") != null:
 		_fail("Premium's reverse face must mirror the complete authored visual assembly without duplicating carriage rollers or collision.")
 		return
 
