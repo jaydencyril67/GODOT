@@ -61,8 +61,6 @@ const WORLD_LOADING_SCREEN_SCENE_PATH := "res://scenes/world_loading_screen.tscn
 const BATTERY_CREATION_WORKSITE_SCENE_PATH := "res://scenes/battery_creation_worksite.tscn"
 const CONFIRM_MODAL_SCRIPT_PATH := "res://scripts/ui/digitalworld_confirm_modal.gd"
 const APIClientScript = preload("res://scripts/network/api_client.gd")
-const BuildingCostEngineScript = preload("res://scripts/world/building_cost_engine.gd")
-const BuildingConstructionScheduleScript = preload("res://scripts/world/building_construction_schedule.gd")
 const LEGACY_LOCAL_CAREER_PATH := "user://digitalworld_save.cfg"
 const STAFF_MARKET_CANDIDATE_COUNT := 30
 const GAME_START_DATE_UNIX := 1577836800.0 # 2020-01-01 00:00:00 UTC
@@ -96,7 +94,6 @@ var local_world_tool: Node3D
 var world_loading_screen: CanvasLayer
 var _world_loading_in_progress := false
 var construction_worksite_overlay: CanvasLayer
-var building_worksite_overlay: CanvasLayer
 var plot_worksite_overlay: CanvasLayer
 var battery_creation_worksite: Control
 var research_allocation_dashboard: Control
@@ -125,7 +122,6 @@ var confirm_modal: CanvasLayer
 var game_date_unix := GAME_START_DATE_UNIX
 var game_clock_paused := false
 var research_update_elapsed_seconds := 0.0
-var building_construction_update_elapsed_seconds := 0.0
 var last_saved_game_day := -1
 var last_ground_dashboard_progress_step := -1
 var career: Dictionary = {}
@@ -378,10 +374,6 @@ func _process(delta: float) -> void:
 			phone_creation_worksite.call("set_box_package_research_level", int(career.get("research_component_levels", {}).get("Box Package", 0)))
 		if is_instance_valid(research_allocation_dashboard):
 			research_allocation_dashboard.call("configure", _get_research_dashboard_data(), confirm_modal)
-	building_construction_update_elapsed_seconds += delta
-	if building_construction_update_elapsed_seconds >= 0.25:
-		building_construction_update_elapsed_seconds = 0.0
-		_advance_building_construction_schedule()
 	var current_day := floori(game_date_unix / 86400.0)
 	var current_month := _get_game_month_key(game_date_unix)
 	if current_month != previous_month:
@@ -1028,35 +1020,8 @@ func _open_construction_worksite() -> void:
 
 func _on_construction_worksite_requested(worksite: String) -> void:
 	match worksite:
-		"BUILDING":
-			_open_building_worksite_from_construction()
 		"PLOT":
 			_open_plot_worksite_from_construction()
-
-
-func _open_building_worksite_from_construction() -> void:
-	if is_instance_valid(building_worksite_overlay):
-		return
-	var packed_scene := _load_feature_scene("res://scenes/building_worksite.tscn", "Building Worksite")
-	if packed_scene == null:
-		return
-	building_worksite_overlay = packed_scene.instantiate() as CanvasLayer
-	if not is_instance_valid(building_worksite_overlay):
-		push_error("[DigitalWorld] Building Worksite could not be instantiated.")
-		return
-	if is_instance_valid(construction_worksite_overlay):
-		construction_worksite_overlay.hide()
-	add_child(building_worksite_overlay)
-	if building_worksite_overlay.has_signal("back_requested"):
-		building_worksite_overlay.connect("back_requested", _close_building_worksite_to_construction)
-
-
-func _close_building_worksite_to_construction() -> void:
-	if is_instance_valid(building_worksite_overlay):
-		building_worksite_overlay.queue_free()
-	building_worksite_overlay = null
-	if is_instance_valid(construction_worksite_overlay):
-		construction_worksite_overlay.show()
 
 
 func _open_plot_worksite_from_construction() -> void:
@@ -1386,12 +1351,8 @@ func _show_home_scene() -> void:
 		game_clock_paused
 	)
 	campus.call("configure_land_parcels", career.get("land_parcels", []), str(career.get("active_land_parcel_id", "LAND-01")))
-	campus.call("configure_building_construction_state", career.get("campus_buildings", []), game_date_unix)
 	campus.connect("setup_progress", Callable(self, "_update_campus_startup_loading"))
 	campus.connect("setup_completed", Callable(self, "_on_company_campus_setup_completed"))
-	campus.connect("building_placement_alert_requested", Callable(self, "_on_building_placement_alert_requested"))
-	campus.connect("building_placement_confirmed", Callable(self, "_on_building_placement_confirmed"))
-	campus.connect("building_placement_cancelled", Callable(self, "_on_building_placement_cancelled"))
 	campus.connect("back_requested", Callable(self, "_show_menu"))
 	campus.connect("game_clock_toggle_requested", Callable(self, "_toggle_game_clock"))
 	campus.connect("worksite_launch_requested", Callable(self, "_open_worksite_from_campus"))
@@ -1435,7 +1396,6 @@ func _open_project_from_campus() -> void:
 		return
 	project_dashboard.name = "CompanyProjectDashboard"
 	project_dashboard.connect("back_requested", Callable(self, "_return_from_project_dashboard"))
-	project_dashboard.connect("building_creation_requested", Callable(self, "_on_campus_building_creation_requested"))
 	var selected_plot_id := str(career.get("active_land_parcel_id", "LAND-01"))
 	if is_instance_valid(company_campus):
 		selected_plot_id = str(company_campus.call("get_active_land_parcel_id"))
@@ -1444,368 +1404,6 @@ func _open_project_from_campus() -> void:
 	var entrance := create_tween()
 	entrance.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 	entrance.tween_property(root, "modulate:a", 1.0, 0.32).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-
-
-func _on_campus_building_creation_requested(configuration: Dictionary) -> void:
-	var captured_configuration := configuration.duplicate(true)
-	_return_from_project_dashboard()
-	if not is_instance_valid(company_campus):
-		_show_notice("BUILDING PLACEMENT UNAVAILABLE", "The Company Campus is not available. No building payment was taken.")
-		return
-	var requested_width := int(captured_configuration.get("building_width_metres", 0))
-	var requested_depth := int(captured_configuration.get("building_depth_metres", 0))
-	if requested_width < 10 or requested_width > 400 or requested_depth < 10 or requested_depth > 400:
-		_show_notice("BUILDING CONFIGURATION INVALID", "The building footprint must be between 10 m and 400 m in both dimensions. No payment was taken.")
-		return
-
-	var cost_breakdown := BuildingCostEngineScript.get_building_total_cost_breakdown(captured_configuration)
-	var requested_cost := int(cost_breakdown.get("total", 0))
-	if requested_cost <= 0:
-		_show_notice("BUILDING COST UNAVAILABLE", "The selected building configuration did not produce a valid building cost. No payment was taken.")
-		return
-	var pending_value: Variant = career.get("pending_building_payment", {})
-	if pending_value is Dictionary and not pending_value.is_empty():
-		_show_notice("BUILDING PLACEMENT ALREADY ACTIVE", "A previously paid building is still awaiting flag pinning or placement confirmation. Complete or cancel that process before commissioning another building.")
-		return
-
-	captured_configuration["building_total_cost_breakdown"] = cost_breakdown.duplicate(true)
-	captured_configuration["building_total_cost"] = requested_cost
-	var available_balance := float(career.get("balance", STARTING_COMPANY_BALANCE))
-	var balance_after_payment := available_balance - float(requested_cost)
-	if available_balance < float(requested_cost):
-		_show_notice("INSUFFICIENT COMPANY FUNDS", "This building requires %s. Your available company balance is %s." % [
-			_format_balance(float(requested_cost)),
-			_format_balance(available_balance)
-		])
-		return
-
-	var confirmation_message := "Building footprint: %d m × %d m\nFloors: %d\n\nTotal building cost: %s\nAvailable company balance: %s\nBalance after payment: %s\n\nPayment is deducted only when you confirm. When you cancel the flag-pinning process before confirming the final placement, 90%% of the building cost is refunded and 10%% is retained as a processing tax." % [
-		requested_width,
-		requested_depth,
-		int(captured_configuration.get("floor_count", 1)),
-		_format_balance(float(requested_cost)),
-		_format_balance(available_balance),
-		_format_balance(balance_after_payment)
-	]
-	_show_confirmation(
-		"CONFIRM BUILDING PAYMENT",
-		confirmation_message,
-		"CONFIRM PAYMENT",
-		Callable(self, "_complete_building_payment").bind(captured_configuration, requested_cost)
-	)
-
-
-func _complete_building_payment(configuration: Dictionary, confirmed_total_cost: int) -> void:
-	var captured_configuration := configuration.duplicate(true)
-	var cost_breakdown := BuildingCostEngineScript.get_building_total_cost_breakdown(captured_configuration)
-	var requested_cost := int(cost_breakdown.get("total", 0))
-	if requested_cost <= 0 or requested_cost != confirmed_total_cost:
-		_show_notice("PAYMENT CANCELLED", "The building cost changed before confirmation. Reopen the Building Worksite and review the latest price. No money was deducted.")
-		return
-	var pending_value: Variant = career.get("pending_building_payment", {})
-	if pending_value is Dictionary and not pending_value.is_empty():
-		_show_notice("PAYMENT CANCELLED", "Another building payment is already awaiting placement. No money was deducted.")
-		return
-	var previous_balance := float(career.get("balance", STARTING_COMPANY_BALANCE))
-	if previous_balance < float(requested_cost):
-		_show_notice("PAYMENT CANCELLED", "Your available company balance changed before confirmation. No money was deducted.")
-		return
-
-	var payment_id := "BLD-%d-%d" % [int(Time.get_unix_time_from_system()), int(Time.get_ticks_usec())]
-	captured_configuration["building_payment_id"] = payment_id
-	captured_configuration["building_total_cost_breakdown"] = cost_breakdown.duplicate(true)
-	captured_configuration["building_total_cost"] = requested_cost
-	var payment_record := {
-		"payment_id": payment_id,
-		"paid_amount": requested_cost,
-		"currency": "USD",
-		"status": "paid_awaiting_pinning",
-		"refund_percent": 90,
-		"processing_fee_percent": 10,
-		"cost_breakdown": cost_breakdown.duplicate(true),
-		"configuration": captured_configuration.duplicate(true),
-		"paid_at": Time.get_datetime_string_from_system(true)
-	}
-	career["balance"] = previous_balance - float(requested_cost)
-	career["pending_building_payment"] = payment_record
-	if not _save_career():
-		career["balance"] = previous_balance
-		career["pending_building_payment"] = {}
-		_show_notice("PAYMENT NOT SAVED", "The building payment could not be saved. Your company balance has not changed.")
-		return
-
-	_update_home_status_bar()
-	_show_finance_toast(-float(requested_cost), "Building payment")
-	_show_action_notice(
-		"BUILDING PAYMENT SUCCESSFUL",
-		"%s has been paid in full. Continue to the campus to pin and confirm the building footprint. If you cancel during flag pinning, 90%% will be refunded and 10%% will be retained as a processing tax." % _format_balance(float(requested_cost)),
-		"CONTINUE TO FLAG PINNING",
-		Callable(self, "_begin_paid_building_placement").bind(payment_id)
-	)
-
-
-func _begin_paid_building_placement(payment_id: String) -> void:
-	var pending_value: Variant = career.get("pending_building_payment", {})
-	if not (pending_value is Dictionary) or pending_value.is_empty():
-		_show_notice("BUILDING PAYMENT NOT FOUND", "The saved building payment could not be matched to this placement request.")
-		return
-	var payment_record: Dictionary = pending_value.duplicate(true)
-	if str(payment_record.get("payment_id", "")) != payment_id or str(payment_record.get("status", "")) != "paid_awaiting_pinning":
-		_show_notice("BUILDING PLACEMENT UNAVAILABLE", "This building payment is no longer waiting for flag pinning.")
-		return
-	if not is_instance_valid(company_campus):
-		_show_notice("BUILDING PLACEMENT UNAVAILABLE", "The campus is not ready. Your confirmed building payment remains recorded; no second payment will be taken.")
-		return
-	var configuration_value: Variant = payment_record.get("configuration", {})
-	var placement_configuration: Dictionary = configuration_value.duplicate(true) if configuration_value is Dictionary else {}
-	if placement_configuration.is_empty():
-		_show_notice("BUILDING PLACEMENT UNAVAILABLE", "The saved building configuration is missing. Your confirmed payment remains recorded.")
-		return
-	placement_configuration["building_payment_id"] = payment_id
-	payment_record["status"] = "placement_in_progress"
-	career["pending_building_payment"] = payment_record
-	if not _save_career():
-		career["pending_building_payment"] = pending_value
-		_show_notice("PLACEMENT NOT SAVED", "The payment is recorded, but the pinning session could not be saved. No additional money was deducted.")
-		return
-	company_campus.call_deferred("begin_building_placement", placement_configuration)
-
-
-func _on_building_placement_cancelled(payment_id: String) -> void:
-	if payment_id.is_empty():
-		return
-	var pending_value: Variant = career.get("pending_building_payment", {})
-	if not (pending_value is Dictionary) or pending_value.is_empty():
-		return
-	var payment_record: Dictionary = pending_value.duplicate(true)
-	if str(payment_record.get("payment_id", "")) != payment_id or str(payment_record.get("status", "")) != "placement_in_progress":
-		return
-	var paid_amount := maxi(0, int(payment_record.get("paid_amount", 0)))
-	if paid_amount <= 0:
-		return
-	var refund_amount := roundi(float(paid_amount) * 0.90)
-	var processing_fee := paid_amount - refund_amount
-	var previous_balance := float(career.get("balance", STARTING_COMPANY_BALANCE))
-	var previous_last_payment: Variant = career.get("last_building_payment", {})
-	payment_record["status"] = "cancelled_refunded"
-	payment_record["refund_amount"] = refund_amount
-	payment_record["processing_fee"] = processing_fee
-	payment_record["refunded_at"] = Time.get_datetime_string_from_system(true)
-	career["balance"] = previous_balance + float(refund_amount)
-	career["pending_building_payment"] = {}
-	career["last_building_payment"] = payment_record
-	if not _save_career():
-		career["balance"] = previous_balance
-		career["pending_building_payment"] = pending_value
-		if previous_last_payment is Dictionary:
-			career["last_building_payment"] = previous_last_payment
-		else:
-			career.erase("last_building_payment")
-		_show_notice("REFUND NOT SAVED", "The 90% building refund could not be saved. The original payment remains recorded; contact support before retrying the cancellation.")
-		return
-
-	_update_home_status_bar()
-	_show_finance_toast(float(refund_amount), "Building placement refund")
-	_show_notice(
-		"BUILDING PAYMENT REFUNDED",
-		"%s has been returned to your company balance. The 10%% processing tax retained was %s." % [
-			_format_balance(float(refund_amount)),
-			_format_balance(float(processing_fee))
-		]
-	)
-
-
-func _on_building_placement_confirmed(placement: Dictionary) -> void:
-	var configuration_value: Variant = placement.get("configuration", {})
-	var payment_id := str(placement.get("building_payment_id", ""))
-	if payment_id.is_empty() and configuration_value is Dictionary:
-		payment_id = str(configuration_value.get("building_payment_id", ""))
-	if payment_id.is_empty():
-		return
-	var pending_value: Variant = career.get("pending_building_payment", {})
-	if not (pending_value is Dictionary) or pending_value.is_empty():
-		return
-	var payment_record: Dictionary = pending_value.duplicate(true)
-	if str(payment_record.get("payment_id", "")) != payment_id or str(payment_record.get("status", "")) != "placement_in_progress":
-		return
-
-	var configuration: Dictionary = configuration_value.duplicate(true) if configuration_value is Dictionary else {}
-	if configuration.is_empty():
-		var saved_configuration_value: Variant = payment_record.get("configuration", {})
-		if saved_configuration_value is Dictionary:
-			configuration = saved_configuration_value.duplicate(true)
-	if configuration.is_empty():
-		_show_notice("BUILDING CONFIGURATION MISSING", "The confirmed footprint has no saved Building Worksite configuration. Construction was not started.")
-		return
-	var paid_amount := maxi(0, int(payment_record.get("paid_amount", configuration.get("building_total_cost", 0))))
-	var duration_days := BuildingConstructionScheduleScript.get_duration_days(paid_amount)
-	if paid_amount <= 0 or duration_days <= 0.0:
-		_show_notice("BUILDING CONSTRUCTION UNAVAILABLE", "The confirmed building does not have a valid paid total cost. Construction was not started.")
-		return
-
-	var placement_position := _get_building_placement_centre(placement)
-	var project_record := {
-		"building_id": payment_id,
-		"payment_id": payment_id,
-		"plot_id": str(placement.get("plot_id", "")),
-		"entrance_wall": str(placement.get("entrance_wall", "")),
-		"configuration": configuration.duplicate(true),
-		"total_building_cost": paid_amount,
-		"duration_days": duration_days,
-		"duration_rate_cost_usd": 15000,
-		"duration_rate_days": 30,
-		"status": "construction_in_progress",
-		"construction_progress_percent": 0.0,
-		"construction_days_elapsed": 0.0,
-		"construction_days_remaining": duration_days,
-		"started_at_game_date_unix": game_date_unix,
-		"completes_at_game_date_unix": game_date_unix + duration_days * 86400.0,
-		"placement_confirmed_at": Time.get_datetime_string_from_system(true),
-		"campus_position_x": placement_position.x,
-		"campus_position_y": placement_position.y,
-		"campus_position_z": placement_position.z,
-		"orientation_yaw": float(placement.get("orientation_yaw", 0.0)),
-		"depth_direction_sign": float(placement.get("depth_direction_sign", 1.0)),
-		"pinned_footprint_corners": _serialize_building_placement_corners(placement)
-	}
-
-	var previous_projects_value: Variant = career.get("campus_buildings", [])
-	var previous_projects: Array = previous_projects_value.duplicate(true) if previous_projects_value is Array else []
-	var next_projects := previous_projects.duplicate(true)
-	var existing_project_index := -1
-	for index in range(next_projects.size()):
-		var existing_value: Variant = next_projects[index]
-		if existing_value is Dictionary and str(existing_value.get("building_id", "")) == payment_id:
-			existing_project_index = index
-			break
-	if existing_project_index >= 0:
-		next_projects[existing_project_index] = project_record.duplicate(true)
-	else:
-		next_projects.append(project_record.duplicate(true))
-
-	var previous_last_payment: Variant = career.get("last_building_payment", {})
-	payment_record["status"] = "construction_in_progress"
-	payment_record["confirmed_plot_id"] = str(placement.get("plot_id", ""))
-	payment_record["confirmed_entrance_wall"] = str(placement.get("entrance_wall", ""))
-	payment_record["placement_confirmed_at"] = project_record["placement_confirmed_at"]
-	payment_record["construction_duration_days"] = duration_days
-	payment_record["construction_started_at_game_date_unix"] = game_date_unix
-	payment_record["construction_completes_at_game_date_unix"] = project_record["completes_at_game_date_unix"]
-	payment_record["construction_project_id"] = payment_id
-
-	career["campus_buildings"] = next_projects
-	career["pending_building_payment"] = {}
-	career["last_building_payment"] = payment_record
-	if not _save_career():
-		career["campus_buildings"] = previous_projects
-		career["pending_building_payment"] = pending_value
-		if previous_last_payment is Dictionary:
-			career["last_building_payment"] = previous_last_payment
-		else:
-			career.erase("last_building_payment")
-		_show_notice("CONSTRUCTION NOT SAVED", "The flag placement is confirmed, but the construction schedule could not be saved. Your payment remains recorded; reopen the campus to retry the saved placement.")
-		return
-
-	if is_instance_valid(company_campus):
-		company_campus.call("defer_building_construction_start", payment_id)
-	_update_home_status_bar()
-	var commencement_message := "Your building project has been commissioned successfully.\n\nStart date: %s\nCompletion date: %s\nTotal building cost: %s\n\nClose this notice to send the construction crew onto the site." % [
-		_format_game_date(float(project_record["started_at_game_date_unix"])),
-		_format_game_date(float(project_record["completes_at_game_date_unix"])),
-		_format_balance(float(paid_amount))
-	]
-	_show_action_notice(
-		"BUILDING COMMENCED",
-		commencement_message,
-		"CLOSE",
-		Callable(self, "_start_building_construction_after_notice").bind(payment_id)
-	)
-
-
-func _start_building_construction_after_notice(payment_id: String) -> void:
-	var project_record: Dictionary = {}
-	var projects_value: Variant = career.get("campus_buildings", [])
-	if projects_value is Array:
-		for project_value in projects_value:
-			if project_value is Dictionary and str(project_value.get("building_id", "")) == payment_id:
-				project_record = project_value.duplicate(true)
-				break
-	if project_record.is_empty():
-		_show_notice("CONSTRUCTION RECORD NOT FOUND", "The saved building project could not be located. Reopen the campus to restore its construction record.")
-		return
-	if not is_instance_valid(company_campus):
-		_show_notice("CONSTRUCTION QUEUED", "The building schedule is saved. Its workers will enter the site when the campus is opened again.")
-		return
-	var started := bool(company_campus.call("start_building_construction", project_record))
-	if not started:
-		_show_notice("CONSTRUCTION QUEUED", "Your building schedule is saved, but its site crew could not be prepared in this session. It will be restored from the saved project when the campus loads again.")
-		return
-	_update_home_status_bar()
-
-
-func _serialize_building_placement_corners(placement: Dictionary) -> Array[Dictionary]:
-	var serialized_corners: Array[Dictionary] = []
-	var corners_value: Variant = placement.get("corners", [])
-	if not (corners_value is Array):
-		return serialized_corners
-	for corner_value in corners_value:
-		if not (corner_value is Vector3):
-			continue
-		var corner: Vector3 = corner_value
-		serialized_corners.append({
-			"x": corner.x,
-			"y": corner.y,
-			"z": corner.z
-		})
-	return serialized_corners
-
-
-func _get_building_placement_centre(placement: Dictionary) -> Vector3:
-	var corners_value: Variant = placement.get("corners", [])
-	if corners_value is Array:
-		var centre := Vector3.ZERO
-		var corner_count := 0
-		for corner_value in corners_value:
-			if corner_value is Vector3:
-				centre += corner_value
-				corner_count += 1
-		if corner_count >= 4:
-			return centre / float(corner_count)
-	var origin_value: Variant = placement.get("origin", Vector3.ZERO)
-	return origin_value if origin_value is Vector3 else Vector3.ZERO
-
-
-func _advance_building_construction_schedule() -> void:
-	var projects_value: Variant = career.get("campus_buildings", [])
-	if not (projects_value is Array) or projects_value.is_empty():
-		return
-	var projects: Array = []
-	var any_completed := false
-	for project_value in projects_value:
-		if not (project_value is Dictionary):
-			continue
-		var project: Dictionary = project_value.duplicate(true)
-		if str(project.get("status", "")) == "construction_in_progress":
-			var duration_days := maxf(float(project.get("duration_days", 0.0)), 0.0)
-			var started_at := float(project.get("started_at_game_date_unix", game_date_unix))
-			var elapsed_days := maxf((game_date_unix - started_at) / 86400.0, 0.0)
-			var progress := clampf(elapsed_days / maxf(duration_days, 0.0001), 0.0, 1.0)
-			project["construction_progress_percent"] = progress * 100.0
-			project["construction_days_elapsed"] = minf(elapsed_days, duration_days)
-			project["construction_days_remaining"] = maxf(duration_days - elapsed_days, 0.0)
-			if progress >= 1.0:
-				project["status"] = "completed"
-				project["construction_progress_percent"] = 100.0
-				project["construction_days_remaining"] = 0.0
-				project["completed_at_game_date_unix"] = game_date_unix
-				project["construction_completed_at"] = Time.get_datetime_string_from_system(true)
-				any_completed = true
-		projects.append(project)
-	career["campus_buildings"] = projects
-	if is_instance_valid(company_campus):
-		company_campus.call("update_building_construction_state", projects, game_date_unix)
-	if any_completed:
-		_save_career()
 
 
 func _return_from_project_dashboard() -> void:
@@ -4207,12 +3805,6 @@ func _on_create_category_pressed(category: String) -> void:
 		_show_camera_creation_worksite()
 		return
 	_show_notice("PRODUCT STUDIO", category.capitalize() + " creation will be available here.")
-
-
-func _on_building_placement_alert_requested(title_text: String, message_text: String) -> void:
-	var modal := _ensure_confirm_modal()
-	if is_instance_valid(modal) and modal.has_method("show_close_notice"):
-		modal.call("show_close_notice", title_text, message_text)
 
 
 func _on_company_campus_setup_completed() -> void:
