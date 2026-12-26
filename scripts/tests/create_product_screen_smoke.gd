@@ -79,7 +79,7 @@ func _run_test() -> void:
 	if back_button.custom_minimum_size != worksite_back.custom_minimum_size or back_button.get_theme_font_size("font_size") != worksite_back.get_theme_font_size("font_size") or create_title.get_theme_font_size("font_size") != worksite_title.get_theme_font_size("font_size") or create_action.get_theme_font_size("font_size") != worksite_action.get_theme_font_size("font_size") or create_action.custom_minimum_size.y != worksite_action.custom_minimum_size.y:
 		_fail("Create page button and heading typography must match Construction Worksite sizing.")
 		return
-	worksite_layer.queue_free()
+	worksite_layer.free()
 
 	if ResourceLoader.exists("res://scenes/os_creation_worksite.tscn") or FileAccess.file_exists("res://scripts/os_creation_worksite.gd"):
 		_fail("The removed OS worksite scene or controller is still present.")
@@ -149,6 +149,7 @@ func _run_test() -> void:
 			return
 
 	product_studio.queue_free()
+	await process_frame
 	print("PRODUCT_STUDIO_SCENE_SMOKE_TEST: PASS")
 	quit(0)
 
