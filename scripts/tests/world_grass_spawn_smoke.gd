@@ -381,6 +381,9 @@ func _run() -> void:
 	await physics_frame
 	interaction_manager.call("refresh_target")
 	if not interaction_button.visible or interaction_button.text != "Open":
+		var elite_target := first_elite_gate.get_node("OutsideInteractionTarget") as Area3D
+		var elite_target_shape := elite_target.get_node("OutsideInteractionShape") as CollisionShape3D
+		print("ELITE INTERACTION DEBUG: resolution=", str(interaction_manager.get_meta("last_target_resolution", "")), " action=", str(interaction_manager.get_meta("current_action", "")), " target=", str(interaction_manager.get_meta("current_target_name", "")), " layer=", elite_target.collision_layer, " monitorable=", elite_target.monitorable, " shape_disabled=", elite_target_shape.disabled, " player=", player.global_position, " target_position=", elite_target.global_position, " camera_pivot=", camera_pivot.global_position)
 		_fail("The active Elite gate must use the same contextual Open interaction.")
 		return
 	interaction_button.pressed.emit()
