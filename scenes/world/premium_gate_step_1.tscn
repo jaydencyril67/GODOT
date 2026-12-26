@@ -599,26 +599,26 @@ multimesh = SubResource("ContourRight")
 cast_shadow = 1
 gi_mode = 0
 [node name="CentralInsetBacking" type="MeshInstance3D" parent="RollingAssembly/GatePanel/RightDesignSection"]
-position = Vector3(1.91, 0.93, -0.17)
+position = Vector3(1.91, 0.93, 0.17)
 rotation = Vector3(0.0, 0.0, 0.785398)
 mesh = SubResource("DiamondBackingMesh")
 cast_shadow = 1
 gi_mode = 0
 [node name="CentralInsetFace" type="MeshInstance3D" parent="RollingAssembly/GatePanel/RightDesignSection"]
-position = Vector3(1.91, 0.93, -0.217)
+position = Vector3(1.91, 0.93, 0.217)
 rotation = Vector3(0.0, 0.0, 0.785398)
 mesh = SubResource("DiamondInsetMesh")
 cast_shadow = 1
 gi_mode = 0
 [node name="CentralGoldMedallion" type="MeshInstance3D" parent="RollingAssembly/GatePanel/RightDesignSection"]
-position = Vector3(1.91, 0.93, -0.26)
+position = Vector3(1.91, 0.93, 0.26)
 rotation = Vector3(0.0, 0.0, 0.0)
 scale = Vector3(1.0, 1.0, 0.38)
 mesh = SubResource("MedallionMesh")
 cast_shadow = 1
 gi_mode = 0
 [node name="CentralRosetteStud" type="MeshInstance3D" parent="RollingAssembly/GatePanel/RightDesignSection"]
-position = Vector3(1.91, 0.93, -0.305)
+position = Vector3(1.91, 0.93, 0.305)
 rotation = Vector3(0.0, 0.0, 0.0)
 scale = Vector3(1.0, 1.0, 0.52)
 mesh = SubResource("RosetteStudMesh")
@@ -639,6 +639,334 @@ position = Vector3(0, 0, 0)
 multimesh = SubResource("DetailRivets")
 cast_shadow = 1
 gi_mode = 0
+[node name="BackDesign" type="Node3D" parent="RollingAssembly/GatePanel"]
+position = Vector3(7.639228, 0.0, 0.0)
+rotation = Vector3(0.0, 3.141593, 0.0)
+metadata/assembly_role = "scene_authored_complete_reverse_face_design"
+metadata/mirrors_full_front_design = true
+
+[node name="InsetPanelSkin" type="MeshInstance3D" parent="RollingAssembly/GatePanel/BackDesign"]
+position = Vector3(3.819614, 0.93, -0.103)
+mesh = SubResource("InsetPanelMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="TopStructuralRail" type="MeshInstance3D" parent="RollingAssembly/GatePanel/BackDesign"]
+position = Vector3(3.819614, 1.795, -0.065)
+mesh = SubResource("TopRailMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="BottomStructuralRail" type="MeshInstance3D" parent="RollingAssembly/GatePanel/BackDesign"]
+position = Vector3(3.819614, 0.065, -0.065)
+mesh = SubResource("TopRailMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="CentralStructuralStile" type="MeshInstance3D" parent="RollingAssembly/GatePanel/BackDesign"]
+position = Vector3(3.819614, 0.93, -0.065)
+mesh = SubResource("StileMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="CentralSpineTrim" type="MeshInstance3D" parent="RollingAssembly/GatePanel/BackDesign"]
+position = Vector3(3.819614, 0.93, -0.172)
+mesh = SubResource("MeetingCapMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="RightDesignSection" type="Node3D" parent="RollingAssembly/GatePanel/BackDesign"]
+position = Vector3(7.639228, 0.0, 0.0)
+rotation = Vector3(0.0, 3.141593, 0.0)
+
+[node name="OuterStructuralStile" type="MeshInstance3D" parent="RollingAssembly/GatePanel/BackDesign"]
+position = Vector3(0.085, 0.93, -0.065)
+mesh = SubResource("StileMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="TopFrameReveal" type="MeshInstance3D" parent="RollingAssembly/GatePanel/BackDesign"]
+position = Vector3(1.91, 1.665, -0.139)
+mesh = SubResource("FrameRevealMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="BottomFrameReveal" type="MeshInstance3D" parent="RollingAssembly/GatePanel/BackDesign"]
+position = Vector3(1.91, 0.195, -0.139)
+mesh = SubResource("FrameRevealMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="OuterVerticalBead" type="MeshInstance3D" parent="RollingAssembly/GatePanel/BackDesign"]
+position = Vector3(0.3, 0.93, -0.15)
+mesh = SubResource("VerticalBeadMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="MeetingVerticalBead" type="MeshInstance3D" parent="RollingAssembly/GatePanel/BackDesign"]
+position = Vector3(3.52, 0.93, -0.15)
+mesh = SubResource("VerticalBeadMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="OuterPanelFlute" type="MeshInstance3D" parent="RollingAssembly/GatePanel/BackDesign"]
+position = Vector3(0.69, 0.93, -0.143)
+mesh = SubResource("FluteMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="InnerPanelFlute" type="MeshInstance3D" parent="RollingAssembly/GatePanel/BackDesign"]
+position = Vector3(1.02, 0.93, -0.143)
+mesh = SubResource("FluteMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="FarPanelFlute" type="MeshInstance3D" parent="RollingAssembly/GatePanel/BackDesign"]
+position = Vector3(2.80, 0.93, -0.143)
+mesh = SubResource("FluteMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="MeetingPanelFlute" type="MeshInstance3D" parent="RollingAssembly/GatePanel/BackDesign"]
+position = Vector3(3.13, 0.93, -0.143)
+mesh = SubResource("FluteMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="GoldHorizontalAccent" type="MeshInstance3D" parent="RollingAssembly/GatePanel/BackDesign"]
+position = Vector3(1.91, 0.93, -0.151)
+mesh = SubResource("GoldHorizontalMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="UpperTaperedAccent" type="MeshInstance3D" parent="RollingAssembly/GatePanel/BackDesign"]
+position = Vector3(1.91, 1.36, -0.152)
+mesh = SubResource("TaperedAccentMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="LowerTaperedAccent" type="MeshInstance3D" parent="RollingAssembly/GatePanel/BackDesign"]
+position = Vector3(1.91, 0.50, -0.152)
+mesh = SubResource("TaperedAccentMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="CurvedGoldSweep_Left" type="MultiMeshInstance3D" parent="RollingAssembly/GatePanel/BackDesign"]
+position = Vector3(0, 0, 0)
+multimesh = SubResource("StreetSweepLeft")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="CurvedGoldSweep_Right" type="MultiMeshInstance3D" parent="RollingAssembly/GatePanel/BackDesign"]
+position = Vector3(0, 0, 0)
+multimesh = SubResource("StreetSweepRight")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="CurvedGoldContour_Left" type="MultiMeshInstance3D" parent="RollingAssembly/GatePanel/BackDesign"]
+position = Vector3(0, 0, 0)
+multimesh = SubResource("StreetContourLeft")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="CurvedGoldContour_Right" type="MultiMeshInstance3D" parent="RollingAssembly/GatePanel/BackDesign"]
+position = Vector3(0, 0, 0)
+multimesh = SubResource("StreetContourRight")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="CentralInsetBacking" type="MeshInstance3D" parent="RollingAssembly/GatePanel/BackDesign"]
+position = Vector3(1.91, 0.93, -0.17)
+rotation = Vector3(0.0, 0.0, 0.785398)
+mesh = SubResource("DiamondBackingMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="CentralInsetFace" type="MeshInstance3D" parent="RollingAssembly/GatePanel/BackDesign"]
+position = Vector3(1.91, 0.93, -0.217)
+rotation = Vector3(0.0, 0.0, 0.785398)
+mesh = SubResource("DiamondInsetMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="CentralGoldMedallion" type="MeshInstance3D" parent="RollingAssembly/GatePanel/BackDesign"]
+position = Vector3(1.91, 0.93, -0.26)
+rotation = Vector3(0.0, 0.0, 0.0)
+scale = Vector3(1.0, 1.0, 0.38)
+mesh = SubResource("MedallionMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="CentralRosetteStud" type="MeshInstance3D" parent="RollingAssembly/GatePanel/BackDesign"]
+position = Vector3(1.91, 0.93, -0.305)
+rotation = Vector3(0.0, 0.0, 0.0)
+scale = Vector3(1.0, 1.0, 0.52)
+mesh = SubResource("RosetteStudMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="TopRosetteStud" type="MeshInstance3D" parent="RollingAssembly/GatePanel/BackDesign"]
+position = Vector3(1.91, 1.49, -0.17)
+mesh = SubResource("RosetteStudMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="BottomRosetteStud" type="MeshInstance3D" parent="RollingAssembly/GatePanel/BackDesign"]
+position = Vector3(1.91, 0.37, -0.17)
+mesh = SubResource("RosetteStudMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="DetailRivets" type="MultiMeshInstance3D" parent="RollingAssembly/GatePanel/BackDesign"]
+position = Vector3(0, 0, 0)
+multimesh = SubResource("StreetDetailRivets")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="OuterStructuralStile" type="MeshInstance3D" parent="RollingAssembly/GatePanel/BackDesign/RightDesignSection"]
+position = Vector3(0.085, 0.93, 0.065)
+mesh = SubResource("StileMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="TopFrameReveal" type="MeshInstance3D" parent="RollingAssembly/GatePanel/BackDesign/RightDesignSection"]
+position = Vector3(1.91, 1.665, 0.139)
+mesh = SubResource("FrameRevealMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="BottomFrameReveal" type="MeshInstance3D" parent="RollingAssembly/GatePanel/BackDesign/RightDesignSection"]
+position = Vector3(1.91, 0.195, 0.139)
+mesh = SubResource("FrameRevealMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="OuterVerticalBead" type="MeshInstance3D" parent="RollingAssembly/GatePanel/BackDesign/RightDesignSection"]
+position = Vector3(0.3, 0.93, 0.15)
+mesh = SubResource("VerticalBeadMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="MeetingVerticalBead" type="MeshInstance3D" parent="RollingAssembly/GatePanel/BackDesign/RightDesignSection"]
+position = Vector3(3.52, 0.93, 0.15)
+mesh = SubResource("VerticalBeadMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="OuterPanelFlute" type="MeshInstance3D" parent="RollingAssembly/GatePanel/BackDesign/RightDesignSection"]
+position = Vector3(0.69, 0.93, 0.143)
+mesh = SubResource("FluteMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="InnerPanelFlute" type="MeshInstance3D" parent="RollingAssembly/GatePanel/BackDesign/RightDesignSection"]
+position = Vector3(1.02, 0.93, 0.143)
+mesh = SubResource("FluteMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="FarPanelFlute" type="MeshInstance3D" parent="RollingAssembly/GatePanel/BackDesign/RightDesignSection"]
+position = Vector3(2.80, 0.93, 0.143)
+mesh = SubResource("FluteMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="MeetingPanelFlute" type="MeshInstance3D" parent="RollingAssembly/GatePanel/BackDesign/RightDesignSection"]
+position = Vector3(3.13, 0.93, 0.143)
+mesh = SubResource("FluteMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="GoldHorizontalAccent" type="MeshInstance3D" parent="RollingAssembly/GatePanel/BackDesign/RightDesignSection"]
+position = Vector3(1.91, 0.93, 0.151)
+mesh = SubResource("GoldHorizontalMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="UpperTaperedAccent" type="MeshInstance3D" parent="RollingAssembly/GatePanel/BackDesign/RightDesignSection"]
+position = Vector3(1.91, 1.36, 0.152)
+mesh = SubResource("TaperedAccentMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="LowerTaperedAccent" type="MeshInstance3D" parent="RollingAssembly/GatePanel/BackDesign/RightDesignSection"]
+position = Vector3(1.91, 0.50, 0.152)
+mesh = SubResource("TaperedAccentMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="CurvedGoldSweep_Left" type="MultiMeshInstance3D" parent="RollingAssembly/GatePanel/BackDesign/RightDesignSection"]
+position = Vector3(0, 0, 0)
+multimesh = SubResource("SweepLeft")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="CurvedGoldSweep_Right" type="MultiMeshInstance3D" parent="RollingAssembly/GatePanel/BackDesign/RightDesignSection"]
+position = Vector3(0, 0, 0)
+multimesh = SubResource("SweepRight")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="CurvedGoldContour_Left" type="MultiMeshInstance3D" parent="RollingAssembly/GatePanel/BackDesign/RightDesignSection"]
+position = Vector3(0, 0, 0)
+multimesh = SubResource("ContourLeft")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="CurvedGoldContour_Right" type="MultiMeshInstance3D" parent="RollingAssembly/GatePanel/BackDesign/RightDesignSection"]
+position = Vector3(0, 0, 0)
+multimesh = SubResource("ContourRight")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="CentralInsetBacking" type="MeshInstance3D" parent="RollingAssembly/GatePanel/BackDesign/RightDesignSection"]
+position = Vector3(1.91, 0.93, 0.17)
+rotation = Vector3(0.0, 0.0, 0.785398)
+mesh = SubResource("DiamondBackingMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="CentralInsetFace" type="MeshInstance3D" parent="RollingAssembly/GatePanel/BackDesign/RightDesignSection"]
+position = Vector3(1.91, 0.93, 0.217)
+rotation = Vector3(0.0, 0.0, 0.785398)
+mesh = SubResource("DiamondInsetMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="CentralGoldMedallion" type="MeshInstance3D" parent="RollingAssembly/GatePanel/BackDesign/RightDesignSection"]
+position = Vector3(1.91, 0.93, 0.26)
+rotation = Vector3(0.0, 0.0, 0.0)
+scale = Vector3(1.0, 1.0, 0.38)
+mesh = SubResource("MedallionMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="CentralRosetteStud" type="MeshInstance3D" parent="RollingAssembly/GatePanel/BackDesign/RightDesignSection"]
+position = Vector3(1.91, 0.93, 0.305)
+rotation = Vector3(0.0, 0.0, 0.0)
+scale = Vector3(1.0, 1.0, 0.52)
+mesh = SubResource("RosetteStudMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="TopRosetteStud" type="MeshInstance3D" parent="RollingAssembly/GatePanel/BackDesign/RightDesignSection"]
+position = Vector3(1.91, 1.49, 0.17)
+mesh = SubResource("RosetteStudMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="BottomRosetteStud" type="MeshInstance3D" parent="RollingAssembly/GatePanel/BackDesign/RightDesignSection"]
+position = Vector3(1.91, 0.37, 0.17)
+mesh = SubResource("RosetteStudMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="DetailRivets" type="MultiMeshInstance3D" parent="RollingAssembly/GatePanel/BackDesign/RightDesignSection"]
+position = Vector3(0, 0, 0)
+multimesh = SubResource("DetailRivets")
+cast_shadow = 1
+gi_mode = 0
+
 [node name="GatePillars" type="Node3D" parent="."]
 metadata/pillar_ownership = "gate_root_fixed_assembly"
 metadata/closed_inner_face_x_metres = 3.82
