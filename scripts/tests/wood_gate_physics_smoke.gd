@@ -64,7 +64,7 @@ func _run() -> void:
 	for leaf in [left, right]:
 		var collision := leaf.get_node_or_null("LeafCollision") as CollisionShape3D
 		var box := collision.shape as BoxShape3D if collision != null else null
-		if box == null or box.size != Vector3(3.82, 1.86, 0.18):
+		if box == null or box.size != Vector3(3.82, 1.86, 0.30):
 			_fail("Each leaf needs a correctly fitted 3.82 x 1.86 m collision shape.")
 			return
 		var board_count := 0
@@ -72,15 +72,21 @@ func _run() -> void:
 		for child in leaf.get_children():
 			if child is MeshInstance3D:
 				var mesh_instance := child as MeshInstance3D
-				if mesh_instance.name.begins_with("Board_"):
+				if mesh_instance.name.begins_with("Board_") or mesh_instance.name.begins_with("BackBoard_"):
 					board_count += 1
 				var material := mesh_instance.mesh.surface_get_material(0) as StandardMaterial3D if mesh_instance.mesh != null else null
 				if material != wood_material:
 					_fail("Every visible gate component must use the existing shared wood PBR material.")
 					return
 				wood_mesh_count += 1
-		if board_count != 20 or wood_mesh_count != 26:
-			_fail("Each leaf must contain 20 boards, three rails, two stiles and one wood brace.")
+		if board_count != 40 or wood_mesh_count != 47:
+			_fail("Each leaf must contain matching board faces, three shared rails, two shared stiles and a mirrored pair of wood braces.")
+			return
+		var front_brace := leaf.get_node_or_null("DiagonalBrace") as MeshInstance3D
+		var reverse_brace := leaf.get_node_or_null("ReverseDiagonalBrace") as MeshInstance3D
+		var reverse_board := leaf.get_node_or_null("BackBoard_01") as MeshInstance3D
+		if front_brace == null or reverse_brace == null or reverse_board == null or not is_equal_approx(front_brace.position.z, -reverse_brace.position.z) or front_brace.mesh != reverse_brace.mesh or not is_equal_approx(absf((leaf.get_node("Board_01") as MeshInstance3D).position.z), absf(reverse_board.position.z)):
+			_fail("Wood gate boards and diagonal brace must have matching geometry on both faces.")
 			return
 
 
@@ -244,7 +250,7 @@ func _run() -> void:
 			return
 		var leaf_collision := leaf.get_node_or_null("LeafCollision") as CollisionShape3D
 		var leaf_box := leaf_collision.shape as BoxShape3D if leaf_collision != null else null
-		if leaf_box == null or leaf_box.size != Vector3(3.82, 1.86, 0.18):
+		if leaf_box == null or leaf_box.size != Vector3(3.82, 1.86, 0.30):
 			_fail("Each Standard gate leaf must retain the same fitted collision envelope as the Wood gate.")
 			return
 		var bars := leaf.get_node_or_null("VerticalIronBars") as MultiMeshInstance3D
@@ -268,6 +274,11 @@ func _run() -> void:
 		var street_rosette := standard_leaf.get_node_or_null("InnerRosette") as MeshInstance3D
 		if street_rosette == null or standard_leaf.to_global(street_rosette.position).z >= -0.001:
 			_fail("The Standard gate's detailed rosette face must point out toward the street on both leaves.")
+			return
+		var back_rosette := standard_leaf.get_node_or_null("BackInnerRosette") as MeshInstance3D
+		var back_collar := standard_leaf.get_node_or_null("BackOuterRailCollar_1") as MeshInstance3D
+		if back_rosette == null or standard_leaf.to_global(back_rosette.position).z <= 0.001 or back_collar == null or standard_leaf.to_global(back_collar.position).z <= 0.001:
+			_fail("The Standard gate must repeat its rosettes and rail collars on the reverse face.")
 			return
 
 	for target_name in ["OutsideInteractionTarget", "InsideInteractionTarget"]:
@@ -391,7 +402,7 @@ func _run() -> void:
 	if premium_panel == null or premium_panel.get_parent() != premium_assembly or premium_panel.position.distance_to(Vector3(-3.819614, 0.0, -0.50)) > 0.02 or not is_equal_approx(premium_assembly.position.z, 0.50) or not is_equal_approx(premium_panel.global_position.z, 0.0):
 		_fail("Premium must close on the exact fence boundary line, with the offset clearance carriage kept on the 0.50 m parallel plane.")
 		return
-	if premium_panel == null or not premium_panel.sync_to_physics or premium_panel.collision_layer != 1 or premium_panel.collision_mask != 1:
+	if premium_panel == null or not premium_panel.sync_to_physics or premium_panel.collision_layer != 1 or premium_panel.collision_mask != 1 or absf(premium_panel.scale.z - 0.55) > 0.001:
 		_fail("Premium must use one physics-synchronized AnimatableBody3D for its entire solid rolling panel.")
 		return
 	if premium_gate.get_node_or_null("LeftLeaf") != null or premium_gate.get_node_or_null("RightLeaf") != null:
@@ -407,13 +418,13 @@ func _run() -> void:
 	var premium_street_detail := premium_panel.get_node_or_null("CentralInsetFace") as MeshInstance3D
 	var premium_inner_design := premium_panel.get_node_or_null("RightDesignSection") as Node3D
 	var premium_mirrored_detail := premium_inner_design.get_node_or_null("CentralInsetFace") as MeshInstance3D if premium_inner_design != null else null
-	if premium_street_inset == null or premium_panel.to_global(premium_street_inset.position).z >= -0.05 or premium_street_detail == null or premium_panel.to_global(premium_street_detail.position).z >= -0.05 or premium_mirrored_detail == null or premium_inner_design.to_global(premium_mirrored_detail.position).z >= -0.05:
+	if premium_street_inset == null or premium_panel.to_global(premium_street_inset.position).z >= -0.05 or premium_street_detail == null or premium_panel.to_global(premium_street_detail.position).z >= -0.05 or premium_mirrored_detail == null or premium_inner_design.to_global(premium_mirrored_detail.position).z <= 0.05:
 		_fail("Both mirrored Premium panel design sections must present their finished faces toward the street.")
 		return
 
 	var premium_panel_collision := premium_panel.get_node_or_null("PanelCollision") as CollisionShape3D
 	var premium_collision_box := premium_panel_collision.shape as BoxShape3D if premium_panel_collision != null else null
-	if premium_collision_box == null or premium_collision_box.size != Vector3(7.639228, 1.86, 0.18):
+	if premium_collision_box == null or premium_collision_box.size != Vector3(7.639228, 1.86, 0.42):
 		_fail("Premium must use one full-width collision envelope matching the continuous moving panel.")
 		return
 	var premium_roller_pivots := premium_panel.find_children("RollerPivot_*", "Node3D", true, false)
@@ -423,7 +434,7 @@ func _run() -> void:
 		return
 	for roller_pivot_value in premium_roller_pivots:
 		var roller_pivot := roller_pivot_value as Node3D
-		if not is_equal_approx(roller_pivot.global_position.z, 0.31):
+		if not is_equal_approx(roller_pivot.global_position.z, 0.1705):
 			_fail("Premium's mirrored carriage rollers must remain aligned with the moving panel.")
 			return
 	if premium_panel.get_node_or_null("CentralStructuralStile") == null or premium_panel.get_node_or_null("CentralSpineTrim") == null:
@@ -549,7 +560,7 @@ func _run() -> void:
 		return
 	for leaf_name in ["LeftLeaf", "RightLeaf"]:
 		var leaf := elite_gate.get_node_or_null("RollingAssembly/" + leaf_name) as AnimatableBody3D
-		if leaf == null or not leaf.sync_to_physics or leaf.collision_layer != 1 or leaf.collision_mask != 1:
+		if leaf == null or not leaf.sync_to_physics or leaf.collision_layer != 1 or leaf.collision_mask != 1 or absf(leaf.scale.z - 0.55) > 0.001:
 			_fail("Both Elite leaves must use independent physics-synchronized collision bodies.")
 			return
 
@@ -572,17 +583,29 @@ func _run() -> void:
 			return
 		for roller_pivot_value in leaf.find_children("RollerPivot_*", "Node3D", true, false):
 			var roller_pivot := roller_pivot_value as Node3D
-			if not is_equal_approx(roller_pivot.global_position.z, 0.31):
+			if not is_equal_approx(roller_pivot.global_position.z, 0.1705):
 				_fail("Both Elite leaves must keep their concealed carriage rollers aligned despite the mirrored right leaf.")
 				return
 		var leaf_collision := leaf.get_node_or_null("LeafCollision") as CollisionShape3D
 		var leaf_box := leaf_collision.shape as BoxShape3D if leaf_collision != null else null
-		if leaf_box == null or leaf_box.size != Vector3(3.82, 1.86, 0.18):
+		if leaf_box == null or leaf_box.size != Vector3(3.82, 1.86, 0.30):
 			_fail("Each Elite leaf must retain the same fitted collision envelope as the existing gates.")
 			return
 		if leaf.get_node_or_null("FrontDiamondRib_1") == null or leaf.get_node_or_null("BackDiamondRib_1") == null or leaf.get_node_or_null("FrontFlushBolt_1") == null or leaf.get_node_or_null("BackFlushBolt_1") == null or leaf.get_node_or_null("FrontCenterAccentBand") == null or leaf.get_node_or_null("BackCenterAccentBand") == null:
 			_fail("Each Elite leaf must have the three-band motif, central diamond pair and precision hardware on both faces.")
 			return
+		for detail_value in leaf.get_children():
+			if not (detail_value is MeshInstance3D):
+				continue
+			var front_detail := detail_value as MeshInstance3D
+			var front_name := String(front_detail.name)
+			if not front_name.begins_with("Front"):
+				continue
+			var back_name := front_name.replace("Front", "Back")
+			var back_detail := leaf.get_node_or_null(back_name) as MeshInstance3D
+			if back_detail == null or front_detail.mesh != back_detail.mesh or absf(front_detail.position.x - back_detail.position.x) > 0.001 or absf(front_detail.position.y - back_detail.position.y) > 0.001 or absf(front_detail.position.z + back_detail.position.z) > 0.001:
+				_fail("Elite front and back decorative components must be mirrored one-for-one: " + front_name)
+				return
 		if not is_equal_approx((leaf.get_node("FrontDiamondRib_1") as Node3D).position.x, 2.84) or not is_equal_approx((leaf.get_node("FrontDiamondRib_2") as Node3D).position.x, 3.38):
 			_fail("Elite diamond ornaments must sit beside the centre meeting seam like the reference design.")
 			return

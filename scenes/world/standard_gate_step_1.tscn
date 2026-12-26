@@ -135,6 +135,7 @@ metadata/gate_default_closed = true
 metadata/gate_interaction_mode = "camera_aimed_within_2_8m"
 metadata/gate_leaf_count = 2
 metadata/gate_visual_design = "arched_iron_double_leaf_thirteen_vertical_rods_three_horizontal_round_rails_curved_crest_finials_and_circular_collars"
+metadata/gate_double_sided = true
 metadata/gate_geometry_refinement = "high_resolution_turned_iron_profiles_precision_hinge_knuckles_and_layered_rosette_core"
 metadata/geometry_only = false
 metadata/textureless = false
@@ -300,8 +301,22 @@ mesh = SubResource("RoundCollarMesh")
 cast_shadow = 1
 gi_mode = 0
 
+[node name="BackOuterRailCollar_1" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(0.13, 0.25, 0.075)
+scale = Vector3(1.0, 0.82, 0.45)
+mesh = SubResource("RoundCollarMesh")
+cast_shadow = 1
+gi_mode = 0
+
 [node name="InnerRailCollar_1" type="MeshInstance3D" parent="LeftLeaf"]
 position = Vector3(3.69, 0.25, -0.075)
+scale = Vector3(1.0, 0.82, 0.45)
+mesh = SubResource("RoundCollarMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="BackInnerRailCollar_1" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(3.69, 0.25, 0.075)
 scale = Vector3(1.0, 0.82, 0.45)
 mesh = SubResource("RoundCollarMesh")
 cast_shadow = 1
@@ -314,8 +329,22 @@ mesh = SubResource("RoundCollarMesh")
 cast_shadow = 1
 gi_mode = 0
 
+[node name="BackOuterRailCollar_2" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(0.13, 0.91, 0.075)
+scale = Vector3(1.0, 0.82, 0.45)
+mesh = SubResource("RoundCollarMesh")
+cast_shadow = 1
+gi_mode = 0
+
 [node name="InnerRailCollar_2" type="MeshInstance3D" parent="LeftLeaf"]
 position = Vector3(3.69, 0.91, -0.075)
+scale = Vector3(1.0, 0.82, 0.45)
+mesh = SubResource("RoundCollarMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="BackInnerRailCollar_2" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(3.69, 0.91, 0.075)
 scale = Vector3(1.0, 0.82, 0.45)
 mesh = SubResource("RoundCollarMesh")
 cast_shadow = 1
@@ -328,6 +357,13 @@ mesh = SubResource("RoundCollarMesh")
 cast_shadow = 1
 gi_mode = 0
 
+[node name="BackOuterRailCollar_3" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(0.13, 1.49, 0.075)
+scale = Vector3(1.0, 0.82, 0.45)
+mesh = SubResource("RoundCollarMesh")
+cast_shadow = 1
+gi_mode = 0
+
 [node name="InnerRailCollar_3" type="MeshInstance3D" parent="LeftLeaf"]
 position = Vector3(3.69, 1.49, -0.075)
 scale = Vector3(1.0, 0.82, 0.45)
@@ -335,8 +371,22 @@ mesh = SubResource("RoundCollarMesh")
 cast_shadow = 1
 gi_mode = 0
 
+[node name="BackInnerRailCollar_3" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(3.69, 1.49, 0.075)
+scale = Vector3(1.0, 0.82, 0.45)
+mesh = SubResource("RoundCollarMesh")
+cast_shadow = 1
+gi_mode = 0
+
 [node name="InnerRosette" type="MeshInstance3D" parent="LeftLeaf"]
 position = Vector3(3.38, 0.91, -0.085)
+scale = Vector3(1.0, 1.0, 0.36)
+mesh = SubResource("MedallionMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="BackInnerRosette" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(3.38, 0.91, 0.085)
 scale = Vector3(1.0, 1.0, 0.36)
 mesh = SubResource("MedallionMesh")
 cast_shadow = 1
@@ -395,6 +445,13 @@ cast_shadow = 1
 gi_mode = 0
 [node name="InnerRosetteCore" type="MeshInstance3D" parent="LeftLeaf"]
 position = Vector3(3.38, 0.91, -0.148)
+scale = Vector3(1.0, 0.90, 0.36)
+mesh = SubResource("RosetteCoreMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="BackInnerRosetteCore" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(3.38, 0.91, 0.148)
 scale = Vector3(1.0, 0.90, 0.36)
 mesh = SubResource("RosetteCoreMesh")
 cast_shadow = 1
@@ -562,8 +619,22 @@ mesh = SubResource("RoundCollarMesh")
 cast_shadow = 1
 gi_mode = 0
 
+[node name="BackOuterRailCollar_1" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(0.13, 0.25, -0.075)
+scale = Vector3(1.0, 0.82, 0.45)
+mesh = SubResource("RoundCollarMesh")
+cast_shadow = 1
+gi_mode = 0
+
 [node name="InnerRailCollar_1" type="MeshInstance3D" parent="RightLeaf"]
 position = Vector3(3.69, 0.25, 0.075)
+scale = Vector3(1.0, 0.82, 0.45)
+mesh = SubResource("RoundCollarMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="BackInnerRailCollar_1" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(3.69, 0.25, -0.075)
 scale = Vector3(1.0, 0.82, 0.45)
 mesh = SubResource("RoundCollarMesh")
 cast_shadow = 1
@@ -576,8 +647,22 @@ mesh = SubResource("RoundCollarMesh")
 cast_shadow = 1
 gi_mode = 0
 
+[node name="BackOuterRailCollar_2" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(0.13, 0.91, -0.075)
+scale = Vector3(1.0, 0.82, 0.45)
+mesh = SubResource("RoundCollarMesh")
+cast_shadow = 1
+gi_mode = 0
+
 [node name="InnerRailCollar_2" type="MeshInstance3D" parent="RightLeaf"]
 position = Vector3(3.69, 0.91, 0.075)
+scale = Vector3(1.0, 0.82, 0.45)
+mesh = SubResource("RoundCollarMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="BackInnerRailCollar_2" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(3.69, 0.91, -0.075)
 scale = Vector3(1.0, 0.82, 0.45)
 mesh = SubResource("RoundCollarMesh")
 cast_shadow = 1
@@ -590,6 +675,13 @@ mesh = SubResource("RoundCollarMesh")
 cast_shadow = 1
 gi_mode = 0
 
+[node name="BackOuterRailCollar_3" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(0.13, 1.49, -0.075)
+scale = Vector3(1.0, 0.82, 0.45)
+mesh = SubResource("RoundCollarMesh")
+cast_shadow = 1
+gi_mode = 0
+
 [node name="InnerRailCollar_3" type="MeshInstance3D" parent="RightLeaf"]
 position = Vector3(3.69, 1.49, 0.075)
 scale = Vector3(1.0, 0.82, 0.45)
@@ -597,8 +689,22 @@ mesh = SubResource("RoundCollarMesh")
 cast_shadow = 1
 gi_mode = 0
 
+[node name="BackInnerRailCollar_3" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(3.69, 1.49, -0.075)
+scale = Vector3(1.0, 0.82, 0.45)
+mesh = SubResource("RoundCollarMesh")
+cast_shadow = 1
+gi_mode = 0
+
 [node name="InnerRosette" type="MeshInstance3D" parent="RightLeaf"]
 position = Vector3(3.38, 0.91, 0.085)
+scale = Vector3(1.0, 1.0, 0.36)
+mesh = SubResource("MedallionMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="BackInnerRosette" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(3.38, 0.91, -0.085)
 scale = Vector3(1.0, 1.0, 0.36)
 mesh = SubResource("MedallionMesh")
 cast_shadow = 1
@@ -657,6 +763,13 @@ cast_shadow = 1
 gi_mode = 0
 [node name="InnerRosetteCore" type="MeshInstance3D" parent="RightLeaf"]
 position = Vector3(3.38, 0.91, 0.148)
+scale = Vector3(1.0, 0.90, 0.36)
+mesh = SubResource("RosetteCoreMesh")
+cast_shadow = 1
+gi_mode = 0
+
+[node name="BackInnerRosetteCore" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(3.38, 0.91, -0.148)
 scale = Vector3(1.0, 0.90, 0.36)
 mesh = SubResource("RosetteCoreMesh")
 cast_shadow = 1

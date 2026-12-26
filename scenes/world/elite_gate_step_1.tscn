@@ -140,7 +140,7 @@ radial_segments = 32
 rings = 4
 
 [sub_resource type="BoxShape3D" id="EliteGateLeafCollision"]
-size = Vector3(3.82, 1.86, 0.18)
+size = Vector3(3.82, 1.86, 0.42)
 
 [sub_resource type="BoxShape3D" id="EliteGateInteractionShape"]
 size = Vector3(7.5, 2.2, 0.14)
@@ -189,7 +189,9 @@ metadata/gate_opening_width_metres = 7.639228
 metadata/gate_default_closed = true
 metadata/gate_interaction_mode = "camera_aimed_within_2_8m"
 metadata/gate_leaf_count = 2
-metadata/gate_visual_design = "solid_dual_leaf_black_metal_sliding_gate_with_fixed_matching_pbr_end_pillars_gold_caps_and_insets_three_horizontal_gold_bands_and_central_diamond_pair"
+metadata/gate_visual_design = "solid_dual_leaf_black_metal_sliding_gate_with_matching_front_and_back_details_fixed_matching_pbr_end_pillars_gold_caps_and_insets_three_horizontal_gold_bands_and_central_diamond_pair"
+metadata/gate_double_sided = true
+metadata/gate_visual_depth_scale = 0.55
 metadata/geometry_only = false
 metadata/textureless = false
 metadata/phase = "step_2_textured_geometry"
@@ -312,6 +314,7 @@ metadata/standoff_metres = 0.50
 [node name="LeftLeaf" type="AnimatableBody3D" parent="RollingAssembly"]
 position = Vector3(-3.819614, 0.0, -0.50)
 rotation = Vector3(0.0, 0.0, 0.0)
+scale = Vector3(1.0, 1.0, 0.55)
 sync_to_physics = true
 collision_layer = 1
 collision_mask = 1
@@ -850,6 +853,7 @@ shape = SubResource("EliteGateLeafCollision")
 [node name="RightLeaf" type="AnimatableBody3D" parent="RollingAssembly"]
 position = Vector3(3.819614, 0.0, -0.50)
 rotation = Vector3(0.0, 3.141593, 0.0)
+scale = Vector3(1.0, 1.0, 0.55)
 sync_to_physics = true
 collision_layer = 1
 collision_mask = 1

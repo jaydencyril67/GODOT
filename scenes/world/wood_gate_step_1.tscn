@@ -17,7 +17,7 @@ size = Vector3(0.16, 1.86, 0.12)
 
 [sub_resource type="BoxMesh" id="BraceMesh"]
 material = ExtResource("2_gate_material")
-size = Vector3(3.64, 0.14, 0.10)
+size = Vector3(3.64, 0.14, 0.06)
 
 [sub_resource type="BoxMesh" id="GatePillarBodyMesh"]
 material = ExtResource("2_gate_material")
@@ -35,7 +35,7 @@ size = Vector3(0.52, 0.12, 0.52)
 size = Vector3(0.52, 2.10, 0.52)
 
 [sub_resource type="BoxShape3D" id="GateLeafCollision"]
-size = Vector3(3.82, 1.86, 0.18)
+size = Vector3(3.82, 1.86, 0.30)
 
 [sub_resource type="BoxShape3D" id="GateInteractionShape"]
 size = Vector3(7.5, 2.2, 0.14)
@@ -50,6 +50,7 @@ metadata/gate_default_closed = true
 metadata/gate_interaction_mode = "camera_aimed_within_2_8m"
 metadata/gate_leaf_count = 2
 metadata/gate_visual_design = "20_vertical_boards_three_cross_rails_two_stiles_one_diagonal_wood_brace_per_leaf"
+metadata/gate_double_sided = true
 metadata/gate_hardware = "none_all_wooden"
 
 [node name="LeftLeaf" type="AnimatableBody3D" parent="."]
@@ -181,38 +182,165 @@ mesh = SubResource("BoardMesh")
 cast_shadow = 0
 gi_mode = 0
 
+[node name="BackBoard_01" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(0.095, 0.93, 0.055)
+mesh = SubResource("BoardMesh")
+cast_shadow = 0
+gi_mode = 0
+
+[node name="BackBoard_02" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(0.285, 0.93, 0.055)
+mesh = SubResource("BoardMesh")
+cast_shadow = 0
+gi_mode = 0
+
+[node name="BackBoard_03" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(0.475, 0.93, 0.055)
+mesh = SubResource("BoardMesh")
+cast_shadow = 0
+gi_mode = 0
+
+[node name="BackBoard_04" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(0.665, 0.93, 0.055)
+mesh = SubResource("BoardMesh")
+cast_shadow = 0
+gi_mode = 0
+
+[node name="BackBoard_05" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(0.855, 0.93, 0.055)
+mesh = SubResource("BoardMesh")
+cast_shadow = 0
+gi_mode = 0
+
+[node name="BackBoard_06" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(1.045, 0.93, 0.055)
+mesh = SubResource("BoardMesh")
+cast_shadow = 0
+gi_mode = 0
+
+[node name="BackBoard_07" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(1.235, 0.93, 0.055)
+mesh = SubResource("BoardMesh")
+cast_shadow = 0
+gi_mode = 0
+
+[node name="BackBoard_08" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(1.425, 0.93, 0.055)
+mesh = SubResource("BoardMesh")
+cast_shadow = 0
+gi_mode = 0
+
+[node name="BackBoard_09" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(1.615, 0.93, 0.055)
+mesh = SubResource("BoardMesh")
+cast_shadow = 0
+gi_mode = 0
+
+[node name="BackBoard_10" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(1.805, 0.93, 0.055)
+mesh = SubResource("BoardMesh")
+cast_shadow = 0
+gi_mode = 0
+
+[node name="BackBoard_11" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(1.995, 0.93, 0.055)
+mesh = SubResource("BoardMesh")
+cast_shadow = 0
+gi_mode = 0
+
+[node name="BackBoard_12" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(2.185, 0.93, 0.055)
+mesh = SubResource("BoardMesh")
+cast_shadow = 0
+gi_mode = 0
+
+[node name="BackBoard_13" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(2.375, 0.93, 0.055)
+mesh = SubResource("BoardMesh")
+cast_shadow = 0
+gi_mode = 0
+
+[node name="BackBoard_14" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(2.565, 0.93, 0.055)
+mesh = SubResource("BoardMesh")
+cast_shadow = 0
+gi_mode = 0
+
+[node name="BackBoard_15" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(2.755, 0.93, 0.055)
+mesh = SubResource("BoardMesh")
+cast_shadow = 0
+gi_mode = 0
+
+[node name="BackBoard_16" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(2.945, 0.93, 0.055)
+mesh = SubResource("BoardMesh")
+cast_shadow = 0
+gi_mode = 0
+
+[node name="BackBoard_17" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(3.135, 0.93, 0.055)
+mesh = SubResource("BoardMesh")
+cast_shadow = 0
+gi_mode = 0
+
+[node name="BackBoard_18" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(3.325, 0.93, 0.055)
+mesh = SubResource("BoardMesh")
+cast_shadow = 0
+gi_mode = 0
+
+[node name="BackBoard_19" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(3.515, 0.93, 0.055)
+mesh = SubResource("BoardMesh")
+cast_shadow = 0
+gi_mode = 0
+
+[node name="BackBoard_20" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(3.705, 0.93, 0.055)
+mesh = SubResource("BoardMesh")
+cast_shadow = 0
+gi_mode = 0
+
 [node name="BottomRail" type="MeshInstance3D" parent="LeftLeaf"]
-position = Vector3(1.91, 0.16, 0.015)
+position = Vector3(1.91, 0.16, 0.0)
 mesh = SubResource("RailMesh")
 cast_shadow = 0
 gi_mode = 0
 
 [node name="MiddleRail" type="MeshInstance3D" parent="LeftLeaf"]
-position = Vector3(1.91, 0.93, 0.015)
+position = Vector3(1.91, 0.93, 0.0)
 mesh = SubResource("RailMesh")
 cast_shadow = 0
 gi_mode = 0
 
 [node name="TopRail" type="MeshInstance3D" parent="LeftLeaf"]
-position = Vector3(1.91, 1.70, 0.015)
+position = Vector3(1.91, 1.70, 0.0)
 mesh = SubResource("RailMesh")
 cast_shadow = 0
 gi_mode = 0
 
 [node name="OuterStile" type="MeshInstance3D" parent="LeftLeaf"]
-position = Vector3(0.09, 0.93, 0.015)
+position = Vector3(0.09, 0.93, 0.0)
 mesh = SubResource("StileMesh")
 cast_shadow = 0
 gi_mode = 0
 
 [node name="MeetingStile" type="MeshInstance3D" parent="LeftLeaf"]
-position = Vector3(3.73, 0.93, 0.015)
+position = Vector3(3.73, 0.93, 0.0)
 mesh = SubResource("StileMesh")
 cast_shadow = 0
 gi_mode = 0
 
 [node name="DiagonalBrace" type="MeshInstance3D" parent="LeftLeaf"]
 position = Vector3(1.91, 0.93, 0.110)
+rotation = Vector3(0.0, 0.0, 0.409580)
+mesh = SubResource("BraceMesh")
+cast_shadow = 0
+gi_mode = 0
+
+[node name="ReverseDiagonalBrace" type="MeshInstance3D" parent="LeftLeaf"]
+position = Vector3(1.91, 0.93, -0.110)
 rotation = Vector3(0.0, 0.0, 0.409580)
 mesh = SubResource("BraceMesh")
 cast_shadow = 0
@@ -352,38 +480,165 @@ mesh = SubResource("BoardMesh")
 cast_shadow = 0
 gi_mode = 0
 
+[node name="BackBoard_01" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(0.095, 0.93, -0.055)
+mesh = SubResource("BoardMesh")
+cast_shadow = 0
+gi_mode = 0
+
+[node name="BackBoard_02" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(0.285, 0.93, -0.055)
+mesh = SubResource("BoardMesh")
+cast_shadow = 0
+gi_mode = 0
+
+[node name="BackBoard_03" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(0.475, 0.93, -0.055)
+mesh = SubResource("BoardMesh")
+cast_shadow = 0
+gi_mode = 0
+
+[node name="BackBoard_04" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(0.665, 0.93, -0.055)
+mesh = SubResource("BoardMesh")
+cast_shadow = 0
+gi_mode = 0
+
+[node name="BackBoard_05" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(0.855, 0.93, -0.055)
+mesh = SubResource("BoardMesh")
+cast_shadow = 0
+gi_mode = 0
+
+[node name="BackBoard_06" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(1.045, 0.93, -0.055)
+mesh = SubResource("BoardMesh")
+cast_shadow = 0
+gi_mode = 0
+
+[node name="BackBoard_07" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(1.235, 0.93, -0.055)
+mesh = SubResource("BoardMesh")
+cast_shadow = 0
+gi_mode = 0
+
+[node name="BackBoard_08" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(1.425, 0.93, -0.055)
+mesh = SubResource("BoardMesh")
+cast_shadow = 0
+gi_mode = 0
+
+[node name="BackBoard_09" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(1.615, 0.93, -0.055)
+mesh = SubResource("BoardMesh")
+cast_shadow = 0
+gi_mode = 0
+
+[node name="BackBoard_10" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(1.805, 0.93, -0.055)
+mesh = SubResource("BoardMesh")
+cast_shadow = 0
+gi_mode = 0
+
+[node name="BackBoard_11" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(1.995, 0.93, -0.055)
+mesh = SubResource("BoardMesh")
+cast_shadow = 0
+gi_mode = 0
+
+[node name="BackBoard_12" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(2.185, 0.93, -0.055)
+mesh = SubResource("BoardMesh")
+cast_shadow = 0
+gi_mode = 0
+
+[node name="BackBoard_13" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(2.375, 0.93, -0.055)
+mesh = SubResource("BoardMesh")
+cast_shadow = 0
+gi_mode = 0
+
+[node name="BackBoard_14" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(2.565, 0.93, -0.055)
+mesh = SubResource("BoardMesh")
+cast_shadow = 0
+gi_mode = 0
+
+[node name="BackBoard_15" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(2.755, 0.93, -0.055)
+mesh = SubResource("BoardMesh")
+cast_shadow = 0
+gi_mode = 0
+
+[node name="BackBoard_16" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(2.945, 0.93, -0.055)
+mesh = SubResource("BoardMesh")
+cast_shadow = 0
+gi_mode = 0
+
+[node name="BackBoard_17" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(3.135, 0.93, -0.055)
+mesh = SubResource("BoardMesh")
+cast_shadow = 0
+gi_mode = 0
+
+[node name="BackBoard_18" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(3.325, 0.93, -0.055)
+mesh = SubResource("BoardMesh")
+cast_shadow = 0
+gi_mode = 0
+
+[node name="BackBoard_19" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(3.515, 0.93, -0.055)
+mesh = SubResource("BoardMesh")
+cast_shadow = 0
+gi_mode = 0
+
+[node name="BackBoard_20" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(3.705, 0.93, -0.055)
+mesh = SubResource("BoardMesh")
+cast_shadow = 0
+gi_mode = 0
+
 [node name="BottomRail" type="MeshInstance3D" parent="RightLeaf"]
-position = Vector3(1.91, 0.16, -0.015)
+position = Vector3(1.91, 0.16, 0.0)
 mesh = SubResource("RailMesh")
 cast_shadow = 0
 gi_mode = 0
 
 [node name="MiddleRail" type="MeshInstance3D" parent="RightLeaf"]
-position = Vector3(1.91, 0.93, -0.015)
+position = Vector3(1.91, 0.93, 0.0)
 mesh = SubResource("RailMesh")
 cast_shadow = 0
 gi_mode = 0
 
 [node name="TopRail" type="MeshInstance3D" parent="RightLeaf"]
-position = Vector3(1.91, 1.70, -0.015)
+position = Vector3(1.91, 1.70, 0.0)
 mesh = SubResource("RailMesh")
 cast_shadow = 0
 gi_mode = 0
 
 [node name="OuterStile" type="MeshInstance3D" parent="RightLeaf"]
-position = Vector3(0.09, 0.93, -0.015)
+position = Vector3(0.09, 0.93, 0.0)
 mesh = SubResource("StileMesh")
 cast_shadow = 0
 gi_mode = 0
 
 [node name="MeetingStile" type="MeshInstance3D" parent="RightLeaf"]
-position = Vector3(3.73, 0.93, -0.015)
+position = Vector3(3.73, 0.93, 0.0)
 mesh = SubResource("StileMesh")
 cast_shadow = 0
 gi_mode = 0
 
 [node name="DiagonalBrace" type="MeshInstance3D" parent="RightLeaf"]
 position = Vector3(1.91, 0.93, -0.110)
+rotation = Vector3(0.0, 0.0, 0.409580)
+mesh = SubResource("BraceMesh")
+cast_shadow = 0
+gi_mode = 0
+
+[node name="ReverseDiagonalBrace" type="MeshInstance3D" parent="RightLeaf"]
+position = Vector3(1.91, 0.93, 0.110)
 rotation = Vector3(0.0, 0.0, 0.409580)
 mesh = SubResource("BraceMesh")
 cast_shadow = 0
