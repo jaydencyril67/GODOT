@@ -613,14 +613,12 @@ def run_self_tests() -> None:
             ["scripts/realistic_human_character.gd"],
             {
                                 "ground-construction-smoke",
-                "construction-skeleton-engine-smoke",
             },
         ),
         (
             ["scripts/world/worker_human_motion_layer.gd"],
             {
                                 "ground-construction-smoke",
-                "construction-skeleton-engine-smoke",
                 "worker-character-assets-animation-smoke",
                 "worker-model-factory-smoke",
             },
@@ -628,7 +626,6 @@ def run_self_tests() -> None:
         (
             ["assets/characters/Security.glb"],
             {
-                "construction-skeleton-engine-smoke",
                 "worker-character-assets-animation-smoke",
             },
         ),
