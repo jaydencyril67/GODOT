@@ -13,7 +13,7 @@ size = Vector3(707.1067811865476, 0.5, 707.1067811865476)
 
 [sub_resource type="PanoramaSkyMaterial" id="WorldHDRIMaterial"]
 panorama = ExtResource("6_world_hdri")
-energy_multiplier = 1.25
+energy_multiplier = 1.10
 filter = true
 
 [sub_resource type="Sky" id="WorldSkyResource"]
@@ -25,11 +25,11 @@ process_mode = 2
 background_mode = 2
 sky = SubResource("WorldSkyResource")
 ambient_light_source = 3
-ambient_light_energy = 1.2
+ambient_light_energy = 1.35
 ambient_light_sky_contribution = 1.0
 reflected_light_source = 1
 tonemap_mode = 2
-tonemap_exposure = 1.4
+tonemap_exposure = 1.25
 
 [node name="World" type="Node3D"]
 script = ExtResource("1_world")
@@ -39,8 +39,8 @@ environment = SubResource("WorldEnvironmentResource")
 
 [node name="Sunlight" type="DirectionalLight3D" parent="."]
 rotation_degrees = Vector3(-45, -30, 0)
-light_energy = 1.0
-light_indirect_energy = 1.0
+light_energy = 0.85
+light_indirect_energy = 0.9
 light_angular_distance = 0.5
 shadow_enabled = false
 shadow_opacity = 0.0
