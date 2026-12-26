@@ -56,7 +56,7 @@ func _run_test() -> void:
 			_fail("Each card must have its title, description layout and Open Worksite button.")
 			return
 		if card.size.x < 300.0 or card.size.y < 200.0:
-			_fail("The four cards must expand evenly across the landscape display.")
+			_fail("The three retained cards must expand evenly across the landscape display.")
 			return
 		if card.get_theme_stylebox("panel") == null:
 			_fail("Each card must retain its individual authored card color.")
