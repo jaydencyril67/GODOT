@@ -429,7 +429,7 @@ func _run_test() -> void:
 	if stairs_value.text != "1" or elevator_value.text != "0":
 		_fail("Navigation left switches must decrement their own count independently.")
 		return
-	for index in range(12):
+	for _index in range(12):
 		stairs_next.pressed.emit()
 		elevator_next.pressed.emit()
 	if stairs_value.text != "10" or elevator_value.text != "10":
