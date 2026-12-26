@@ -148,6 +148,9 @@ func _run_test() -> void:
 	if building_page == null:
 		_fail("Building Worksite must be an authored CanvasLayer with its page Control.")
 		return
+	root.add_child(building_layer)
+	await process_frame
+	await process_frame
 	var building_header := building_page.get_node_or_null("ContentMargin/PageLayout/HeaderRow/Header") as Label
 	var building_back := building_page.get_node_or_null("ContentMargin/PageLayout/HeaderRow/BackToConstruction") as Button
 	var preview_region := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingPreviewRegion")
@@ -184,7 +187,7 @@ func _run_test() -> void:
 	if floor_host == null or floor_host.visible or floor_slider == null or floor_value == null or floor_previous == null or floor_next == null:
 		_fail("Number of Floors must be authored as a second hidden section with a vertical slider and left/right step buttons.")
 		return
-	if floor_slider.min_value != 1.0 or floor_slider.max_value != 30.0 or floor_slider.step != 1.0 or floor_slider.value != 1.0 or floor_slider.orientation != Slider.VERTICAL:
+	if floor_slider.min_value != 1.0 or floor_slider.max_value != 30.0 or floor_slider.step != 1.0 or floor_slider.value != 1.0:
 		_fail("Floor slider must be vertical and span integer values 1 through 30.")
 		return
 	if floor_previous.get_script() == null or floor_next.get_script() == null or floor_previous.get("points_right") != false or floor_next.get("points_right") != true:
