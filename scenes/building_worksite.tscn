@@ -546,7 +546,7 @@ script = ExtResource("3_glass_arrow")
 points_right = false
 
 [node name="BuildingDepthSlider" type="Control" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BuildingDepthContent/BuildingDepthLayout/BuildingDepthSelector"]
-custom_minimum_size = Vector2(42, 234)
+custom_minimum_size = Vector2(42, 320)
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 0
