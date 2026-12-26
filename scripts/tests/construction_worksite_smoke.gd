@@ -164,7 +164,7 @@ func _run_test() -> void:
 	var shape_previous := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BuildingSectionContentHost/BuildingShapeSelector/PreviousBuildingShapeButton") as Button
 	var shape_next := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BuildingSectionContentHost/BuildingShapeSelector/NextBuildingShapeButton") as Button
 	var floor_host := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/FloorCountContent") as Control
-	var floor_slider := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/FloorCountContent/FloorCountLayout/FloorCountSelector/FloorCountSlider") as VSlider
+	var floor_slider := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/FloorCountContent/FloorCountLayout/FloorCountSelector/FloorCountSlider") as BuildingFloorCustomSlider
 	var floor_value := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/FloorCountContent/FloorCountLayout/FloorCountValue") as Label
 	var floor_previous := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/FloorCountContent/FloorCountLayout/FloorCountSelector/PreviousFloorButton") as Button
 	var floor_next := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/FloorCountContent/FloorCountLayout/FloorCountSelector/NextFloorButton") as Button
@@ -192,7 +192,15 @@ func _run_test() -> void:
 		_fail("Number of Floors must be authored as a second hidden section with a vertical slider and left/right step buttons.")
 		return
 	if floor_slider.min_value != 1.0 or floor_slider.max_value != 30.0 or floor_slider.step != 1.0 or floor_slider.value != 1.0:
-		_fail("Floor slider must be vertical and span integer values 1 through 30.")
+		_fail("Custom floor slider must span integer values 1 through 30.")
+		return
+	if floor_slider.get_script() == null or floor_slider.get_script().resource_path != "res://scripts/world/building_floor_custom_slider.gd" or floor_slider.get_node_or_null("Track") is not ColorRect or floor_slider.get_node_or_null("Fill") is not ColorRect or floor_slider.get_node_or_null("Thumb") is not Panel:
+		_fail("Floor selector must use its custom authored track, fill and thumb instead of a Godot default slider.")
+		return
+	var floor_scene_source := FileAccess.get_file_as_string("res://scenes/building_worksite.tscn")
+	var floor_slider_source := FileAccess.get_file_as_string("res://scripts/world/building_floor_custom_slider.gd")
+	if floor_scene_source.contains('type="VSlider"') or floor_scene_source.contains('type="HSlider"') or floor_slider_source.contains(".new()") or floor_slider_source.contains("add_child(") or floor_slider_source.contains("instantiate("):
+		_fail("Custom floor slider visuals must be authored in TSCN with no runtime-generated nodes or default Slider control.")
 		return
 	if floor_previous.get_script() == null or floor_next.get_script() == null or floor_previous.get("points_right") != false or floor_next.get("points_right") != true:
 		_fail("Floor count step buttons must use the shared glass-arrow buttons on the left and right of the slider.")
