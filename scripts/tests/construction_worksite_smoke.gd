@@ -141,7 +141,7 @@ func _run_test() -> void:
 		return
 
 	var game_script := FileAccess.get_file_as_string("res://scripts/digitalworld_game.gd")
-	if not game_script.contains("construction_worksite_requested") or not game_script.contains("_open_construction_worksite") or not game_script.contains("_open_building_worksite_from_construction") or not game_script.contains("_open_plot_worksite_from_construction") or not game_script.contains("building_worksite.tscn") or not game_script.contains("plot_worksite.tscn"):
+	if not game_script.contains("construction_worksite_requested") or not game_script.contains("_open_construction_worksite") or game_script.contains("_open_building_worksite_from_construction") or not game_script.contains("_open_plot_worksite_from_construction") or game_script.contains("building_worksite.tscn") or not game_script.contains("plot_worksite.tscn"):
 		_fail("The main game scene is missing the Construction Worksite navigation handler.")
 		return
 
