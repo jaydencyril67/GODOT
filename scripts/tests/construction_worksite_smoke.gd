@@ -239,8 +239,8 @@ func _run_test() -> void:
 	if width_slider.min_value != 5.0 or width_slider.max_value != 80.0 or width_slider.step != 1.0 or width_slider.value != 5.0 or width_slider.horizontal:
 		_fail("Building Width custom slider must use vertical integer values from 5 through 80 metres.")
 		return
-	if floor_slider.custom_minimum_size.y != 299.0 or width_slider.custom_minimum_size.y != 234.0 or depth_slider.custom_minimum_size.y != 234.0:
-		_fail("All Building Worksite sliders must be lengthened to 1.3x: floors 299 px, width 234 px and depth 234 px.")
+	if floor_slider.custom_minimum_size.y != 320.0 or width_slider.custom_minimum_size.y != 320.0 or depth_slider.custom_minimum_size.y != 320.0:
+		_fail("All Building Worksite sliders must be lengthened to 1.3x: floors, width and depth 320 px each.")
 		return
 	if width_slider.get_script() == null or width_slider.get_script().resource_path != "res://scripts/world/building_floor_custom_slider.gd" or width_slider.get_node_or_null("Track") is not Panel or width_slider.get_node_or_null("Fill") is not Panel or width_slider.get_node_or_null("Thumb") is not Panel:
 		_fail("Building Width must use the same custom authored metal slider parts as Number of Floors.")
