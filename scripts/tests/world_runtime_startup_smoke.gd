@@ -80,18 +80,28 @@ func _run_smoke_test() -> void:
 	if sky.environment.background_mode != Environment.BG_SKY or sky.environment.sky == null:
 		_fail("World HDRI sky background is not configured.")
 		return
-	var panorama_material := sky.environment.sky.sky_material as PanoramaSkyMaterial
-	if panorama_material == null or panorama_material.panorama == null:
-		_fail("World sky is not using a loaded PanoramaSkyMaterial.")
+	var sky_material := sky.environment.sky.sky_material as ShaderMaterial
+	if sky_material == null or sky_material.shader == null:
+		_fail("World sky is not using the authored shadow-balanced HDRI shader.")
+		return
+	var panorama_texture := sky_material.get_shader_parameter("panorama") as Texture2D
+	if panorama_texture == null:
+		_fail("World daylight shader is missing its uploaded HDRI panorama texture.")
 		return
 	if sky.environment.sky.resource_path != WORLD_SKY_RESOURCE:
 		_fail("World sky is not using the uploaded DaySkyHDRI055B Sky resource.")
 		return
-	if panorama_material.panorama.resource_path != WORLD_SKY_PANORAMA:
-		_fail("World sky resource is not loading the matching DaySkyHDRI055B 2K HDR panorama.")
+	if panorama_texture.resource_path != WORLD_SKY_PANORAMA:
+		_fail("World sky shader is not loading the matching DaySkyHDRI055B 2K HDR panorama.")
 		return
-	if panorama_material.energy_multiplier < 1.4 or panorama_material.energy_multiplier > 1.6:
-		_fail("World DaySkyHDRI055B panorama must use the tuned daylight brightness multiplier.")
+	if not is_equal_approx(float(sky_material.get_shader_parameter("energy_multiplier")), 1.5):
+		_fail("World DaySkyHDRI055B panorama must preserve its tuned daylight energy.")
+		return
+	if float(sky_material.get_shader_parameter("shadow_gamma")) < 0.65 or float(sky_material.get_shader_parameter("shadow_gamma")) > 0.72:
+		_fail("World HDRI shader must retain its shadow-lifting gamma configuration.")
+		return
+	if float(sky_material.get_shader_parameter("shadow_lift_end")) < 0.10:
+		_fail("World HDRI shader must lift dark panorama regions to avoid night-like views.")
 		return
 	if sky.environment.ambient_light_source != Environment.AMBIENT_SOURCE_SKY:
 		_fail("World ambient lighting is not sourced from the HDRI sky.")
