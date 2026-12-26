@@ -102,7 +102,7 @@ func _on_floor_slider_value_changed(value: float) -> void:
 
 func _set_floor_count(value: int, update_slider: bool = true) -> void:
 	floor_count = clampi(value, 1, 30)
-	var slider: VSlider = $ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/FloorCountContent/FloorCountLayout/FloorCountSelector/FloorCountSlider
+	var slider: BuildingFloorCustomSlider = $ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/FloorCountContent/FloorCountLayout/FloorCountSelector/FloorCountSlider
 	if update_slider:
 		slider.set_value_no_signal(floor_count)
 	$ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/FloorCountContent/FloorCountLayout/FloorCountValue.text = str(floor_count)
