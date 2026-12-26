@@ -35,8 +35,8 @@ func _run_test() -> void:
 	if primary_button == null or back_button.get_theme_stylebox("normal") != primary_button.get_theme_stylebox("normal") or back_button.get_theme_stylebox("hover") != primary_button.get_theme_stylebox("hover") or back_button.get_theme_stylebox("pressed") != primary_button.get_theme_stylebox("pressed"):
 		_fail("Back to World must use the same normal, hover and pressed button design as the worksite actions.")
 		return
-	if grid == null or grid.columns != 1 or grid.get_child_count() != 4:
-		_fail("The worksite page must contain Plot plus the dormant Building, Explore and Market cards in one column.")
+	if grid == null or grid.columns != 2 or grid.get_child_count() != 4:
+		_fail("The worksite page must mirror Create Product Studio with four authored cards in a two-column grid.")
 		return
 	var expected := [
 		{"node": "PlotCard", "title": "PLOT", "signal": "PLOT", "active": true},
@@ -98,7 +98,7 @@ func _run_test() -> void:
 		_fail("The page background must remain dark grey.")
 		return
 	if page.get_node_or_null("ContentMargin/PageLayout/WorksiteScroll") != null:
-		_fail("The four-card grid must not retain the old horizontal scroller.")
+		_fail("The four-card grid must remain the authored two-column Create Product Studio layout, without a horizontal scroller.")
 		return
 
 	var back_requested := [false]
