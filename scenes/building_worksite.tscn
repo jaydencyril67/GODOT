@@ -1,9 +1,14 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene load_steps=18 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/building_worksite.gd" id="1_building_worksite"]
 [ext_resource type="FontFile" path="res://assets/fonts/STIXTwoText[wght].ttf" id="2_stix_font"]
 [ext_resource type="Script" path="res://scripts/phone_worksite_glass_arrow_button.gd" id="3_glass_arrow"]
 [ext_resource type="Script" path="res://scripts/world/building_floor_custom_slider.gd" id="4_custom_floor_slider"]
+[ext_resource type="Texture2D" path="res://Textures/Interlock/Albedo.jpg" id="5_interlock_preview"]
+[ext_resource type="Texture2D" path="res://Textures/Bricks/file_00000000aa1491f485401d8a9630e707_diffuse.jpg" id="6_brick_preview"]
+[ext_resource type="Texture2D" path="res://Textures/Concrete/Albedo.jpg" id="7_concrete_preview"]
+[ext_resource type="Texture2D" path="res://Textures/Asphalt/Color.jpg" id="8_asphalt_preview"]
+[ext_resource type="Texture2D" path="res://Textures/Wood/1Albedo4.jpg" id="9_timber_preview"]
 
 [sub_resource type="FontVariation" id="BuildingWorksiteFont"]
 base_font = ExtResource("2_stix_font")
@@ -113,6 +118,27 @@ corner_radius_bottom_left = 15
 shadow_color = Color(0, 0, 0, 0.48)
 shadow_size = 3
 shadow_offset = Vector2(0, 2)
+anti_aliasing = true
+
+
+[sub_resource type="StyleBoxFlat" id="BuildingFloorTileCard"]
+bg_color = Color(0.105, 0.12, 0.135, 1)
+border_color = Color(0.34, 0.37, 0.39, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+corner_radius_top_left = 9
+corner_radius_top_right = 9
+corner_radius_bottom_right = 9
+corner_radius_bottom_left = 9
+shadow_color = Color(0, 0, 0, 0.3)
+shadow_size = 3
+shadow_offset = Vector2(0, 2)
+content_margin_left = 6.0
+content_margin_top = 6.0
+content_margin_right = 6.0
+content_margin_bottom = 6.0
 anti_aliasing = true
 
 [node name="BuildingWorksiteOverlay" type="CanvasLayer"]
@@ -695,6 +721,320 @@ script = ExtResource("3_glass_arrow")
 points_right = true
 disabled = true
 
+
+[node name="RoomsPerFloorContent" type="Control" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion"]
+visible = false
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+mouse_filter = 1
+metadata/region_role = "rooms_per_floor_controls_host"
+
+[node name="RoomsPerFloorLayout" type="VBoxContainer" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/RoomsPerFloorContent"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -160.0
+offset_top = -160.0
+offset_right = 160.0
+offset_bottom = 160.0
+grow_horizontal = 2
+grow_vertical = 2
+alignment = 1
+theme_override_constants/separation = 14
+
+[node name="RoomsPerFloorValue" type="Label" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/RoomsPerFloorContent/RoomsPerFloorLayout"]
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.94902, 0.929412, 0.894118, 1)
+theme_override_font_sizes/font_size = 30
+text = "1"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="RoomsPerFloorSelector" type="HBoxContainer" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/RoomsPerFloorContent/RoomsPerFloorLayout"]
+custom_minimum_size = Vector2(310, 250)
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_constants/separation = 8
+alignment = 1
+metadata/slider_and_step_controls = "vertical_custom_slider_with_side_step_buttons"
+
+[node name="PreviousRoomsPerFloorButton" type="Button" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/RoomsPerFloorContent/RoomsPerFloorLayout/RoomsPerFloorSelector"]
+custom_minimum_size = Vector2(54, 54)
+layout_mode = 2
+focus_mode = 0
+script = ExtResource("3_glass_arrow")
+points_right = false
+
+[node name="RoomsPerFloorSlider" type="Control" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/RoomsPerFloorContent/RoomsPerFloorLayout/RoomsPerFloorSelector"]
+custom_minimum_size = Vector2(42, 320)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 0
+script = ExtResource("4_custom_floor_slider")
+min_value = 1.0
+max_value = 50.0
+step = 1.0
+value = 1.0
+horizontal = false
+metadata/selection_range = "1_to_50"
+metadata/slider_style = "custom_authored_metal_track_fill_thumb"
+
+[node name="Track" type="Panel" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/RoomsPerFloorContent/RoomsPerFloorLayout/RoomsPerFloorSelector/RoomsPerFloorSlider"]
+mouse_filter = 2
+theme_override_styles/panel = SubResource("BuildingWorksiteSliderTrack")
+
+[node name="Fill" type="Panel" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/RoomsPerFloorContent/RoomsPerFloorLayout/RoomsPerFloorSelector/RoomsPerFloorSlider"]
+mouse_filter = 2
+theme_override_styles/panel = SubResource("BuildingWorksiteSliderFill")
+
+[node name="Thumb" type="Panel" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/RoomsPerFloorContent/RoomsPerFloorLayout/RoomsPerFloorSelector/RoomsPerFloorSlider"]
+mouse_filter = 2
+theme_override_styles/panel = SubResource("BuildingWorksiteSliderThumb")
+
+[node name="NextRoomsPerFloorButton" type="Button" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/RoomsPerFloorContent/RoomsPerFloorLayout/RoomsPerFloorSelector"]
+custom_minimum_size = Vector2(54, 54)
+layout_mode = 2
+focus_mode = 0
+script = ExtResource("3_glass_arrow")
+points_right = true
+
+[node name="FloorDesignContent" type="Control" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion"]
+visible = false
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+mouse_filter = 1
+metadata/region_role = "floor_design_selection_host"
+
+[node name="FloorDesignLayout" type="VBoxContainer" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/FloorDesignContent"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -160.0
+offset_top = -220.0
+offset_right = 160.0
+offset_bottom = 220.0
+grow_horizontal = 2
+grow_vertical = 2
+alignment = 1
+theme_override_constants/separation = 10
+
+[node name="FloorDesignValue" type="Label" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/FloorDesignContent/FloorDesignLayout"]
+custom_minimum_size = Vector2(0, 34)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.94902, 0.929412, 0.894118, 1)
+theme_override_font_sizes/font_size = 18
+text = "INTERLOCK PAVER"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="FloorDesignGrid" type="GridContainer" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/FloorDesignContent/FloorDesignLayout"]
+custom_minimum_size = Vector2(310, 388)
+layout_mode = 2
+size_flags_horizontal = 4
+columns = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
+metadata/selection_mode = "five_scene_authored_real_material_design_cards"
+
+[node name="FloorDesignOption1" type="PanelContainer" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/FloorDesignContent/FloorDesignLayout/FloorDesignGrid"]
+custom_minimum_size = Vector2(148, 124)
+layout_mode = 2
+mouse_filter = 1
+theme_override_styles/panel = SubResource("BuildingFloorTileCard")
+
+[node name="TileCardContent" type="VBoxContainer" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/FloorDesignContent/FloorDesignLayout/FloorDesignGrid/FloorDesignOption1"]
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="TilePreview" type="TextureRect" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/FloorDesignContent/FloorDesignLayout/FloorDesignGrid/FloorDesignOption1/TileCardContent"]
+custom_minimum_size = Vector2(136, 66)
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 6
+texture = ExtResource("5_interlock_preview")
+
+[node name="TileSelectButton" type="Button" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/FloorDesignContent/FloorDesignLayout/FloorDesignGrid/FloorDesignOption1/TileCardContent"]
+custom_minimum_size = Vector2(136, 28)
+layout_mode = 2
+focus_mode = 0
+flat = true
+text = "INTERLOCK PAVER"
+theme_override_font_sizes/font_size = 11
+theme_override_colors/font_color = Color(0.93, 0.93, 0.92, 1)
+
+[node name="TileSelectedMarker" type="Label" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/FloorDesignContent/FloorDesignLayout/FloorDesignGrid/FloorDesignOption1/TileCardContent"]
+custom_minimum_size = Vector2(0, 14)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.77, 0.48, 1)
+theme_override_font_sizes/font_size = 10
+text = "SELECTED"
+horizontal_alignment = 1
+vertical_alignment = 1
+visible = false
+
+[node name="FloorDesignOption2" type="PanelContainer" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/FloorDesignContent/FloorDesignLayout/FloorDesignGrid"]
+custom_minimum_size = Vector2(148, 124)
+layout_mode = 2
+mouse_filter = 1
+theme_override_styles/panel = SubResource("BuildingFloorTileCard")
+
+[node name="TileCardContent" type="VBoxContainer" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/FloorDesignContent/FloorDesignLayout/FloorDesignGrid/FloorDesignOption2"]
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="TilePreview" type="TextureRect" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/FloorDesignContent/FloorDesignLayout/FloorDesignGrid/FloorDesignOption2/TileCardContent"]
+custom_minimum_size = Vector2(136, 66)
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 6
+texture = ExtResource("6_brick_preview")
+
+[node name="TileSelectButton" type="Button" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/FloorDesignContent/FloorDesignLayout/FloorDesignGrid/FloorDesignOption2/TileCardContent"]
+custom_minimum_size = Vector2(136, 28)
+layout_mode = 2
+focus_mode = 0
+flat = true
+text = "BRICK PAVER"
+theme_override_font_sizes/font_size = 11
+theme_override_colors/font_color = Color(0.93, 0.93, 0.92, 1)
+
+[node name="TileSelectedMarker" type="Label" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/FloorDesignContent/FloorDesignLayout/FloorDesignGrid/FloorDesignOption2/TileCardContent"]
+custom_minimum_size = Vector2(0, 14)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.77, 0.48, 1)
+theme_override_font_sizes/font_size = 10
+text = "SELECTED"
+horizontal_alignment = 1
+vertical_alignment = 1
+visible = false
+
+[node name="FloorDesignOption3" type="PanelContainer" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/FloorDesignContent/FloorDesignLayout/FloorDesignGrid"]
+custom_minimum_size = Vector2(148, 124)
+layout_mode = 2
+mouse_filter = 1
+theme_override_styles/panel = SubResource("BuildingFloorTileCard")
+
+[node name="TileCardContent" type="VBoxContainer" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/FloorDesignContent/FloorDesignLayout/FloorDesignGrid/FloorDesignOption3"]
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="TilePreview" type="TextureRect" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/FloorDesignContent/FloorDesignLayout/FloorDesignGrid/FloorDesignOption3/TileCardContent"]
+custom_minimum_size = Vector2(136, 66)
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 6
+texture = ExtResource("7_concrete_preview")
+
+[node name="TileSelectButton" type="Button" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/FloorDesignContent/FloorDesignLayout/FloorDesignGrid/FloorDesignOption3/TileCardContent"]
+custom_minimum_size = Vector2(136, 28)
+layout_mode = 2
+focus_mode = 0
+flat = true
+text = "CONCRETE SLAB"
+theme_override_font_sizes/font_size = 11
+theme_override_colors/font_color = Color(0.93, 0.93, 0.92, 1)
+
+[node name="TileSelectedMarker" type="Label" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/FloorDesignContent/FloorDesignLayout/FloorDesignGrid/FloorDesignOption3/TileCardContent"]
+custom_minimum_size = Vector2(0, 14)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.77, 0.48, 1)
+theme_override_font_sizes/font_size = 10
+text = "SELECTED"
+horizontal_alignment = 1
+vertical_alignment = 1
+visible = false
+
+[node name="FloorDesignOption4" type="PanelContainer" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/FloorDesignContent/FloorDesignLayout/FloorDesignGrid"]
+custom_minimum_size = Vector2(148, 124)
+layout_mode = 2
+mouse_filter = 1
+theme_override_styles/panel = SubResource("BuildingFloorTileCard")
+
+[node name="TileCardContent" type="VBoxContainer" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/FloorDesignContent/FloorDesignLayout/FloorDesignGrid/FloorDesignOption4"]
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="TilePreview" type="TextureRect" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/FloorDesignContent/FloorDesignLayout/FloorDesignGrid/FloorDesignOption4/TileCardContent"]
+custom_minimum_size = Vector2(136, 66)
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 6
+texture = ExtResource("8_asphalt_preview")
+
+[node name="TileSelectButton" type="Button" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/FloorDesignContent/FloorDesignLayout/FloorDesignGrid/FloorDesignOption4/TileCardContent"]
+custom_minimum_size = Vector2(136, 28)
+layout_mode = 2
+focus_mode = 0
+flat = true
+text = "ASPHALT FINISH"
+theme_override_font_sizes/font_size = 11
+theme_override_colors/font_color = Color(0.93, 0.93, 0.92, 1)
+
+[node name="TileSelectedMarker" type="Label" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/FloorDesignContent/FloorDesignLayout/FloorDesignGrid/FloorDesignOption4/TileCardContent"]
+custom_minimum_size = Vector2(0, 14)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.77, 0.48, 1)
+theme_override_font_sizes/font_size = 10
+text = "SELECTED"
+horizontal_alignment = 1
+vertical_alignment = 1
+visible = false
+
+[node name="FloorDesignOption5" type="PanelContainer" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/FloorDesignContent/FloorDesignLayout/FloorDesignGrid"]
+custom_minimum_size = Vector2(148, 124)
+layout_mode = 2
+mouse_filter = 1
+theme_override_styles/panel = SubResource("BuildingFloorTileCard")
+
+[node name="TileCardContent" type="VBoxContainer" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/FloorDesignContent/FloorDesignLayout/FloorDesignGrid/FloorDesignOption5"]
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="TilePreview" type="TextureRect" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/FloorDesignContent/FloorDesignLayout/FloorDesignGrid/FloorDesignOption5/TileCardContent"]
+custom_minimum_size = Vector2(136, 66)
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 6
+texture = ExtResource("9_timber_preview")
+
+[node name="TileSelectButton" type="Button" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/FloorDesignContent/FloorDesignLayout/FloorDesignGrid/FloorDesignOption5/TileCardContent"]
+custom_minimum_size = Vector2(136, 28)
+layout_mode = 2
+focus_mode = 0
+flat = true
+text = "TIMBER-LOOK TILE"
+theme_override_font_sizes/font_size = 11
+theme_override_colors/font_color = Color(0.93, 0.93, 0.92, 1)
+
+[node name="TileSelectedMarker" type="Label" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/FloorDesignContent/FloorDesignLayout/FloorDesignGrid/FloorDesignOption5/TileCardContent"]
+custom_minimum_size = Vector2(0, 14)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.77, 0.48, 1)
+theme_override_font_sizes/font_size = 10
+text = "SELECTED"
+horizontal_alignment = 1
+vertical_alignment = 1
+visible = false
+
 [node name="WorksiteFooter" type="HBoxContainer" parent="BuildingWorksite/ContentMargin/PageLayout"]
 layout_mode = 2
 custom_minimum_size = Vector2(0, 58)
@@ -747,3 +1087,13 @@ metadata/navigation_role = "next_section"
 [connection signal="pressed" from="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/NavigationContent/NavigationLayout/StairsSelector/StairsSwitchRow/NextStairsButton" to="BuildingWorksite" method="_on_next_stairs_pressed"]
 [connection signal="pressed" from="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/NavigationContent/NavigationLayout/ElevatorSelector/ElevatorSwitchRow/PreviousElevatorButton" to="BuildingWorksite" method="_on_previous_elevator_pressed"]
 [connection signal="pressed" from="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/NavigationContent/NavigationLayout/ElevatorSelector/ElevatorSwitchRow/NextElevatorButton" to="BuildingWorksite" method="_on_next_elevator_pressed"]
+
+
+[connection signal="pressed" from="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/RoomsPerFloorContent/RoomsPerFloorLayout/RoomsPerFloorSelector/PreviousRoomsPerFloorButton" to="BuildingWorksite" method="_on_previous_rooms_per_floor_pressed"]
+[connection signal="pressed" from="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/RoomsPerFloorContent/RoomsPerFloorLayout/RoomsPerFloorSelector/NextRoomsPerFloorButton" to="BuildingWorksite" method="_on_next_rooms_per_floor_pressed"]
+[connection signal="value_changed" from="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/RoomsPerFloorContent/RoomsPerFloorLayout/RoomsPerFloorSelector/RoomsPerFloorSlider" to="BuildingWorksite" method="_on_rooms_per_floor_slider_value_changed"]
+[connection signal="pressed" from="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/FloorDesignContent/FloorDesignLayout/FloorDesignGrid/FloorDesignOption1/TileCardContent/TileSelectButton" to="BuildingWorksite" method="_on_interlock_paver_pressed"]
+[connection signal="pressed" from="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/FloorDesignContent/FloorDesignLayout/FloorDesignGrid/FloorDesignOption2/TileCardContent/TileSelectButton" to="BuildingWorksite" method="_on_brick_paver_pressed"]
+[connection signal="pressed" from="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/FloorDesignContent/FloorDesignLayout/FloorDesignGrid/FloorDesignOption3/TileCardContent/TileSelectButton" to="BuildingWorksite" method="_on_concrete_slab_pressed"]
+[connection signal="pressed" from="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/FloorDesignContent/FloorDesignLayout/FloorDesignGrid/FloorDesignOption4/TileCardContent/TileSelectButton" to="BuildingWorksite" method="_on_asphalt_finish_pressed"]
+[connection signal="pressed" from="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/FloorDesignContent/FloorDesignLayout/FloorDesignGrid/FloorDesignOption5/TileCardContent/TileSelectButton" to="BuildingWorksite" method="_on_timber_look_tile_pressed"]

@@ -195,6 +195,13 @@ func _run_test() -> void:
 	var depth_previous := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BuildingDepthContent/BuildingDepthLayout/BuildingDepthSelector/PreviousBuildingDepthButton") as Button
 	var depth_next := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BuildingDepthContent/BuildingDepthLayout/BuildingDepthSelector/NextBuildingDepthButton") as Button
 	var navigation_host := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/NavigationContent") as Control
+	var rooms_host := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/RoomsPerFloorContent") as Control
+	var rooms_slider := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/RoomsPerFloorContent/RoomsPerFloorLayout/RoomsPerFloorSelector/RoomsPerFloorSlider") as BuildingFloorCustomSlider
+	var rooms_value := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/RoomsPerFloorContent/RoomsPerFloorLayout/RoomsPerFloorValue") as Label
+	var rooms_previous := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/RoomsPerFloorContent/RoomsPerFloorLayout/RoomsPerFloorSelector/PreviousRoomsPerFloorButton") as Button
+	var rooms_next := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/RoomsPerFloorContent/RoomsPerFloorLayout/RoomsPerFloorSelector/NextRoomsPerFloorButton") as Button
+	var floor_design_host := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/FloorDesignContent") as Control
+	var floor_design_value := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/FloorDesignContent/FloorDesignLayout/FloorDesignValue") as Label
 	var stairs_value := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/NavigationContent/NavigationLayout/StairsSelector/StairsSwitchRow/StairsValue") as Label
 	var stairs_previous := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/NavigationContent/NavigationLayout/StairsSelector/StairsSwitchRow/PreviousStairsButton") as Button
 	var stairs_next := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/NavigationContent/NavigationLayout/StairsSelector/StairsSwitchRow/NextStairsButton") as Button
@@ -204,14 +211,14 @@ func _run_test() -> void:
 	if building_header == null or building_header.text != "BUILDING WORKSITE" or building_back == null or preview_region == null or controls_region == null or footer_region == null or building_previous == null or building_next == null:
 		_fail("Building Worksite must retain the Plot Worksite shell structure and header/back navigation.")
 		return
-	if preview_region.get_child_count() != 0 or controls_region.get_child_count() != 7 or footer_region.get_child_count() != 3 or building_page.find_children("*", "Button", true, false).size() != 17:
-		_fail("Building Worksite must keep the preview empty and author all six sections plus the three shell navigation buttons.")
+	if preview_region.get_child_count() != 0 or controls_region.get_child_count() != 9 or footer_region.get_child_count() != 3 or building_page.find_children("*", "Button", true, false).size() != 24:
+		_fail("Building Worksite must keep the preview empty and author all eight sections plus the three shell navigation buttons.")
 		return
 	for building_button in building_page.find_children("*", "Button", true, false):
 		if building_button.mouse_filter != Control.MOUSE_FILTER_STOP:
 			_fail("Every Building Worksite button must own a touch hit area.")
 			return
-	if floor_slider.mouse_filter != Control.MOUSE_FILTER_STOP or width_slider == null or width_slider.mouse_filter != Control.MOUSE_FILTER_STOP or depth_slider == null or depth_slider.mouse_filter != Control.MOUSE_FILTER_STOP:
+	if floor_slider.mouse_filter != Control.MOUSE_FILTER_STOP or width_slider == null or width_slider.mouse_filter != Control.MOUSE_FILTER_STOP or depth_slider == null or depth_slider.mouse_filter != Control.MOUSE_FILTER_STOP or rooms_slider == null or rooms_slider.mouse_filter != Control.MOUSE_FILTER_STOP:
 		_fail("Both custom Building Worksite sliders must receive direct touch and drag input.")
 		return
 	if controls_region.mouse_filter != Control.MOUSE_FILTER_PASS:
@@ -227,7 +234,7 @@ func _run_test() -> void:
 	if not building_previous.get_script() is Script or not building_next.get_script() is Script or building_previous.get("points_right") != false or building_next.get("points_right") != true:
 		_fail("Building Worksite footer buttons must use the shared circular glass-arrow design with correct left/right directions.")
 		return
-	if floor_host == null or floor_host.visible or floor_slider == null or floor_value == null or floor_previous == null or floor_next == null or body_type_host == null or body_type_host.visible or body_type_label == null or body_type_label.text != "CONVENTIONAL" or body_type_previous == null or body_type_next == null or width_host == null or width_host.visible or width_slider == null or width_value == null or width_value.text != "5 m" or width_previous == null or width_next == null or depth_host == null or depth_host.visible or depth_slider == null or depth_value == null or depth_value.text != "5 m" or depth_previous == null or depth_next == null or navigation_host == null or navigation_host.visible or stairs_value == null or stairs_value.text != "0" or stairs_previous == null or stairs_next == null or elevator_value == null or elevator_value.text != "0" or elevator_previous == null or elevator_next == null:
+	if floor_host == null or floor_host.visible or floor_slider == null or floor_value == null or floor_previous == null or floor_next == null or body_type_host == null or body_type_host.visible or body_type_label == null or body_type_label.text != "CONVENTIONAL" or body_type_previous == null or body_type_next == null or width_host == null or width_host.visible or width_slider == null or width_value == null or width_value.text != "5 m" or width_previous == null or width_next == null or depth_host == null or depth_host.visible or depth_slider == null or depth_value == null or depth_value.text != "5 m" or depth_previous == null or depth_next == null or navigation_host == null or navigation_host.visible or rooms_host == null or rooms_host.visible or rooms_slider == null or rooms_value == null or rooms_value.text != "1" or rooms_previous == null or rooms_next == null or floor_design_host == null or floor_design_host.visible or floor_design_value == null or floor_design_value.text != "INTERLOCK PAVER" or stairs_value == null or stairs_value.text != "0" or stairs_previous == null or stairs_next == null or elevator_value == null or elevator_value.text != "0" or elevator_previous == null or elevator_next == null:
 		_fail("Navigation must be authored as a hidden section with Stairs and Elevator selectors both initialized to zero.")
 		return
 	if floor_slider.min_value != 1.0 or floor_slider.max_value != 30.0 or floor_slider.step != 1.0 or floor_slider.value != 1.0:
@@ -239,8 +246,8 @@ func _run_test() -> void:
 	if width_slider.min_value != 5.0 or width_slider.max_value != 80.0 or width_slider.step != 1.0 or width_slider.value != 5.0 or width_slider.horizontal:
 		_fail("Building Width custom slider must use vertical integer values from 5 through 80 metres.")
 		return
-	if floor_slider.custom_minimum_size.y != 320.0 or width_slider.custom_minimum_size.y != 320.0 or depth_slider.custom_minimum_size.y != 320.0:
-		_fail("All Building Worksite sliders must be lengthened to 1.3x: floors, width and depth 320 px each.")
+	if floor_slider.custom_minimum_size.y != 320.0 or width_slider.custom_minimum_size.y != 320.0 or depth_slider.custom_minimum_size.y != 320.0 or rooms_slider.custom_minimum_size.y != 320.0:
+		_fail("All Building Worksite vertical sliders, including Rooms per Floor, must use the same 320 px length.")
 		return
 	if width_slider.get_script() == null or width_slider.get_script().resource_path != "res://scripts/world/building_floor_custom_slider.gd" or width_slider.get_node_or_null("Track") is not Panel or width_slider.get_node_or_null("Fill") is not Panel or width_slider.get_node_or_null("Thumb") is not Panel:
 		_fail("Building Width must use the same custom authored metal slider parts as Number of Floors.")
@@ -260,8 +267,20 @@ func _run_test() -> void:
 	var depth_track := depth_slider.get_node_or_null("Track") as Panel
 	var depth_fill := depth_slider.get_node_or_null("Fill") as Panel
 	var depth_thumb := depth_slider.get_node_or_null("Thumb") as Panel
-	if floor_track.get_theme_stylebox("panel") == null or floor_fill.get_theme_stylebox("panel") == null or floor_thumb.get_theme_stylebox("panel") == null or floor_track.get_theme_stylebox("panel") != width_track.get_theme_stylebox("panel") or floor_fill.get_theme_stylebox("panel") != width_fill.get_theme_stylebox("panel") or floor_thumb.get_theme_stylebox("panel") != width_thumb.get_theme_stylebox("panel") or floor_track.get_theme_stylebox("panel") != depth_track.get_theme_stylebox("panel") or floor_fill.get_theme_stylebox("panel") != depth_fill.get_theme_stylebox("panel") or floor_thumb.get_theme_stylebox("panel") != depth_thumb.get_theme_stylebox("panel"):
+	var rooms_track := rooms_slider.get_node_or_null("Track") as Panel
+	var rooms_fill := rooms_slider.get_node_or_null("Fill") as Panel
+	var rooms_thumb := rooms_slider.get_node_or_null("Thumb") as Panel
+	if floor_track.get_theme_stylebox("panel") == null or floor_fill.get_theme_stylebox("panel") == null or floor_thumb.get_theme_stylebox("panel") == null or floor_track.get_theme_stylebox("panel") != width_track.get_theme_stylebox("panel") or floor_fill.get_theme_stylebox("panel") != width_fill.get_theme_stylebox("panel") or floor_thumb.get_theme_stylebox("panel") != width_thumb.get_theme_stylebox("panel") or floor_track.get_theme_stylebox("panel") != depth_track.get_theme_stylebox("panel") or floor_fill.get_theme_stylebox("panel") != depth_fill.get_theme_stylebox("panel") or floor_thumb.get_theme_stylebox("panel") != depth_thumb.get_theme_stylebox("panel") or floor_track.get_theme_stylebox("panel") != rooms_track.get_theme_stylebox("panel") or floor_fill.get_theme_stylebox("panel") != rooms_fill.get_theme_stylebox("panel") or floor_thumb.get_theme_stylebox("panel") != rooms_thumb.get_theme_stylebox("panel"):
 		_fail("Every Building Worksite slider must share the same authored button-matched metal and gold styling.")
+		return
+	if rooms_slider.min_value != 1.0 or rooms_slider.max_value != 50.0 or rooms_slider.step != 1.0 or rooms_slider.value != 1.0 or rooms_slider.horizontal:
+		_fail("Rooms per Floor must use a vertical integer slider from 1 through 50.")
+		return
+	if rooms_slider.get_script() == null or rooms_slider.get_script().resource_path != "res://scripts/world/building_floor_custom_slider.gd" or rooms_slider.get_node_or_null("Track") is not Panel or rooms_slider.get_node_or_null("Fill") is not Panel or rooms_slider.get_node_or_null("Thumb") is not Panel:
+		_fail("Rooms per Floor must reuse the custom scene-authored metal slider parts.")
+		return
+	if rooms_previous.get_script() == null or rooms_next.get_script() == null or rooms_previous.get("points_right") != false or rooms_next.get("points_right") != true:
+		_fail("Rooms per Floor must use the same glass left/right arrow buttons as the other sliders.")
 		return
 	var floor_scene_source := FileAccess.get_file_as_string("res://scenes/building_worksite.tscn")
 	var floor_slider_source := FileAccess.get_file_as_string("res://scripts/world/building_floor_custom_slider.gd")
@@ -451,6 +470,78 @@ func _run_test() -> void:
 	if floor_value.text != "3" or stairs_value.text != "0" or elevator_value.text != "0" or stairs_next.disabled or elevator_next.disabled:
 		_fail("Returning to two or more floors must re-enable both Navigation selectors at zero.")
 		return
+	building_next.pressed.emit()
+	if section_heading.text != "ROOMS PER FLOOR" or not rooms_host.visible or navigation_host.visible:
+		_fail("Bottom-right navigation must reveal Rooms per Floor as section 07 after Navigation.")
+		return
+	rooms_next.pressed.emit()
+	if rooms_slider.value != 2.0 or rooms_value.text != "2":
+		_fail("Right Rooms per Floor arrow must increment the value by one.")
+		return
+	rooms_slider.set_value_and_emit(21.0)
+	if rooms_value.text != "21":
+		_fail("Rooms per Floor vertical slider must update the displayed value.")
+		return
+	rooms_next.pressed.emit()
+	if rooms_slider.value != 22.0 or rooms_value.text != "22":
+		_fail("Right Rooms per Floor arrow must increment 21 to 22.")
+		return
+	rooms_previous.pressed.emit()
+	if rooms_slider.value != 21.0 or rooms_value.text != "21":
+		_fail("Left Rooms per Floor arrow must decrement 22 to 21.")
+		return
+	rooms_slider.set_value_and_emit(50.0)
+	rooms_next.pressed.emit()
+	if rooms_slider.value != 50.0 or rooms_value.text != "50":
+		_fail("Rooms per Floor must not exceed 50.")
+		return
+	rooms_slider.set_value_and_emit(1.0)
+	rooms_previous.pressed.emit()
+	if rooms_slider.value != 1.0 or rooms_value.text != "1":
+		_fail("Rooms per Floor must not go below 1.")
+		return
+
+	building_next.pressed.emit()
+	if section_heading.text != "FLOOR DESIGN" or not floor_design_host.visible or rooms_host.visible or floor_design_value.text != "INTERLOCK PAVER":
+		_fail("Bottom-right navigation must reveal Floor Design as section 08 after Rooms per Floor.")
+		return
+	var tile_design_names := ["INTERLOCK PAVER", "BRICK PAVER", "CONCRETE SLAB", "ASPHALT FINISH", "TIMBER-LOOK TILE"]
+	var tile_texture_paths := [
+		"res://Textures/Interlock/Albedo.jpg",
+		"res://Textures/Bricks/file_00000000aa1491f485401d8a9630e707_diffuse.jpg",
+		"res://Textures/Concrete/Albedo.jpg",
+		"res://Textures/Asphalt/Color.jpg",
+		"res://Textures/Wood/1Albedo4.jpg"
+	]
+	if floor_design_host.get_node("FloorDesignLayout/FloorDesignGrid").get_child_count() != 5:
+		_fail("Floor Design must contain five scene-authored material choices.")
+		return
+	for tile_index in range(tile_design_names.size()):
+		var tile_card := floor_design_host.get_node_or_null("FloorDesignLayout/FloorDesignGrid/FloorDesignOption" + str(tile_index + 1)) as PanelContainer
+		var tile_preview := tile_card.get_node_or_null("TileCardContent/TilePreview") as TextureRect if tile_card != null else null
+		var tile_button := tile_card.get_node_or_null("TileCardContent/TileSelectButton") as Button if tile_card != null else null
+		var selected_marker := tile_card.get_node_or_null("TileCardContent/TileSelectedMarker") as Label if tile_card != null else null
+		if tile_preview == null or tile_preview.texture == null or tile_preview.texture.resource_path != tile_texture_paths[tile_index] or tile_button == null or tile_button.text != tile_design_names[tile_index] or selected_marker == null:
+			_fail("Each Floor Design card must show its own actual project material texture and selectable name.")
+			return
+		tile_button.pressed.emit()
+		if int(building_page.get("floor_design_index")) != tile_index or floor_design_value.text != tile_design_names[tile_index] or not selected_marker.visible:
+			_fail("Selecting a Floor Design card must update the selected design and its SELECTED marker.")
+			return
+		for marker_index in range(tile_design_names.size()):
+			var other_marker := floor_design_host.get_node("FloorDesignLayout/FloorDesignGrid/FloorDesignOption" + str(marker_index + 1) + "/TileCardContent/TileSelectedMarker") as Label
+			if other_marker.visible != (marker_index == tile_index):
+				_fail("Floor Design must highlight exactly one selected tile at a time.")
+				return
+	building_previous.pressed.emit()
+	if section_heading.text != "ROOMS PER FLOOR" or not rooms_host.visible or floor_design_host.visible:
+		_fail("Bottom-left navigation must return from Floor Design to Rooms per Floor.")
+		return
+	building_previous.pressed.emit()
+	if section_heading.text != "NAVIGATION" or not navigation_host.visible or rooms_host.visible:
+		_fail("Bottom-left navigation must return from Rooms per Floor to Navigation.")
+		return
+
 	building_previous.pressed.emit()
 	if section_heading.text != "BUILDING DEPTH" or not depth_host.visible or navigation_host.visible:
 		_fail("Bottom-left navigation must return from Navigation to Building Depth.")
@@ -506,7 +597,15 @@ func _run_test() -> void:
 		'_on_previous_stairs_pressed"',
 		'_on_next_stairs_pressed"',
 		'_on_previous_elevator_pressed"',
-		'_on_next_elevator_pressed"'
+		'_on_next_elevator_pressed"',
+		'_on_previous_rooms_per_floor_pressed"',
+		'_on_next_rooms_per_floor_pressed"',
+		'_on_rooms_per_floor_slider_value_changed"',
+		'_on_interlock_paver_pressed"',
+		'_on_brick_paver_pressed"',
+		'_on_concrete_slab_pressed"',
+		'_on_asphalt_finish_pressed"',
+		'_on_timber_look_tile_pressed"'
 	]
 	for connection_method in required_building_connections:
 		if not building_scene_source.contains(connection_method):
