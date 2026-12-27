@@ -413,38 +413,38 @@ func _clip_partition_edge_to_circular_shell(
 
 	if absf(start_point.x - end_point.x) <= 0.001:
 		var normalized_x := start_point.x / half_width
-		var remaining := 1.0 - normalized_x * normalized_x
-		if remaining < 0.0:
+		var vertical_remaining := 1.0 - normalized_x * normalized_x
+		if vertical_remaining < 0.0:
 			return []
-		var z_extent := half_depth * sqrt(maxf(0.0, remaining))
-		var lower := maxf(minf(start_point.y, end_point.y), -z_extent)
-		var upper := minf(maxf(start_point.y, end_point.y), z_extent)
-		if upper - lower <= 0.08:
+		var z_extent := half_depth * sqrt(maxf(0.0, vertical_remaining))
+		var vertical_lower := maxf(minf(start_point.y, end_point.y), -z_extent)
+		var vertical_upper := minf(maxf(start_point.y, end_point.y), z_extent)
+		if vertical_upper - vertical_lower <= 0.08:
 			return []
 		if start_point.y <= end_point.y:
-			clipped_start = Vector2(start_point.x, lower)
-			clipped_end = Vector2(start_point.x, upper)
+			clipped_start = Vector2(start_point.x, vertical_lower)
+			clipped_end = Vector2(start_point.x, vertical_upper)
 		else:
-			clipped_start = Vector2(start_point.x, upper)
-			clipped_end = Vector2(start_point.x, lower)
+			clipped_start = Vector2(start_point.x, vertical_upper)
+			clipped_end = Vector2(start_point.x, vertical_lower)
 	else:
 		if absf(start_point.y - end_point.y) > 0.001:
 			return []
 		var normalized_z := start_point.y / half_depth
-		var remaining := 1.0 - normalized_z * normalized_z
-		if remaining < 0.0:
+		var horizontal_remaining := 1.0 - normalized_z * normalized_z
+		if horizontal_remaining < 0.0:
 			return []
-		var x_extent := half_width * sqrt(maxf(0.0, remaining))
-		var lower := maxf(minf(start_point.x, end_point.x), -x_extent)
-		var upper := minf(maxf(start_point.x, end_point.x), x_extent)
-		if upper - lower <= 0.08:
+		var x_extent := half_width * sqrt(maxf(0.0, horizontal_remaining))
+		var horizontal_lower := maxf(minf(start_point.x, end_point.x), -x_extent)
+		var horizontal_upper := minf(maxf(start_point.x, end_point.x), x_extent)
+		if horizontal_upper - horizontal_lower <= 0.08:
 			return []
 		if start_point.x <= end_point.x:
-			clipped_start = Vector2(lower, start_point.y)
-			clipped_end = Vector2(upper, start_point.y)
+			clipped_start = Vector2(horizontal_lower, start_point.y)
+			clipped_end = Vector2(horizontal_upper, start_point.y)
 		else:
-			clipped_start = Vector2(upper, start_point.y)
-			clipped_end = Vector2(lower, start_point.y)
+			clipped_start = Vector2(horizontal_upper, start_point.y)
+			clipped_end = Vector2(horizontal_lower, start_point.y)
 
 	if clipped_start.distance_to(start_point) > 0.04:
 		boundary_connections += 1
