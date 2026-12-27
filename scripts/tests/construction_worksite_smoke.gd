@@ -1418,6 +1418,15 @@ func _run_room_window_geometry_test() -> bool:
 		shell.queue_free()
 		return false
 
+	var circular_partition_edges_one := int(circular_partitions_one.get_meta("circular_partition_edge_count", 0)) if circular_partitions_one != null else 0
+	var circular_partition_edges_two := int(circular_partitions_two.get_meta("circular_partition_edge_count", 0)) if circular_partitions_two != null else 0
+	var circular_boundary_connections_one := int(circular_partitions_one.get_meta("circular_partition_boundary_connection_count", 0)) if circular_partitions_one != null else 0
+	var circular_boundary_connections_two := int(circular_partitions_two.get_meta("circular_partition_boundary_connection_count", 0)) if circular_partitions_two != null else 0
+	if circular_partition_edges_one < 2 or circular_partition_edges_two < 2 or circular_boundary_connections_one < 4 or circular_boundary_connections_two < 4:
+		_fail("BUILDING_ROOM_WINDOWS_SMOKE_TEST: Circular rooms must use straight internal partitions that terminate at the curved shell on both ends, without a separate inset square perimeter.")
+		shell.queue_free()
+		return false
+
 	shell.queue_free()
 	print("BUILDING_ROOM_WINDOWS_SMOKE_TEST: PASS - square and circular rooms each receive one real window opening on both floors.")
 	return true
