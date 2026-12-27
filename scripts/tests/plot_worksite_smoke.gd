@@ -106,13 +106,13 @@ func _run_test() -> void:
 	if preview_renderer.get_node_or_null("PreviewBackdrop") != null or not preview_viewport.transparent_bg or preview_environment_node.environment == null or preview_environment_node.environment.background_color.a > 0.001:
 		_fail("The 3D preview must have no independent backdrop and must transparently inherit the same Worksite background as the right section.")
 		return
-	if not preview_region.clip_contents or not preview_renderer.clip_contents or not preview_container.clip_contents:
-		_fail("The larger 3D previews must remain clipped cleanly inside the left preview section.")
+	if not preview_region.clip_contents or not preview_renderer.clip_contents or not preview_container.clip_contents or not preview_container.stretch:
+		_fail("The larger responsive 3D previews must remain clipped inside the left preview section and use its native dimensions.")
 		return
 	var preview_render_aspect := float(preview_viewport.size.x) / maxf(float(preview_viewport.size.y), 1.0)
 	var preview_region_aspect := preview_container.size.x / maxf(preview_container.size.y, 1.0)
-	if preview_viewport.size.x < 800 or preview_viewport.size.y < 700 or absf(preview_render_aspect - preview_region_aspect) > 0.02 or preview_region.size_flags_stretch_ratio <= controls_region.size_flags_stretch_ratio:
-		_fail("The 3D previews must use a larger supersampled render target that preserves the responsive left-region aspect ratio.")
+	if not preview_container.stretch or Vector2(preview_viewport.size).distance_to(preview_container.size) > 2.0 or absf(preview_render_aspect - preview_region_aspect) > 0.02 or preview_region.size_flags_stretch_ratio <= controls_region.size_flags_stretch_ratio:
+		_fail("The 3D previews must fill the responsive left region using the native matching viewport aspect ratio, without stretching or distortion.")
 		return
 	if floor_selector.get_parent() != controls_host or gate_selector.get_parent() != controls_host or fence_selector.get_parent() != controls_host or floor_select_button.get_parent() != controls_host or gate_select_button.get_parent() != controls_host or fence_select_button.get_parent() != controls_host:
 		_fail("All three selectors must be authored directly inside PlotSectionContentHost.")
