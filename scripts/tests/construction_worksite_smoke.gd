@@ -332,7 +332,57 @@ func _run_room_window_geometry_test() -> bool:
 		_fail("Building Worksite footer buttons must use the shared circular glass-arrow design with correct left/right directions.")
 		return
 	if floor_host == null or floor_host.visible or floor_slider == null or floor_value == null or floor_previous == null or floor_next == null or body_type_host == null or body_type_host.visible or body_type_label == null or body_type_label.text != "CONVENTIONAL" or body_type_previous == null or body_type_next == null or width_host == null or width_host.visible or width_slider == null or width_value == null or width_value.text != "5 m" or width_previous == null or width_next == null or depth_host == null or depth_host.visible or depth_slider == null or depth_value == null or depth_value.text != "5 m" or depth_previous == null or depth_next == null or navigation_host == null or navigation_host.visible or rooms_host == null or rooms_host.visible or rooms_slider == null or rooms_value == null or rooms_value.text != "1" or rooms_previous == null or rooms_next == null or floor_design_host == null or floor_design_host.visible or floor_design_value == null or floor_design_value.text != "Floor 1" or doors_host == null or doors_host.visible or door_design_value == null or door_design_value.text != "WOOD" or door_design_previous == null or door_design_next == null or door_type_value == null or door_type_value.text != "SWING" or door_type_previous == null or door_type_next == null or balcony_host == null or balcony_host.visible or balcony_selector == null or balcony_selector.get_child_count() != 3 or balcony_floor_value == null or balcony_floor_value.text != "Floor 1" or balcony_previous == null or balcony_next == null or balcony_select == null or balcony_select.text != "SELECT" or balcony_select.button_pressed or building_color_host == null or building_color_host.visible or building_color_mode_value == null or building_color_mode_value.text != "PLAIN" or building_color_previous == null or building_color_next == null or building_color_picker_row == null or primary_color_panel == null or primary_color_picker == null or gradient_color_panel == null or gradient_color_panel.visible or gradient_color_picker == null or stairs_value == null or stairs_value.text != "0" or stairs_previous == null or stairs_next == null or elevator_value == null or elevator_value.text != "0" or elevator_previous == null or elevator_next == null:
-		_fail("Navigation and Building Color must be authored as hidden sections with their default selectors initialized correctly.")
+	var navigation_color_checks := {
+		"navigation_host_missing": navigation_host == null,
+		"navigation_host_visible": navigation_host != null and navigation_host.visible,
+		"rooms_host_missing": rooms_host == null,
+		"rooms_host_visible": rooms_host != null and rooms_host.visible,
+		"rooms_slider_missing": rooms_slider == null,
+		"rooms_value_missing_or_wrong": rooms_value == null or rooms_value.text != "1",
+		"rooms_previous_missing": rooms_previous == null,
+		"rooms_next_missing": rooms_next == null,
+		"floor_design_host_missing": floor_design_host == null,
+		"floor_design_host_visible": floor_design_host != null and floor_design_host.visible,
+		"floor_design_value_missing_or_wrong": floor_design_value == null or floor_design_value.text != "Floor 1",
+		"floor_design_previous_missing": floor_design_previous == null,
+		"floor_design_next_missing": floor_design_next == null,
+		"floor_design_selector_missing_or_wrong_size": floor_design_selector == null or floor_design_selector.get_child_count() != 3,
+		"doors_host_missing_or_visible": doors_host == null or doors_host.visible,
+		"door_design_value_missing_or_wrong": door_design_value == null or door_design_value.text != "WOOD",
+		"door_design_previous_missing": door_design_previous == null,
+		"door_design_next_missing": door_design_next == null,
+		"door_type_value_missing_or_wrong": door_type_value == null or door_type_value.text != "SWING",
+		"door_type_previous_missing": door_type_previous == null,
+		"door_type_next_missing": door_type_next == null,
+		"balcony_host_missing_or_visible": balcony_host == null or balcony_host.visible,
+		"balcony_selector_missing_or_wrong_size": balcony_selector == null or balcony_selector.get_child_count() != 3,
+		"balcony_floor_value_missing_or_wrong": balcony_floor_value == null or balcony_floor_value.text != "Floor 1",
+		"balcony_previous_missing": balcony_previous == null,
+		"balcony_next_missing": balcony_next == null,
+		"balcony_select_missing_or_wrong_state": balcony_select == null or balcony_select.text != "SELECT" or balcony_select.button_pressed,
+		"building_color_host_missing_or_visible": building_color_host == null or building_color_host.visible,
+		"building_color_mode_missing_or_wrong": building_color_mode_value == null or building_color_mode_value.text != "PLAIN",
+		"building_color_previous_missing": building_color_previous == null,
+		"building_color_next_missing": building_color_next == null,
+		"building_color_picker_row_missing": building_color_picker_row == null,
+		"primary_color_panel_missing": primary_color_panel == null,
+		"primary_color_picker_missing": primary_color_picker == null,
+		"gradient_color_panel_missing_or_visible": gradient_color_panel == null or gradient_color_panel.visible,
+		"gradient_color_picker_missing": gradient_color_picker == null,
+		"stairs_value_missing_or_wrong": stairs_value == null or stairs_value.text != "0",
+		"stairs_previous_missing": stairs_previous == null,
+		"stairs_next_missing": stairs_next == null,
+		"elevator_value_missing_or_wrong": elevator_value == null or elevator_value.text != "0",
+		"elevator_previous_missing": elevator_previous == null,
+		"elevator_next_missing": elevator_next == null
+	}
+	var failed_navigation_color_checks: Array[String] = []
+	for check_name in navigation_color_checks:
+		if bool(navigation_color_checks[check_name]):
+			failed_navigation_color_checks.append(check_name)
+	if not failed_navigation_color_checks.is_empty():
+		_fail("Navigation and Building Color initial-state checks failed: " + ", ".join(failed_navigation_color_checks) + ".")
+		return
 		return
 	if internal_layout_host == null or internal_layout_host.visible or layout_type_value == null or layout_type_value.text != "CORRIDOR" or layout_type_previous == null or layout_type_next == null or corridor_layout_selector == null or corridor_layout_value == null or corridor_layout_value.text != "STRAIGHT" or corridor_layout_previous == null or corridor_layout_next == null:
 		_fail("Internal Layout must be authored as a hidden no-slider section with Corridor and Straight as its default selections.")
