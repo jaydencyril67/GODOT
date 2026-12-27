@@ -2,8 +2,7 @@ extends SceneTree
 
 const WORLD_SCENE := "res://scenes/World.tscn"
 const WORLD_SKY_RESOURCE := "res://Textures/HDRI Environment/DaySkyHDRI055B_2K.tres"
-const WORLD_SKY_PANORAMA := "res://Textures/HDRI Environment/DaySkyHDRI055B_2K_HDR.exr"
-const WORLD_SKY_IMPORT := "res://Textures/HDRI Environment/DaySkyHDRI055B_2K_HDR.exr.import"
+const WORLD_SKY_PANORAMA := "res://Textures/HDRI Environment/DaySkyHDRI055B_2K_TONEMAPPED.jpg"
 const GRASS_COLOR := "res://Textures/Grass/Basecolor.jpg"
 const ASPHALT_COLOR := "res://Textures/Asphalt/Color.jpg"
 const CONCRETE_COLOR := "res://Textures/Concrete/Albedo.jpg"
@@ -93,17 +92,32 @@ func _run_smoke_test() -> void:
 		_fail("World sky is not using the uploaded DaySkyHDRI055B Sky resource.")
 		return
 	if panorama_texture.resource_path != WORLD_SKY_PANORAMA:
-		_fail("World panorama material is not loading the matching DaySkyHDRI055B 2K HDR panorama.")
+		_fail("World panorama must use the authored tone-mapped 2K daylight image for the Compatibility renderer.")
 		return
 	if not is_equal_approx(sky_material.energy_multiplier, 1.0):
-		_fail("World panorama must use its neutral source exposure rather than an added sky multiplier.")
+		_fail("World LDR panorama must be displayed at its authored neutral brightness.")
 		return
-	var sky_import_settings := FileAccess.get_file_as_string(WORLD_SKY_IMPORT)
-	if not sky_import_settings.contains("process/hdr_clamp_exposure=true"):
-		_fail("World HDRI import must clamp extreme HDR peaks to prevent reflection sparkles.")
+	var panorama_image := panorama_texture.get_image()
+	if panorama_image == null or panorama_image.is_empty():
+		_fail("World tone-mapped daylight panorama could not be read for visual validation.")
 		return
-	if not sky_import_settings.contains("process/hdr_as_srgb=false"):
-		_fail("World HDRI must retain linear HDR color data during import.")
+	var panorama_width := panorama_image.get_width()
+	var panorama_height := panorama_image.get_height()
+	var panorama_aspect := float(panorama_width) / maxf(float(panorama_height), 1.0)
+	if panorama_width < 1024 or panorama_height < 512 or absf(panorama_aspect - 2.0) > 0.02:
+		_fail("World daylight panorama must retain its 2:1 2K equirectangular image dimensions.")
+		return
+	var upper_sky_luminance_total := 0.0
+	var upper_sky_sample_count := 0
+	var sample_step_x := maxi(1, int(panorama_width / 64.0))
+	var sample_step_y := maxi(1, int(panorama_height / 24.0))
+	for sample_y in range(int(panorama_height * 0.08), int(panorama_height * 0.30), sample_step_y):
+		for sample_x in range(0, panorama_width, sample_step_x):
+			upper_sky_luminance_total += panorama_image.get_pixel(sample_x, sample_y).srgb_to_linear().get_luminance()
+			upper_sky_sample_count += 1
+	var upper_sky_mean_luminance := upper_sky_luminance_total / maxf(float(upper_sky_sample_count), 1.0)
+	if upper_sky_sample_count == 0 or upper_sky_mean_luminance < 0.035:
+		_fail("World daylight panorama upper-sky pixels are too dark; refusing a configuration-only sky pass.")
 		return
 	if sky.environment.ambient_light_source != Environment.AMBIENT_SOURCE_COLOR:
 		_fail("World ambient fill must be independent of the HDRI radiance.")
@@ -115,8 +129,8 @@ func _run_smoke_test() -> void:
 	if ambient_fill.r < 0.84 or ambient_fill.g < 0.88 or ambient_fill.b < 0.94:
 		_fail("World soft neutral daylight fill must keep shaded grass and plot details readable.")
 		return
-	if sky.environment.background_energy_multiplier < 1.58 or sky.environment.background_energy_multiplier > 1.62:
-		_fail("World visible sky background must be moderately lifted while ambient scene illumination stays independently controlled.")
+	if not is_equal_approx(sky.environment.background_energy_multiplier, 1.0):
+		_fail("World LDR sky background must use neutral brightness without a global multiplier that clips the sun and clouds.")
 		return
 	if sky.environment.reflected_light_source != Environment.REFLECTION_SOURCE_DISABLED:
 		_fail("World must not use real-time environment reflections.")
@@ -145,6 +159,31 @@ func _run_smoke_test() -> void:
 	if camera.far <= camera.near or camera.fov <= 0.0:
 		_fail("World camera projection settings are invalid.")
 		return
+	if camera.environment != null:
+		_fail("World PlayerCamera must not override the authored WorldEnvironment with a second Environment.")
+		return
+
+	# Capture the real Compatibility-rendered sky in three headings when a
+	# display-backed renderer is available. Headless CI still validates the
+	# actual source image pixels above.
+	if DisplayServer.get_name() != "headless":
+		var original_camera_rotation := camera.rotation
+		var minimum_rendered_sky_luminance := INF
+		for yaw_offset in [0.0, PI * 0.5, PI]:
+			camera.rotation = Vector3(deg_to_rad(-28.0), original_camera_rotation.y + yaw_offset, original_camera_rotation.z)
+			await process_frame
+			await RenderingServer.frame_post_draw
+			var rendered_image := root.get_texture().get_image()
+			if rendered_image == null or rendered_image.is_empty():
+				camera.rotation = original_camera_rotation
+				_fail("World Compatibility viewport did not provide a rendered sky image for visual validation.")
+				return
+			var rendered_luminance := _sample_rendered_sky_luminance(rendered_image)
+			minimum_rendered_sky_luminance = minf(minimum_rendered_sky_luminance, rendered_luminance)
+		camera.rotation = original_camera_rotation
+		if minimum_rendered_sky_luminance < 0.025:
+			_fail("Rendered World sky is too dark across one or more viewing directions (minimum mean luminance %.3f)." % minimum_rendered_sky_luminance)
+			return
 
 	var controls := _world.get_node_or_null("WorldControlsLayer/WorldControls") as Control
 	if controls == null or not controls.is_visible_in_tree():
@@ -688,9 +727,25 @@ func _run_smoke_test() -> void:
 		_fail("World still contains legacy shrubs or alternate ground scenes.")
 		return
 
-	print("WORLD_RUNTIME_STARTUP_SMOKE_TEST: PASS (World loaded; active first-person camera; phone; 30 plots; street traversal; isolated Concrete and Interlock floor changes; one-plot Wood, Brick, Metal and Glass fence changes)")
+	print("WORLD_RUNTIME_STARTUP_SMOKE_TEST: PASS (World loaded; tone-mapped panorama; upper-sky pixels validated; display-backed sky capture in three headings when available; active first-person camera; phone; 30 plots; street traversal; isolated Concrete and Interlock floor changes; one-plot Wood, Brick, Metal and Glass fence changes)")
 	call_deferred("_cleanup_and_exit", 0)
 
+
+
+func _sample_rendered_sky_luminance(image: Image) -> float:
+	var x_start := int(image.get_width() * 0.25)
+	var x_end := int(image.get_width() * 0.75)
+	var y_start := int(image.get_height() * 0.18)
+	var y_end := int(image.get_height() * 0.58)
+	var x_step := maxi(1, int(image.get_width() / 24.0))
+	var y_step := maxi(1, int(image.get_height() / 20.0))
+	var luminance_total := 0.0
+	var sample_count := 0
+	for y in range(y_start, y_end, y_step):
+		for x in range(x_start, x_end, x_step):
+			luminance_total += image.get_pixel(x, y).srgb_to_linear().get_luminance()
+			sample_count += 1
+	return luminance_total / maxf(float(sample_count), 1.0)
 
 
 func _wait_for_world_meta(meta_name: String, expected_value: String, max_frames: int = 600) -> bool:

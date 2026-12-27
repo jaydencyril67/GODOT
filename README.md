@@ -15,7 +15,7 @@ This repository contains the game itself, not a website wrapper. The running gam
 
 ## World environment
 
-The World scene is the current 3D company environment. It uses an authored 6 × 5 plot layout, dedicated grass plot surfaces, asphalt road geometry and authored perimeter fencing. The World scene and its geometry are maintained independently of the retired Company Campus scene.
+The World scene is the current 3D company environment. It uses an authored 6 × 5 plot layout, dedicated grass plot surfaces, asphalt road geometry and authored perimeter fencing. The World scene and its geometry are maintained independently of the retired Company Campus scene. Its visible sky uses the repository's tone-mapped 2K panorama at neutral brightness so the GL Compatibility renderer does not depend on an HDR framebuffer; the original EXR remains available as a high-dynamic-range source asset. World ambient fill and direct sunlight remain independently controlled.
 
 ## Game timeline
 
