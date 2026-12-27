@@ -71,6 +71,8 @@ static func build_plan(
 		width_metres * 0.5 - EXTERIOR_WALL_THICKNESS,
 		depth_metres * 0.5 - EXTERIOR_WALL_THICKNESS
 	)
+	if normalized_shape == "CIRCULAR":
+		corridors = _clip_corridors_to_ellipse(corridors, ellipse_radii)
 	for region in regions:
 		var room_region: Rect2 = region
 		if normalized_shape == "CIRCULAR":
@@ -308,6 +310,25 @@ static func _make_region_cells(region: Rect2, requested_count: int) -> Array[Rec
 		)
 		cells.append(Rect2(origin, Vector2(cell_width, cell_depth)))
 	return cells
+
+
+static func _clip_corridors_to_ellipse(corridors: Array[Rect2], radii: Vector2) -> Array[Rect2]:
+	var clipped_corridors: Array[Rect2] = []
+	for corridor in corridors:
+		var split_horizontally := corridor.size.x >= corridor.size.y
+		var axis_length := corridor.size.x if split_horizontally else corridor.size.y
+		var segment_count := maxi(1, int(ceil(axis_length / 0.35)))
+		for segment_index in range(segment_count):
+			var segment := corridor
+			if split_horizontally:
+				segment.size.x = corridor.size.x / float(segment_count)
+				segment.position.x = corridor.position.x + segment.size.x * float(segment_index)
+			else:
+				segment.size.y = corridor.size.y / float(segment_count)
+				segment.position.y = corridor.position.y + segment.size.y * float(segment_index)
+			if _rect_inside_ellipse(segment, radii):
+				clipped_corridors.append(segment)
+	return clipped_corridors
 
 
 static func _filter_cells_to_ellipse(cells: Array[Rect2], radii: Vector2) -> Array[Rect2]:
