@@ -562,9 +562,9 @@ func _add_wall_with_openings(
 		breakpoints.append(opening_end)
 	breakpoints.sort()
 	var unique_breakpoints: Array[float] = []
-	for breakpoint in breakpoints:
-		if unique_breakpoints.is_empty() or absf(breakpoint - unique_breakpoints.back()) > 0.001:
-			unique_breakpoints.append(breakpoint)
+	for wall_point in breakpoints:
+		if unique_breakpoints.is_empty() or absf(wall_point - unique_breakpoints.back()) > 0.001:
+			unique_breakpoints.append(wall_point)
 	for breakpoint_index in range(unique_breakpoints.size() - 1):
 		var slice_start := unique_breakpoints[breakpoint_index]
 		var slice_end := unique_breakpoints[breakpoint_index + 1]
