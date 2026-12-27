@@ -225,7 +225,7 @@ static func _add_t_regions(full: Rect2, regions: Array[Rect2], corridors: Array[
 	var half_depth := depth * 0.5
 	var top_region_depth := half_depth - lane_width * 0.5 - PARTITION_THICKNESS
 	var lower_region_depth := half_depth - lane_width * 0.5 - PARTITION_THICKNESS
-	var lower_region_width := (width - lane_width - PARTITION_THICKNESS) * 0.5
+	var lower_region_width := (width - lane_width) * 0.5 - PARTITION_THICKNESS
 	if top_region_depth >= MINIMUM_ROOM_SIZE.y:
 		regions.append(Rect2(full.position, Vector2(width, top_region_depth)))
 	if lower_region_width >= MINIMUM_ROOM_SIZE.x and lower_region_depth >= MINIMUM_ROOM_SIZE.y:
