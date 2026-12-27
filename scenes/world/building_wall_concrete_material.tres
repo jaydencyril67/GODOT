@@ -1,9 +1,9 @@
 [gd_resource type="StandardMaterial3D" load_steps=5 format=3]
 
-[ext_resource type="Texture2D" path="res://Textures/Wall Concrete/concrete_dec_27_basecolor.jpg" id="1_wall_basecolor"]
-[ext_resource type="Texture2D" path="res://Textures/Wall Concrete/concrete_dec_27_normal.jpg" id="2_wall_normal"]
-[ext_resource type="Texture2D" path="res://Textures/Wall Concrete/concrete_dec_27_roughness.jpg" id="3_wall_roughness"]
-[ext_resource type="Texture2D" path="res://Textures/Wall Concrete/concrete_dec_27_ao.jpg" id="4_wall_ao"]
+[ext_resource type="Texture2D" path="res://Textures/Wall Concrete/27_basecolor.jpg" id="1_wall_basecolor"]
+[ext_resource type="Texture2D" path="res://Textures/Wall Concrete/7_normal.jpg" id="2_wall_normal"]
+[ext_resource type="Texture2D" path="res://Textures/Wall Concrete/ec_27_roughness.jpg" id="3_wall_roughness"]
+[ext_resource type="Texture2D" path="res://Textures/Wall Concrete/ec_27_ao.jpg" id="4_wall_ao"]
 
 [resource]
 resource_name = "BuildingWallConcretePBR"
