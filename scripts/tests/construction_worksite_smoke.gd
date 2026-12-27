@@ -1013,8 +1013,10 @@ func _run_test() -> void:
 		return
 	var circular_floor := placed_building.get_node_or_null("GeneratedFloors/FloorPlan_01/FloorSurfaceCircular") as MeshInstance3D
 	var circular_room_partitions := placed_building.get_node_or_null("GeneratedFloors/FloorPlan_01/RoomPartitions") as Node3D
-	if circular_floor == null or not circular_floor.visible or circular_room_partitions == null or int(placed_building.get_meta("rooms_per_floor", 0)) != 1 or int(placed_building.get_meta("floor_count", 0)) != 1:
-		_fail("Circular approval must build its real floor surface and approved one-room floor plan in the World scene.")
+	var circular_floor_collision := placed_building.get_node_or_null("GeneratedFloors/FloorPlan_01/FloorCollisionBody/CircularFloorCollision") as CollisionShape3D
+	var disabled_square_floor_collision := placed_building.get_node_or_null("GeneratedFloors/FloorPlan_01/FloorCollisionBody/SquareFloorCollision") as CollisionShape3D
+	if circular_floor == null or not circular_floor.visible or circular_room_partitions == null or circular_floor_collision == null or circular_floor_collision.disabled or disabled_square_floor_collision == null or not disabled_square_floor_collision.disabled or int(placed_building.get_meta("rooms_per_floor", 0)) != 1 or int(placed_building.get_meta("floor_count", 0)) != 1:
+		_fail("Circular approval must build its visible floor, matching active elliptical collision and approved one-room plan in the World scene.")
 		return
 	var placed_dimensions: Vector2 = placed_building.call("get_dimensions")
 	if placed_dimensions != Vector2(approved_dimensions[0], approved_dimensions[1]):
@@ -1066,8 +1068,10 @@ func _run_test() -> void:
 	var first_floor_partitions := first_floor_plan.get_node_or_null("RoomPartitions") as Node3D if first_floor_plan != null else null
 	var second_floor_partitions := second_floor_plan.get_node_or_null("RoomPartitions") as Node3D if second_floor_plan != null else null
 	var first_partition := first_floor_partitions.get_child(0) as Node3D if first_floor_partitions != null and first_floor_partitions.get_child_count() > 0 else null
-	if first_floor_plan == null or second_floor_plan == null or first_floor_partitions == null or second_floor_partitions == null or first_floor_partitions.get_child_count() <= 0 or second_floor_partitions.get_child_count() <= 0 or first_partition == null or first_partition.get_node_or_null("WallGeometry") == null or first_partition.get_node_or_null("WallCollisionBody/WallCollisionShape") == null:
-		_fail("Every approved floor must contain real authored room partitions with matching collision, not just room-count metadata.")
+	var first_floor_collision := first_floor_plan.get_node_or_null("FloorCollisionBody/SquareFloorCollision") as CollisionShape3D if first_floor_plan != null else null
+	var second_floor_collision := second_floor_plan.get_node_or_null("FloorCollisionBody/SquareFloorCollision") as CollisionShape3D if second_floor_plan != null else null
+	if first_floor_plan == null or second_floor_plan == null or first_floor_partitions == null or second_floor_partitions == null or first_floor_partitions.get_child_count() <= 0 or second_floor_partitions.get_child_count() <= 0 or first_partition == null or first_partition.get_node_or_null("WallGeometry") == null or first_partition.get_node_or_null("WallCollisionBody/WallCollisionShape") == null or first_floor_collision == null or first_floor_collision.disabled or second_floor_collision == null or second_floor_collision.disabled:
+		_fail("Every approved floor must contain real room partitions and an active matching floor collision surface.")
 		return
 	if configured_world_building.get_node("GeneratedExteriorWalls").get_child_count() != 1:
 		_fail("A two-storey building must have its upper perimeter walls instantiated from the authored wall scene.")
