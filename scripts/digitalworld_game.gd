@@ -1064,11 +1064,11 @@ func _close_building_worksite_to_construction() -> void:
 		construction_worksite_overlay.show()
 
 
-func _on_building_approved(width_metres: int, depth_metres: int) -> void:
+func _on_building_approved(width_metres: int, depth_metres: int, building_shape: String) -> void:
 	if not is_instance_valid(local_world_tool) or not local_world_tool.has_method("construct_building_on_current_plot"):
 		push_warning("[DigitalWorld] Building approval is unavailable because the World construction engine is missing.")
 		return
-	var building_created := bool(local_world_tool.call("construct_building_on_current_plot", width_metres, depth_metres))
+	var building_created := bool(local_world_tool.call("construct_building_on_current_plot", width_metres, depth_metres, building_shape))
 	if not building_created:
 		return
 	# A successful approval returns control to the live World so the new
