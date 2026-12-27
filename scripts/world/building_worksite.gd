@@ -6,7 +6,7 @@ signal next_section_requested
 
 const BUILDING_SHAPES: Array[String] = ["SQUARED", "CIRCULAR"]
 const BODY_TYPES: Array[String] = ["CONVENTIONAL", "SKYSCRAPER"]
-const FLOOR_DESIGNS: Array[String] = ["MARBLE", "WOOD", "TERRAZZO", "CONCRETE", "GEOMETRIC"]
+const FLOOR_DESIGNS: Array[String] = ["STRAIGHT LAY", "HERRINGBONE", "BASKETWEAVE"]
 
 var building_shape_index: int = 0
 var body_type_index: int = 0
