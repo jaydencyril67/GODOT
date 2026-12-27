@@ -2,6 +2,7 @@ extends SceneTree
 
 const SCENE_PATH := "res://scenes/construction_worksite.tscn"
 const WORLD_PATH := "res://scenes/World.tscn"
+const ROOM_LAYOUT_CALCULATOR := preload("res://scripts/world/building_room_layout.gd")
 
 func _initialize() -> void:
 	call_deferred("_run_test")
@@ -270,7 +271,7 @@ func _run_test() -> void:
 	if floor_host == null or floor_host.visible or floor_slider == null or floor_value == null or floor_previous == null or floor_next == null or body_type_host == null or body_type_host.visible or body_type_label == null or body_type_label.text != "CONVENTIONAL" or body_type_previous == null or body_type_next == null or width_host == null or width_host.visible or width_slider == null or width_value == null or width_value.text != "5 m" or width_previous == null or width_next == null or depth_host == null or depth_host.visible or depth_slider == null or depth_value == null or depth_value.text != "5 m" or depth_previous == null or depth_next == null or navigation_host == null or navigation_host.visible or rooms_host == null or rooms_host.visible or rooms_slider == null or rooms_value == null or rooms_value.text != "1" or rooms_previous == null or rooms_next == null or floor_design_host == null or floor_design_host.visible or floor_design_value == null or floor_design_value.text != "Floor 1" or doors_host == null or doors_host.visible or door_design_value == null or door_design_value.text != "WOOD" or door_design_previous == null or door_design_next == null or door_type_value == null or door_type_value.text != "SWING" or door_type_previous == null or door_type_next == null or balcony_host == null or balcony_host.visible or balcony_selector == null or balcony_selector.get_child_count() != 3 or balcony_floor_value == null or balcony_floor_value.text != "Floor 1" or balcony_previous == null or balcony_next == null or balcony_select == null or balcony_select.text != "SELECT" or balcony_select.button_pressed or building_color_host == null or building_color_host.visible or building_color_mode_value == null or building_color_mode_value.text != "PLAIN" or building_color_previous == null or building_color_next == null or building_color_picker_row == null or primary_color_panel == null or primary_color_picker == null or gradient_color_panel == null or gradient_color_panel.visible or gradient_color_picker == null or stairs_value == null or stairs_value.text != "0" or stairs_previous == null or stairs_next == null or elevator_value == null or elevator_value.text != "0" or elevator_previous == null or elevator_next == null:
 		_fail("Navigation and Building Color must be authored as hidden sections with their default selectors initialized correctly.")
 		return
-	if internal_layout_host == null or internal_layout_host.visible or layout_type_value == null or layout_type_value.text != "CORRIDOR" or layout_type_previous == null or layout_type_next == null or corridor_layout_selector == null or corridor_layout_value == null or corridor_layout_value.text != "CROSS" or corridor_layout_previous == null or corridor_layout_next == null:
+	if internal_layout_host == null or internal_layout_host.visible or layout_type_value == null or layout_type_value.text != "CORRIDOR" or layout_type_previous == null or layout_type_next == null or corridor_layout_selector == null or corridor_layout_value == null or corridor_layout_value.text != "STRAIGHT" or corridor_layout_previous == null or corridor_layout_next == null:
 		_fail("Internal Layout must be authored as a hidden no-slider section with Corridor and Cross as its default selections.")
 		return
 	if floor_slider.min_value != 1.0 or floor_slider.max_value != 30.0 or floor_slider.step != 1.0 or floor_slider.value != 1.0:
@@ -309,8 +310,9 @@ func _run_test() -> void:
 	if floor_track.get_theme_stylebox("panel") == null or floor_fill.get_theme_stylebox("panel") == null or floor_thumb.get_theme_stylebox("panel") == null or floor_track.get_theme_stylebox("panel") != width_track.get_theme_stylebox("panel") or floor_fill.get_theme_stylebox("panel") != width_fill.get_theme_stylebox("panel") or floor_thumb.get_theme_stylebox("panel") != width_thumb.get_theme_stylebox("panel") or floor_track.get_theme_stylebox("panel") != depth_track.get_theme_stylebox("panel") or floor_fill.get_theme_stylebox("panel") != depth_fill.get_theme_stylebox("panel") or floor_thumb.get_theme_stylebox("panel") != depth_thumb.get_theme_stylebox("panel") or floor_track.get_theme_stylebox("panel") != rooms_track.get_theme_stylebox("panel") or floor_fill.get_theme_stylebox("panel") != rooms_fill.get_theme_stylebox("panel") or floor_thumb.get_theme_stylebox("panel") != rooms_thumb.get_theme_stylebox("panel"):
 		_fail("Every Building Worksite slider must share the same authored button-matched metal and gold styling.")
 		return
-	if rooms_slider.min_value != 1.0 or rooms_slider.max_value != 50.0 or rooms_slider.step != 1.0 or rooms_slider.value != 1.0 or rooms_slider.horizontal:
-		_fail("Rooms per Floor must use a vertical integer slider from 1 through 50.")
+	var default_room_capacity := ROOM_LAYOUT_CALCULATOR.calculate_max_rooms(5.0, 5.0, "CORRIDOR", "STRAIGHT", "SQUARED")
+	if rooms_slider.min_value != 1.0 or rooms_slider.max_value != float(default_room_capacity) or rooms_slider.step != 1.0 or rooms_slider.value != 1.0 or rooms_slider.horizontal:
+		_fail("Rooms per Floor must calculate its initial slider range from the 5 m x 5 m Straight Corridor footprint.")
 		return
 	if rooms_slider.get_script() == null or rooms_slider.get_script().resource_path != "res://scripts/world/building_floor_custom_slider.gd" or rooms_slider.get_node_or_null("Track") is not Panel or rooms_slider.get_node_or_null("Fill") is not Panel or rooms_slider.get_node_or_null("Thumb") is not Panel:
 		_fail("Rooms per Floor must reuse the custom scene-authored metal slider parts.")
@@ -520,16 +522,60 @@ func _run_test() -> void:
 		_fail("Returning to two or more floors must re-enable both Navigation selectors at zero.")
 		return
 	building_next.pressed.emit()
-	if section_heading.text != "ROOMS PER FLOOR" or not rooms_host.visible or navigation_host.visible:
-		_fail("Bottom-right navigation must reveal Rooms per Floor as section 07 after Navigation.")
+	if section_heading.text != "INTERNAL LAYOUT" or not internal_layout_host.visible or navigation_host.visible:
+		_fail("The Internal Layout section must now follow Navigation and precede Rooms per Floor.")
+		return
+	if layout_type_value.text != "CORRIDOR" or corridor_layout_value.text != "STRAIGHT" or not corridor_layout_selector.visible:
+		_fail("Corridor and Straight must be the default internal layout with its corridor selector visible.")
+		return
+	building_page.call("_set_building_width", 20)
+	building_page.call("_set_building_depth", 15)
+	var straight_capacity := int(building_page.get("maximum_rooms_per_floor"))
+	if straight_capacity != ROOM_LAYOUT_CALCULATOR.calculate_max_rooms(20.0, 15.0, "CORRIDOR", "STRAIGHT", "SQUARED"):
+		_fail("The live room capacity must match the selected Straight Corridor geometry.")
+		return
+	corridor_layout_next.pressed.emit()
+	if corridor_layout_value.text != "CROSS" or int(building_page.get("maximum_rooms_per_floor")) != ROOM_LAYOUT_CALCULATOR.calculate_max_rooms(20.0, 15.0, "CORRIDOR", "CROSS", "SQUARED"):
+		_fail("Changing corridor layout to Cross must recalculate the accepted room count.")
+		return
+	corridor_layout_next.pressed.emit()
+	if corridor_layout_value.text != "L-SHAPE" or int(building_page.get("maximum_rooms_per_floor")) != ROOM_LAYOUT_CALCULATOR.calculate_max_rooms(20.0, 15.0, "CORRIDOR", "L-SHAPE", "SQUARED"):
+		_fail("Changing corridor layout to L-Shape must recalculate the accepted room count.")
+		return
+	corridor_layout_next.pressed.emit()
+	if corridor_layout_value.text != "STRAIGHT":
+		_fail("Corridor Layout selection must wrap from L-Shape back to Straight.")
+		return
+	layout_type_next.pressed.emit()
+	var no_corridor_capacity := int(building_page.get("maximum_rooms_per_floor"))
+	if layout_type_value.text != "NO CORRIDOR" or corridor_layout_selector.visible or no_corridor_capacity != ROOM_LAYOUT_CALCULATOR.calculate_max_rooms(20.0, 15.0, "NO CORRIDOR", "", "SQUARED"):
+		_fail("No Corridor must hide corridor controls and recalculate rooms using the complete footprint.")
+		return
+	layout_type_next.pressed.emit()
+	if layout_type_value.text != "MIXED" or corridor_layout_selector.visible or int(building_page.get("maximum_rooms_per_floor")) != ROOM_LAYOUT_CALCULATOR.calculate_max_rooms(20.0, 15.0, "MIXED", "", "SQUARED"):
+		_fail("Mixed layout must reserve corridor space and recalculate the room capacity.")
+		return
+	layout_type_next.pressed.emit()
+	if layout_type_value.text != "CORRIDOR" or not corridor_layout_selector.visible or int(building_page.get("maximum_rooms_per_floor")) != straight_capacity:
+		_fail("Internal Layout next must wrap to the selected Straight Corridor configuration.")
+		return
+	building_next.pressed.emit()
+	if section_heading.text != "ROOMS PER FLOOR" or not rooms_host.visible or internal_layout_host.visible:
+		_fail("Rooms per Floor must follow Internal Layout as section 08.")
+		return
+	building_page.call("_set_building_width", 80)
+	building_page.call("_set_building_depth", 100)
+	var dynamic_room_max := int(building_page.get("maximum_rooms_per_floor"))
+	if dynamic_room_max < 22 or rooms_slider.max_value != float(dynamic_room_max):
+		_fail("Rooms per Floor slider maximum must expand to the actual capacity of the configured 80 m x 100 m building.")
 		return
 	rooms_next.pressed.emit()
 	if rooms_slider.value != 2.0 or rooms_value.text != "2":
-		_fail("Right Rooms per Floor arrow must increment the value by one.")
+		_fail("Right Rooms per Floor arrow must increment within the calculated valid range.")
 		return
 	rooms_slider.set_value_and_emit(21.0)
 	if rooms_value.text != "21":
-		_fail("Rooms per Floor vertical slider must update the displayed value.")
+		_fail("Rooms per Floor slider must allow a valid selected count within the dynamic maximum.")
 		return
 	rooms_next.pressed.emit()
 	if rooms_slider.value != 22.0 or rooms_value.text != "22":
@@ -539,17 +585,21 @@ func _run_test() -> void:
 	if rooms_slider.value != 21.0 or rooms_value.text != "21":
 		_fail("Left Rooms per Floor arrow must decrement 22 to 21.")
 		return
-	rooms_slider.set_value_and_emit(50.0)
+	rooms_slider.set_value_and_emit(float(dynamic_room_max))
 	rooms_next.pressed.emit()
-	if rooms_slider.value != 50.0 or rooms_value.text != "50":
-		_fail("Rooms per Floor must not exceed 50.")
+	if rooms_slider.value != float(dynamic_room_max) or rooms_value.text != str(dynamic_room_max) or not rooms_next.disabled:
+		_fail("Rooms per Floor must stop exactly at its calculated maximum.")
 		return
 	rooms_slider.set_value_and_emit(1.0)
 	rooms_previous.pressed.emit()
-	if rooms_slider.value != 1.0 or rooms_value.text != "1":
-		_fail("Rooms per Floor must not go below 1.")
+	if rooms_slider.value != 1.0 or rooms_value.text != "1" or not rooms_previous.disabled:
+		_fail("Rooms per Floor must not go below one.")
 		return
-
+	building_page.call("_set_building_width", 5)
+	building_page.call("_set_building_depth", 5)
+	if int(building_page.get("maximum_rooms_per_floor")) != default_room_capacity or rooms_value.text != "1":
+		_fail("Changing the footprint back to 5 m x 5 m must automatically shrink the room slider and clamp its selection.")
+		return
 	building_next.pressed.emit()
 	if section_heading.text != "FLOOR DESIGN" or not floor_design_host.visible or rooms_host.visible or floor_design_value.text != "Floor 1":
 		_fail("Bottom-right navigation must reveal Floor Design as section 08 after Rooms per Floor.")
@@ -719,44 +769,12 @@ func _run_test() -> void:
 		_fail("Switching back to Plain must preserve the previously configured second color.")
 		return
 	building_next.pressed.emit()
-	if section_heading.text != "INTERNAL LAYOUT" or not internal_layout_host.visible or building_color_host.visible or int(building_page.get("current_section_index")) != 11:
-		_fail("Bottom-right navigation must reveal Internal Layout as section 12 after Building Color.")
+	var approval_host := building_page.get_node("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/ApprovalContent") as Control
+	var approval_grid := building_page.get_node("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/ApprovalContent/ApprovalLayout/ApprovalGrid") as GridContainer
+	var approve_button := building_page.get_node("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/ApprovalContent/ApprovalLayout/ApproveButton") as Button
+	if section_heading.text != "APPROVAL" or int(building_page.get("current_section_index")) != 12 or not approval_host.visible or approval_grid == null or approval_grid.columns != 2 or approve_button == null:
+		_fail("Approval must remain section 13 after Building Color.")
 		return
-	if layout_type_previous.get_script() == null or layout_type_next.get_script() == null or layout_type_previous.get("points_right") != false or layout_type_next.get("points_right") != true or corridor_layout_previous.get_script() == null or corridor_layout_next.get_script() == null or corridor_layout_previous.get("points_right") != false or corridor_layout_next.get("points_right") != true:
-		_fail("Internal Layout and Corridor Layout must use the shared left/right glass-arrow selectors.")
-		return
-	if not corridor_layout_selector.visible or layout_type_value.text != "CORRIDOR" or corridor_layout_value.text != "CROSS":
-		_fail("Corridor must reveal its secondary Corridor Layout selection, defaulting to Cross.")
-		return
-	var internal_layout_settings: Dictionary = building_page.call("get_internal_layout_settings")
-	if internal_layout_settings.get("layout_type") != "CORRIDOR" or internal_layout_settings.get("corridor_layout") != "CROSS":
-		_fail("Internal Layout settings must expose the selected Corridor type and shape.")
-		return
-	corridor_layout_next.pressed.emit()
-	if corridor_layout_value.text != "STRAIGHT" or building_page.call("get_internal_layout_settings").get("corridor_layout") != "STRAIGHT":
-		_fail("Corridor Layout next must change Cross to Straight and retain the selection.")
-		return
-	corridor_layout_next.pressed.emit()
-	if corridor_layout_value.text != "L-SHAPE":
-		_fail("Corridor Layout next must change Straight to L-Shape.")
-		return
-	corridor_layout_next.pressed.emit()
-	if corridor_layout_value.text != "CROSS":
-		_fail("Corridor Layout next must wrap from L-Shape to Cross.")
-		return
-	layout_type_next.pressed.emit()
-	if layout_type_value.text != "NO CORRIDOR" or corridor_layout_selector.visible or building_page.call("get_internal_layout_settings").get("corridor_layout") != "":
-		_fail("No Corridor must hide the secondary selector and expose no corridor shape setting.")
-		return
-	layout_type_next.pressed.emit()
-	if layout_type_value.text != "MIXED" or corridor_layout_selector.visible:
-		_fail("Mixed must remain a separate layout type without displaying Corridor Layout options.")
-		return
-	layout_type_next.pressed.emit()
-	if layout_type_value.text != "CORRIDOR" or not corridor_layout_selector.visible:
-		_fail("Internal Layout next must wrap from Mixed back to Corridor and restore its secondary selector.")
-		return
-	building_next.pressed.emit()
 	var approval_host := building_page.get_node("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/ApprovalContent") as Control
 	var approval_grid := building_page.get_node("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/ApprovalContent/ApprovalLayout/ApprovalGrid") as GridContainer
 	var approve_button := building_page.get_node("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/ApprovalContent/ApprovalLayout/ApproveButton") as Button
