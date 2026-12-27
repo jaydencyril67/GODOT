@@ -251,7 +251,7 @@ func _on_rooms_per_floor_slider_value_changed(value: float) -> void:
 	_set_rooms_per_floor(int(value), false)
 
 
-func _set_rooms_per_floor(value: int, update_slider: bool = true) -> void:
+func _set_rooms_per_floor(value: int, _update_slider: bool = true) -> void:
 	# Update the range before clamping/synchronizing the selected value. The
 	# footprint can shrink from a large building to a 5 m x 5 m footprint in
 	# one edit; never leave the custom slider holding a value outside its new
