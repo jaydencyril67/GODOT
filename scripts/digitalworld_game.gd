@@ -1049,6 +1049,10 @@ func _open_building_worksite_from_construction() -> void:
 	add_child(building_worksite_overlay)
 	if page.has_signal("back_requested"):
 		page.connect("back_requested", _close_building_worksite_to_construction)
+	if page.has_signal("building_approved"):
+		var approval_callback := Callable(self, "_on_building_approved")
+		if not page.is_connected("building_approved", approval_callback):
+			page.connect("building_approved", approval_callback)
 	page.set_meta("opened_from_construction", true)
 
 
@@ -1058,6 +1062,23 @@ func _close_building_worksite_to_construction() -> void:
 	building_worksite_overlay = null
 	if is_instance_valid(construction_worksite_overlay):
 		construction_worksite_overlay.show()
+
+
+func _on_building_approved(width_metres: int, depth_metres: int) -> void:
+	if not is_instance_valid(local_world_tool) or not local_world_tool.has_method("construct_building_on_current_plot"):
+		push_warning("[DigitalWorld] Building approval is unavailable because the World construction engine is missing.")
+		return
+	var building_created := bool(local_world_tool.call("construct_building_on_current_plot", width_metres, depth_metres))
+	if not building_created:
+		return
+	# A successful approval returns control to the live World so the new
+	# stage-one perimeter is visible around the selected plot.
+	if is_instance_valid(building_worksite_overlay):
+		building_worksite_overlay.queue_free()
+	building_worksite_overlay = null
+	if is_instance_valid(construction_worksite_overlay):
+		construction_worksite_overlay.queue_free()
+	construction_worksite_overlay = null
 
 
 func _open_plot_worksite_from_construction() -> void:
