@@ -1075,9 +1075,9 @@ size_flags_horizontal = 3
 size_flags_vertical = 3
 horizontal_scroll_mode = 3
 vertical_scroll_mode = 1
-metadata/region_role = "vertically_scrollable_color_picker_stack"
+metadata/region_role = "side_by_side_equal_width_color_picker_row"
 
-[node name="BuildingColorPickers" type="VBoxContainer" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BuildingColorContent/BuildingColorLayout/BuildingColorScroll"]
+[node name="BuildingColorPickers" type="HBoxContainer" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BuildingColorContent/BuildingColorLayout/BuildingColorScroll"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 12
@@ -1085,6 +1085,7 @@ theme_override_constants/separation = 12
 [node name="PrimaryColorPanel" type="VBoxContainer" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BuildingColorContent/BuildingColorLayout/BuildingColorScroll/BuildingColorPickers"]
 layout_mode = 2
 size_flags_horizontal = 3
+size_flags_stretch_ratio = 1.0
 theme_override_constants/separation = 4
 
 [node name="PrimaryColorHeading" type="Label" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BuildingColorContent/BuildingColorLayout/BuildingColorScroll/BuildingColorPickers/PrimaryColorPanel"]
@@ -1095,7 +1096,7 @@ text = "COLOR 1"
 horizontal_alignment = 0
 
 [node name="PrimaryColorPicker" type="Control" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BuildingColorContent/BuildingColorLayout/BuildingColorScroll/BuildingColorPickers/PrimaryColorPanel"]
-custom_minimum_size = Vector2(0, 184)
+custom_minimum_size = Vector2(0, 260)
 layout_mode = 2
 size_flags_horizontal = 3
 mouse_filter = 0
@@ -1107,6 +1108,7 @@ metadata/picker_style = "custom_hsv_saturation_value_box_with_hue_strip"
 visible = false
 layout_mode = 2
 size_flags_horizontal = 3
+size_flags_stretch_ratio = 1.0
 theme_override_constants/separation = 4
 metadata/visibility_rule = "only_when_gradient_mode_is_selected"
 
@@ -1118,7 +1120,7 @@ text = "COLOR 2"
 horizontal_alignment = 0
 
 [node name="GradientColorPicker" type="Control" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BuildingColorContent/BuildingColorLayout/BuildingColorScroll/BuildingColorPickers/GradientColorPanel"]
-custom_minimum_size = Vector2(0, 184)
+custom_minimum_size = Vector2(0, 260)
 layout_mode = 2
 size_flags_horizontal = 3
 mouse_filter = 0
