@@ -976,8 +976,8 @@ func _run_test() -> void:
 
 	var active_plot := world.call("get_current_world_plot") as Node3D
 	var construction_engine := world.get_node_or_null("BuildingConstructionEngine") as Node3D
-	if not is_instance_valid(active_plot) or not is_instance_valid(construction_engine) or not world.has_method("construct_building_on_current_plot"):
-		_fail("World must expose reusable current-plot building placement through its authored engine node.")
+	if not is_instance_valid(active_plot) or not is_instance_valid(construction_engine) or not world.has_method("construct_building_on_current_plot") or not world.has_method("construct_building_with_configuration"):
+		_fail("World must expose legacy and full-configuration current-plot building placement through its authored engine node.")
 		return
 	if not bool(world.call("construct_building_on_current_plot", approved_dimensions[0], approved_dimensions[1], approved_shape[0])):
 		_fail("Approving width and depth must create a stage-one building on the character's current plot.")
@@ -991,8 +991,8 @@ func _run_test() -> void:
 	if not is_instance_valid(placed_building) or placed_building.get_parent() != construction_engine:
 		_fail("A building must be dynamically anchored in world space, not planted under the scaled plot node.")
 		return
-	if placed_building.global_position.distance_to(active_plot.global_position) > 0.01 or placed_building.get_child_count() != 2:
-		_fail("The stage-one building must be centered on its target plot and use its two authored wall-shape containers.")
+	if placed_building.global_position.distance_to(active_plot.global_position) > 0.01 or placed_building.get_child_count() < 6:
+		_fail("The stage-two building must be centered on its target plot and retain its authored wall, floor-plan and geometry-template containers.")
 		return
 	var squared_walls := placed_building.get_node_or_null("SquaredWalls") as Node3D
 	var circular_walls := placed_building.get_node_or_null("CircularWallSegments") as Node3D
@@ -1005,8 +1005,10 @@ func _run_test() -> void:
 	if first_circular_segment == null or first_circular_segment.scale.x <= 0.1 or absf(first_circular_segment.position.x) < 1.0 or first_circular_collision == null or first_circular_collision.disabled or first_squared_collision == null or not first_squared_collision.disabled:
 		_fail("Circular walls must follow the configured elliptical perimeter with matching active collision and disabled hidden square collision.")
 		return
-	if placed_building.has_node("Floor") or placed_building.has_node("Roof") or placed_building.has_node("Interior"):
-		_fail("Stage one must contain walls only, without a floor, roof or interior.")
+	var circular_floor := placed_building.get_node_or_null("GeneratedFloors/FloorPlan_01/FloorSurfaceCircular") as MeshInstance3D
+	var circular_room_partitions := placed_building.get_node_or_null("GeneratedFloors/FloorPlan_01/RoomPartitions") as Node3D
+	if circular_floor == null or not circular_floor.visible or circular_room_partitions == null or int(placed_building.get_meta("rooms_per_floor", 0)) != 1 or int(placed_building.get_meta("floor_count", 0)) != 1:
+		_fail("Circular approval must build its real floor surface and approved one-room floor plan in the World scene.")
 		return
 	var placed_dimensions: Vector2 = placed_building.call("get_dimensions")
 	if placed_dimensions != Vector2(approved_dimensions[0], approved_dimensions[1]):
@@ -1030,8 +1032,43 @@ func _run_test() -> void:
 		_fail("Squared selection must reactivate only the original four wall collisions.")
 		return
 
+	var configured_building := {
+		"width_metres": 12.0,
+		"depth_metres": 10.0,
+		"shape": "SQUARED",
+		"floor_count": 2,
+		"rooms_per_floor": 3,
+		"internal_layout": {"layout_type": "NO CORRIDOR", "corridor_layout": ""},
+		"minimum_room_width_metres": 2.5,
+		"minimum_room_depth_metres": 2.5,
+		"corridor_width_metres": 1.2
+	}
+	if not bool(world.call("construct_building_with_configuration", configured_building)):
+		_fail("The full approval configuration must reach the World engine and build the selected room layout.")
+		return
+	await physics_frame
+	var configured_world_building: Node3D = null
+	for engine_child in construction_engine.get_children():
+		if str(engine_child.get_meta("building_plot_id", "")) == str(active_plot.get_meta("plot_id", active_plot.name)):
+			configured_world_building = engine_child as Node3D
+			break
+	if not is_instance_valid(configured_world_building) or int(configured_world_building.get_meta("floor_count", 0)) != 2 or int(configured_world_building.get_meta("rooms_per_floor", 0)) != 3 or str(configured_world_building.get_meta("internal_layout", "")) != "NO CORRIDOR":
+		_fail("World must retain the approved floor count, rooms-per-floor and internal-layout values.")
+		return
+	var first_floor_plan := configured_world_building.get_node_or_null("GeneratedFloors/FloorPlan_01") as Node3D
+	var second_floor_plan := configured_world_building.get_node_or_null("GeneratedFloors/FloorPlan_02") as Node3D
+	var first_floor_partitions := first_floor_plan.get_node_or_null("RoomPartitions") as Node3D if first_floor_plan != null else null
+	var second_floor_partitions := second_floor_plan.get_node_or_null("RoomPartitions") as Node3D if second_floor_plan != null else null
+	var first_partition := first_floor_partitions.get_child(0) as Node3D if first_floor_partitions != null and first_floor_partitions.get_child_count() > 0 else null
+	if first_floor_plan == null or second_floor_plan == null or first_floor_partitions == null or second_floor_partitions == null or first_floor_partitions.get_child_count() <= 0 or second_floor_partitions.get_child_count() <= 0 or first_partition == null or first_partition.get_node_or_null("WallGeometry") == null or first_partition.get_node_or_null("WallCollisionBody/WallCollisionShape") == null:
+		_fail("Every approved floor must contain real authored room partitions with matching collision, not just room-count metadata.")
+		return
+	if configured_world_building.get_node("GeneratedExteriorWalls").get_child_count() != 1:
+		_fail("A two-storey building must have its upper perimeter walls instantiated from the authored wall scene.")
+		return
+
 	var game_script := FileAccess.get_file_as_string("res://scripts/digitalworld_game.gd")
-	if not game_script.contains("construction_worksite_requested") or not game_script.contains("_open_construction_worksite") or not game_script.contains("_open_building_worksite_from_construction") or not game_script.contains("_close_building_worksite_to_construction") or not game_script.contains("_open_plot_worksite_from_construction") or not game_script.contains("building_worksite.tscn") or not game_script.contains("plot_worksite.tscn") or not game_script.contains("_on_building_approved") or not game_script.contains("construct_building_on_current_plot"):
+	if not game_script.contains("construction_worksite_requested") or not game_script.contains("_open_construction_worksite") or not game_script.contains("_open_building_worksite_from_construction") or not game_script.contains("_close_building_worksite_to_construction") or not game_script.contains("_open_plot_worksite_from_construction") or not game_script.contains("building_worksite.tscn") or not game_script.contains("plot_worksite.tscn") or not game_script.contains("_on_building_approved") or not game_script.contains("_on_building_configuration_approved") or not game_script.contains("construct_building_on_current_plot") or not game_script.contains("construct_building_with_configuration"):
 		_fail("The main game scene is missing the Construction, Plot or Building Worksite navigation handlers.")
 		return
 	var approval_handler_start := game_script.find("func _on_building_approved(")
