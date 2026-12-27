@@ -59,6 +59,8 @@ static func build_plan(
 					_add_cross_regions(full_region, regions, corridors)
 				"L_SHAPE", "L":
 					_add_l_regions(full_region, regions, corridors)
+				"T_SHAPE", "T":
+					_add_t_regions(full_region, regions, corridors)
 				_:
 					_add_straight_regions(full_region, regions, corridors)
 
@@ -214,6 +216,38 @@ static func _add_l_regions(full: Rect2, regions: Array[Rect2], corridors: Array[
 	var room_depth := depth - lane_width - PARTITION_THICKNESS
 	if room_width >= MINIMUM_ROOM_SIZE.x and room_depth >= MINIMUM_ROOM_SIZE.y:
 		regions.append(Rect2(full.position, Vector2(room_width, room_depth)))
+
+
+static func _add_t_regions(full: Rect2, regions: Array[Rect2], corridors: Array[Rect2]) -> void:
+	var width := full.size.x
+	var depth := full.size.y
+	var lane_width := minf(CORRIDOR_WIDTH, minf(width, depth) - PARTITION_THICKNESS)
+	var half_depth := depth * 0.5
+	var top_region_depth := half_depth - lane_width * 0.5 - PARTITION_THICKNESS
+	var lower_region_depth := half_depth - lane_width * 0.5 - PARTITION_THICKNESS
+	var lower_region_width := (width - lane_width - PARTITION_THICKNESS) * 0.5
+	if top_region_depth >= MINIMUM_ROOM_SIZE.y:
+		regions.append(Rect2(full.position, Vector2(width, top_region_depth)))
+	if lower_region_width >= MINIMUM_ROOM_SIZE.x and lower_region_depth >= MINIMUM_ROOM_SIZE.y:
+		regions.append(Rect2(
+			Vector2(full.position.x, lane_width * 0.5 + PARTITION_THICKNESS),
+			Vector2(lower_region_width, lower_region_depth)
+		))
+		regions.append(Rect2(
+			Vector2(lane_width * 0.5 + PARTITION_THICKNESS, lane_width * 0.5 + PARTITION_THICKNESS),
+			Vector2(lower_region_width, lower_region_depth)
+		))
+	# The T head spans the building width; its stem joins the head and runs
+	# to the southern edge. The three remaining room regions all open onto
+	# one of those corridor faces.
+	corridors.append(Rect2(
+		Vector2(full.position.x, -lane_width * 0.5),
+		Vector2(width, lane_width)
+	))
+	corridors.append(Rect2(
+		Vector2(-lane_width * 0.5, lane_width * 0.5),
+		Vector2(lane_width, depth * 0.5 - lane_width * 0.5)
+	))
 
 
 static func _add_mixed_regions(full: Rect2, regions: Array[Rect2], corridors: Array[Rect2]) -> void:
