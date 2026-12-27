@@ -490,6 +490,6 @@ func _update_approval_summary() -> void:
 	}
 	for node_name in values:
 		(get_node(base + node_name) as Label).text = str(values[node_name])
-	(get_node(base + "PrimaryColorSwatch") as ColorRect).color = building_color_primary
-	(get_node(base + "SecondaryColorSwatch") as ColorRect).color = building_color_secondary
+	(get_node(base + "PrimaryColorEntry/PrimaryColorSwatch") as ColorRect).color = building_color_primary
+	(get_node(base + "SecondaryColorEntry/SecondaryColorSwatch") as ColorRect).color = building_color_secondary
 	(get_node(base + "SecondaryColorEntry") as Control).visible = building_color_mode_index == 1
