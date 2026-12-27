@@ -5,7 +5,7 @@ const MINIMUM_BUILDING_DIMENSION_METRES := 5.0
 const PLOT_EDGE_CLEARANCE_METRES := 1.0
 
 
-func place_building_on_plot(plot: Node3D, width_metres: float, depth_metres: float) -> Node3D:
+func place_building_on_plot(plot: Node3D, width_metres: float, depth_metres: float, building_shape: String = "SQUARED") -> Node3D:
 	if not is_instance_valid(plot):
 		push_warning("[BuildingConstruction] Cannot place a building without a valid plot.")
 		return null
@@ -44,7 +44,7 @@ func place_building_on_plot(plot: Node3D, width_metres: float, depth_metres: flo
 	building.name = "Building_%s_Stage1" % plot.name
 	add_child(building)
 	building.global_transform = Transform3D(plot.global_basis.orthonormalized(), plot.global_position)
-	if not building.has_method("configure_dimensions") or not bool(building.call("configure_dimensions", width_metres, depth_metres)):
+	if not building.has_method("configure_dimensions") or not bool(building.call("configure_dimensions", width_metres, depth_metres, building_shape)):
 		building.queue_free()
 		push_error("[BuildingConstruction] The stage-one wall assembly rejected the requested dimensions.")
 		return null
@@ -52,6 +52,7 @@ func place_building_on_plot(plot: Node3D, width_metres: float, depth_metres: flo
 	building.set_meta("building_plot_id", plot_id)
 	building.set_meta("building_plot_node", str(plot.get_path()))
 	building.set_meta("construction_stage", 1)
+	building.set_meta("building_shape", building_shape.strip_edges().to_upper())
 	building.set_meta("building_placement", "dynamic_plot_anchored_world_space")
 	set_meta("last_built_plot_id", plot_id)
 	set_meta("last_building_width_metres", width_metres)
