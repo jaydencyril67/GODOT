@@ -1081,10 +1081,24 @@ func _run_test() -> void:
 		_fail("Circular approval must reveal all 64 scene-authored perimeter segments and hide the squared wall set.")
 		return
 	var first_circular_segment := circular_walls.get_child(0) as Node3D
-	var first_circular_collision := first_circular_segment.get_node_or_null("WallCollisionBody/WallCollisionShape") as CollisionShape3D if first_circular_segment != null else null
 	var first_squared_collision := squared_walls.get_node_or_null("NorthWall/WallCollisionBody/WallCollisionShape") as CollisionShape3D
-	if first_circular_segment == null or first_circular_segment.scale.x <= 0.1 or absf(first_circular_segment.position.x) < 1.0 or first_circular_collision == null or first_circular_collision.disabled or first_squared_collision == null or not first_squared_collision.disabled:
-		_fail("Circular walls must follow the configured elliptical perimeter with matching active collision and disabled hidden square collision.")
+	var circular_collision_states_match_visibility := true
+	var active_circular_collision_count := 0
+	for circular_segment_value in circular_walls.get_children():
+		var circular_segment := circular_segment_value as Node3D
+		if circular_segment == null:
+			circular_collision_states_match_visibility = false
+			continue
+		var circular_collision := circular_segment.get_node_or_null("WallCollisionBody/WallCollisionShape") as CollisionShape3D
+		if circular_collision == null:
+			circular_collision_states_match_visibility = false
+			continue
+		if circular_collision.disabled != (not circular_segment.visible):
+			circular_collision_states_match_visibility = false
+		if circular_segment.visible and not circular_collision.disabled:
+			active_circular_collision_count += 1
+	if first_circular_segment == null or first_circular_segment.scale.x <= 0.1 or absf(first_circular_segment.position.x) < 1.0 or not circular_collision_states_match_visibility or active_circular_collision_count <= 0 or first_squared_collision == null or not first_squared_collision.disabled:
+		_fail("Circular walls must follow the configured elliptical perimeter, keep collision on visible segments, disable hidden doorway/window segments and disable hidden square collision.")
 		return
 	var circular_floor := placed_building.get_node_or_null("GeneratedFloors/FloorPlan_01/FloorSurfaceCircular") as MeshInstance3D
 	var circular_room_partitions := placed_building.get_node_or_null("GeneratedFloors/FloorPlan_01/RoomPartitions") as Node3D
