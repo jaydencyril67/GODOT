@@ -596,7 +596,7 @@ func _run_test() -> void:
 	if section_heading.text != "BALCONY" or not balcony_host.visible or doors_host.visible or int(building_page.get("current_section_index")) != 9 or balcony_floor_value.text != "Floor 1":
 		_fail("Bottom-right navigation must reveal Balcony as section 10 after Doors, starting at Floor 1.")
 		return
-	if balcony_previous.disabled or balcony_next.disabled or balcony_select.text != "SELECT" or balcony_select.button_pressed:
+	if not balcony_previous.disabled or balcony_next.disabled or balcony_select.text != "SELECT" or balcony_select.button_pressed:
 		_fail("Balcony must expose only the configured floors and start with no floor selected when three floors are configured.")
 		return
 	balcony_select.pressed.emit()
