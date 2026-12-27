@@ -303,6 +303,8 @@ func _build_room_partitions(
 	parent.set_meta("window_opening_height_metres", WINDOW_OPENING_HEIGHT_METRES)
 	parent.set_meta("window_sill_height_metres", WINDOW_SILL_HEIGHT_METRES)
 	parent.set_meta("room_window_openings_per_room", room_window_counts)
+	parent.set_meta("circular_partition_edge_count", 0)
+	parent.set_meta("circular_partition_boundary_connection_count", 0)
 
 	# Corridor rooms remain separated. No Corridor and Mixed let rooms
 	# communicate directly through their own door openings.
@@ -326,6 +328,12 @@ func _build_room_partitions(
 			var horizontal := bool(first_edge["horizontal"])
 			var point_a := Vector2(overlap_start, middle_boundary) if horizontal else Vector2(middle_boundary, overlap_start)
 			var point_b := Vector2(overlap_end, middle_boundary) if horizontal else Vector2(middle_boundary, overlap_end)
+			if building_shape == "CIRCULAR":
+				var clipped_points := _clip_partition_edge_to_circular_shell(parent, point_a, point_b, half_width, half_depth)
+				if clipped_points.size() != 2:
+					continue
+				point_a = clipped_points[0]
+				point_b = clipped_points[1]
 			var has_window := selected_window_edges.has(first_index) or selected_window_edges.has(second_index)
 			var has_doorway := normalized_layout != "CORRIDOR"
 			if has_window or has_doorway:
@@ -374,6 +382,12 @@ func _build_room_partitions(
 		var edge_end := float(edge["end"])
 		var point_a := Vector2(edge_start, boundary) if horizontal else Vector2(boundary, edge_start)
 		var point_b := Vector2(edge_end, boundary) if horizontal else Vector2(boundary, edge_end)
+		if building_shape == "CIRCULAR":
+			var clipped_points := _clip_partition_edge_to_circular_shell(parent, point_a, point_b, half_width, half_depth)
+			if clipped_points.size() != 2:
+				continue
+			point_a = clipped_points[0]
+			point_b = clipped_points[1]
 		var has_window := selected_window_edges.has(edge_index)
 		var has_doorway := edge_index == south_entry_edge_index or _edge_touches_corridor(edge, corridor_rectangles)
 		if has_window or has_doorway:
@@ -382,6 +396,70 @@ func _build_room_partitions(
 			_add_full_wall(parent, point_a, point_b, floor_y, PARTITION_THICKNESS_METRES)
 
 
+
+
+func _clip_partition_edge_to_circular_shell(
+	parent: Node3D,
+	start_point: Vector2,
+	end_point: Vector2,
+	half_width: float,
+	half_depth: float
+) -> Array[Vector2]:
+	if half_width <= 0.0 or half_depth <= 0.0:
+		return []
+	var clipped_start := start_point
+	var clipped_end := end_point
+	var boundary_connections := 0
+
+	if absf(start_point.x - end_point.x) <= 0.001:
+		var normalized_x := start_point.x / half_width
+		var remaining := 1.0 - normalized_x * normalized_x
+		if remaining < 0.0:
+			return []
+		var z_extent := half_depth * sqrt(maxf(0.0, remaining))
+		var lower := maxf(minf(start_point.y, end_point.y), -z_extent)
+		var upper := minf(maxf(start_point.y, end_point.y), z_extent)
+		if upper - lower <= 0.08:
+			return []
+		if start_point.y <= end_point.y:
+			clipped_start = Vector2(start_point.x, lower)
+			clipped_end = Vector2(start_point.x, upper)
+		else:
+			clipped_start = Vector2(start_point.x, upper)
+			clipped_end = Vector2(start_point.x, lower)
+	else:
+		if absf(start_point.y - end_point.y) > 0.001:
+			return []
+		var normalized_z := start_point.y / half_depth
+		var remaining := 1.0 - normalized_z * normalized_z
+		if remaining < 0.0:
+			return []
+		var x_extent := half_width * sqrt(maxf(0.0, remaining))
+		var lower := maxf(minf(start_point.x, end_point.x), -x_extent)
+		var upper := minf(maxf(start_point.x, end_point.x), x_extent)
+		if upper - lower <= 0.08:
+			return []
+		if start_point.x <= end_point.x:
+			clipped_start = Vector2(lower, start_point.y)
+			clipped_end = Vector2(upper, start_point.y)
+		else:
+			clipped_start = Vector2(upper, start_point.y)
+			clipped_end = Vector2(lower, start_point.y)
+
+	if clipped_start.distance_to(start_point) > 0.04:
+		boundary_connections += 1
+	if clipped_end.distance_to(end_point) > 0.04:
+		boundary_connections += 1
+	if boundary_connections > 0:
+		parent.set_meta(
+			"circular_partition_edge_count",
+			int(parent.get_meta("circular_partition_edge_count", 0)) + 1
+		)
+		parent.set_meta(
+			"circular_partition_boundary_connection_count",
+			int(parent.get_meta("circular_partition_boundary_connection_count", 0)) + boundary_connections
+		)
+	return [clipped_start, clipped_end]
 
 
 func _build_room_edges(room_rectangles: Array) -> Array[Dictionary]:
