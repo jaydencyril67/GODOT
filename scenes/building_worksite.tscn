@@ -1,9 +1,10 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene load_steps=13 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/building_worksite.gd" id="1_building_worksite"]
 [ext_resource type="FontFile" path="res://assets/fonts/STIXTwoText[wght].ttf" id="2_stix_font"]
 [ext_resource type="Script" path="res://scripts/phone_worksite_glass_arrow_button.gd" id="3_glass_arrow"]
 [ext_resource type="Script" path="res://scripts/world/building_floor_custom_slider.gd" id="4_custom_floor_slider"]
+[ext_resource type="Script" path="res://scripts/world/building_worksite_color_box_picker.gd" id="5_color_box_picker"]
 
 [sub_resource type="FontVariation" id="BuildingWorksiteFont"]
 base_font = ExtResource("2_stix_font")
@@ -132,7 +133,7 @@ metadata/standard_worksite_shell = true
 metadata/worksite_domain = "building"
 metadata/worksite_layout = "phone_creation_split_preview_controls"
 metadata/scene_authored = true
-metadata/worksite_stage = "building_shape_floor_body_type_width_depth_navigation_rooms_floor_design_doors_balcony"
+metadata/worksite_stage = "building_shape_floor_body_type_width_depth_navigation_rooms_floor_design_doors_balcony_building_color"
 
 [node name="DarkBackground" type="ColorRect" parent="BuildingWorksite"]
 layout_mode = 1
@@ -1017,6 +1018,115 @@ theme_override_styles/pressed = SubResource("BuildingWorksiteButtonPressed")
 theme_override_styles/focus = SubResource("BuildingWorksiteButtonNormal")
 metadata/action_role = "toggle_balcony_on_current_floor"
 
+[node name="BuildingColorContent" type="Control" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion"]
+visible = false
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+mouse_filter = 1
+metadata/region_role = "building_color_controls_host"
+
+[node name="BuildingColorLayout" type="VBoxContainer" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BuildingColorContent"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 10
+metadata/region_role = "fixed_color_mode_selector_and_scrollable_color_boxes"
+
+[node name="BuildingColorSelector" type="HBoxContainer" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BuildingColorContent/BuildingColorLayout"]
+custom_minimum_size = Vector2(244, 54)
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_constants/separation = 8
+alignment = 1
+metadata/selection_mode = "plain_gradient"
+
+[node name="PreviousBuildingColorModeButton" type="Button" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BuildingColorContent/BuildingColorLayout/BuildingColorSelector"]
+custom_minimum_size = Vector2(54, 54)
+layout_mode = 2
+focus_mode = 0
+script = ExtResource("3_glass_arrow")
+points_right = false
+
+[node name="BuildingColorModeValue" type="Label" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BuildingColorContent/BuildingColorLayout/BuildingColorSelector"]
+custom_minimum_size = Vector2(120, 54)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.94902, 0.929412, 0.894118, 1)
+theme_override_font_sizes/font_size = 19
+theme_override_colors/font_outline_color = Color(0.04, 0.10, 0.16, 0.72)
+theme_override_constants/outline_size = 1
+text = "PLAIN"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="NextBuildingColorModeButton" type="Button" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BuildingColorContent/BuildingColorLayout/BuildingColorSelector"]
+custom_minimum_size = Vector2(54, 54)
+layout_mode = 2
+focus_mode = 0
+script = ExtResource("3_glass_arrow")
+points_right = true
+
+[node name="BuildingColorScroll" type="ScrollContainer" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BuildingColorContent/BuildingColorLayout"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+horizontal_scroll_mode = 3
+vertical_scroll_mode = 1
+metadata/region_role = "vertically_scrollable_color_picker_stack"
+
+[node name="BuildingColorPickers" type="VBoxContainer" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BuildingColorContent/BuildingColorLayout/BuildingColorScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 12
+
+[node name="PrimaryColorPanel" type="VBoxContainer" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BuildingColorContent/BuildingColorLayout/BuildingColorScroll/BuildingColorPickers"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 4
+
+[node name="PrimaryColorHeading" type="Label" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BuildingColorContent/BuildingColorLayout/BuildingColorScroll/BuildingColorPickers/PrimaryColorPanel"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.823529, 0.631373, 0.360784, 1)
+theme_override_font_sizes/font_size = 14
+text = "COLOR 1"
+horizontal_alignment = 0
+
+[node name="PrimaryColorPicker" type="Control" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BuildingColorContent/BuildingColorLayout/BuildingColorScroll/BuildingColorPickers/PrimaryColorPanel"]
+custom_minimum_size = Vector2(0, 184)
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 0
+script = ExtResource("5_color_box_picker")
+selected_color = Color(0.847059, 0.819608, 0.768627, 1)
+metadata/picker_style = "custom_hsv_saturation_value_box_with_hue_strip"
+
+[node name="GradientColorPanel" type="VBoxContainer" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BuildingColorContent/BuildingColorLayout/BuildingColorScroll/BuildingColorPickers"]
+visible = false
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 4
+metadata/visibility_rule = "only_when_gradient_mode_is_selected"
+
+[node name="GradientColorHeading" type="Label" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BuildingColorContent/BuildingColorLayout/BuildingColorScroll/BuildingColorPickers/GradientColorPanel"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.823529, 0.631373, 0.360784, 1)
+theme_override_font_sizes/font_size = 14
+text = "COLOR 2"
+horizontal_alignment = 0
+
+[node name="GradientColorPicker" type="Control" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BuildingColorContent/BuildingColorLayout/BuildingColorScroll/BuildingColorPickers/GradientColorPanel"]
+custom_minimum_size = Vector2(0, 184)
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 0
+script = ExtResource("5_color_box_picker")
+selected_color = Color(0.396078, 0.494118, 0.607843, 1)
+metadata/picker_style = "custom_hsv_saturation_value_box_with_hue_strip"
+
+
 [node name="WorksiteFooter" type="HBoxContainer" parent="BuildingWorksite/ContentMargin/PageLayout"]
 layout_mode = 2
 custom_minimum_size = Vector2(0, 58)
@@ -1084,3 +1194,7 @@ metadata/navigation_role = "next_section"
 [connection signal="pressed" from="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BalconyContent/BalconyLayout/BalconyFloorSelector/PreviousBalconyFloorButton" to="BuildingWorksite" method="_on_previous_balcony_floor_pressed"]
 [connection signal="pressed" from="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BalconyContent/BalconyLayout/BalconyFloorSelector/NextBalconyFloorButton" to="BuildingWorksite" method="_on_next_balcony_floor_pressed"]
 [connection signal="pressed" from="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BalconyContent/BalconyLayout/SelectBalconyButton" to="BuildingWorksite" method="_on_select_balcony_pressed"]
+[connection signal="pressed" from="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BuildingColorContent/BuildingColorLayout/BuildingColorSelector/PreviousBuildingColorModeButton" to="BuildingWorksite" method="_on_previous_building_color_mode_pressed"]
+[connection signal="pressed" from="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BuildingColorContent/BuildingColorLayout/BuildingColorSelector/NextBuildingColorModeButton" to="BuildingWorksite" method="_on_next_building_color_mode_pressed"]
+[connection signal="color_changed" from="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BuildingColorContent/BuildingColorLayout/BuildingColorScroll/BuildingColorPickers/PrimaryColorPanel/PrimaryColorPicker" to="BuildingWorksite" method="_on_primary_building_color_changed"]
+[connection signal="color_changed" from="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BuildingColorContent/BuildingColorLayout/BuildingColorScroll/BuildingColorPickers/GradientColorPanel/GradientColorPicker" to="BuildingWorksite" method="_on_gradient_building_color_changed"]
