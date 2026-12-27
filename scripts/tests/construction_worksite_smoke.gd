@@ -1321,8 +1321,36 @@ func _run_room_window_geometry_test() -> bool:
 		shell.queue_free()
 		return false
 
+	var circular_plan: Dictionary = ROOM_LAYOUT_CALCULATOR.build_plan(
+		12.0,
+		10.0,
+		"NO CORRIDOR",
+		"",
+		3,
+		"CIRCULAR"
+	)
+	if int(circular_plan.get("room_count", 0)) != 3 or not bool(shell.call("configure_dimensions", 12.0, 10.0, "CIRCULAR", circular_plan, 2)):
+		_fail("BUILDING_ROOM_WINDOWS_SMOKE_TEST: Three-room, two-storey circular shell configuration must build.")
+		shell.queue_free()
+		return false
+	var circular_details := shell.get_node_or_null("GeneratedExteriorDetails") as Node3D
+	var circular_floor_one := generated_floors.get_node_or_null("FloorPlan_01") as Node3D
+	var circular_floor_two := generated_floors.get_node_or_null("FloorPlan_02") as Node3D
+	var circular_partitions_one := circular_floor_one.get_node_or_null("RoomPartitions") as Node3D if circular_floor_one != null else null
+	var circular_partitions_two := circular_floor_two.get_node_or_null("RoomPartitions") as Node3D if circular_floor_two != null else null
+	var circular_room_counts: Array = circular_partitions_one.get_meta("room_window_openings_per_room", []) if circular_partitions_one != null else []
+	var circular_room_counts_two: Array = circular_partitions_two.get_meta("room_window_openings_per_room", []) if circular_partitions_two != null else []
+	var circular_window_counts_valid := circular_room_counts.size() == 3 and circular_room_counts_two.size() == 3
+	for circular_window_count in circular_room_counts + circular_room_counts_two:
+		circular_window_counts_valid = circular_window_counts_valid and int(circular_window_count) >= 1 and int(circular_window_count) <= 2
+	var circular_generated_windows := int(circular_details.get_meta("window_opening_geometry_count", 0)) if circular_details != null else 0
+	if not circular_window_counts_valid or circular_generated_windows < 6:
+		_fail("BUILDING_ROOM_WINDOWS_SMOKE_TEST: Every circular room on both floors must have a real exterior window opening.")
+		shell.queue_free()
+		return false
+
 	shell.queue_free()
-	print("BUILDING_ROOM_WINDOWS_SMOKE_TEST: PASS - six real window openings across three rooms on two floors.")
+	print("BUILDING_ROOM_WINDOWS_SMOKE_TEST: PASS - square and circular rooms each receive one real window opening on both floors.")
 	return true
 
 func _fail(message: String) -> void:
