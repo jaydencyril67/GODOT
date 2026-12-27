@@ -543,8 +543,12 @@ func _run_test() -> void:
 		_fail("Changing corridor layout to L-Shape must recalculate the accepted room count.")
 		return
 	corridor_layout_next.pressed.emit()
+	if corridor_layout_value.text != "T-SHAPE" or int(building_page.get("maximum_rooms_per_floor")) != ROOM_LAYOUT_CALCULATOR.calculate_max_rooms(20.0, 15.0, "CORRIDOR", "T-SHAPE", "SQUARED"):
+		_fail("Changing corridor layout to T-Shape must recalculate the accepted room count.")
+		return
+	corridor_layout_next.pressed.emit()
 	if corridor_layout_value.text != "STRAIGHT":
-		_fail("Corridor Layout selection must wrap from L-Shape back to Straight.")
+		_fail("Corridor Layout selection must wrap from T-Shape back to Straight.")
 		return
 	layout_type_next.pressed.emit()
 	var no_corridor_capacity := int(building_page.get("maximum_rooms_per_floor"))
