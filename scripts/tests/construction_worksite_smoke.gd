@@ -1091,10 +1091,16 @@ func _run_test() -> void:
 	var second_floor_collision := second_floor_plan.get_node_or_null("FloorCollisionBody/SquareFloorCollision") as CollisionShape3D if second_floor_plan != null else null
 	var first_floor_window_counts: Array = first_floor_partitions.get_meta("room_window_openings_per_room", []) if first_floor_partitions != null else []
 	var second_floor_window_counts: Array = second_floor_partitions.get_meta("room_window_openings_per_room", []) if second_floor_partitions != null else []
+	var second_floor_has_floor_local_partition := false
+	if second_floor_partitions != null:
+		for upper_partition_piece in second_floor_partitions.get_children():
+			if upper_partition_piece is Node3D and absf((upper_partition_piece as Node3D).position.y) < 0.01:
+				second_floor_has_floor_local_partition = true
+				break
 	var windows_valid := first_floor_window_counts.size() == 3 and second_floor_window_counts.size() == 3
 	for window_count_value in first_floor_window_counts + second_floor_window_counts:
 		windows_valid = windows_valid and int(window_count_value) >= 1 and int(window_count_value) <= 2
-	if first_floor_plan == null or second_floor_plan == null or first_floor_partitions == null or second_floor_partitions == null or first_floor_partitions.get_child_count() <= 0 or second_floor_partitions.get_child_count() <= 0 or first_partition == null or first_partition.get_node_or_null("WallGeometry") == null or first_partition.get_node_or_null("WallCollisionBody/WallCollisionShape") == null or first_floor_collision == null or first_floor_collision.disabled or second_floor_collision == null or second_floor_collision.disabled or not windows_valid or int(first_floor_partitions.get_meta("window_opening_count", 0)) != 3 or int(second_floor_partitions.get_meta("window_opening_count", 0)) != 3:
+	if first_floor_plan == null or second_floor_plan == null or first_floor_partitions == null or second_floor_partitions == null or first_floor_partitions.get_child_count() <= 0 or second_floor_partitions.get_child_count() <= 0 or first_partition == null or first_partition.get_node_or_null("WallGeometry") == null or first_partition.get_node_or_null("WallCollisionBody/WallCollisionShape") == null or first_floor_collision == null or first_floor_collision.disabled or second_floor_collision == null or second_floor_collision.disabled or not windows_valid or not second_floor_has_floor_local_partition or int(first_floor_partitions.get_meta("window_opening_count", 0)) != 3 or int(second_floor_partitions.get_meta("window_opening_count", 0)) != 3:
 		_fail("Every room on every approved floor must have one or two actual window openings, with solid wall and collision around each opening.")
 		return
 	if configured_world_building.get_node("GeneratedExteriorWalls").get_child_count() != 1:
