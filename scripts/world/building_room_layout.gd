@@ -293,9 +293,10 @@ static func _rect_inside_ellipse(rect: Rect2, radii: Vector2) -> bool:
 		rect.position + Vector2(0.0, rect.size.y),
 		rect.end
 	]
-	for corner in corners:
-		var normalized_x := corner.x / radii.x
-		var normalized_y := corner.y / radii.y
+	for corner_value in corners:
+		var corner: Vector2 = corner_value
+		var normalized_x: float = corner.x / radii.x
+		var normalized_y: float = corner.y / radii.y
 		if normalized_x * normalized_x + normalized_y * normalized_y > 0.985:
 			return false
 	return true
