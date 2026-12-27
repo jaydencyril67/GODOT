@@ -30,8 +30,8 @@ height = 0.04
 [node name="BuildingShellStage1" type="Node3D"]
 script = ExtResource("1_shell_script")
 metadata/scene_authored_assembly = true
-metadata/construction_stage = 1
-metadata/geometry_scope = "switchable_squared_or_circular_elliptical_walls_only_no_openings_no_floor_no_roof"
+metadata/construction_stage = 2
+metadata/geometry_scope = "switchable_squared_or_circular_elliptical_shell_with_room_partitions_corridors_door_openings_and_collidable_storey_floors"
 
 [node name="SquaredWalls" type="Node3D" parent="."]
 
