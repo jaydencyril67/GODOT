@@ -88,7 +88,7 @@ func _on_previous_section_pressed() -> void:
 
 
 func _on_next_section_pressed() -> void:
-	current_section_index = mini(11, current_section_index + 1)
+	current_section_index = mini(12, current_section_index + 1)
 	_update_section_display()
 	next_section_requested.emit()
 
@@ -150,8 +150,11 @@ func _update_section_display() -> void:
 	balcony_host.visible = current_section_index == 9
 	building_color_host.visible = current_section_index == 10
 	internal_layout_host.visible = current_section_index == 11
-	heading.text = ["BUILDING SHAPE", "NUMBER OF FLOORS", "BODY TYPE", "BUILDING WIDTH", "BUILDING DEPTH", "NAVIGATION", "ROOMS PER FLOOR", "FLOOR DESIGN", "DOORS", "BALCONY", "BUILDING COLOR", "INTERNAL LAYOUT"][current_section_index]
-	counter.text = ["01", "02", "03", "04", "05", "06", "07", "08", "09", "10", "11", "12"][current_section_index]
+	approval_host.visible = current_section_index == 12
+	heading.text = ["BUILDING SHAPE", "NUMBER OF FLOORS", "BODY TYPE", "BUILDING WIDTH", "BUILDING DEPTH", "NAVIGATION", "ROOMS PER FLOOR", "FLOOR DESIGN", "DOORS", "BALCONY", "BUILDING COLOR", "INTERNAL LAYOUT", "APPROVAL"][current_section_index]
+	counter.text = ["01", "02", "03", "04", "05", "06", "07", "08", "09", "10", "11", "12", "13"][current_section_index]
+	if current_section_index == 12:
+		_update_approval_summary()
 
 
 func _on_previous_floor_pressed() -> void:
@@ -461,3 +464,31 @@ func _update_navigation_availability() -> void:
 		button.disabled = not navigation_enabled
 		button.queue_redraw()
 
+
+
+func _update_approval_summary() -> void:
+	var base: String = "ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/ApprovalContent/ApprovalLayout/ApprovalGrid/"
+	var layout_settings: Dictionary = get_internal_layout_settings()
+	var balcony_text: String = ", ".join(PackedStringArray(balcony_enabled_floors.map(func(floor_number: int) -> String: return str(floor_number))))
+	var values := {
+		"ShapeValue": BUILDING_SHAPES[building_shape_index],
+		"FloorsValue": str(floor_count),
+		"TypeValue": BODY_TYPES[body_type_index],
+		"WidthValue": str(building_width_meters) + " m",
+		"DepthValue": str(building_depth_meters) + " m",
+		"StairsValue": str(stairs_count),
+		"ElevatorsValue": str(elevator_count),
+		"RoomsValue": str(rooms_per_floor),
+		"FloorDesignValue": FLOOR_DESIGNS[floor_design_index],
+		"DoorDesignValue": DOOR_DESIGNS[door_design_index],
+		"DoorTypeValue": DOOR_TYPES[door_type_index],
+		"BalconyValue": balcony_text if not balcony_text.is_empty() else "None",
+		"LayoutValue": layout_settings["layout_type"],
+		"CorridorValue": layout_settings["corridor_layout"] if not str(layout_settings["corridor_layout"]).is_empty() else "—",
+		"ColorModeValue": BUILDING_COLOR_MODES[building_color_mode_index]
+	}
+	for node_name in values:
+		(get_node(base + node_name) as Label).text = str(values[node_name])
+	(get_node(base + "PrimaryColorSwatch") as ColorRect).color = building_color_primary
+	(get_node(base + "SecondaryColorSwatch") as ColorRect).color = building_color_secondary
+	(get_node(base + "SecondaryColorEntry") as Control).visible = building_color_mode_index == 1
