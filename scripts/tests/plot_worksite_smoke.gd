@@ -109,8 +109,10 @@ func _run_test() -> void:
 	if not preview_region.clip_contents or not preview_renderer.clip_contents or not preview_container.clip_contents:
 		_fail("The larger 3D previews must remain clipped cleanly inside the left preview section.")
 		return
-	if preview_viewport.size.x < 800 or preview_viewport.size.y < 700 or preview_region.size_flags_stretch_ratio <= controls_region.size_flags_stretch_ratio:
-		_fail("The 3D previews must use the larger render target and a responsive left region with enough room for the model.")
+	var preview_render_aspect := float(preview_viewport.size.x) / maxf(float(preview_viewport.size.y), 1.0)
+	var preview_region_aspect := preview_container.size.x / maxf(preview_container.size.y, 1.0)
+	if preview_viewport.size.x < 800 or preview_viewport.size.y < 700 or absf(preview_render_aspect - preview_region_aspect) > 0.02 or preview_region.size_flags_stretch_ratio <= controls_region.size_flags_stretch_ratio:
+		_fail("The 3D previews must use a larger supersampled render target that preserves the responsive left-region aspect ratio.")
 		return
 	if floor_selector.get_parent() != controls_host or gate_selector.get_parent() != controls_host or fence_selector.get_parent() != controls_host or floor_select_button.get_parent() != controls_host or gate_select_button.get_parent() != controls_host or fence_select_button.get_parent() != controls_host:
 		_fail("All three selectors must be authored directly inside PlotSectionContentHost.")
@@ -424,7 +426,7 @@ func _check_component_preview(
 		_fail("The active World component preview must have a valid responsive camera and viewport.")
 		return false
 	var aspect := clampf(preview_container.size.x / preview_container.size.y, 0.24, 1.8)
-	var expected_frame_width := 80.0 if section_name == "FLOOR" else 8.9
+	var expected_frame_width := 88.0 if section_name == "FLOOR" else 8.9
 	if not is_equal_approx(preview_camera.size * aspect, expected_frame_width):
 		_fail("The %s preview must use the enlarged responsive camera framing." % component_name)
 		return false
