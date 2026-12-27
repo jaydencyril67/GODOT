@@ -953,6 +953,12 @@ func _run_test() -> void:
 	if not game_script.contains("construction_worksite_requested") or not game_script.contains("_open_construction_worksite") or not game_script.contains("_open_building_worksite_from_construction") or not game_script.contains("_close_building_worksite_to_construction") or not game_script.contains("_open_plot_worksite_from_construction") or not game_script.contains("building_worksite.tscn") or not game_script.contains("plot_worksite.tscn") or not game_script.contains("_on_building_approved") or not game_script.contains("construct_building_on_current_plot"):
 		_fail("The main game scene is missing the Construction, Plot or Building Worksite navigation handlers.")
 		return
+	var approval_handler_start := game_script.find("func _on_building_approved(")
+	var approval_handler_end := game_script.find("\n\nfunc _open_plot_worksite_from_construction()", approval_handler_start)
+	var approval_handler := game_script.substr(approval_handler_start, approval_handler_end - approval_handler_start)
+	if approval_handler_start < 0 or approval_handler_end < 0 or not approval_handler.contains("set_world_controls_visible\", true") or not approval_handler.contains("set_process_input(true)") or not approval_handler.contains("set_physics_process(true)"):
+		_fail("Successful Building Worksite approval must restore the World HUD, camera input and player physics processing.")
+		return
 
 	world.free()
 	worksite_layer.free()
