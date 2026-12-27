@@ -7,6 +7,8 @@ signal next_section_requested
 const BUILDING_SHAPES: Array[String] = ["SQUARED", "CIRCULAR"]
 const BODY_TYPES: Array[String] = ["CONVENTIONAL", "SKYSCRAPER"]
 const FLOOR_DESIGNS: Array[String] = ["Floor 1", "Floor 2", "Floor 3"]
+const DOOR_DESIGNS: Array[String] = ["WOOD", "STEEL", "GLASS"]
+const DOOR_TYPES: Array[String] = ["SWING", "SLIDE"]
 
 var building_shape_index: int = 0
 var body_type_index: int = 0
@@ -18,6 +20,8 @@ var stairs_count: int = 0
 var elevator_count: int = 0
 var rooms_per_floor: int = 1
 var floor_design_index: int = 0
+var door_design_index: int = 0
+var door_type_index: int = 0
 
 
 func _ready() -> void:
@@ -35,6 +39,8 @@ func _ready() -> void:
 	_set_rooms_per_floor(rooms_per_floor)
 	_set_navigation_count_labels()
 	_update_floor_design_selection()
+	_update_door_design_selection()
+	_update_door_type_selection()
 	_update_navigation_availability()
 
 
@@ -66,7 +72,7 @@ func _on_previous_section_pressed() -> void:
 
 
 func _on_next_section_pressed() -> void:
-	current_section_index = mini(7, current_section_index + 1)
+	current_section_index = mini(8, current_section_index + 1)
 	_update_section_display()
 	next_section_requested.emit()
 
@@ -109,6 +115,7 @@ func _update_section_display() -> void:
 	var navigation_host: Control = get_node(controls_region + "/" + "NavigationContent")
 	var rooms_host: Control = get_node(controls_region + "/" + "RoomsPerFloorContent")
 	var floor_design_host: Control = get_node(controls_region + "/" + "FloorDesignContent")
+	var doors_host: Control = get_node(controls_region + "/" + "DoorsContent")
 	var heading: Label = get_node(controls_region + "/" + "BuildingSectionHeaderRow/BuildingSectionHeading")
 	var counter: Label = get_node(controls_region + "/" + "BuildingSectionHeaderRow/BuildingSectionCounter")
 
@@ -120,8 +127,9 @@ func _update_section_display() -> void:
 	navigation_host.visible = current_section_index == 5
 	rooms_host.visible = current_section_index == 6
 	floor_design_host.visible = current_section_index == 7
-	heading.text = ["BUILDING SHAPE", "NUMBER OF FLOORS", "BODY TYPE", "BUILDING WIDTH", "BUILDING DEPTH", "NAVIGATION", "ROOMS PER FLOOR", "FLOOR DESIGN"][current_section_index]
-	counter.text = ["01", "02", "03", "04", "05", "06", "07", "08"][current_section_index]
+	doors_host.visible = current_section_index == 8
+	heading.text = ["BUILDING SHAPE", "NUMBER OF FLOORS", "BODY TYPE", "BUILDING WIDTH", "BUILDING DEPTH", "NAVIGATION", "ROOMS PER FLOOR", "FLOOR DESIGN", "DOORS"][current_section_index]
+	counter.text = ["01", "02", "03", "04", "05", "06", "07", "08", "09"][current_section_index]
 
 
 func _on_previous_floor_pressed() -> void:
@@ -219,6 +227,34 @@ func _on_next_floor_design_pressed() -> void:
 
 func _update_floor_design_selection() -> void:
 	$ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/FloorDesignContent/FloorDesignSelector/FloorDesignHeading.text = FLOOR_DESIGNS[floor_design_index]
+
+
+func _on_previous_door_design_pressed() -> void:
+	door_design_index = posmod(door_design_index - 1, DOOR_DESIGNS.size())
+	_update_door_design_selection()
+
+
+func _on_next_door_design_pressed() -> void:
+	door_design_index = posmod(door_design_index + 1, DOOR_DESIGNS.size())
+	_update_door_design_selection()
+
+
+func _update_door_design_selection() -> void:
+	$ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/DoorsContent/DoorsLayout/DoorDesignSelector/DoorDesignSwitchRow/DoorDesignValue.text = DOOR_DESIGNS[door_design_index]
+
+
+func _on_previous_door_type_pressed() -> void:
+	door_type_index = posmod(door_type_index - 1, DOOR_TYPES.size())
+	_update_door_type_selection()
+
+
+func _on_next_door_type_pressed() -> void:
+	door_type_index = posmod(door_type_index + 1, DOOR_TYPES.size())
+	_update_door_type_selection()
+
+
+func _update_door_type_selection() -> void:
+	$ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/DoorsContent/DoorsLayout/DoorTypeSelector/DoorTypeSwitchRow/DoorTypeValue.text = DOOR_TYPES[door_type_index]
 
 
 func _on_previous_stairs_pressed() -> void:
