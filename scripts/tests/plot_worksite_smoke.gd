@@ -559,6 +559,9 @@ func _check_isolated_fence_preview(preview_renderer: Control, component_name: St
 		if fence_batch.name.ends_with("BoardsFar"):
 			_fail("Fence preview must hide the distant LOD batch so it does not overlap the detailed near geometry.")
 			return false
+		if component_name in ["Wood", "Metal"] and fence_batch.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_ON:
+			_fail("Wood and Metal preview fence batches must cast preview-only shadows for a clean sculpted finish.")
+			return false
 		if fence_batch.name == "NorthBoardsNear":
 			near_board_batch_visible = true
 		if fence_batch.name == "ConcretePavement":
@@ -585,6 +588,9 @@ func _check_isolated_fence_preview(preview_renderer: Control, component_name: St
 			continue
 		if component_name != "Bricks" or not [ "NorthWallLeft", "NorthBeltLeft", "NorthCopingLeft" ].has(fence_piece.name):
 			_fail("Fence preview must not show plot or unrelated geometry beside the selected fence component.")
+			return false
+		if fence_piece.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_ON:
+			_fail("Brick preview wall, belt and coping must cast preview-only shadows for clear sculpted edges.")
 			return false
 		var brick_box := fence_piece.mesh as BoxMesh
 		if brick_box == null or brick_box.size.x > 7.65:
