@@ -222,7 +222,7 @@ func _build_floor_plans(width_metres: float, depth_metres: float, selected_shape
 		var corridor_template := floor_root.get_node("CorridorSurfaceTemplate") as MeshInstance3D
 		var corridor_index := 0
 		for corridor_value in room_plan.get("corridors", []):
-			var corridor := corridor_value as Rect2
+			var corridor: Rect2 = corridor_value
 			var corridor_surface := corridor_template.duplicate() as MeshInstance3D
 			corridor_surface.name = "CorridorSurface_%02d" % corridor_index
 			corridor_surface.visible = true
@@ -251,7 +251,7 @@ func _build_room_partitions(
 	var half_width := interior_width * 0.5
 	var half_depth := interior_depth * 0.5
 	for room_value in room_rectangles:
-		var room := room_value as Rect2
+		var room: Rect2 = room_value
 		var edges: Array[Dictionary] = [
 			{"horizontal": true, "boundary": room.position.y, "start": room.position.x, "end": room.end.x},
 			{"horizontal": true, "boundary": room.end.y, "start": room.position.x, "end": room.end.x},
