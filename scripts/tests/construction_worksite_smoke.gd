@@ -680,6 +680,7 @@ func _run_test() -> void:
 	if building_color_mode_value.text != "GRADIENT" or not gradient_color_panel.visible or not primary_color_panel.visible:
 		_fail("Gradient mode must reveal exactly two color boxes while keeping the first box above the second.")
 		return
+	await process_frame
 	if gradient_color_panel.get_index() <= primary_color_panel.get_index() or gradient_color_picker.get_script().resource_path != "res://scripts/world/building_worksite_color_box_picker.gd":
 		_fail("Gradient Color 2 must use the same custom full color-box picker directly below Color 1.")
 		return
