@@ -269,7 +269,9 @@ func _set_rooms_per_floor(value: int, update_slider: bool = true) -> void:
 	var capacity_label := get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/RoomsPerFloorContent/RoomsPerFloorLayout/RoomsCapacityValue") as Label
 	if is_instance_valid(capacity_label):
 		var layout_settings := get_internal_layout_settings()
-		var circulation_label := "No corridor" if str(layout_settings["layout_type"]) == "NO CORRIDOR" else "Corridor: 1.2 m"
+		var circulation_label := "No corridor"
+		if str(layout_settings["layout_type"]) != "NO CORRIDOR":
+			circulation_label = "Corridor: %.2f m" % ROOM_LAYOUT_CALCULATOR.CORRIDOR_WIDTH
 		capacity_label.text = "Maximum supported: %d rooms · Minimum clear room: 2.5 × 2.5 m · %s" % [maximum_rooms_per_floor, circulation_label]
 
 
@@ -549,7 +551,7 @@ func get_building_configuration() -> Dictionary:
 		"minimum_room_width_metres": 2.5,
 		"minimum_room_depth_metres": 2.5,
 		"internal_layout": layout_settings,
-		"corridor_width_metres": 1.2 if str(layout_settings["layout_type"]) != "NO CORRIDOR" else 0.0
+		"corridor_width_metres": ROOM_LAYOUT_CALCULATOR.CORRIDOR_WIDTH if str(layout_settings["layout_type"]) != "NO CORRIDOR" else 0.0
 	}
 
 
