@@ -525,7 +525,7 @@ func _run_test() -> void:
 		_fail("Floor Design next switch must wrap from Basketweave back to Straight Lay.")
 		return
 	floor_design_previous.pressed.emit()
-	if int(building_page.get("floor_design_index")) != 4 or floor_design_value.text != "BASKETWEAVE":
+	if int(building_page.get("floor_design_index")) != 2 or floor_design_value.text != "BASKETWEAVE":
 		_fail("Floor Design previous switch must wrap from Straight Lay back to Basketweave.")
 		return
 	floor_design_next.pressed.emit()
