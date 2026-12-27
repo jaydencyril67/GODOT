@@ -63,6 +63,14 @@ RULES: dict[str, tuple[str, ...]] = {
     "construction-worksite-layout-smoke": (
         "scenes/construction_worksite.tscn",
         "scripts/construction_worksite.gd",
+        "scenes/building_worksite.tscn",
+        "scripts/world/building_worksite.gd",
+        "scripts/world/building_room_layout.gd",
+        "scripts/world/building_construction_engine.gd",
+        "scripts/world/building_shell_stage_1.gd",
+        "scenes/world/building_shell_stage_1.tscn",
+        "scripts/world/world.gd",
+        "scripts/digitalworld_game.gd",
         "scripts/tests/construction_worksite_smoke.gd",
     ),
     "plot-worksite-layout-smoke": (
