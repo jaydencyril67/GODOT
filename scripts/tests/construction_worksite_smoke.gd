@@ -272,13 +272,16 @@ func _run_test() -> void:
 	if not building_previous.get_script() is Script or not building_next.get_script() is Script or building_previous.get("points_right") != false or building_next.get("points_right") != true:
 		_fail("Building Worksite footer buttons must use the shared circular glass-arrow design with correct left/right directions.")
 		return
+	var default_room_capacity := ROOM_LAYOUT_CALCULATOR.calculate_max_rooms(5.0, 5.0, "CORRIDOR", "STRAIGHT", "SQUARED")
+	var expected_initial_rooms: int = 0 if default_room_capacity <= 0 else 1
+	var expected_rooms_slider_min: float = 0.0 if default_room_capacity <= 0 else 1.0
 	var navigation_color_checks := {
 		"navigation_host_missing": navigation_host == null,
 		"navigation_host_visible": navigation_host != null and navigation_host.visible,
 		"rooms_host_missing": rooms_host == null,
 		"rooms_host_visible": rooms_host != null and rooms_host.visible,
 		"rooms_slider_missing": rooms_slider == null,
-		"rooms_value_missing_or_wrong": rooms_value == null or rooms_value.text != "1",
+		"rooms_value_missing_or_wrong": rooms_value == null or rooms_value.text != str(expected_initial_rooms),
 		"rooms_previous_missing": rooms_previous == null,
 		"rooms_next_missing": rooms_next == null,
 		"floor_design_host_missing": floor_design_host == null,
@@ -362,9 +365,15 @@ func _run_test() -> void:
 	if floor_track.get_theme_stylebox("panel") == null or floor_fill.get_theme_stylebox("panel") == null or floor_thumb.get_theme_stylebox("panel") == null or floor_track.get_theme_stylebox("panel") != width_track.get_theme_stylebox("panel") or floor_fill.get_theme_stylebox("panel") != width_fill.get_theme_stylebox("panel") or floor_thumb.get_theme_stylebox("panel") != width_thumb.get_theme_stylebox("panel") or floor_track.get_theme_stylebox("panel") != depth_track.get_theme_stylebox("panel") or floor_fill.get_theme_stylebox("panel") != depth_fill.get_theme_stylebox("panel") or floor_thumb.get_theme_stylebox("panel") != depth_thumb.get_theme_stylebox("panel") or floor_track.get_theme_stylebox("panel") != rooms_track.get_theme_stylebox("panel") or floor_fill.get_theme_stylebox("panel") != rooms_fill.get_theme_stylebox("panel") or floor_thumb.get_theme_stylebox("panel") != rooms_thumb.get_theme_stylebox("panel"):
 		_fail("Every Building Worksite slider must share the same authored button-matched metal and gold styling.")
 		return
-	var default_room_capacity := ROOM_LAYOUT_CALCULATOR.calculate_max_rooms(5.0, 5.0, "CORRIDOR", "STRAIGHT", "SQUARED")
-	if rooms_slider.min_value != 1.0 or rooms_slider.max_value != float(default_room_capacity) or rooms_slider.step != 1.0 or rooms_slider.value != 1.0 or rooms_slider.horizontal:
-		_fail("Rooms per Floor must calculate its initial slider range from the 5 m x 5 m Straight Corridor footprint.")
+	if rooms_slider.min_value != expected_rooms_slider_min or rooms_slider.max_value != float(default_room_capacity) or rooms_slider.step != 1.0 or rooms_slider.value != float(expected_initial_rooms) or rooms_slider.horizontal:
+		_fail("Rooms per Floor must match the calculated capacity for the 5 m x 5 m Straight Corridor footprint, including zero when no room can fit.")
+		return
+	if default_room_capacity <= 0 and (not rooms_previous.disabled or not rooms_next.disabled):
+		_fail("Rooms per Floor step controls must be disabled when the selected building footprint cannot fit a valid room.")
+		return
+	var rooms_capacity_value := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/RoomsPerFloorContent/RoomsPerFloorLayout/RoomsCapacityValue") as Label
+	if rooms_capacity_value == null or not rooms_capacity_value.text.contains("Maximum supported: " + str(default_room_capacity) + " room"):
+		_fail("Rooms per Floor must display the capacity calculated for the selected width, depth and layout.")
 		return
 	var circular_corridor_plan: Dictionary = ROOM_LAYOUT_CALCULATOR.build_plan(20.0, 15.0, "CORRIDOR", "STRAIGHT", 1, "CIRCULAR")
 	var circular_corridor_radii := Vector2(9.76, 7.26)
