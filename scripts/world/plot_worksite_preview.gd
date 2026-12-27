@@ -21,7 +21,7 @@ const FLOOR_MATERIALS: Dictionary = {
 }
 const WORLD_PLOT_SURFACE_SCENE := "res://scenes/world/world_plot_surface.tscn"
 const FENCE_GATE_PREVIEW_FRAME_WIDTH := 8.9
-const FLOOR_PREVIEW_FRAME_WIDTH := 88.0
+const FLOOR_PREVIEW_FRAME_WIDTH := 108.0
 
 # The preview uses one representative north-side panel, framed to the same
 # opening width and presentation footprint as the gate previews.
@@ -111,6 +111,7 @@ func show_component_preview(section_name: String, component_name: String, floor_
 	set_meta("preview_fence_isolated", safe_section == "FENCE" and _model_root.get_child_count() == 1)
 	set_meta("preview_fence_side", FENCE_PREVIEW_SIDE if safe_section == "FENCE" else "")
 	set_meta("preview_fence_segment_length", FENCE_PREVIEW_LENGTH if safe_section == "FENCE" else 0.0)
+	set_meta("preview_fence_far_lod_hidden", safe_section == "FENCE" and not _has_visible_far_fence_lod())
 	set_meta("preview_fence_ground_visible", _ground_gate_pad.visible if safe_section == "FENCE" else false)
 	set_meta("preview_presentation_style", "gate_component" if safe_section in ["FENCE", "GATE"] else "full_plot")
 	var required_material_path := str(FLOOR_MATERIALS.get(safe_floor, ""))
@@ -152,7 +153,7 @@ func _apply_floor_material(floor_surface_name: String) -> void:
 		_show_preview_error("Ground material unavailable")
 		return
 	_ground_full_plot_surface.material_override = floor_material
-	_ground_gate_pad.material_override = floor_material
+	# Fence and gate previews keep their dedicated neutral display pad material.
 	_loaded_floor_material_path = material_path
 
 
@@ -187,7 +188,11 @@ func _prepare_fence_preview(fence_root: Node3D, fence_type: String) -> void:
 	for node in _get_descendants(fence_root):
 		if node is MultiMeshInstance3D:
 			var side_instance := node as MultiMeshInstance3D
-			if side_instance.name.begins_with(FENCE_PREVIEW_SIDE):
+			if side_instance.name.ends_with("BoardsFar"):
+				# The detached preview has no live-world LOD controller. Keep only
+				# the detailed near batch so both LODs do not overlap and muddy the mesh.
+				side_instance.visible = false
+			elif side_instance.name.begins_with(FENCE_PREVIEW_SIDE):
 				_trim_fence_multimesh(side_instance)
 			elif fence_type == "Glass" and side_instance.name == "ConcretePavement":
 				_trim_glass_pavement_preview(side_instance)
@@ -209,6 +214,11 @@ func _prepare_fence_preview(fence_root: Node3D, fence_type: String) -> void:
 	fence_root.position += Vector3(-FENCE_PREVIEW_CENTER, 0.0, FENCE_PREVIEW_NORTH_Z)
 
 
+func _has_visible_far_fence_lod() -> bool:
+	for node in _get_descendants(_model_root):
+		if node is MultiMeshInstance3D and node.name.ends_with("BoardsFar") and node.visible:
+			return true
+	return false
 
 
 func _get_descendants(root: Node) -> Array[Node]:
