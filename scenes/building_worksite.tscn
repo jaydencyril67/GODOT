@@ -133,7 +133,7 @@ metadata/standard_worksite_shell = true
 metadata/worksite_domain = "building"
 metadata/worksite_layout = "phone_creation_split_preview_controls"
 metadata/scene_authored = true
-metadata/worksite_stage = "building_shape_floor_body_type_width_depth_navigation_rooms_floor_design_doors_balcony_building_color_internal_layout"
+metadata/worksite_stage = "building_shape_floor_body_type_width_depth_navigation_rooms_floor_design_doors_balcony_building_color_internal_layout_approval"
 
 [node name="DarkBackground" type="ColorRect" parent="BuildingWorksite"]
 layout_mode = 1
