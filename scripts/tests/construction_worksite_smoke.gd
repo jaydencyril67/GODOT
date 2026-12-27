@@ -756,6 +756,14 @@ func _run_test() -> void:
 	if layout_type_value.text != "CORRIDOR" or not corridor_layout_selector.visible:
 		_fail("Internal Layout next must wrap from Mixed back to Corridor and restore its secondary selector.")
 		return
+	building_next.pressed.emit()
+	if section_heading.text != "INTERNAL LAYOUT" or int(building_page.get("current_section_index")) != 11:
+		_fail("Building Worksite navigation must stop at Internal Layout as section 12.")
+		return
+	building_previous.pressed.emit()
+	if section_heading.text != "BUILDING COLOR" or not building_color_host.visible or internal_layout_host.visible:
+		_fail("Bottom-left navigation must return from Internal Layout to Building Color.")
+		return
 	building_previous.pressed.emit()
 	if section_heading.text != "BALCONY" or not balcony_host.visible or building_color_host.visible:
 		_fail("Bottom-left navigation must return from Building Color to Balcony.")
