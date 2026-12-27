@@ -6,6 +6,9 @@ const WALL_THICKNESS_METRES := 0.24
 const PARTITION_THICKNESS_METRES := 0.12
 const DOOR_WIDTH_METRES := 0.9
 const DOOR_HEIGHT_METRES := 2.1
+const WINDOW_OPENING_WIDTH_METRES := 1.0
+const WINDOW_OPENING_HEIGHT_METRES := 1.0
+const WINDOW_SILL_HEIGHT_METRES := 1.0
 const BUILDING_SHAPES: Array[String] = ["SQUARED", "CIRCULAR"]
 const CIRCULAR_WALL_SEGMENT_COUNT := 64
 const CIRCULAR_ENTRANCE_FIRST_SEGMENT := 14
@@ -65,9 +68,9 @@ func configure_dimensions(
 		push_warning("[BuildingShell] The approved room plan contains no valid rooms.")
 		return false
 
-	_build_ground_floor_entrance(width_metres, depth_metres, selected_shape)
+	_build_ground_floor_entrance(width_metres, depth_metres, selected_shape, room_plan)
 	for floor_index in range(1, clampi(floor_count, 1, 30)):
-		_build_upper_storey_exterior(width_metres, depth_metres, selected_shape, float(floor_index) * WALL_HEIGHT_METRES)
+		_build_upper_storey_exterior(width_metres, depth_metres, selected_shape, float(floor_index) * WALL_HEIGHT_METRES, room_plan)
 	_build_floor_plans(width_metres, depth_metres, selected_shape, room_plan, clampi(floor_count, 1, 30))
 
 	set_meta("building_width_metres", width_metres)
@@ -96,7 +99,11 @@ func _clear_generated_geometry() -> void:
 		for child in container.get_children():
 			container.remove_child(child)
 			child.free()
-	_south_wall.visible = true
+	for wall in _squared_walls.get_children():
+		wall.visible = true
+		var wall_collision := wall.get_node_or_null("WallCollisionBody/WallCollisionShape") as CollisionShape3D
+		if wall_collision != null:
+			wall_collision.disabled = false
 	_circular_wall_segments.visible = false
 	for segment in _circular_wall_segments.get_children():
 		segment.visible = true
@@ -149,14 +156,9 @@ func _configure_circular_wall_segments(width_metres: float, depth_metres: float)
 	return true
 
 
-func _build_ground_floor_entrance(width_metres: float, depth_metres: float, selected_shape: String) -> void:
+func _build_ground_floor_entrance(width_metres: float, depth_metres: float, selected_shape: String, room_plan: Dictionary) -> void:
 	if selected_shape == "SQUARED":
-		_south_wall.visible = false
-		var collision := _south_wall.get_node_or_null("WallCollisionBody/WallCollisionShape") as CollisionShape3D
-		if collision != null:
-			collision.set_deferred("disabled", true)
-		var z := depth_metres * 0.5 - WALL_THICKNESS_METRES * 0.5
-		_add_wall_with_doorway(_generated_exterior_details, Vector2(-width_metres * 0.5, z), Vector2(width_metres * 0.5, z), 0.0, DOOR_WIDTH_METRES, WALL_THICKNESS_METRES)
+		_build_squared_exterior_storey(_squared_walls, width_metres, depth_metres, 0.0, room_plan, true)
 	else:
 		for segment_index in range(CIRCULAR_ENTRANCE_FIRST_SEGMENT, CIRCULAR_ENTRANCE_LAST_SEGMENT + 1):
 			var entrance_segment := _circular_wall_segments.get_child(segment_index) as Node3D
@@ -173,7 +175,7 @@ func _build_ground_floor_entrance(width_metres: float, depth_metres: float, sele
 		_add_wall_with_doorway(_generated_exterior_details, start_point, end_point, 0.0, DOOR_WIDTH_METRES, WALL_THICKNESS_METRES)
 
 
-func _build_upper_storey_exterior(width_metres: float, depth_metres: float, selected_shape: String, floor_y: float) -> void:
+func _build_upper_storey_exterior(width_metres: float, depth_metres: float, selected_shape: String, floor_y: float, room_plan: Dictionary) -> void:
 	var source: Node3D = _squared_walls if selected_shape == "SQUARED" else _circular_wall_segments
 	var upper_walls := source.duplicate() as Node3D
 	upper_walls.name = "ExteriorWalls_Storey_%02d" % int(round(floor_y / WALL_HEIGHT_METRES) + 1)
@@ -182,14 +184,7 @@ func _build_upper_storey_exterior(width_metres: float, depth_metres: float, sele
 	_generated_exterior_walls.add_child(upper_walls)
 
 	if selected_shape == "SQUARED":
-		var south := upper_walls.get_node_or_null("SouthWall") as Node3D
-		if south != null:
-			south.visible = false
-			var collision := south.get_node_or_null("WallCollisionBody/WallCollisionShape") as CollisionShape3D
-			if collision != null:
-				collision.disabled = true
-		var z := depth_metres * 0.5 - WALL_THICKNESS_METRES * 0.5
-		_add_wall_with_doorway(_generated_exterior_details, Vector2(-width_metres * 0.5, z), Vector2(width_metres * 0.5, z), floor_y, DOOR_WIDTH_METRES, WALL_THICKNESS_METRES)
+		_build_squared_exterior_storey(upper_walls, width_metres, depth_metres, floor_y, room_plan, true)
 	else:
 		for segment_index in range(CIRCULAR_ENTRANCE_FIRST_SEGMENT, CIRCULAR_ENTRANCE_LAST_SEGMENT + 1):
 			var entrance_segment := upper_walls.get_child(segment_index) as Node3D
@@ -276,14 +271,13 @@ func _build_room_partitions(
 	var half_width := interior_width * 0.5
 	var half_depth := interior_depth * 0.5
 	var normalized_layout := layout_type.strip_edges().to_upper()
-	var room_edges: Array[Dictionary] = []
-
-	for room_index in range(room_rectangles.size()):
-		var room: Rect2 = room_rectangles[room_index]
-		room_edges.append({"room": room_index, "horizontal": true, "boundary": room.position.y, "start": room.position.x, "end": room.end.x})
-		room_edges.append({"room": room_index, "horizontal": true, "boundary": room.end.y, "start": room.position.x, "end": room.end.x})
-		room_edges.append({"room": room_index, "horizontal": false, "boundary": room.position.x, "start": room.position.y, "end": room.end.y})
-		room_edges.append({"room": room_index, "horizontal": false, "boundary": room.end.x, "start": room.position.y, "end": room.end.y})
+	var room_edges: Array[Dictionary] = _build_room_edges(room_rectangles)
+	var selected_window_edges: Dictionary = _select_room_window_edges(room_edges, half_width, half_depth)
+	var room_window_counts: Array[int] = []
+	for _room_index in range(room_rectangles.size()):
+		room_window_counts.append(1)
+	parent.set_meta("window_opening_count", room_window_counts.size())
+	parent.set_meta("room_window_openings_per_room", room_window_counts)
 
 	# Corridor rooms remain separated. No Corridor and Mixed let rooms
 	# communicate directly through their own door openings.
@@ -307,10 +301,12 @@ func _build_room_partitions(
 			var horizontal := bool(first_edge["horizontal"])
 			var point_a := Vector2(overlap_start, middle_boundary) if horizontal else Vector2(middle_boundary, overlap_start)
 			var point_b := Vector2(overlap_end, middle_boundary) if horizontal else Vector2(middle_boundary, overlap_end)
-			if normalized_layout == "CORRIDOR":
-				_add_full_wall(parent, point_a, point_b, floor_y, PARTITION_THICKNESS_METRES)
+			var has_window := selected_window_edges.has(first_index) or selected_window_edges.has(second_index)
+			var has_doorway := normalized_layout != "CORRIDOR"
+			if has_window or has_doorway:
+				_add_partition_wall_openings(parent, point_a, point_b, floor_y, PARTITION_THICKNESS_METRES, has_doorway, has_window)
 			else:
-				_add_wall_with_doorway(parent, point_a, point_b, floor_y, DOOR_WIDTH_METRES, PARTITION_THICKNESS_METRES)
+				_add_full_wall(parent, point_a, point_b, floor_y, PARTITION_THICKNESS_METRES)
 			paired_edges[first_index] = true
 			paired_edges[second_index] = true
 
@@ -353,10 +349,254 @@ func _build_room_partitions(
 		var edge_end := float(edge["end"])
 		var point_a := Vector2(edge_start, boundary) if horizontal else Vector2(boundary, edge_start)
 		var point_b := Vector2(edge_end, boundary) if horizontal else Vector2(boundary, edge_end)
-		if edge_index == south_entry_edge_index or _edge_touches_corridor(edge, corridor_rectangles):
-			_add_wall_with_doorway(parent, point_a, point_b, floor_y, DOOR_WIDTH_METRES, PARTITION_THICKNESS_METRES)
+		var has_window := selected_window_edges.has(edge_index)
+		var has_doorway := edge_index == south_entry_edge_index or _edge_touches_corridor(edge, corridor_rectangles)
+		if has_window or has_doorway:
+			_add_partition_wall_openings(parent, point_a, point_b, floor_y, PARTITION_THICKNESS_METRES, has_doorway, has_window)
 		else:
 			_add_full_wall(parent, point_a, point_b, floor_y, PARTITION_THICKNESS_METRES)
+
+
+
+
+func _build_room_edges(room_rectangles: Array) -> Array[Dictionary]:
+	var room_edges: Array[Dictionary] = []
+	for room_index in range(room_rectangles.size()):
+		var room: Rect2 = room_rectangles[room_index]
+		room_edges.append({"room": room_index, "horizontal": true, "boundary": room.position.y, "start": room.position.x, "end": room.end.x})
+		room_edges.append({"room": room_index, "horizontal": true, "boundary": room.end.y, "start": room.position.x, "end": room.end.x})
+		room_edges.append({"room": room_index, "horizontal": false, "boundary": room.position.x, "start": room.position.y, "end": room.end.y})
+		room_edges.append({"room": room_index, "horizontal": false, "boundary": room.end.x, "start": room.position.y, "end": room.end.y})
+	return room_edges
+
+
+func _select_room_window_edges(room_edges: Array[Dictionary], half_width: float, half_depth: float) -> Dictionary:
+	var best_edge_by_room: Dictionary = {}
+	var best_score_by_room: Dictionary = {}
+	for edge_index in range(room_edges.size()):
+		var edge: Dictionary = room_edges[edge_index]
+		var room_index := int(edge["room"])
+		var edge_length := float(edge["end"]) - float(edge["start"])
+		var exterior_side := _exterior_side_for_edge(edge, half_width, half_depth)
+		var score := 100.0 if exterior_side.is_empty() else (200.0 if exterior_side != "SOUTH" else 10.0)
+		score += edge_length * 0.01
+		if not best_edge_by_room.has(room_index) or score > float(best_score_by_room[room_index]):
+			best_edge_by_room[room_index] = edge_index
+			best_score_by_room[room_index] = score
+	var selected: Dictionary = {}
+	for room_index in best_edge_by_room:
+		selected[int(best_edge_by_room[room_index])] = true
+	return selected
+
+
+func _exterior_side_for_edge(edge: Dictionary, half_width: float, half_depth: float) -> String:
+	var boundary := float(edge["boundary"])
+	if bool(edge["horizontal"]):
+		if absf(boundary + half_depth) <= 0.03:
+			return "NORTH"
+		if absf(boundary - half_depth) <= 0.03:
+			return "SOUTH"
+	else:
+		if absf(boundary + half_width) <= 0.03:
+			return "WEST"
+		if absf(boundary - half_width) <= 0.03:
+			return "EAST"
+	return ""
+
+
+func _exterior_window_openings(
+	room_rectangles: Array,
+	interior_width: float,
+	interior_depth: float,
+	building_width: float,
+	building_depth: float,
+	side: String
+) -> Array[Dictionary]:
+	var room_edges := _build_room_edges(room_rectangles)
+	var selected_edges := _select_room_window_edges(room_edges, interior_width * 0.5, interior_depth * 0.5)
+	var openings: Array[Dictionary] = []
+	for edge_index in selected_edges:
+		var edge: Dictionary = room_edges[int(edge_index)]
+		if _exterior_side_for_edge(edge, interior_width * 0.5, interior_depth * 0.5) != side:
+			continue
+		var edge_centre := (float(edge["start"]) + float(edge["end"])) * 0.5
+		var edge_length := float(edge["end"]) - float(edge["start"])
+		var offset := edge_centre + building_width * 0.5 if side == "NORTH" or side == "SOUTH" else edge_centre + building_depth * 0.5 - WALL_THICKNESS_METRES
+		var opening_width := minf(WINDOW_OPENING_WIDTH_METRES, edge_length * 0.36)
+		if opening_width < 0.2:
+			continue
+		openings.append({
+			"offset": offset,
+			"width": opening_width,
+			"bottom": WINDOW_SILL_HEIGHT_METRES,
+			"height": WINDOW_OPENING_HEIGHT_METRES
+		})
+	return openings
+
+
+func _build_squared_exterior_storey(
+	source_walls: Node3D,
+	width_metres: float,
+	depth_metres: float,
+	floor_y: float,
+	room_plan: Dictionary,
+	include_entry_door: bool
+) -> void:
+	var interior_width := width_metres - WALL_THICKNESS_METRES * 2.0
+	var interior_depth := depth_metres - WALL_THICKNESS_METRES * 2.0
+	var side_names := ["NORTH", "SOUTH", "EAST", "WEST"]
+	for side in side_names:
+		var wall_node_name := str(side).capitalize() + "Wall"
+		var source_wall := source_walls.get_node_or_null(wall_node_name) as Node3D
+		if source_wall == null:
+			continue
+		var start_point := Vector2.ZERO
+		var end_point := Vector2.ZERO
+		match side:
+			"NORTH":
+				var z := -(depth_metres * 0.5 - WALL_THICKNESS_METRES * 0.5)
+				start_point = Vector2(-width_metres * 0.5, z)
+				end_point = Vector2(width_metres * 0.5, z)
+			"SOUTH":
+				var z := depth_metres * 0.5 - WALL_THICKNESS_METRES * 0.5
+				start_point = Vector2(-width_metres * 0.5, z)
+				end_point = Vector2(width_metres * 0.5, z)
+			"EAST":
+				var x := width_metres * 0.5 - WALL_THICKNESS_METRES * 0.5
+				start_point = Vector2(x, -depth_metres * 0.5 + WALL_THICKNESS_METRES)
+				end_point = Vector2(x, depth_metres * 0.5 - WALL_THICKNESS_METRES)
+			"WEST":
+				var x := -(width_metres * 0.5 - WALL_THICKNESS_METRES * 0.5)
+				start_point = Vector2(x, -depth_metres * 0.5 + WALL_THICKNESS_METRES)
+				end_point = Vector2(x, depth_metres * 0.5 - WALL_THICKNESS_METRES)
+		var window_openings := _exterior_window_openings(
+			room_plan.get("rooms", []),
+			interior_width,
+			interior_depth,
+			width_metres,
+			depth_metres,
+			str(side)
+		)
+		var needs_entry_door := include_entry_door and side == "SOUTH"
+		if window_openings.is_empty() and not needs_entry_door:
+			continue
+		source_wall.visible = false
+		var source_collision := source_wall.get_node_or_null("WallCollisionBody/WallCollisionShape") as CollisionShape3D
+		if source_collision != null:
+			source_collision.disabled = true
+		var openings := window_openings.duplicate()
+		if needs_entry_door:
+			openings.append({
+				"offset": start_point.distance_to(end_point) * 0.5,
+				"width": DOOR_WIDTH_METRES,
+				"bottom": 0.0,
+				"height": DOOR_HEIGHT_METRES
+			})
+		_add_wall_with_openings(_generated_exterior_details, start_point, end_point, floor_y, WALL_THICKNESS_METRES, openings)
+
+
+func _add_partition_wall_openings(
+	parent: Node3D,
+	start_point: Vector2,
+	end_point: Vector2,
+	floor_y: float,
+	thickness: float,
+	include_doorway: bool,
+	include_window: bool
+) -> void:
+	var total_length := start_point.distance_to(end_point)
+	if total_length <= 0.08:
+		return
+	var openings: Array[Dictionary] = []
+	if include_doorway:
+		var door_width := minf(DOOR_WIDTH_METRES, total_length * 0.36)
+		var door_offset := total_length * (0.70 if include_window else 0.5)
+		openings.append({
+			"offset": door_offset,
+			"width": door_width,
+			"bottom": 0.0,
+			"height": DOOR_HEIGHT_METRES
+		})
+	if include_window:
+		var window_width := minf(WINDOW_OPENING_WIDTH_METRES, total_length * 0.36)
+		var window_offset := total_length * (0.28 if include_doorway else 0.5)
+		openings.append({
+			"offset": window_offset,
+			"width": window_width,
+			"bottom": WINDOW_SILL_HEIGHT_METRES,
+			"height": WINDOW_OPENING_HEIGHT_METRES
+		})
+	_add_wall_with_openings(parent, start_point, end_point, floor_y, thickness, openings)
+
+
+func _add_wall_with_openings(
+	parent: Node3D,
+	start_point: Vector2,
+	end_point: Vector2,
+	floor_y: float,
+	thickness: float,
+	openings: Array[Dictionary]
+) -> void:
+	var total_length := start_point.distance_to(end_point)
+	if total_length <= 0.08:
+		return
+	var direction := (end_point - start_point).normalized()
+	var valid_openings: Array[Dictionary] = []
+	var breakpoints: Array[float] = [0.0, total_length]
+	for opening in openings:
+		var opening_width := minf(float(opening.get("width", 0.0)), total_length)
+		var opening_centre := clampf(float(opening.get("offset", total_length * 0.5)), 0.0, total_length)
+		var opening_start := clampf(opening_centre - opening_width * 0.5, 0.0, total_length)
+		var opening_end := clampf(opening_centre + opening_width * 0.5, 0.0, total_length)
+		var opening_bottom := clampf(float(opening.get("bottom", 0.0)), 0.0, WALL_HEIGHT_METRES)
+		var opening_top := clampf(opening_bottom + float(opening.get("height", 0.0)), 0.0, WALL_HEIGHT_METRES)
+		if opening_end - opening_start < 0.12 or opening_top - opening_bottom < 0.12:
+			continue
+		valid_openings.append({
+			"start": opening_start,
+			"end": opening_end,
+			"bottom": opening_bottom,
+			"top": opening_top
+		})
+		breakpoints.append(opening_start)
+		breakpoints.append(opening_end)
+	breakpoints.sort()
+	var unique_breakpoints: Array[float] = []
+	for breakpoint in breakpoints:
+		if unique_breakpoints.is_empty() or absf(breakpoint - unique_breakpoints.back()) > 0.001:
+			unique_breakpoints.append(breakpoint)
+	for breakpoint_index in range(unique_breakpoints.size() - 1):
+		var slice_start := unique_breakpoints[breakpoint_index]
+		var slice_end := unique_breakpoints[breakpoint_index + 1]
+		if slice_end - slice_start <= 0.05:
+			continue
+		var blocked_heights: Array[Vector2] = []
+		for opening in valid_openings:
+			if float(opening["start"]) <= slice_start + 0.001 and float(opening["end"]) >= slice_end - 0.001:
+				blocked_heights.append(Vector2(float(opening["bottom"]), float(opening["top"])))
+		blocked_heights.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.x < b.x)
+		var solid_start := 0.0
+		for blocked in blocked_heights:
+			var blocked_start := maxf(solid_start, blocked.x)
+			if blocked_start - solid_start > 0.05:
+				_add_wall_piece(
+					parent,
+					start_point + direction * slice_start,
+					start_point + direction * slice_end,
+					floor_y + solid_start,
+					blocked_start - solid_start,
+					thickness
+				)
+			solid_start = maxf(solid_start, blocked.y)
+		if WALL_HEIGHT_METRES - solid_start > 0.05:
+			_add_wall_piece(
+				parent,
+				start_point + direction * slice_start,
+				start_point + direction * slice_end,
+				floor_y + solid_start,
+				WALL_HEIGHT_METRES - solid_start,
+				thickness
+			)
 
 
 func _edge_touches_corridor(edge: Dictionary, corridor_rectangles: Array) -> bool:
@@ -403,18 +643,13 @@ func _add_wall_with_doorway(
 	var total_length := start_point.distance_to(end_point)
 	if total_length <= 0.08:
 		return
-	var gap := minf(requested_gap, total_length * 0.42)
-	var side_length := (total_length - gap) * 0.5
-	var direction := (end_point - start_point).normalized()
-	if side_length > 0.06:
-		var left_end := start_point + direction * side_length
-		var right_start := end_point - direction * side_length
-		_add_wall_piece(parent, start_point, left_end, floor_y, WALL_HEIGHT_METRES, thickness)
-		_add_wall_piece(parent, right_start, end_point, floor_y, WALL_HEIGHT_METRES, thickness)
-	if WALL_HEIGHT_METRES - DOOR_HEIGHT_METRES > 0.05:
-		var opening_start := start_point + direction * side_length
-		var opening_end := end_point - direction * side_length
-		_add_wall_piece(parent, opening_start, opening_end, floor_y + DOOR_HEIGHT_METRES, WALL_HEIGHT_METRES - DOOR_HEIGHT_METRES, thickness)
+	var openings: Array[Dictionary] = [{
+		"offset": total_length * 0.5,
+		"width": minf(requested_gap, total_length * 0.42),
+		"bottom": 0.0,
+		"height": DOOR_HEIGHT_METRES
+	}]
+	_add_wall_with_openings(parent, start_point, end_point, floor_y, thickness, openings)
 
 
 func _add_wall_piece(
