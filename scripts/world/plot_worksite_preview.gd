@@ -20,6 +20,8 @@ const FLOOR_MATERIALS: Dictionary = {
 	"INTERLOCK": "res://scenes/world/world_interlock_plot_material.tres"
 }
 const WORLD_PLOT_SURFACE_SCENE := "res://scenes/world/world_plot_surface.tscn"
+const FENCE_GATE_PREVIEW_FRAME_WIDTH := 8.9
+const FLOOR_PREVIEW_FRAME_WIDTH := 80.0
 
 # The preview uses one representative north-side panel, framed to the same
 # opening width and presentation footprint as the gate previews.
@@ -53,6 +55,8 @@ func _ready() -> void:
 	set_meta("preview_uses_world_scene_assets", true)
 	set_meta("preview_ground_scene_path", WORLD_PLOT_SURFACE_SCENE)
 	set_meta("preview_ground_scale_matches_world_plot", true)
+	set_meta("preview_uses_shared_worksite_background", true)
+	set_meta("preview_uses_authored_world_assets", true)
 	show_component_preview("FENCE", "Wood", "GRASS")
 
 
@@ -342,29 +346,33 @@ func _configure_camera(section_name: String) -> void:
 	var preview_size := _viewport_container.size
 	var aspect := 1.0
 	if preview_size.y > 1.0:
-		aspect = maxf(preview_size.x / preview_size.y, 0.20)
+		aspect = clampf(preview_size.x / preview_size.y, 0.24, 1.8)
 	else:
-		aspect = maxf(float(_viewport.size.x) / maxf(float(_viewport.size.y), 1.0), 0.20)
+		aspect = clampf(float(_viewport.size.x) / maxf(float(_viewport.size.y), 1.0), 0.24, 1.8)
 
 	var target := Vector3.ZERO
 	var direction := Vector3(0.72, 0.62, 1.0).normalized()
 	var camera_distance := 75.0
+	var horizontal_frame_width := FENCE_GATE_PREVIEW_FRAME_WIDTH
 	match section_name:
 		"FENCE", "GATE":
-			# Both components use the exact same front three-quarter camera,
-			# distance and orthographic framing for a consistent product preview.
+			# Preserve the actual World component proportions while framing it
+			# tightly enough to read clearly in the narrow left preview column.
 			target = Vector3(0.0, 0.96, 0.0)
 			direction = Vector3(0.14, 0.31, 1.0).normalized()
 			camera_distance = 18.0
-			_camera.size = maxf(7.0, 9.4 / aspect)
+			_camera.size = horizontal_frame_width / aspect
 		"FLOOR":
 			target = Vector3.ZERO
 			direction = Vector3(0.08, 1.0, 0.10).normalized()
 			camera_distance = 165.0
-			_camera.size = maxf(116.0, 88.0 / aspect)
+			horizontal_frame_width = FLOOR_PREVIEW_FRAME_WIDTH
+			_camera.size = horizontal_frame_width / aspect
 
 	_camera.global_position = target + direction * camera_distance
 	_camera.look_at(target, Vector3.UP)
+	set_meta("preview_camera_horizontal_frame_width", horizontal_frame_width)
+	set_meta("preview_camera_aspect", aspect)
 
 
 func _on_preview_resized() -> void:
