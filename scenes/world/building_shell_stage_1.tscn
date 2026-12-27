@@ -1,4 +1,21 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=6 format=3]
+
+[sub_resource type="PlaneMesh" id="BuildingRoomFloorPlane"]
+size = Vector2(1, 1)
+
+[sub_resource type="CylinderMesh" id="BuildingRoomFloorCylinder"]
+top_radius = 0.5
+bottom_radius = 0.5
+height = 0.04
+radial_segments = 64
+
+[sub_resource type="StandardMaterial3D" id="BuildingCorridorFloorMaterial"]
+albedo_color = Color(0.24, 0.26, 0.28, 1)
+roughness = 0.92
+
+[sub_resource type="PlaneMesh" id="BuildingCorridorFloorPlane"]
+material = SubResource("BuildingCorridorFloorMaterial")
+size = Vector2(1, 1)
 
 [ext_resource type="Script" path="res://scripts/world/building_shell_stage_1.gd" id="1_shell_script"]
 [ext_resource type="PackedScene" path="res://scenes/world/building_wall_segment_step_1.tscn" id="2_wall_segment"]
@@ -18,6 +35,37 @@ metadata/geometry_scope = "switchable_squared_or_circular_elliptical_walls_only_
 [node name="EastWall" parent="SquaredWalls" instance=ExtResource("2_wall_segment")]
 
 [node name="WestWall" parent="SquaredWalls" instance=ExtResource("2_wall_segment")]
+
+[node name="GeneratedFloors" type="Node3D" parent="."]
+
+[node name="GeneratedExteriorWalls" type="Node3D" parent="."]
+
+[node name="GeneratedExteriorDetails" type="Node3D" parent="."]
+
+[node name="FloorTemplates" type="Node3D" parent="."]
+
+[node name="FloorTemplate" type="Node3D" parent="FloorTemplates"]
+visible = false
+metadata/template_role = "authored_floor_plan_with_room_partitions_and_corridor_surfaces"
+
+[node name="FloorSurfaceSquare" type="MeshInstance3D" parent="FloorTemplates/FloorTemplate"]
+position = Vector3(0, 0.02, 0)
+mesh = SubResource("BuildingRoomFloorPlane")
+
+[node name="FloorSurfaceCircular" type="MeshInstance3D" parent="FloorTemplates/FloorTemplate"]
+visible = false
+position = Vector3(0, 0.02, 0)
+mesh = SubResource("BuildingRoomFloorCylinder")
+
+[node name="CorridorSurfaceTemplate" type="MeshInstance3D" parent="FloorTemplates/FloorTemplate"]
+visible = false
+position = Vector3(0, 0.045, 0)
+mesh = SubResource("BuildingCorridorFloorPlane")
+metadata/template_role = "authored_tinted_corridor_floor"
+
+[node name="CorridorSurfaces" type="Node3D" parent="FloorTemplates/FloorTemplate"]
+
+[node name="RoomPartitions" type="Node3D" parent="FloorTemplates/FloorTemplate"]
 
 [node name="CircularWallSegments" type="Node3D" parent="."]
 visible = false
