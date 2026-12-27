@@ -447,7 +447,7 @@ func _build_squared_exterior_storey(
 ) -> void:
 	var interior_width := width_metres - WALL_THICKNESS_METRES * 2.0
 	var interior_depth := depth_metres - WALL_THICKNESS_METRES * 2.0
-	var side_names := ["NORTH", "SOUTH", "EAST", "WEST"]
+	var side_names: Array[String] = ["NORTH", "SOUTH", "EAST", "WEST"]
 	for side in side_names:
 		var wall_node_name := str(side).capitalize() + "Wall"
 		var source_wall := source_walls.get_node_or_null(wall_node_name) as Node3D
@@ -480,7 +480,7 @@ func _build_squared_exterior_storey(
 			depth_metres,
 			str(side)
 		)
-		var needs_entry_door := include_entry_door and side == "SOUTH"
+		var needs_entry_door: bool = include_entry_door and side == "SOUTH"
 		if window_openings.is_empty() and not needs_entry_door:
 			continue
 		source_wall.visible = false
