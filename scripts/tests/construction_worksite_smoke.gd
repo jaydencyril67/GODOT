@@ -8,7 +8,70 @@ func _initialize() -> void:
 	call_deferred("_run_test")
 
 func _run_test() -> void:
+	if not await _run_room_window_geometry_test():
+		return
 	var packed_scene := load(SCENE_PATH) as PackedScene
+
+
+func _run_room_window_geometry_test() -> bool:
+	var shell_scene := load("res://scenes/world/building_shell_stage_1.tscn") as PackedScene
+	if shell_scene == null:
+		_fail("BUILDING_ROOM_WINDOWS_SMOKE_TEST: Building shell scene could not be loaded.")
+		return false
+	var shell := shell_scene.instantiate() as Node3D
+	if shell == null:
+		_fail("BUILDING_ROOM_WINDOWS_SMOKE_TEST: Building shell scene root must be Node3D.")
+		return false
+	root.add_child(shell)
+	await process_frame
+
+	var room_plan: Dictionary = ROOM_LAYOUT_CALCULATOR.build_plan(
+		12.0,
+		10.0,
+		"NO CORRIDOR",
+		"",
+		3,
+		"SQUARED"
+	)
+	if int(room_plan.get("room_count", 0)) != 3 or not bool(shell.call("configure_dimensions", 12.0, 10.0, "SQUARED", room_plan, 2)):
+		_fail("BUILDING_ROOM_WINDOWS_SMOKE_TEST: Three-room, two-storey squared shell configuration must build.")
+		shell.queue_free()
+		return false
+
+	var generated_floors := shell.get_node_or_null("GeneratedFloors") as Node3D
+	var exterior_details := shell.get_node_or_null("GeneratedExteriorDetails") as Node3D
+	var first_floor := generated_floors.get_node_or_null("FloorPlan_01") as Node3D if generated_floors != null else null
+	var second_floor := generated_floors.get_node_or_null("FloorPlan_02") as Node3D if generated_floors != null else null
+	var first_partitions := first_floor.get_node_or_null("RoomPartitions") as Node3D if first_floor != null else null
+	var second_partitions := second_floor.get_node_or_null("RoomPartitions") as Node3D if second_floor != null else null
+	if first_partitions == null or second_partitions == null or exterior_details == null:
+		_fail("BUILDING_ROOM_WINDOWS_SMOKE_TEST: Both floors must expose their real room partitions and exterior wall geometry.")
+		shell.queue_free()
+		return false
+
+	var first_counts: Array = first_partitions.get_meta("room_window_openings_per_room", [])
+	var second_counts: Array = second_partitions.get_meta("room_window_openings_per_room", [])
+	var room_counts_valid := first_counts.size() == 3 and second_counts.size() == 3
+	for window_count_value in first_counts + second_counts:
+		room_counts_valid = room_counts_valid and int(window_count_value) >= 1 and int(window_count_value) <= 2
+	var generated_window_count := (
+		int(exterior_details.get_meta("window_opening_geometry_count", 0))
+		+ int(first_partitions.get_meta("window_opening_geometry_count", 0))
+		+ int(second_partitions.get_meta("window_opening_geometry_count", 0))
+	)
+	var second_floor_uses_local_wall_height := false
+	for upper_partition_piece in second_partitions.get_children():
+		if upper_partition_piece is Node3D and absf((upper_partition_piece as Node3D).position.y) < 0.01:
+			second_floor_uses_local_wall_height = true
+			break
+	if not room_counts_valid or generated_window_count < 6 or not second_floor_uses_local_wall_height:
+		_fail("BUILDING_ROOM_WINDOWS_SMOKE_TEST: Every room on both floors must have a real one-to-two window opening, generated wall geometry and correct local floor height.")
+		shell.queue_free()
+		return false
+
+	shell.queue_free()
+	print("BUILDING_ROOM_WINDOWS_SMOKE_TEST: PASS - six real window openings across three rooms on two floors.")
+	return true
 	if packed_scene == null:
 		_fail("Construction Worksite scene could not be loaded.")
 		return
