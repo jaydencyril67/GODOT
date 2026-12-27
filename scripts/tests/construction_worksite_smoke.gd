@@ -1184,7 +1184,7 @@ func _run_test() -> void:
 
 	var mixed_configuration := {
 		"width_metres": 12.0,
-		"depth_metres": 10.0,
+		"depth_metres": 11.0,
 		"shape": "SQUARED",
 		"floor_count": 1,
 		"rooms_per_floor": 3,
