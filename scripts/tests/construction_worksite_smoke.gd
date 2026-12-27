@@ -960,6 +960,7 @@ func _run_test() -> void:
 	if not bool(world.call("construct_building_on_current_plot", approved_dimensions[0], approved_dimensions[1], approved_shape[0])):
 		_fail("Approving width and depth must create a stage-one building on the character's current plot.")
 		return
+	await physics_frame
 	var placed_building: Node3D = null
 	for engine_child in construction_engine.get_children():
 		if str(engine_child.get_meta("building_plot_id", "")) == str(active_plot.get_meta("plot_id", active_plot.name)):
@@ -977,8 +978,10 @@ func _run_test() -> void:
 		_fail("Circular approval must reveal all 64 scene-authored perimeter segments and hide the squared wall set.")
 		return
 	var first_circular_segment := circular_walls.get_child(0) as Node3D
-	if first_circular_segment == null or first_circular_segment.scale.x <= 0.1 or absf(first_circular_segment.position.x) < 1.0:
-		_fail("Circular wall segments must be positioned and scaled into the configured elliptical perimeter.")
+	var first_circular_collision := first_circular_segment.get_node_or_null("WallCollisionBody/WallCollisionShape") as CollisionShape3D if first_circular_segment != null else null
+	var first_squared_collision := squared_walls.get_node_or_null("NorthWall/WallCollisionBody/WallCollisionShape") as CollisionShape3D
+	if first_circular_segment == null or first_circular_segment.scale.x <= 0.1 or absf(first_circular_segment.position.x) < 1.0 or first_circular_collision == null or first_circular_collision.disabled or first_squared_collision == null or not first_squared_collision.disabled:
+		_fail("Circular walls must follow the configured elliptical perimeter with matching active collision and disabled hidden square collision.")
 		return
 	if placed_building.has_node("Floor") or placed_building.has_node("Roof") or placed_building.has_node("Interior"):
 		_fail("Stage one must contain walls only, without a floor, roof or interior.")
@@ -990,6 +993,7 @@ func _run_test() -> void:
 	if not bool(world.call("construct_building_on_current_plot", approved_dimensions[0], approved_dimensions[1], "SQUARED")):
 		_fail("The existing Squared building shape must remain constructible with the same approved measurements.")
 		return
+	await physics_frame
 	var squared_building: Node3D = null
 	for engine_child in construction_engine.get_children():
 		if str(engine_child.get_meta("building_plot_id", "")) == str(active_plot.get_meta("plot_id", active_plot.name)):
@@ -997,6 +1001,11 @@ func _run_test() -> void:
 			break
 	if not is_instance_valid(squared_building) or not (squared_building.get_node("SquaredWalls") as Node3D).visible or (squared_building.get_node("CircularWallSegments") as Node3D).visible or squared_building.call("get_building_shape") != "SQUARED":
 		_fail("Squared approval must continue to show the original four-sided perimeter and hide the circular segments.")
+		return
+	var active_square_collision := squared_building.get_node("SquaredWalls/NorthWall/WallCollisionBody/WallCollisionShape") as CollisionShape3D
+	var disabled_circle_collision := squared_building.get_node("CircularWallSegments/CircularWallSegment00/WallCollisionBody/WallCollisionShape") as CollisionShape3D
+	if active_square_collision.disabled or not disabled_circle_collision.disabled:
+		_fail("Squared selection must reactivate only the original four wall collisions.")
 		return
 
 	var game_script := FileAccess.get_file_as_string("res://scripts/digitalworld_game.gd")
