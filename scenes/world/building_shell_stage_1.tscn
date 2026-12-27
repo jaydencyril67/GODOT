@@ -1,4 +1,4 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/building_shell_stage_1.gd" id="1_shell_script"]
 [ext_resource type="PackedScene" path="res://scenes/world/building_wall_segment_step_1.tscn" id="2_wall_segment"]
@@ -19,6 +19,13 @@ roughness = 0.92
 [sub_resource type="PlaneMesh" id="BuildingCorridorFloorPlane"]
 material = SubResource("BuildingCorridorFloorMaterial")
 size = Vector2(1, 1)
+
+[sub_resource type="BoxShape3D" id="BuildingFloorBoxCollision"]
+size = Vector3(1, 0.04, 1)
+
+[sub_resource type="CylinderShape3D" id="BuildingFloorCylinderCollision"]
+radius = 0.5
+height = 0.04
 
 [node name="BuildingShellStage1" type="Node3D"]
 script = ExtResource("1_shell_script")
@@ -66,6 +73,19 @@ metadata/template_role = "authored_tinted_corridor_floor"
 [node name="CorridorSurfaces" type="Node3D" parent="FloorTemplates/FloorTemplate"]
 
 [node name="RoomPartitions" type="Node3D" parent="FloorTemplates/FloorTemplate"]
+
+[node name="FloorCollisionBody" type="StaticBody3D" parent="FloorTemplates/FloorTemplate"]
+collision_layer = 1
+collision_mask = 1
+
+[node name="SquareFloorCollision" type="CollisionShape3D" parent="FloorTemplates/FloorTemplate/FloorCollisionBody"]
+disabled = true
+shape = SubResource("BuildingFloorBoxCollision")
+
+[node name="CircularFloorCollision" type="CollisionShape3D" parent="FloorTemplates/FloorTemplate/FloorCollisionBody"]
+disabled = true
+position = Vector3(0, 0.02, 0)
+shape = SubResource("BuildingFloorCylinderCollision")
 
 [node name="CircularWallSegments" type="Node3D" parent="."]
 visible = false
