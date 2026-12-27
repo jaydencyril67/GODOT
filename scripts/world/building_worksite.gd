@@ -6,6 +6,7 @@ signal next_section_requested
 signal balcony_floors_changed(floors: Array[int])
 signal building_colors_changed(mode: String, primary_color: Color, secondary_color: Color)
 signal internal_layout_changed(layout_type: String, corridor_layout: String)
+signal building_approved(width_metres: int, depth_metres: int)
 
 const BUILDING_SHAPES: Array[String] = ["SQUARED", "CIRCULAR"]
 const BODY_TYPES: Array[String] = ["CONVENTIONAL", "SKYSCRAPER"]
@@ -493,3 +494,7 @@ func _update_approval_summary() -> void:
 	(get_node(base + "PrimaryColorEntry/PrimaryColorSwatch") as ColorRect).color = building_color_primary
 	(get_node(base + "SecondaryColorEntry/SecondaryColorSwatch") as ColorRect).color = building_color_secondary
 	(get_node(base + "SecondaryColorEntry") as Control).visible = building_color_mode_index == 1
+
+
+func _on_approve_pressed() -> void:
+	building_approved.emit(building_width_meters, building_depth_meters)
