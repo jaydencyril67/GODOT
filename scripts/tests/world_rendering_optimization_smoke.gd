@@ -52,11 +52,11 @@ const EDGE_MARGIN := 6.0
 const PLOT_WIDTH := (SIDE - 2.0 * EDGE_MARGIN - (COLUMNS + 1) * ROAD_WIDTH) / COLUMNS
 const PLOT_DEPTH := (SIDE - 2.0 * EDGE_MARGIN - (ROWS + 1) * ROAD_WIDTH) / ROWS
 const GRASS_TEXTURES := [
-	"res://Textures/Grass/Basecolor.jpg",
-	"res://Textures/Grass/Normal.jpg",
-	"res://Textures/Grass/roughness.jpg",
-	"res://Textures/Grass/Ao.jpg",
-	"res://Textures/Grass/Height.jpg"
+	"res://Textures/Grass/grass_dec_27_basecolor.jpg",
+	"res://Textures/Grass/grass_dec_27_normal.jpg",
+	"res://Textures/Grass/grass_dec_27_roughness.jpg",
+	"res://Textures/Grass/grass_dec_27_ao.jpg",
+	"res://Textures/Grass/grass_dec_27_height.jpg"
 ]
 const ASPHALT_TEXTURES := [
 	"res://Textures/Asphalt/Color.jpg",
