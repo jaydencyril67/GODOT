@@ -63,13 +63,22 @@ static func build_plan(
 					_add_straight_regions(full_region, regions, corridors)
 
 	var region_max_cells: Array = []
+	var room_regions: Array[Rect2] = []
 	var total_capacity := 0
 	var ellipse_radii := Vector2(
 		width_metres * 0.5 - EXTERIOR_WALL_THICKNESS,
 		depth_metres * 0.5 - EXTERIOR_WALL_THICKNESS
 	)
 	for region in regions:
-		var cells := _make_region_cells(region, -1)
+		var room_region: Rect2 = region
+		if normalized_shape == "CIRCULAR":
+			# Reserve a curved perimeter margin so rectangular rooms stay
+			# wholly inside the ellipse instead of clipping through its wall.
+			var inset := Vector2(region.size.x * 0.15, region.size.y * 0.15)
+			room_region.position += inset
+			room_region.size -= inset * 2.0
+		room_regions.append(room_region)
+		var cells := _make_region_cells(room_region, -1)
 		if normalized_shape == "CIRCULAR":
 			cells = _filter_cells_to_ellipse(cells, ellipse_radii)
 		region_max_cells.append(cells)
@@ -99,7 +108,7 @@ static func build_plan(
 			var allocation := allocations[region_index]
 			if allocation <= 0:
 				continue
-			var region_cells: Array = _make_region_cells(regions[region_index], allocation)
+			var region_cells: Array = _make_region_cells(room_regions[region_index], allocation)
 			if normalized_shape == "CIRCULAR":
 				region_cells = _filter_cells_to_ellipse(region_cells, ellipse_radii)
 			if region_cells.size() < allocation:
