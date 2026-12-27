@@ -2,7 +2,17 @@ extends Node3D
 
 const BUILDING_SHELL_SCENE: PackedScene = preload("res://scenes/world/building_shell_stage_1.tscn")
 const MINIMUM_BUILDING_DIMENSION_METRES := 5.0
+const MINIMUM_ROOM_WIDTH_METRES := 2.5
+const MINIMUM_ROOM_DEPTH_METRES := 2.5
 const PLOT_EDGE_CLEARANCE_METRES := 1.0
+
+
+func get_minimum_room_dimensions() -> Vector2:
+	return Vector2(MINIMUM_ROOM_WIDTH_METRES, MINIMUM_ROOM_DEPTH_METRES)
+
+
+func is_valid_room_dimensions(width_metres: float, depth_metres: float) -> bool:
+	return width_metres >= MINIMUM_ROOM_WIDTH_METRES and depth_metres >= MINIMUM_ROOM_DEPTH_METRES
 
 
 func place_building_on_plot(plot: Node3D, width_metres: float, depth_metres: float, building_shape: String = "SQUARED") -> Node3D:
