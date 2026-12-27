@@ -289,22 +289,29 @@ static func _make_region_cells(region: Rect2, requested_count: int) -> Array[Rec
 		room_count = clampi(requested_count, 0, maximum_columns * maximum_rows)
 		if room_count <= 0:
 			return cells
-		var best_score := INF
-		for candidate_columns in range(1, maximum_columns + 1):
-			for candidate_rows in range(1, maximum_rows + 1):
-				if candidate_columns * candidate_rows < room_count:
-					continue
-				var candidate_width := (region.size.x - float(candidate_columns - 1) * PARTITION_THICKNESS) / float(candidate_columns)
-				var candidate_depth := (region.size.y - float(candidate_rows - 1) * PARTITION_THICKNESS) / float(candidate_rows)
-				if candidate_width < MINIMUM_ROOM_SIZE.x or candidate_depth < MINIMUM_ROOM_SIZE.y:
-					continue
-				var aspect_penalty := absf(log(candidate_width / candidate_depth))
-				var unused_penalty := float(candidate_columns * candidate_rows - room_count) * 0.015
-				var score := aspect_penalty + unused_penalty
-				if score < best_score:
-					best_score = score
-					columns = candidate_columns
-					rows = candidate_rows
+		if room_count == 1:
+			# One requested room owns the whole region. Do not place a single
+			# room into one cell of a larger virtual grid and strand the rest
+			# of the floor simply to make that room more square.
+			columns = 1
+			rows = 1
+		else:
+			var best_score := INF
+			for candidate_columns in range(1, maximum_columns + 1):
+				for candidate_rows in range(1, maximum_rows + 1):
+					if candidate_columns * candidate_rows < room_count:
+						continue
+					var candidate_width := (region.size.x - float(candidate_columns - 1) * PARTITION_THICKNESS) / float(candidate_columns)
+					var candidate_depth := (region.size.y - float(candidate_rows - 1) * PARTITION_THICKNESS) / float(candidate_rows)
+					if candidate_width < MINIMUM_ROOM_SIZE.x or candidate_depth < MINIMUM_ROOM_SIZE.y:
+						continue
+					var aspect_penalty := absf(log(candidate_width / candidate_depth))
+					var unused_penalty := float(candidate_columns * candidate_rows - room_count) * 0.015
+					var score := aspect_penalty + unused_penalty
+					if score < best_score:
+						best_score = score
+						columns = candidate_columns
+						rows = candidate_rows
 
 	var cell_width := (region.size.x - float(columns - 1) * PARTITION_THICKNESS) / float(columns)
 	var cell_depth := (region.size.y - float(rows - 1) * PARTITION_THICKNESS) / float(rows)
