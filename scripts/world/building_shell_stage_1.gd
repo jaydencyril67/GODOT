@@ -1,7 +1,7 @@
 extends Node3D
 
 const MINIMUM_FOOTPRINT_METRES := 5.0
-const WALL_HEIGHT_METRES := 3.2
+const WALL_HEIGHT_METRES := 3.6
 const WALL_THICKNESS_METRES := 0.24
 
 @onready var _north_wall: Node3D = $NorthWall
