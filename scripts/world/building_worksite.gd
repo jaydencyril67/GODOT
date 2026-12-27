@@ -7,6 +7,7 @@ signal balcony_floors_changed(floors: Array[int])
 signal building_colors_changed(mode: String, primary_color: Color, secondary_color: Color)
 signal internal_layout_changed(layout_type: String, corridor_layout: String)
 signal building_approved(width_metres: int, depth_metres: int, building_shape: String)
+signal building_configuration_approved(configuration: Dictionary)
 
 const BUILDING_SHAPES: Array[String] = ["SQUARED", "CIRCULAR"]
 const BODY_TYPES: Array[String] = ["CONVENTIONAL", "SKYSCRAPER"]
@@ -15,7 +16,8 @@ const DOOR_DESIGNS: Array[String] = ["WOOD", "STEEL", "GLASS"]
 const DOOR_TYPES: Array[String] = ["SWING", "SLIDE"]
 const BUILDING_COLOR_MODES: Array[String] = ["PLAIN", "GRADIENT"]
 const INTERNAL_LAYOUT_TYPES: Array[String] = ["CORRIDOR", "NO CORRIDOR", "MIXED"]
-const CORRIDOR_LAYOUTS: Array[String] = ["CROSS", "STRAIGHT", "L-SHAPE"]
+const CORRIDOR_LAYOUTS: Array[String] = ["STRAIGHT", "CROSS", "L-SHAPE"]
+const ROOM_LAYOUT_CALCULATOR := preload("res://scripts/world/building_room_layout.gd")
 
 var building_shape_index: int = 0
 var body_type_index: int = 0
@@ -26,6 +28,7 @@ var building_depth_meters: int = 5
 var stairs_count: int = 0
 var elevator_count: int = 0
 var rooms_per_floor: int = 1
+var maximum_rooms_per_floor: int = 1
 var floor_design_index: int = 0
 var door_design_index: int = 0
 var door_type_index: int = 0
@@ -50,7 +53,6 @@ func _ready() -> void:
 	_set_floor_count(floor_count)
 	_set_building_width(building_width_meters)
 	_set_building_depth(building_depth_meters)
-	_set_rooms_per_floor(rooms_per_floor)
 	_set_navigation_count_labels()
 	_update_floor_design_selection()
 	_update_balcony_selection()
@@ -58,6 +60,8 @@ func _ready() -> void:
 	_update_door_type_selection()
 	_update_building_color_selection()
 	_update_internal_layout_selection()
+	_recalculate_room_capacity()
+	_set_rooms_per_floor(rooms_per_floor)
 	_update_navigation_availability()
 
 
@@ -106,6 +110,7 @@ func _on_next_building_shape_pressed() -> void:
 
 func _update_building_shape_label() -> void:
 	$ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BuildingSectionContentHost/BuildingShapeSelector/BuildingShapeHeading.text = BUILDING_SHAPES[building_shape_index]
+	_recalculate_room_capacity()
 
 
 func _on_previous_body_type_pressed() -> void:
@@ -146,14 +151,14 @@ func _update_section_display() -> void:
 	width_host.visible = current_section_index == 3
 	depth_host.visible = current_section_index == 4
 	navigation_host.visible = current_section_index == 5
-	rooms_host.visible = current_section_index == 6
+	rooms_host.visible = current_section_index == 7
 	floor_design_host.visible = current_section_index == 7
 	doors_host.visible = current_section_index == 8
 	balcony_host.visible = current_section_index == 9
 	building_color_host.visible = current_section_index == 10
-	internal_layout_host.visible = current_section_index == 11
+	internal_layout_host.visible = current_section_index == 6
 	approval_host.visible = current_section_index == 12
-	heading.text = ["BUILDING SHAPE", "NUMBER OF FLOORS", "BODY TYPE", "BUILDING WIDTH", "BUILDING DEPTH", "NAVIGATION", "ROOMS PER FLOOR", "FLOOR DESIGN", "DOORS", "BALCONY", "BUILDING COLOR", "INTERNAL LAYOUT", "APPROVAL"][current_section_index]
+	heading.text = ["BUILDING SHAPE", "NUMBER OF FLOORS", "BODY TYPE", "BUILDING WIDTH", "BUILDING DEPTH", "NAVIGATION", "INTERNAL LAYOUT", "ROOMS PER FLOOR", "FLOOR DESIGN", "DOORS", "BALCONY", "BUILDING COLOR", "APPROVAL"][current_section_index]
 	counter.text = ["01", "02", "03", "04", "05", "06", "07", "08", "09", "10", "11", "12", "13"][current_section_index]
 	if current_section_index == 12:
 		_update_approval_summary()
@@ -212,6 +217,7 @@ func _set_building_width(value: int, update_slider: bool = true) -> void:
 	if update_slider:
 		slider.set_value_no_signal(building_width_meters)
 	$ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BuildingWidthContent/BuildingWidthLayout/BuildingWidthValue.text = str(building_width_meters) + " m"
+	_recalculate_room_capacity()
 
 func _on_previous_building_depth_pressed() -> void:
 	_set_building_depth(building_depth_meters - 1)
@@ -231,6 +237,7 @@ func _set_building_depth(value: int, update_slider: bool = true) -> void:
 	if update_slider:
 		slider.set_value_no_signal(building_depth_meters)
 	$ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BuildingDepthContent/BuildingDepthLayout/BuildingDepthValue.text = str(building_depth_meters) + " m"
+	_recalculate_room_capacity()
 
 func _on_previous_rooms_per_floor_pressed() -> void:
 	_set_rooms_per_floor(rooms_per_floor - 1)
@@ -245,11 +252,35 @@ func _on_rooms_per_floor_slider_value_changed(value: float) -> void:
 
 
 func _set_rooms_per_floor(value: int, update_slider: bool = true) -> void:
-	rooms_per_floor = clampi(value, 1, 50)
+	if maximum_rooms_per_floor <= 0:
+		rooms_per_floor = 0
+	else:
+		rooms_per_floor = clampi(value, 1, maximum_rooms_per_floor)
 	var slider: BuildingFloorCustomSlider = $ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/RoomsPerFloorContent/RoomsPerFloorLayout/RoomsPerFloorSelector/RoomsPerFloorSlider
+	slider.min_value = 0.0 if maximum_rooms_per_floor <= 0 else 1.0
+	slider.max_value = float(maximum_rooms_per_floor) if maximum_rooms_per_floor > 0 else 0.0
 	if update_slider:
-		slider.set_value_no_signal(rooms_per_floor)
+		slider.set_value_no_signal(float(rooms_per_floor))
 	$ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/RoomsPerFloorContent/RoomsPerFloorLayout/RoomsPerFloorValue.text = str(rooms_per_floor)
+	var previous_button := $ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/RoomsPerFloorContent/RoomsPerFloorLayout/RoomsPerFloorSelector/PreviousRoomsPerFloorButton as Button
+	var next_button := $ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/RoomsPerFloorContent/RoomsPerFloorLayout/RoomsPerFloorSelector/NextRoomsPerFloorButton as Button
+	previous_button.disabled = maximum_rooms_per_floor <= 0 or rooms_per_floor <= 1
+	next_button.disabled = maximum_rooms_per_floor <= 0 or rooms_per_floor >= maximum_rooms_per_floor
+	var capacity_label := get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/RoomsPerFloorContent/RoomsPerFloorLayout/RoomsCapacityValue") as Label
+	if is_instance_valid(capacity_label):
+		capacity_label.text = "Maximum supported: %d rooms · Minimum clear room: 2.5 × 2.5 m · Corridor: 1.2 m" % maximum_rooms_per_floor
+
+
+func _recalculate_room_capacity() -> void:
+	var layout_settings: Dictionary = get_internal_layout_settings()
+	maximum_rooms_per_floor = int(ROOM_LAYOUT_CALCULATOR.calculate_max_rooms(
+		float(building_width_meters),
+		float(building_depth_meters),
+		str(layout_settings["layout_type"]),
+		str(layout_settings["corridor_layout"]),
+		BUILDING_SHAPES[building_shape_index]
+	))
+	_set_rooms_per_floor(rooms_per_floor)
 
 
 func _on_previous_floor_design_pressed() -> void:
@@ -363,7 +394,8 @@ func _update_internal_layout_selection() -> void:
 	get_node(layout_path + "/LayoutTypeSelector/LayoutTypeSwitchRow/LayoutTypeValue").text = INTERNAL_LAYOUT_TYPES[internal_layout_index]
 	get_node(layout_path + "/CorridorLayoutSelector").visible = internal_layout_index == 0
 	get_node(layout_path + "/CorridorLayoutSelector/CorridorLayoutSwitchRow/CorridorLayoutValue").text = CORRIDOR_LAYOUTS[corridor_layout_index]
-	internal_layout_changed.emit(INTERNAL_LAYOUT_TYPES[internal_layout_index], CORRIDOR_LAYOUTS[corridor_layout_index])
+	internal_layout_changed.emit(INTERNAL_LAYOUT_TYPES[internal_layout_index], CORRIDOR_LAYOUTS[corridor_layout_index] if internal_layout_index == 0 else "")
+	_recalculate_room_capacity()
 
 
 func get_internal_layout_settings() -> Dictionary:
@@ -480,7 +512,7 @@ func _update_approval_summary() -> void:
 		"DepthValue": "Depth: " + str(building_depth_meters) + " m",
 		"StairsValue": "Stairs: " + str(stairs_count),
 		"ElevatorsValue": "Elevators: " + str(elevator_count),
-		"RoomsValue": "Rooms / Floor: " + str(rooms_per_floor),
+		"RoomsValue": "Rooms / Floor: " + str(rooms_per_floor) + " / " + str(maximum_rooms_per_floor) + " max",
 		"FloorValue": "Floor: " + FLOOR_DESIGNS[floor_design_index],
 		"DoorValue": "Door: " + DOOR_DESIGNS[door_design_index],
 		"DoorTypeValue": "Door Type: " + DOOR_TYPES[door_type_index],
@@ -500,5 +532,27 @@ func get_building_shape_settings() -> Dictionary:
 	return {"shape": BUILDING_SHAPES[building_shape_index]}
 
 
+func get_building_configuration() -> Dictionary:
+	var layout_settings: Dictionary = get_internal_layout_settings()
+	return {
+		"width_metres": building_width_meters,
+		"depth_metres": building_depth_meters,
+		"shape": BUILDING_SHAPES[building_shape_index],
+		"floor_count": floor_count,
+		"body_type": BODY_TYPES[body_type_index],
+		"rooms_per_floor": rooms_per_floor,
+		"maximum_rooms_per_floor": maximum_rooms_per_floor,
+		"minimum_room_width_metres": 2.5,
+		"minimum_room_depth_metres": 2.5,
+		"internal_layout": layout_settings,
+		"corridor_width_metres": 1.2
+	}
+
+
 func _on_approve_pressed() -> void:
+	_recalculate_room_capacity()
+	if maximum_rooms_per_floor <= 0 or rooms_per_floor <= 0:
+		push_warning("[BuildingWorksite] The selected layout cannot fit a room with the 2.5 m x 2.5 m minimum. Increase the building size or choose another layout.")
+		return
 	building_approved.emit(building_width_meters, building_depth_meters, BUILDING_SHAPES[building_shape_index])
+	building_configuration_approved.emit(get_building_configuration())
