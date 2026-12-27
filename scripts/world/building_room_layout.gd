@@ -109,9 +109,11 @@ static func build_plan(
 			var allocation := allocations[region_index]
 			if allocation <= 0:
 				continue
-			var region_cells: Array = _make_region_cells(room_regions[region_index], allocation)
-			if normalized_shape == "CIRCULAR":
-				region_cells = _filter_cells_to_ellipse(region_cells, ellipse_radii)
+			var region_cells: Array = (
+				_make_circular_region_cells(room_regions[region_index], allocation)
+				if normalized_shape == "CIRCULAR"
+				else _make_region_cells(room_regions[region_index], allocation)
+			)
 			if region_cells.size() < allocation:
 				var fallback_cells: Array = region_max_cells[region_index]
 				region_cells = fallback_cells.slice(0, allocation)
@@ -266,6 +268,31 @@ static func _add_mixed_regions(
 			_add_t_regions(full, regions, corridors)
 		_:
 			_add_straight_regions(full, regions, corridors)
+
+
+static func _make_circular_region_cells(region: Rect2, requested_count: int) -> Array[Rect2]:
+	if requested_count <= 0:
+		return []
+	# Keep circular-building rooms on one axis where the footprint permits.
+	# The resulting straight shared partitions cross the longest diameter and
+	# are clipped at both ends to meet the curved shell.
+	var use_horizontal_partitions := region.size.x >= region.size.y
+	var columns := 1 if use_horizontal_partitions else requested_count
+	var rows := requested_count if use_horizontal_partitions else 1
+	var cell_width := (region.size.x - float(columns - 1) * PARTITION_THICKNESS) / float(columns)
+	var cell_depth := (region.size.y - float(rows - 1) * PARTITION_THICKNESS) / float(rows)
+	if cell_width < MINIMUM_ROOM_SIZE.x or cell_depth < MINIMUM_ROOM_SIZE.y:
+		return _make_region_cells(region, requested_count)
+	var cells: Array[Rect2] = []
+	for room_index in range(requested_count):
+		var column := room_index % columns
+		var row := int(room_index / columns)
+		var origin := region.position + Vector2(
+			float(column) * (cell_width + PARTITION_THICKNESS),
+			float(row) * (cell_depth + PARTITION_THICKNESS)
+		)
+		cells.append(Rect2(origin, Vector2(cell_width, cell_depth)))
+	return cells
 
 
 static func _make_region_cells(region: Rect2, requested_count: int) -> Array[Rect2]:
