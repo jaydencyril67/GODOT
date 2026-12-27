@@ -494,7 +494,9 @@ func _build_squared_exterior_storey(
 		source_wall.visible = false
 		var source_collision := source_wall.get_node_or_null("WallCollisionBody/WallCollisionShape") as CollisionShape3D
 		if source_collision != null:
-			source_collision.disabled = true
+			# Match the deferred enable/disable pass above. Otherwise its queued
+			# enable can overwrite this immediate disable after the frame ends.
+			source_collision.set_deferred("disabled", true)
 		var openings := window_openings.duplicate()
 		if needs_entry_door:
 			openings.append({
