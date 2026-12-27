@@ -915,7 +915,7 @@ custom_minimum_size = Vector2(310, 100)
 layout_mode = 2
 theme_override_constants/separation = 8
 alignment = 1
-metadata/visible_only_for = "CORRIDOR"
+metadata/visible_only_for = "CORRIDOR_OR_MIXED"
 
 [node name="CorridorLayoutHeading" type="Label" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/InternalLayoutContent/InternalLayoutOptions/CorridorLayoutSelector"]
 layout_mode = 2

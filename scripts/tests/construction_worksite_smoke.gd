@@ -272,7 +272,7 @@ func _run_test() -> void:
 		_fail("Navigation and Building Color must be authored as hidden sections with their default selectors initialized correctly.")
 		return
 	if internal_layout_host == null or internal_layout_host.visible or layout_type_value == null or layout_type_value.text != "CORRIDOR" or layout_type_previous == null or layout_type_next == null or corridor_layout_selector == null or corridor_layout_value == null or corridor_layout_value.text != "STRAIGHT" or corridor_layout_previous == null or corridor_layout_next == null:
-		_fail("Internal Layout must be authored as a hidden no-slider section with Corridor and Cross as its default selections.")
+		_fail("Internal Layout must be authored as a hidden no-slider section with Corridor and Straight as its default selections.")
 		return
 	if floor_slider.min_value != 1.0 or floor_slider.max_value != 30.0 or floor_slider.step != 1.0 or floor_slider.value != 1.0:
 		_fail("Custom floor slider must span integer values 1 through 30.")
@@ -566,8 +566,8 @@ func _run_test() -> void:
 		_fail("No Corridor must hide corridor controls and recalculate rooms using the complete footprint.")
 		return
 	layout_type_next.pressed.emit()
-	if layout_type_value.text != "MIXED" or corridor_layout_selector.visible or int(building_page.get("maximum_rooms_per_floor")) != ROOM_LAYOUT_CALCULATOR.calculate_max_rooms(20.0, 15.0, "MIXED", "", "SQUARED"):
-		_fail("Mixed layout must reserve corridor space and recalculate the room capacity.")
+	if layout_type_value.text != "MIXED" or not corridor_layout_selector.visible or str(building_page.call("get_internal_layout_settings").get("corridor_layout", "")) != "STRAIGHT" or int(building_page.get("maximum_rooms_per_floor")) != ROOM_LAYOUT_CALCULATOR.calculate_max_rooms(20.0, 15.0, "MIXED", "STRAIGHT", "SQUARED"):
+		_fail("Mixed layout must retain its selected corridor geometry and recalculate the room capacity.")
 		return
 	layout_type_next.pressed.emit()
 	if layout_type_value.text != "CORRIDOR" or not corridor_layout_selector.visible or int(building_page.get("maximum_rooms_per_floor")) != straight_capacity:
@@ -1063,7 +1063,7 @@ func _run_test() -> void:
 		"internal_layout": {"layout_type": "NO CORRIDOR", "corridor_layout": ""},
 		"minimum_room_width_metres": 2.5,
 		"minimum_room_depth_metres": 2.5,
-		"corridor_width_metres": 1.2
+		"corridor_width_metres": 0.0
 	}
 	if not bool(world.call("construct_building_with_configuration", configured_building)):
 		_fail("The full approval configuration must reach the World engine and build the selected room layout.")
@@ -1089,6 +1089,87 @@ func _run_test() -> void:
 		return
 	if configured_world_building.get_node("GeneratedExteriorWalls").get_child_count() != 1:
 		_fail("A two-storey building must have its upper perimeter walls instantiated from the authored wall scene.")
+		return
+
+	var mixed_configuration := {
+		"width_metres": 12.0,
+		"depth_metres": 10.0,
+		"shape": "SQUARED",
+		"floor_count": 1,
+		"rooms_per_floor": 3,
+		"internal_layout": {"layout_type": "MIXED", "corridor_layout": "STRAIGHT"},
+		"minimum_room_width_metres": 2.5,
+		"minimum_room_depth_metres": 2.5,
+		"corridor_width_metres": 1.2
+	}
+	if not bool(world.call("construct_building_with_configuration", mixed_configuration)):
+		_fail("Mixed layout approval must build its selected corridor and hybrid room connections in World.")
+		return
+	await physics_frame
+	var mixed_world_building: Node3D = null
+	for engine_child in construction_engine.get_children():
+		if str(engine_child.get_meta("building_plot_id", "")) == str(active_plot.get_meta("plot_id", active_plot.name)):
+			mixed_world_building = engine_child as Node3D
+			break
+	var mixed_floor := mixed_world_building.get_node_or_null("GeneratedFloors/FloorPlan_01") as Node3D if mixed_world_building != null else null
+	var mixed_corridors := mixed_floor.get_node_or_null("CorridorSurfaces") as Node3D if mixed_floor != null else null
+	var mixed_partitions := mixed_floor.get_node_or_null("RoomPartitions") as Node3D if mixed_floor != null else null
+	if mixed_world_building == null or str(mixed_world_building.get_meta("internal_layout", "")) != "MIXED" or str(mixed_world_building.get_meta("corridor_layout", "")) != "STRAIGHT" or mixed_corridors == null or mixed_corridors.get_child_count() <= 0 or mixed_partitions == null or mixed_partitions.get_child_count() <= 0:
+		_fail("Mixed approval must create its corridor surface and real partition geometry in the World building.")
+		return
+
+	var corridor_configuration := {
+		"width_metres": 12.0,
+		"depth_metres": 10.0,
+		"shape": "SQUARED",
+		"floor_count": 1,
+		"rooms_per_floor": 3,
+		"internal_layout": {"layout_type": "CORRIDOR", "corridor_layout": "CROSS"},
+		"minimum_room_width_metres": 2.5,
+		"minimum_room_depth_metres": 2.5,
+		"corridor_width_metres": 1.2
+	}
+	if not bool(world.call("construct_building_with_configuration", corridor_configuration)):
+		_fail("Cross Corridor approval must build its two connected circulation runs in World.")
+		return
+	await physics_frame
+	var corridor_world_building: Node3D = null
+	for engine_child in construction_engine.get_children():
+		if str(engine_child.get_meta("building_plot_id", "")) == str(active_plot.get_meta("plot_id", active_plot.name)):
+			corridor_world_building = engine_child as Node3D
+			break
+	var corridor_floor := corridor_world_building.get_node_or_null("GeneratedFloors/FloorPlan_01") as Node3D if corridor_world_building != null else null
+	var corridor_surfaces := corridor_floor.get_node_or_null("CorridorSurfaces") as Node3D if corridor_floor != null else null
+	var corridor_partitions := corridor_floor.get_node_or_null("RoomPartitions") as Node3D if corridor_floor != null else null
+	if corridor_world_building == null or str(corridor_world_building.get_meta("internal_layout", "")) != "CORRIDOR" or str(corridor_world_building.get_meta("corridor_layout", "")) != "CROSS" or corridor_surfaces == null or corridor_surfaces.get_child_count() != 2 or corridor_partitions == null or corridor_partitions.get_child_count() <= 0:
+		_fail("Cross Corridor approval must create both corridor surfaces and actual room partitions in the World building.")
+		return
+
+	var t_corridor_configuration := {
+		"width_metres": 12.0,
+		"depth_metres": 10.0,
+		"shape": "SQUARED",
+		"floor_count": 1,
+		"rooms_per_floor": 3,
+		"internal_layout": {"layout_type": "CORRIDOR", "corridor_layout": "T-SHAPE"},
+		"minimum_room_width_metres": 2.5,
+		"minimum_room_depth_metres": 2.5,
+		"corridor_width_metres": 1.2
+	}
+	if not bool(world.call("construct_building_with_configuration", t_corridor_configuration)):
+		_fail("T-shaped Corridor approval must build its head and stem circulation runs in World.")
+		return
+	await physics_frame
+	var t_corridor_building: Node3D = null
+	for engine_child in construction_engine.get_children():
+		if str(engine_child.get_meta("building_plot_id", "")) == str(active_plot.get_meta("plot_id", active_plot.name)):
+			t_corridor_building = engine_child as Node3D
+			break
+	var t_floor := t_corridor_building.get_node_or_null("GeneratedFloors/FloorPlan_01") as Node3D if t_corridor_building != null else null
+	var t_corridors := t_floor.get_node_or_null("CorridorSurfaces") as Node3D if t_floor != null else null
+	var t_partitions := t_floor.get_node_or_null("RoomPartitions") as Node3D if t_floor != null else null
+	if t_corridor_building == null or str(t_corridor_building.get_meta("corridor_layout", "")) != "T-SHAPE" or t_corridors == null or t_corridors.get_child_count() != 2 or t_partitions == null or t_partitions.get_child_count() <= 0:
+		_fail("T-shaped Corridor approval must create both corridor surfaces and real room partitions in World.")
 		return
 
 	var game_script := FileAccess.get_file_as_string("res://scripts/digitalworld_game.gd")

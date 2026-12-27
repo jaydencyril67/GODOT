@@ -268,7 +268,9 @@ func _set_rooms_per_floor(value: int, update_slider: bool = true) -> void:
 	next_button.disabled = maximum_rooms_per_floor <= 0 or rooms_per_floor >= maximum_rooms_per_floor
 	var capacity_label := get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/RoomsPerFloorContent/RoomsPerFloorLayout/RoomsCapacityValue") as Label
 	if is_instance_valid(capacity_label):
-		capacity_label.text = "Maximum supported: %d rooms · Minimum clear room: 2.5 × 2.5 m · Corridor: 1.2 m" % maximum_rooms_per_floor
+		var layout_settings := get_internal_layout_settings()
+		var circulation_label := "No corridor" if str(layout_settings["layout_type"]) == "NO CORRIDOR" else "Corridor: 1.2 m"
+		capacity_label.text = "Maximum supported: %d rooms · Minimum clear room: 2.5 × 2.5 m · %s" % [maximum_rooms_per_floor, circulation_label]
 
 
 func _recalculate_room_capacity() -> void:
@@ -392,16 +394,18 @@ func _on_next_corridor_layout_pressed() -> void:
 func _update_internal_layout_selection() -> void:
 	var layout_path: String = "ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/InternalLayoutContent/InternalLayoutOptions"
 	get_node(layout_path + "/LayoutTypeSelector/LayoutTypeSwitchRow/LayoutTypeValue").text = INTERNAL_LAYOUT_TYPES[internal_layout_index]
-	get_node(layout_path + "/CorridorLayoutSelector").visible = internal_layout_index == 0
+	var has_corridor := internal_layout_index != 1
+	get_node(layout_path + "/CorridorLayoutSelector").visible = has_corridor
 	get_node(layout_path + "/CorridorLayoutSelector/CorridorLayoutSwitchRow/CorridorLayoutValue").text = CORRIDOR_LAYOUTS[corridor_layout_index]
-	internal_layout_changed.emit(INTERNAL_LAYOUT_TYPES[internal_layout_index], CORRIDOR_LAYOUTS[corridor_layout_index] if internal_layout_index == 0 else "")
+	internal_layout_changed.emit(INTERNAL_LAYOUT_TYPES[internal_layout_index], CORRIDOR_LAYOUTS[corridor_layout_index] if has_corridor else "")
 	_recalculate_room_capacity()
 
 
 func get_internal_layout_settings() -> Dictionary:
+	var has_corridor := internal_layout_index != 1
 	return {
 		"layout_type": INTERNAL_LAYOUT_TYPES[internal_layout_index],
-		"corridor_layout": CORRIDOR_LAYOUTS[corridor_layout_index] if internal_layout_index == 0 else ""
+		"corridor_layout": CORRIDOR_LAYOUTS[corridor_layout_index] if has_corridor else ""
 	}
 
 
@@ -545,7 +549,7 @@ func get_building_configuration() -> Dictionary:
 		"minimum_room_width_metres": 2.5,
 		"minimum_room_depth_metres": 2.5,
 		"internal_layout": layout_settings,
-		"corridor_width_metres": 1.2
+		"corridor_width_metres": 1.2 if str(layout_settings["layout_type"]) != "NO CORRIDOR" else 0.0
 	}
 
 

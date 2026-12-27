@@ -45,6 +45,8 @@ static func build_plan(
 	var normalized_layout := layout_type.strip_edges().to_upper()
 	var normalized_corridor := corridor_layout.strip_edges().to_upper().replace("-", "_")
 	var normalized_shape := building_shape.strip_edges().to_upper()
+	if normalized_corridor.is_empty() and normalized_layout != "NO CORRIDOR" and normalized_layout != "NO_CORRIDOR":
+		normalized_corridor = "STRAIGHT"
 	var regions: Array[Rect2] = []
 	var corridors: Array[Rect2] = []
 
@@ -52,7 +54,7 @@ static func build_plan(
 		"NO CORRIDOR", "NO_CORRIDOR":
 			regions.append(full_region)
 		"MIXED":
-			_add_mixed_regions(full_region, regions, corridors)
+			_add_mixed_regions(full_region, regions, corridors, normalized_corridor)
 		_:
 			match normalized_corridor:
 				"CROSS":
@@ -252,15 +254,23 @@ static func _add_t_regions(full: Rect2, regions: Array[Rect2], corridors: Array[
 	))
 
 
-static func _add_mixed_regions(full: Rect2, regions: Array[Rect2], corridors: Array[Rect2]) -> void:
-	var width := full.size.x
-	var depth := full.size.y
-	if width >= depth:
-		corridors.append(Rect2(Vector2(full.position.x, depth * 0.5 - CORRIDOR_WIDTH), Vector2(width, CORRIDOR_WIDTH)))
-		regions.append(Rect2(full.position, Vector2(width, depth - CORRIDOR_WIDTH - PARTITION_THICKNESS)))
-	else:
-		corridors.append(Rect2(Vector2(full.position.x, full.position.y), Vector2(CORRIDOR_WIDTH, depth)))
-		regions.append(Rect2(Vector2(full.position.x + CORRIDOR_WIDTH + PARTITION_THICKNESS, full.position.y), Vector2(width - CORRIDOR_WIDTH - PARTITION_THICKNESS, depth)))
+static func _add_mixed_regions(
+	full: Rect2,
+	regions: Array[Rect2],
+	corridors: Array[Rect2],
+	corridor_layout: String
+) -> void:
+	# Mixed keeps the selected corridor geometry and also allows doors
+	# between neighbouring rooms, while corridor floor area is reserved.
+	match corridor_layout:
+		"CROSS":
+			_add_cross_regions(full, regions, corridors)
+		"L_SHAPE", "L":
+			_add_l_regions(full, regions, corridors)
+		"T_SHAPE", "T":
+			_add_t_regions(full, regions, corridors)
+		_:
+			_add_straight_regions(full, regions, corridors)
 
 
 static func _make_region_cells(region: Rect2, requested_count: int) -> Array[Rect2]:

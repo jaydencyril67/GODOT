@@ -158,6 +158,12 @@ func _build_ground_floor_entrance(width_metres: float, depth_metres: float, sele
 		var z := depth_metres * 0.5 - WALL_THICKNESS_METRES * 0.5
 		_add_wall_with_doorway(_generated_exterior_details, Vector2(-width_metres * 0.5, z), Vector2(width_metres * 0.5, z), 0.0, DOOR_WIDTH_METRES, WALL_THICKNESS_METRES)
 	else:
+		for segment_index in range(CIRCULAR_ENTRANCE_FIRST_SEGMENT, CIRCULAR_ENTRANCE_LAST_SEGMENT + 1):
+			var entrance_segment := _circular_wall_segments.get_child(segment_index) as Node3D
+			entrance_segment.visible = false
+			var entrance_collision := entrance_segment.get_node_or_null("WallCollisionBody/WallCollisionShape") as CollisionShape3D
+			if entrance_collision != null:
+				entrance_collision.set_deferred("disabled", true)
 		var radius_x := width_metres * 0.5 - WALL_THICKNESS_METRES * 0.5
 		var radius_z := depth_metres * 0.5 - WALL_THICKNESS_METRES * 0.5
 		var start_angle := TAU * float(CIRCULAR_ENTRANCE_FIRST_SEGMENT) / float(CIRCULAR_WALL_SEGMENT_COUNT)
@@ -185,6 +191,12 @@ func _build_upper_storey_exterior(width_metres: float, depth_metres: float, sele
 		var z := depth_metres * 0.5 - WALL_THICKNESS_METRES * 0.5
 		_add_wall_with_doorway(_generated_exterior_details, Vector2(-width_metres * 0.5, z), Vector2(width_metres * 0.5, z), floor_y, DOOR_WIDTH_METRES, WALL_THICKNESS_METRES)
 	else:
+		for segment_index in range(CIRCULAR_ENTRANCE_FIRST_SEGMENT, CIRCULAR_ENTRANCE_LAST_SEGMENT + 1):
+			var entrance_segment := upper_walls.get_child(segment_index) as Node3D
+			entrance_segment.visible = false
+			var entrance_collision := entrance_segment.get_node_or_null("WallCollisionBody/WallCollisionShape") as CollisionShape3D
+			if entrance_collision != null:
+				entrance_collision.disabled = true
 		var radius_x := width_metres * 0.5 - WALL_THICKNESS_METRES * 0.5
 		var radius_z := depth_metres * 0.5 - WALL_THICKNESS_METRES * 0.5
 		var start_angle := TAU * float(CIRCULAR_ENTRANCE_FIRST_SEGMENT) / float(CIRCULAR_WALL_SEGMENT_COUNT)
@@ -246,7 +258,9 @@ func _build_floor_plans(width_metres: float, depth_metres: float, selected_shape
 			room_plan.get("rooms", []),
 			interior_width,
 			interior_depth,
-			float(floor_index) * WALL_HEIGHT_METRES
+			float(floor_index) * WALL_HEIGHT_METRES,
+			str(room_plan.get("layout_type", "NO CORRIDOR")),
+			room_plan.get("corridors", [])
 		)
 
 
@@ -255,10 +269,13 @@ func _build_room_partitions(
 	room_rectangles: Array,
 	interior_width: float,
 	interior_depth: float,
-	floor_y: float
+	floor_y: float,
+	layout_type: String,
+	corridor_rectangles: Array
 ) -> void:
 	var half_width := interior_width * 0.5
 	var half_depth := interior_depth * 0.5
+	var normalized_layout := layout_type.strip_edges().to_upper()
 	var room_edges: Array[Dictionary] = []
 
 	for room_index in range(room_rectangles.size()):
@@ -268,9 +285,8 @@ func _build_room_partitions(
 		room_edges.append({"room": room_index, "horizontal": false, "boundary": room.position.x, "start": room.position.y, "end": room.end.y})
 		room_edges.append({"room": room_index, "horizontal": false, "boundary": room.end.x, "start": room.position.y, "end": room.end.y})
 
-	# If two room cells are separated only by the 0.12 m partition allowance,
-	# one shared wall is placed in the middle of that allowance. This avoids
-	# doubled walls and keeps the doorway genuinely open between neighbours.
+	# Corridor rooms remain separated. No Corridor and Mixed let rooms
+	# communicate directly through their own door openings.
 	var paired_edges: Dictionary = {}
 	for first_index in range(room_edges.size()):
 		var first_edge: Dictionary = room_edges[first_index]
@@ -291,13 +307,36 @@ func _build_room_partitions(
 			var horizontal := bool(first_edge["horizontal"])
 			var point_a := Vector2(overlap_start, middle_boundary) if horizontal else Vector2(middle_boundary, overlap_start)
 			var point_b := Vector2(overlap_end, middle_boundary) if horizontal else Vector2(middle_boundary, overlap_end)
-			_add_wall_with_doorway(parent, point_a, point_b, floor_y, DOOR_WIDTH_METRES, PARTITION_THICKNESS_METRES)
+			if normalized_layout == "CORRIDOR":
+				_add_full_wall(parent, point_a, point_b, floor_y, PARTITION_THICKNESS_METRES)
+			else:
+				_add_wall_with_doorway(parent, point_a, point_b, floor_y, DOOR_WIDTH_METRES, PARTITION_THICKNESS_METRES)
 			paired_edges[first_index] = true
 			paired_edges[second_index] = true
 
-	# Unpaired interior edges face a corridor or a shared circulation space,
-	# so each receives a doorway. The exterior boundary itself is supplied by
-	# the building's perimeter wall and is deliberately not duplicated here.
+	# A compact No Corridor circular floor needs one doorway to connect its
+	# inward room group to the exterior entrance arc.
+	var south_entry_edge_index := -1
+	if normalized_layout == "NO CORRIDOR" or normalized_layout == "NO_CORRIDOR":
+		var southmost_boundary := -INF
+		var centre_distance := INF
+		for edge_index in range(room_edges.size()):
+			var candidate_edge: Dictionary = room_edges[edge_index]
+			if not bool(candidate_edge["horizontal"]):
+				continue
+			var candidate_room: Rect2 = room_rectangles[int(candidate_edge["room"])]
+			if not is_equal_approx(float(candidate_edge["boundary"]), candidate_room.end.y):
+				continue
+			var candidate_boundary := float(candidate_edge["boundary"])
+			var candidate_centre_distance := absf((float(candidate_edge["start"]) + float(candidate_edge["end"])) * 0.5)
+			if candidate_boundary > southmost_boundary + 0.02 or (
+				absf(candidate_boundary - southmost_boundary) <= 0.02
+				and candidate_centre_distance < centre_distance
+			):
+				southmost_boundary = candidate_boundary
+				centre_distance = candidate_centre_distance
+				south_entry_edge_index = edge_index
+
 	for edge_index in range(room_edges.size()):
 		if paired_edges.has(edge_index):
 			continue
@@ -305,16 +344,53 @@ func _build_room_partitions(
 		var horizontal := bool(edge["horizontal"])
 		var boundary := float(edge["boundary"])
 		var touches_exterior := (
-			(horizontal and (is_equal_approx(boundary, -half_depth) or is_equal_approx(boundary, half_depth)))
-			or (not horizontal and (is_equal_approx(boundary, -half_width) or is_equal_approx(boundary, half_width)))
+			(horizontal and (absf(boundary + half_depth) <= 0.03 or absf(boundary - half_depth) <= 0.03))
+			or (not horizontal and (absf(boundary + half_width) <= 0.03 or absf(boundary - half_width) <= 0.03))
 		)
 		if touches_exterior:
 			continue
-		var start := float(edge["start"])
-		var end := float(edge["end"])
-		var point_a := Vector2(start, boundary) if horizontal else Vector2(boundary, start)
-		var point_b := Vector2(end, boundary) if horizontal else Vector2(boundary, end)
-		_add_wall_with_doorway(parent, point_a, point_b, floor_y, DOOR_WIDTH_METRES, PARTITION_THICKNESS_METRES)
+		var edge_start := float(edge["start"])
+		var edge_end := float(edge["end"])
+		var point_a := Vector2(edge_start, boundary) if horizontal else Vector2(boundary, edge_start)
+		var point_b := Vector2(edge_end, boundary) if horizontal else Vector2(boundary, edge_end)
+		if edge_index == south_entry_edge_index or _edge_touches_corridor(edge, corridor_rectangles):
+			_add_wall_with_doorway(parent, point_a, point_b, floor_y, DOOR_WIDTH_METRES, PARTITION_THICKNESS_METRES)
+		else:
+			_add_full_wall(parent, point_a, point_b, floor_y, PARTITION_THICKNESS_METRES)
+
+
+func _edge_touches_corridor(edge: Dictionary, corridor_rectangles: Array) -> bool:
+	var horizontal := bool(edge["horizontal"])
+	var boundary := float(edge["boundary"])
+	var edge_start := float(edge["start"])
+	var edge_end := float(edge["end"])
+	var tolerance := PARTITION_THICKNESS_METRES + 0.025
+	for corridor_value in corridor_rectangles:
+		var corridor: Rect2 = corridor_value
+		var overlap: float
+		var touches_lane: bool
+		if horizontal:
+			overlap = minf(edge_end, corridor.end.x) - maxf(edge_start, corridor.position.x)
+			touches_lane = absf(boundary - corridor.position.y) <= tolerance or absf(boundary - corridor.end.y) <= tolerance
+		else:
+			overlap = minf(edge_end, corridor.end.y) - maxf(edge_start, corridor.position.y)
+			touches_lane = absf(boundary - corridor.position.x) <= tolerance or absf(boundary - corridor.end.x) <= tolerance
+		if touches_lane and overlap > 0.2:
+			return true
+	return false
+
+
+func _add_full_wall(
+	parent: Node3D,
+	start_point: Vector2,
+	end_point: Vector2,
+	floor_y: float,
+	thickness: float
+) -> void:
+	if start_point.distance_to(end_point) <= 0.08:
+		return
+	_add_wall_piece(parent, start_point, end_point, floor_y, WALL_HEIGHT_METRES, thickness)
+
 
 func _add_wall_with_doorway(
 	parent: Node3D,
