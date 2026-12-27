@@ -133,7 +133,7 @@ metadata/standard_worksite_shell = true
 metadata/worksite_domain = "building"
 metadata/worksite_layout = "phone_creation_split_preview_controls"
 metadata/scene_authored = true
-metadata/worksite_stage = "building_shape_floor_body_type_width_depth_navigation_rooms_floor_design_doors_balcony_building_color"
+metadata/worksite_stage = "building_shape_floor_body_type_width_depth_navigation_rooms_floor_design_doors_balcony_building_color_internal_layout"
 
 [node name="DarkBackground" type="ColorRect" parent="BuildingWorksite"]
 layout_mode = 1
@@ -831,6 +831,120 @@ script = ExtResource("3_glass_arrow")
 points_right = true
 
 
+[node name="InternalLayoutContent" type="Control" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion"]
+visible = false
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+mouse_filter = 1
+metadata/region_role = "internal_layout_selection_host"
+metadata/layout_options = "corridor_no_corridor_mixed"
+
+[node name="InternalLayoutOptions" type="VBoxContainer" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/InternalLayoutContent"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -160.0
+offset_top = -130.0
+offset_right = 160.0
+offset_bottom = 130.0
+grow_horizontal = 2
+grow_vertical = 2
+alignment = 1
+theme_override_constants/separation = 24
+
+[node name="LayoutTypeSelector" type="VBoxContainer" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/InternalLayoutContent/InternalLayoutOptions"]
+custom_minimum_size = Vector2(310, 100)
+layout_mode = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="LayoutTypeHeading" type="Label" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/InternalLayoutContent/InternalLayoutOptions/LayoutTypeSelector"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.94902, 0.929412, 0.894118, 1)
+theme_override_font_sizes/font_size = 18
+text = "LAYOUT TYPE"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="LayoutTypeSwitchRow" type="HBoxContainer" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/InternalLayoutContent/InternalLayoutOptions/LayoutTypeSelector"]
+custom_minimum_size = Vector2(310, 58)
+layout_mode = 2
+theme_override_constants/separation = 8
+alignment = 1
+metadata/selection_mode = "corridor_no_corridor_mixed"
+
+[node name="PreviousInternalLayoutButton" type="Button" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/InternalLayoutContent/InternalLayoutOptions/LayoutTypeSelector/LayoutTypeSwitchRow"]
+custom_minimum_size = Vector2(54, 54)
+layout_mode = 2
+focus_mode = 0
+script = ExtResource("3_glass_arrow")
+points_right = false
+
+[node name="LayoutTypeValue" type="Label" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/InternalLayoutContent/InternalLayoutOptions/LayoutTypeSelector/LayoutTypeSwitchRow"]
+custom_minimum_size = Vector2(190, 54)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.94902, 0.929412, 0.894118, 1)
+theme_override_font_sizes/font_size = 21
+text = "CORRIDOR"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="NextInternalLayoutButton" type="Button" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/InternalLayoutContent/InternalLayoutOptions/LayoutTypeSelector/LayoutTypeSwitchRow"]
+custom_minimum_size = Vector2(54, 54)
+layout_mode = 2
+focus_mode = 0
+script = ExtResource("3_glass_arrow")
+points_right = true
+
+[node name="CorridorLayoutSelector" type="VBoxContainer" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/InternalLayoutContent/InternalLayoutOptions"]
+custom_minimum_size = Vector2(310, 100)
+layout_mode = 2
+theme_override_constants/separation = 8
+alignment = 1
+metadata/visible_only_for = "CORRIDOR"
+
+[node name="CorridorLayoutHeading" type="Label" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/InternalLayoutContent/InternalLayoutOptions/CorridorLayoutSelector"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.823529, 0.631373, 0.360784, 1)
+theme_override_font_sizes/font_size = 18
+text = "CORRIDOR LAYOUT"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="CorridorLayoutSwitchRow" type="HBoxContainer" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/InternalLayoutContent/InternalLayoutOptions/CorridorLayoutSelector"]
+custom_minimum_size = Vector2(310, 58)
+layout_mode = 2
+theme_override_constants/separation = 8
+alignment = 1
+metadata/selection_mode = "cross_straight_l_shape"
+
+[node name="PreviousCorridorLayoutButton" type="Button" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/InternalLayoutContent/InternalLayoutOptions/CorridorLayoutSelector/CorridorLayoutSwitchRow"]
+custom_minimum_size = Vector2(54, 54)
+layout_mode = 2
+focus_mode = 0
+script = ExtResource("3_glass_arrow")
+points_right = false
+
+[node name="CorridorLayoutValue" type="Label" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/InternalLayoutContent/InternalLayoutOptions/CorridorLayoutSelector/CorridorLayoutSwitchRow"]
+custom_minimum_size = Vector2(190, 54)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.94902, 0.929412, 0.894118, 1)
+theme_override_font_sizes/font_size = 21
+text = "CROSS"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="NextCorridorLayoutButton" type="Button" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/InternalLayoutContent/InternalLayoutOptions/CorridorLayoutSelector/CorridorLayoutSwitchRow"]
+custom_minimum_size = Vector2(54, 54)
+layout_mode = 2
+focus_mode = 0
+script = ExtResource("3_glass_arrow")
+points_right = true
+
 [node name="DoorsContent" type="Control" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion"]
 visible = false
 layout_mode = 2
@@ -1188,6 +1302,11 @@ metadata/navigation_role = "next_section"
 [connection signal="value_changed" from="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/RoomsPerFloorContent/RoomsPerFloorLayout/RoomsPerFloorSelector/RoomsPerFloorSlider" to="BuildingWorksite" method="_on_rooms_per_floor_slider_value_changed"]
 [connection signal="pressed" from="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/FloorDesignContent/FloorDesignSelector/PreviousFloorDesignButton" to="BuildingWorksite" method="_on_previous_floor_design_pressed"]
 [connection signal="pressed" from="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/FloorDesignContent/FloorDesignSelector/NextFloorDesignButton" to="BuildingWorksite" method="_on_next_floor_design_pressed"]
+
+[connection signal="pressed" from="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/InternalLayoutContent/InternalLayoutOptions/LayoutTypeSelector/LayoutTypeSwitchRow/PreviousInternalLayoutButton" to="BuildingWorksite" method="_on_previous_internal_layout_pressed"]
+[connection signal="pressed" from="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/InternalLayoutContent/InternalLayoutOptions/LayoutTypeSelector/LayoutTypeSwitchRow/NextInternalLayoutButton" to="BuildingWorksite" method="_on_next_internal_layout_pressed"]
+[connection signal="pressed" from="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/InternalLayoutContent/InternalLayoutOptions/CorridorLayoutSelector/CorridorLayoutSwitchRow/PreviousCorridorLayoutButton" to="BuildingWorksite" method="_on_previous_corridor_layout_pressed"]
+[connection signal="pressed" from="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/InternalLayoutContent/InternalLayoutOptions/CorridorLayoutSelector/CorridorLayoutSwitchRow/NextCorridorLayoutButton" to="BuildingWorksite" method="_on_next_corridor_layout_pressed"]
 
 [connection signal="pressed" from="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/DoorsContent/DoorsLayout/DoorDesignSelector/DoorDesignSwitchRow/PreviousDoorDesignButton" to="BuildingWorksite" method="_on_previous_door_design_pressed"]
 [connection signal="pressed" from="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/DoorsContent/DoorsLayout/DoorDesignSelector/DoorDesignSwitchRow/NextDoorDesignButton" to="BuildingWorksite" method="_on_next_door_design_pressed"]
