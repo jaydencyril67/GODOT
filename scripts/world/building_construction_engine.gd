@@ -1,6 +1,7 @@
 extends Node3D
 
 const BUILDING_SHELL_SCENE: PackedScene = preload("res://scenes/world/building_shell_stage_1.tscn")
+const ROOM_LAYOUT_CALCULATOR := preload("res://scripts/world/building_room_layout.gd")
 const MINIMUM_BUILDING_DIMENSION_METRES := 5.0
 const MINIMUM_ROOM_WIDTH_METRES := 2.5
 const MINIMUM_ROOM_DEPTH_METRES := 2.5
@@ -15,7 +16,13 @@ func is_valid_room_dimensions(width_metres: float, depth_metres: float) -> bool:
 	return width_metres >= MINIMUM_ROOM_WIDTH_METRES and depth_metres >= MINIMUM_ROOM_DEPTH_METRES
 
 
-func place_building_on_plot(plot: Node3D, width_metres: float, depth_metres: float, building_shape: String = "SQUARED") -> Node3D:
+func place_building_on_plot(
+	plot: Node3D,
+	width_metres: float,
+	depth_metres: float,
+	building_shape: String = "SQUARED",
+	configuration: Dictionary = {}
+) -> Node3D:
 	if not is_instance_valid(plot):
 		push_warning("[BuildingConstruction] Cannot place a building without a valid plot.")
 		return null
@@ -43,6 +50,38 @@ func place_building_on_plot(plot: Node3D, width_metres: float, depth_metres: flo
 		)
 		return null
 
+	# Legacy callers (including the earlier stage-one approval path) still
+	# receive a valid one-room No Corridor layout. New approvals pass the full
+	# Building Worksite configuration through this same engine entry point.
+	var build_configuration := configuration.duplicate(true)
+	if build_configuration.is_empty():
+		build_configuration = {
+			"rooms_per_floor": 1,
+			"floor_count": 1,
+			"internal_layout": {"layout_type": "NO CORRIDOR", "corridor_layout": ""},
+			"corridor_width_metres": ROOM_LAYOUT_CALCULATOR.CORRIDOR_WIDTH
+		}
+	var layout_settings: Dictionary = build_configuration.get("internal_layout", {}) as Dictionary
+	var layout_type := str(layout_settings.get("layout_type", "NO CORRIDOR"))
+	var corridor_layout := str(layout_settings.get("corridor_layout", ""))
+	var requested_rooms := int(build_configuration.get("rooms_per_floor", 1))
+	var requested_floors := clampi(int(build_configuration.get("floor_count", 1)), 1, 30)
+	var room_plan: Dictionary = ROOM_LAYOUT_CALCULATOR.build_plan(
+		width_metres,
+		depth_metres,
+		layout_type,
+		corridor_layout,
+		requested_rooms,
+		building_shape
+	)
+	var maximum_rooms := int(room_plan.get("max_rooms", 0))
+	if requested_rooms < 1 or requested_rooms > maximum_rooms or int(room_plan.get("room_count", 0)) != requested_rooms:
+		push_warning(
+			"[BuildingConstruction] The selected layout supports %d rooms per floor, not %d, at %.1f x %.1f m."
+			% [maximum_rooms, requested_rooms, width_metres, depth_metres]
+		)
+		return null
+
 	var plot_id := str(plot.get_meta("plot_id", plot.name))
 	_remove_existing_building_for_plot(plot_id)
 
@@ -51,22 +90,38 @@ func place_building_on_plot(plot: Node3D, width_metres: float, depth_metres: flo
 		push_error("[BuildingConstruction] The authored stage-one building shell could not be instantiated.")
 		return null
 
-	building.name = "Building_%s_Stage1" % plot.name
+	building.name = "Building_%s_Stage2" % plot.name
 	add_child(building)
 	building.global_transform = Transform3D(plot.global_basis.orthonormalized(), plot.global_position)
-	if not building.has_method("configure_dimensions") or not bool(building.call("configure_dimensions", width_metres, depth_metres, building_shape)):
+	if not building.has_method("configure_dimensions") or not bool(building.call(
+		"configure_dimensions",
+		width_metres,
+		depth_metres,
+		building_shape,
+		room_plan,
+		requested_floors
+	)):
 		building.queue_free()
-		push_error("[BuildingConstruction] The stage-one wall assembly rejected the requested dimensions.")
+		push_error("[BuildingConstruction] The building wall and room-layout assembly rejected the approved configuration.")
 		return null
 
 	building.set_meta("building_plot_id", plot_id)
 	building.set_meta("building_plot_node", str(plot.get_path()))
-	building.set_meta("construction_stage", 1)
+	building.set_meta("construction_stage", 2)
 	building.set_meta("building_shape", building_shape.strip_edges().to_upper())
 	building.set_meta("building_placement", "dynamic_plot_anchored_world_space")
+	building.set_meta("building_internal_layout", layout_type)
+	building.set_meta("building_corridor_layout", corridor_layout)
+	building.set_meta("rooms_per_floor", requested_rooms)
+	building.set_meta("maximum_rooms_per_floor", maximum_rooms)
+	building.set_meta("floor_count", requested_floors)
+	building.set_meta("minimum_room_dimensions_metres", Vector2(MINIMUM_ROOM_WIDTH_METRES, MINIMUM_ROOM_DEPTH_METRES))
+	building.set_meta("corridor_width_metres", float(build_configuration.get("corridor_width_metres", ROOM_LAYOUT_CALCULATOR.CORRIDOR_WIDTH)))
 	set_meta("last_built_plot_id", plot_id)
 	set_meta("last_building_width_metres", width_metres)
 	set_meta("last_building_depth_metres", depth_metres)
+	set_meta("last_rooms_per_floor", requested_rooms)
+	set_meta("last_building_internal_layout", layout_type)
 	return building
 
 
