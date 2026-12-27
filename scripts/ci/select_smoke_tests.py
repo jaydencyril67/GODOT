@@ -67,6 +67,8 @@ RULES: dict[str, tuple[str, ...]] = {
     ),
     "plot-worksite-layout-smoke": (
         "scripts/world/plot_worksite.gd",
+        "scripts/world/plot_worksite_preview.gd",
+        "scenes/world/plot_worksite_preview.tscn",
         "scripts/digitalworld_game.gd",
         "scenes/plot_worksite.tscn",
         "scripts/tests/plot_worksite_smoke.gd",
@@ -687,7 +689,7 @@ def run_self_tests() -> None:
             {"construction-worksite-layout-smoke"},
         ),
         (
-            ["scripts/world/plot_worksite.gd", "scenes/plot_worksite.tscn", "scripts/tests/plot_worksite_smoke.gd"],
+            ["scripts/world/plot_worksite.gd", "scripts/world/plot_worksite_preview.gd", "scenes/world/plot_worksite_preview.tscn", "scenes/plot_worksite.tscn", "scripts/tests/plot_worksite_smoke.gd"],
             {"plot-worksite-layout-smoke"},
         ),
         (
