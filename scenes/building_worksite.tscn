@@ -818,7 +818,7 @@ theme_override_colors/font_color = Color(0.94902, 0.929412, 0.894118, 1)
 theme_override_font_sizes/font_size = 19
 theme_override_colors/font_outline_color = Color(0.04, 0.10, 0.16, 0.72)
 theme_override_constants/outline_size = 1
-text = "MARBLE"
+text = "STRAIGHT LAY"
 horizontal_alignment = 1
 vertical_alignment = 1
 
