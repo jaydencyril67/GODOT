@@ -628,7 +628,7 @@ func _run_test() -> void:
 		return
 	balcony_select.pressed.emit()
 	balcony_next.pressed.emit()
-	if balcony_floor_value.text != "Floor 4" or building_page.get("balcony_enabled_floors") != [1, 3] or balcony_next.disabled:
+	if balcony_floor_value.text != "Floor 4" or building_page.get("balcony_enabled_floors") != [1, 3] or not balcony_next.disabled:
 		_fail("Balcony selector must advance to the newly added final floor without wrapping into nonexistent floors.")
 		return
 	balcony_select.pressed.emit()
