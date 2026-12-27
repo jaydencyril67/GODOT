@@ -1116,7 +1116,7 @@ func _run_test() -> void:
 		"internal_layout": {"layout_type": "MIXED", "corridor_layout": "STRAIGHT"},
 		"minimum_room_width_metres": 2.5,
 		"minimum_room_depth_metres": 2.5,
-		"corridor_width_metres": 1.2
+		"corridor_width_metres": ROOM_LAYOUT_CALCULATOR.CORRIDOR_WIDTH
 	}
 	if not bool(world.call("construct_building_with_configuration", mixed_configuration)):
 		_fail("Mixed layout approval must build its selected corridor and hybrid room connections in World.")
@@ -1130,7 +1130,10 @@ func _run_test() -> void:
 	var mixed_floor := mixed_world_building.get_node_or_null("GeneratedFloors/FloorPlan_01") as Node3D if mixed_world_building != null else null
 	var mixed_corridors := mixed_floor.get_node_or_null("CorridorSurfaces") as Node3D if mixed_floor != null else null
 	var mixed_partitions := mixed_floor.get_node_or_null("RoomPartitions") as Node3D if mixed_floor != null else null
-	if mixed_world_building == null or str(mixed_world_building.get_meta("internal_layout", "")) != "MIXED" or str(mixed_world_building.get_meta("corridor_layout", "")) != "STRAIGHT" or mixed_corridors == null or mixed_corridors.get_child_count() <= 0 or mixed_partitions == null or mixed_partitions.get_child_count() <= 0:
+	var mixed_main_corridor := mixed_corridors.get_child(0) as MeshInstance3D if mixed_corridors != null and mixed_corridors.get_child_count() >= 2 else null
+	var mixed_entry_connector := mixed_corridors.get_child(1) as MeshInstance3D if mixed_corridors != null and mixed_corridors.get_child_count() >= 2 else null
+	var mixed_widths_valid := mixed_main_corridor != null and mixed_entry_connector != null and is_equal_approx(mixed_main_corridor.scale.z, ROOM_LAYOUT_CALCULATOR.CORRIDOR_WIDTH) and is_equal_approx(mixed_entry_connector.scale.x, ROOM_LAYOUT_CALCULATOR.CORRIDOR_WIDTH)
+	if mixed_world_building == null or str(mixed_world_building.get_meta("internal_layout", "")) != "MIXED" or str(mixed_world_building.get_meta("corridor_layout", "")) != "STRAIGHT" or mixed_corridors == null or mixed_corridors.get_child_count() != 2 or mixed_partitions == null or mixed_partitions.get_child_count() <= 0 or not mixed_widths_valid:
 		_fail("Mixed approval must create its corridor surface and real partition geometry in the World building.")
 		return
 
@@ -1143,7 +1146,7 @@ func _run_test() -> void:
 		"internal_layout": {"layout_type": "CORRIDOR", "corridor_layout": "CROSS"},
 		"minimum_room_width_metres": 2.5,
 		"minimum_room_depth_metres": 2.5,
-		"corridor_width_metres": 1.2
+		"corridor_width_metres": ROOM_LAYOUT_CALCULATOR.CORRIDOR_WIDTH
 	}
 	if not bool(world.call("construct_building_with_configuration", corridor_configuration)):
 		_fail("Cross Corridor approval must build its two connected circulation runs in World.")
@@ -1157,7 +1160,10 @@ func _run_test() -> void:
 	var corridor_floor := corridor_world_building.get_node_or_null("GeneratedFloors/FloorPlan_01") as Node3D if corridor_world_building != null else null
 	var corridor_surfaces := corridor_floor.get_node_or_null("CorridorSurfaces") as Node3D if corridor_floor != null else null
 	var corridor_partitions := corridor_floor.get_node_or_null("RoomPartitions") as Node3D if corridor_floor != null else null
-	if corridor_world_building == null or str(corridor_world_building.get_meta("internal_layout", "")) != "CORRIDOR" or str(corridor_world_building.get_meta("corridor_layout", "")) != "CROSS" or corridor_surfaces == null or corridor_surfaces.get_child_count() != 2 or corridor_partitions == null or corridor_partitions.get_child_count() <= 0:
+	var cross_vertical_lane := corridor_surfaces.get_child(0) as MeshInstance3D if corridor_surfaces != null and corridor_surfaces.get_child_count() == 2 else null
+	var cross_horizontal_lane := corridor_surfaces.get_child(1) as MeshInstance3D if corridor_surfaces != null and corridor_surfaces.get_child_count() == 2 else null
+	var cross_widths_valid := cross_vertical_lane != null and cross_horizontal_lane != null and is_equal_approx(cross_vertical_lane.scale.x, ROOM_LAYOUT_CALCULATOR.CORRIDOR_WIDTH) and is_equal_approx(cross_horizontal_lane.scale.z, ROOM_LAYOUT_CALCULATOR.CORRIDOR_WIDTH)
+	if corridor_world_building == null or str(corridor_world_building.get_meta("internal_layout", "")) != "CORRIDOR" or str(corridor_world_building.get_meta("corridor_layout", "")) != "CROSS" or corridor_surfaces == null or corridor_surfaces.get_child_count() != 2 or corridor_partitions == null or corridor_partitions.get_child_count() <= 0 or not cross_widths_valid:
 		_fail("Cross Corridor approval must create both corridor surfaces and actual room partitions in the World building.")
 		return
 
@@ -1170,7 +1176,7 @@ func _run_test() -> void:
 		"internal_layout": {"layout_type": "CORRIDOR", "corridor_layout": "T-SHAPE"},
 		"minimum_room_width_metres": 2.5,
 		"minimum_room_depth_metres": 2.5,
-		"corridor_width_metres": 1.2
+		"corridor_width_metres": ROOM_LAYOUT_CALCULATOR.CORRIDOR_WIDTH
 	}
 	if not bool(world.call("construct_building_with_configuration", t_corridor_configuration)):
 		_fail("T-shaped Corridor approval must build its head and stem circulation runs in World.")
@@ -1184,7 +1190,10 @@ func _run_test() -> void:
 	var t_floor := t_corridor_building.get_node_or_null("GeneratedFloors/FloorPlan_01") as Node3D if t_corridor_building != null else null
 	var t_corridors := t_floor.get_node_or_null("CorridorSurfaces") as Node3D if t_floor != null else null
 	var t_partitions := t_floor.get_node_or_null("RoomPartitions") as Node3D if t_floor != null else null
-	if t_corridor_building == null or str(t_corridor_building.get_meta("corridor_layout", "")) != "T-SHAPE" or t_corridors == null or t_corridors.get_child_count() != 2 or t_partitions == null or t_partitions.get_child_count() <= 0:
+	var t_head_lane := t_corridors.get_child(0) as MeshInstance3D if t_corridors != null and t_corridors.get_child_count() == 2 else null
+	var t_stem_lane := t_corridors.get_child(1) as MeshInstance3D if t_corridors != null and t_corridors.get_child_count() == 2 else null
+	var t_widths_valid := t_head_lane != null and t_stem_lane != null and is_equal_approx(t_head_lane.scale.z, ROOM_LAYOUT_CALCULATOR.CORRIDOR_WIDTH) and is_equal_approx(t_stem_lane.scale.x, ROOM_LAYOUT_CALCULATOR.CORRIDOR_WIDTH)
+	if t_corridor_building == null or str(t_corridor_building.get_meta("corridor_layout", "")) != "T-SHAPE" or t_corridors == null or t_corridors.get_child_count() != 2 or t_partitions == null or t_partitions.get_child_count() <= 0 or not t_widths_valid:
 		_fail("T-shaped Corridor approval must create both corridor surfaces and real room partitions in World.")
 		return
 
