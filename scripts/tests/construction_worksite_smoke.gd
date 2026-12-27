@@ -834,20 +834,26 @@ func _run_test() -> void:
 	if shape_label.text != "SQUARED":
 		_fail("The previous Building Shape arrow must switch from Circular to Squared.")
 		return
+	shape_next.pressed.emit()
+	if shape_label.text != "CIRCULAR":
+		_fail("The selected Circular shape must remain active for building approval.")
+		return
 	var approval_action_button := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/ApprovalContent/ApprovalLayout/ApproveButton") as Button
 	var approved_dimensions: Array[int] = [-1, -1]
+	var approved_shape: Array[String] = [""]
 	if approval_action_button == null or not building_page.has_signal("building_approved"):
-		_fail("The Approval button must emit the Building Worksite dimensions.")
+		_fail("The Approval button must emit the Building Worksite dimensions and selected shape.")
 		return
-	building_page.connect("building_approved", func(width_metres: int, depth_metres: int) -> void:
+	building_page.connect("building_approved", func(width_metres: int, depth_metres: int, building_shape: String) -> void:
 		approved_dimensions[0] = width_metres
 		approved_dimensions[1] = depth_metres
+		approved_shape[0] = building_shape
 	)
 	building_page.call("_set_building_width", 9)
 	building_page.call("_set_building_depth", 7)
 	approval_action_button.pressed.emit()
-	if approved_dimensions[0] != 9 or approved_dimensions[1] != 7:
-		_fail("Approval must send the current building width and depth without depending on other options.")
+	if approved_dimensions[0] != 9 or approved_dimensions[1] != 7 or approved_shape[0] != "CIRCULAR":
+		_fail("Approval must send the selected Circular shape together with the exact configured width and depth.")
 		return
 	building_layer.free()
 
@@ -951,7 +957,7 @@ func _run_test() -> void:
 	if not is_instance_valid(active_plot) or not is_instance_valid(construction_engine) or not world.has_method("construct_building_on_current_plot"):
 		_fail("World must expose reusable current-plot building placement through its authored engine node.")
 		return
-	if not bool(world.call("construct_building_on_current_plot", approved_dimensions[0], approved_dimensions[1])):
+	if not bool(world.call("construct_building_on_current_plot", approved_dimensions[0], approved_dimensions[1], approved_shape[0])):
 		_fail("Approving width and depth must create a stage-one building on the character's current plot.")
 		return
 	var placed_building: Node3D = null
@@ -962,8 +968,17 @@ func _run_test() -> void:
 	if not is_instance_valid(placed_building) or placed_building.get_parent() != construction_engine:
 		_fail("A building must be dynamically anchored in world space, not planted under the scaled plot node.")
 		return
-	if placed_building.global_position.distance_to(active_plot.global_position) > 0.01 or placed_building.get_child_count() != 4:
-		_fail("The stage-one building must be centered on its target plot and contain only four wall instances.")
+	if placed_building.global_position.distance_to(active_plot.global_position) > 0.01 or placed_building.get_child_count() != 2:
+		_fail("The stage-one building must be centered on its target plot and use its two authored wall-shape containers.")
+		return
+	var squared_walls := placed_building.get_node_or_null("SquaredWalls") as Node3D
+	var circular_walls := placed_building.get_node_or_null("CircularWallSegments") as Node3D
+	if squared_walls == null or circular_walls == null or squared_walls.visible or not circular_walls.visible or circular_walls.get_child_count() != 64 or placed_building.call("get_building_shape") != "CIRCULAR":
+		_fail("Circular approval must reveal all 64 scene-authored perimeter segments and hide the squared wall set.")
+		return
+	var first_circular_segment := circular_walls.get_child(0) as Node3D
+	if first_circular_segment == null or first_circular_segment.scale.x <= 0.1 or absf(first_circular_segment.position.x) < 1.0:
+		_fail("Circular wall segments must be positioned and scaled into the configured elliptical perimeter.")
 		return
 	if placed_building.has_node("Floor") or placed_building.has_node("Roof") or placed_building.has_node("Interior"):
 		_fail("Stage one must contain walls only, without a floor, roof or interior.")
@@ -971,6 +986,17 @@ func _run_test() -> void:
 	var placed_dimensions: Vector2 = placed_building.call("get_dimensions")
 	if placed_dimensions != Vector2(approved_dimensions[0], approved_dimensions[1]):
 		_fail("The building engine must pass the approved width and depth through exactly.")
+		return
+	if not bool(world.call("construct_building_on_current_plot", approved_dimensions[0], approved_dimensions[1], "SQUARED")):
+		_fail("The existing Squared building shape must remain constructible with the same approved measurements.")
+		return
+	var squared_building: Node3D = null
+	for engine_child in construction_engine.get_children():
+		if str(engine_child.get_meta("building_plot_id", "")) == str(active_plot.get_meta("plot_id", active_plot.name)):
+			squared_building = engine_child as Node3D
+			break
+	if not is_instance_valid(squared_building) or not (squared_building.get_node("SquaredWalls") as Node3D).visible or (squared_building.get_node("CircularWallSegments") as Node3D).visible or squared_building.call("get_building_shape") != "SQUARED":
+		_fail("Squared approval must continue to show the original four-sided perimeter and hide the circular segments.")
 		return
 
 	var game_script := FileAccess.get_file_as_string("res://scripts/digitalworld_game.gd")
