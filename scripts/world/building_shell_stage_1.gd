@@ -247,36 +247,64 @@ func _build_room_partitions(
 	interior_depth: float,
 	floor_y: float
 ) -> void:
-	var seen_edges: Dictionary = {}
 	var half_width := interior_width * 0.5
 	var half_depth := interior_depth * 0.5
-	for room_value in room_rectangles:
-		var room: Rect2 = room_value
-		var edges: Array[Dictionary] = [
-			{"horizontal": true, "boundary": room.position.y, "start": room.position.x, "end": room.end.x},
-			{"horizontal": true, "boundary": room.end.y, "start": room.position.x, "end": room.end.x},
-			{"horizontal": false, "boundary": room.position.x, "start": room.position.y, "end": room.end.y},
-			{"horizontal": false, "boundary": room.end.x, "start": room.position.y, "end": room.end.y}
-		]
-		for edge in edges:
-			var horizontal := bool(edge["horizontal"])
-			var boundary := float(edge["boundary"])
-			var start := float(edge["start"])
-			var end := float(edge["end"])
-			var touches_exterior := (
-				(horizontal and (is_equal_approx(boundary, -half_depth) or is_equal_approx(boundary, half_depth)))
-				or (not horizontal and (is_equal_approx(boundary, -half_width) or is_equal_approx(boundary, half_width)))
-			)
-			if touches_exterior:
-				continue
-			var key := "%s|%.3f|%.3f|%.3f" % ["H" if horizontal else "V", boundary, start, end]
-			if seen_edges.has(key):
-				continue
-			seen_edges[key] = true
-			var point_a := Vector2(start, boundary) if horizontal else Vector2(boundary, start)
-			var point_b := Vector2(end, boundary) if horizontal else Vector2(boundary, end)
-			_add_wall_with_doorway(parent, point_a, point_b, floor_y, DOOR_WIDTH_METRES, PARTITION_THICKNESS_METRES)
+	var room_edges: Array[Dictionary] = []
 
+	for room_index in range(room_rectangles.size()):
+		var room: Rect2 = room_rectangles[room_index]
+		room_edges.append({"room": room_index, "horizontal": true, "boundary": room.position.y, "start": room.position.x, "end": room.end.x})
+		room_edges.append({"room": room_index, "horizontal": true, "boundary": room.end.y, "start": room.position.x, "end": room.end.x})
+		room_edges.append({"room": room_index, "horizontal": false, "boundary": room.position.x, "start": room.position.y, "end": room.end.y})
+		room_edges.append({"room": room_index, "horizontal": false, "boundary": room.end.x, "start": room.position.y, "end": room.end.y})
+
+	# If two room cells are separated only by the 0.12 m partition allowance,
+	# one shared wall is placed in the middle of that allowance. This avoids
+	# doubled walls and keeps the doorway genuinely open between neighbours.
+	var paired_edges: Dictionary = {}
+	for first_index in range(room_edges.size()):
+		var first_edge: Dictionary = room_edges[first_index]
+		for second_index in range(first_index + 1, room_edges.size()):
+			var second_edge: Dictionary = room_edges[second_index]
+			if int(first_edge["room"]) == int(second_edge["room"]):
+				continue
+			if bool(first_edge["horizontal"]) != bool(second_edge["horizontal"]):
+				continue
+			var boundary_delta := absf(float(first_edge["boundary"]) - float(second_edge["boundary"]))
+			if boundary_delta > PARTITION_THICKNESS_METRES + 0.02:
+				continue
+			var overlap_start := maxf(float(first_edge["start"]), float(second_edge["start"]))
+			var overlap_end := minf(float(first_edge["end"]), float(second_edge["end"]))
+			if overlap_end - overlap_start < 0.2:
+				continue
+			var middle_boundary := (float(first_edge["boundary"]) + float(second_edge["boundary"])) * 0.5
+			var horizontal := bool(first_edge["horizontal"])
+			var point_a := Vector2(overlap_start, middle_boundary) if horizontal else Vector2(middle_boundary, overlap_start)
+			var point_b := Vector2(overlap_end, middle_boundary) if horizontal else Vector2(middle_boundary, overlap_end)
+			_add_wall_with_doorway(parent, point_a, point_b, floor_y, DOOR_WIDTH_METRES, PARTITION_THICKNESS_METRES)
+			paired_edges[first_index] = true
+			paired_edges[second_index] = true
+
+	# Unpaired interior edges face a corridor or a shared circulation space,
+	# so each receives a doorway. The exterior boundary itself is supplied by
+	# the building's perimeter wall and is deliberately not duplicated here.
+	for edge_index in range(room_edges.size()):
+		if paired_edges.has(edge_index):
+			continue
+		var edge: Dictionary = room_edges[edge_index]
+		var horizontal := bool(edge["horizontal"])
+		var boundary := float(edge["boundary"])
+		var touches_exterior := (
+			(horizontal and (is_equal_approx(boundary, -half_depth) or is_equal_approx(boundary, half_depth)))
+			or (not horizontal and (is_equal_approx(boundary, -half_width) or is_equal_approx(boundary, half_width)))
+		)
+		if touches_exterior:
+			continue
+		var start := float(edge["start"])
+		var end := float(edge["end"])
+		var point_a := Vector2(start, boundary) if horizontal else Vector2(boundary, start)
+		var point_b := Vector2(end, boundary) if horizontal else Vector2(boundary, end)
+		_add_wall_with_doorway(parent, point_a, point_b, floor_y, DOOR_WIDTH_METRES, PARTITION_THICKNESS_METRES)
 
 func _add_wall_with_doorway(
 	parent: Node3D,
