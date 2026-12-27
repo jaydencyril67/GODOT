@@ -5,6 +5,7 @@ signal previous_section_requested
 signal next_section_requested
 signal balcony_floors_changed(floors: Array[int])
 signal building_colors_changed(mode: String, primary_color: Color, secondary_color: Color)
+signal internal_layout_changed(layout_type: String, corridor_layout: String)
 
 const BUILDING_SHAPES: Array[String] = ["SQUARED", "CIRCULAR"]
 const BODY_TYPES: Array[String] = ["CONVENTIONAL", "SKYSCRAPER"]
@@ -12,6 +13,8 @@ const FLOOR_DESIGNS: Array[String] = ["Floor 1", "Floor 2", "Floor 3"]
 const DOOR_DESIGNS: Array[String] = ["WOOD", "STEEL", "GLASS"]
 const DOOR_TYPES: Array[String] = ["SWING", "SLIDE"]
 const BUILDING_COLOR_MODES: Array[String] = ["PLAIN", "GRADIENT"]
+const INTERNAL_LAYOUT_TYPES: Array[String] = ["CORRIDOR", "NO CORRIDOR", "MIXED"]
+const CORRIDOR_LAYOUTS: Array[String] = ["CROSS", "STRAIGHT", "L-SHAPE"]
 
 var building_shape_index: int = 0
 var body_type_index: int = 0
@@ -28,6 +31,8 @@ var door_type_index: int = 0
 var balcony_floor_index: int = 0
 var balcony_enabled_floors: Array[int] = []
 var building_color_mode_index: int = 0
+var internal_layout_index: int = 0
+var corridor_layout_index: int = 0
 var building_color_primary: Color = Color("#D8D1C4")
 var building_color_secondary: Color = Color("#657E9B")
 
@@ -51,6 +56,7 @@ func _ready() -> void:
 	_update_door_design_selection()
 	_update_door_type_selection()
 	_update_building_color_selection()
+	_update_internal_layout_selection()
 	_update_navigation_availability()
 
 
@@ -82,7 +88,7 @@ func _on_previous_section_pressed() -> void:
 
 
 func _on_next_section_pressed() -> void:
-	current_section_index = mini(10, current_section_index + 1)
+	current_section_index = mini(11, current_section_index + 1)
 	_update_section_display()
 	next_section_requested.emit()
 
@@ -128,6 +134,7 @@ func _update_section_display() -> void:
 	var doors_host: Control = get_node(controls_region + "/" + "DoorsContent")
 	var balcony_host: Control = get_node(controls_region + "/" + "BalconyContent")
 	var building_color_host: Control = get_node(controls_region + "/" + "BuildingColorContent")
+	var internal_layout_host: Control = get_node(controls_region + "/" + "InternalLayoutContent")
 	var heading: Label = get_node(controls_region + "/" + "BuildingSectionHeaderRow/BuildingSectionHeading")
 	var counter: Label = get_node(controls_region + "/" + "BuildingSectionHeaderRow/BuildingSectionCounter")
 
@@ -142,8 +149,9 @@ func _update_section_display() -> void:
 	doors_host.visible = current_section_index == 8
 	balcony_host.visible = current_section_index == 9
 	building_color_host.visible = current_section_index == 10
-	heading.text = ["BUILDING SHAPE", "NUMBER OF FLOORS", "BODY TYPE", "BUILDING WIDTH", "BUILDING DEPTH", "NAVIGATION", "ROOMS PER FLOOR", "FLOOR DESIGN", "DOORS", "BALCONY", "BUILDING COLOR"][current_section_index]
-	counter.text = ["01", "02", "03", "04", "05", "06", "07", "08", "09", "10", "11"][current_section_index]
+	internal_layout_host.visible = current_section_index == 11
+	heading.text = ["BUILDING SHAPE", "NUMBER OF FLOORS", "BODY TYPE", "BUILDING WIDTH", "BUILDING DEPTH", "NAVIGATION", "ROOMS PER FLOOR", "FLOOR DESIGN", "DOORS", "BALCONY", "BUILDING COLOR", "INTERNAL LAYOUT"][current_section_index]
+	counter.text = ["01", "02", "03", "04", "05", "06", "07", "08", "09", "10", "11", "12"][current_section_index]
 
 
 func _on_previous_floor_pressed() -> void:
@@ -323,6 +331,41 @@ func _on_next_door_type_pressed() -> void:
 
 func _update_door_type_selection() -> void:
 	$ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/DoorsContent/DoorsLayout/DoorTypeSelector/DoorTypeSwitchRow/DoorTypeValue.text = DOOR_TYPES[door_type_index]
+
+
+func _on_previous_internal_layout_pressed() -> void:
+	internal_layout_index = posmod(internal_layout_index - 1, INTERNAL_LAYOUT_TYPES.size())
+	_update_internal_layout_selection()
+
+
+func _on_next_internal_layout_pressed() -> void:
+	internal_layout_index = posmod(internal_layout_index + 1, INTERNAL_LAYOUT_TYPES.size())
+	_update_internal_layout_selection()
+
+
+func _on_previous_corridor_layout_pressed() -> void:
+	corridor_layout_index = posmod(corridor_layout_index - 1, CORRIDOR_LAYOUTS.size())
+	_update_internal_layout_selection()
+
+
+func _on_next_corridor_layout_pressed() -> void:
+	corridor_layout_index = posmod(corridor_layout_index + 1, CORRIDOR_LAYOUTS.size())
+	_update_internal_layout_selection()
+
+
+func _update_internal_layout_selection() -> void:
+	var layout_path: String = "ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/InternalLayoutContent/InternalLayoutOptions"
+	get_node(layout_path + "/LayoutTypeSelector/LayoutTypeSwitchRow/LayoutTypeValue").text = INTERNAL_LAYOUT_TYPES[internal_layout_index]
+	get_node(layout_path + "/CorridorLayoutSelector").visible = internal_layout_index == 0
+	get_node(layout_path + "/CorridorLayoutSelector/CorridorLayoutSwitchRow/CorridorLayoutValue").text = CORRIDOR_LAYOUTS[corridor_layout_index]
+	internal_layout_changed.emit(INTERNAL_LAYOUT_TYPES[internal_layout_index], CORRIDOR_LAYOUTS[corridor_layout_index])
+
+
+func get_internal_layout_settings() -> Dictionary:
+	return {
+		"layout_type": INTERNAL_LAYOUT_TYPES[internal_layout_index],
+		"corridor_layout": CORRIDOR_LAYOUTS[corridor_layout_index] if internal_layout_index == 0 else ""
+	}
 
 
 func _on_previous_building_color_mode_pressed() -> void:
