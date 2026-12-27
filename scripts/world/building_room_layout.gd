@@ -5,7 +5,7 @@ extends RefCounted
 const MINIMUM_ROOM_SIZE := Vector2(2.5, 2.5)
 const PARTITION_THICKNESS := 0.12
 const EXTERIOR_WALL_THICKNESS := 0.24
-const CORRIDOR_WIDTH := 1.2
+const CORRIDOR_WIDTH := 2.76
 
 
 static func calculate_max_rooms(
@@ -207,7 +207,7 @@ static func _add_l_regions(full: Rect2, regions: Array[Rect2], corridors: Array[
 	var lane_width := minf(CORRIDOR_WIDTH, minf(width, depth) - PARTITION_THICKNESS)
 	# An L-shaped perimeter route runs along the south and east sides. The
 	# remaining north-west room block can be subdivided without invading the
-	# 1.2 m circulation path.
+	# 2.76 m circulation path.
 	corridors.append(Rect2(
 		Vector2(full.position.x, full.end.y - lane_width),
 		Vector2(width, lane_width)
