@@ -208,6 +208,14 @@ func _run_test() -> void:
 	var doors_host := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/DoorsContent") as Control
 	var balcony_host := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BalconyContent") as Control
 	var building_color_host := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BuildingColorContent") as Control
+	var internal_layout_host := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/InternalLayoutContent") as Control
+	var layout_type_value := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/InternalLayoutContent/InternalLayoutOptions/LayoutTypeSelector/LayoutTypeSwitchRow/LayoutTypeValue") as Label
+	var layout_type_previous := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/InternalLayoutContent/InternalLayoutOptions/LayoutTypeSelector/LayoutTypeSwitchRow/PreviousInternalLayoutButton") as Button
+	var layout_type_next := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/InternalLayoutContent/InternalLayoutOptions/LayoutTypeSelector/LayoutTypeSwitchRow/NextInternalLayoutButton") as Button
+	var corridor_layout_selector := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/InternalLayoutContent/InternalLayoutOptions/CorridorLayoutSelector") as VBoxContainer
+	var corridor_layout_value := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/InternalLayoutContent/InternalLayoutOptions/CorridorLayoutSelector/CorridorLayoutSwitchRow/CorridorLayoutValue") as Label
+	var corridor_layout_previous := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/InternalLayoutContent/InternalLayoutOptions/CorridorLayoutSelector/CorridorLayoutSwitchRow/PreviousCorridorLayoutButton") as Button
+	var corridor_layout_next := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/InternalLayoutContent/InternalLayoutOptions/CorridorLayoutSelector/CorridorLayoutSwitchRow/NextCorridorLayoutButton") as Button
 	var building_color_mode_value := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BuildingColorContent/BuildingColorLayout/BuildingColorSelector/BuildingColorModeValue") as Label
 	var building_color_previous := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BuildingColorContent/BuildingColorLayout/BuildingColorSelector/PreviousBuildingColorModeButton") as Button
 	var building_color_next := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BuildingColorContent/BuildingColorLayout/BuildingColorSelector/NextBuildingColorModeButton") as Button
@@ -261,6 +269,9 @@ func _run_test() -> void:
 		return
 	if floor_host == null or floor_host.visible or floor_slider == null or floor_value == null or floor_previous == null or floor_next == null or body_type_host == null or body_type_host.visible or body_type_label == null or body_type_label.text != "CONVENTIONAL" or body_type_previous == null or body_type_next == null or width_host == null or width_host.visible or width_slider == null or width_value == null or width_value.text != "5 m" or width_previous == null or width_next == null or depth_host == null or depth_host.visible or depth_slider == null or depth_value == null or depth_value.text != "5 m" or depth_previous == null or depth_next == null or navigation_host == null or navigation_host.visible or rooms_host == null or rooms_host.visible or rooms_slider == null or rooms_value == null or rooms_value.text != "1" or rooms_previous == null or rooms_next == null or floor_design_host == null or floor_design_host.visible or floor_design_value == null or floor_design_value.text != "Floor 1" or doors_host == null or doors_host.visible or door_design_value == null or door_design_value.text != "WOOD" or door_design_previous == null or door_design_next == null or door_type_value == null or door_type_value.text != "SWING" or door_type_previous == null or door_type_next == null or balcony_host == null or balcony_host.visible or balcony_selector == null or balcony_selector.get_child_count() != 3 or balcony_floor_value == null or balcony_floor_value.text != "Floor 1" or balcony_previous == null or balcony_next == null or balcony_select == null or balcony_select.text != "SELECT" or balcony_select.button_pressed or building_color_host == null or building_color_host.visible or building_color_mode_value == null or building_color_mode_value.text != "PLAIN" or building_color_previous == null or building_color_next == null or building_color_picker_row == null or primary_color_panel == null or primary_color_picker == null or gradient_color_panel == null or gradient_color_panel.visible or gradient_color_picker == null or stairs_value == null or stairs_value.text != "0" or stairs_previous == null or stairs_next == null or elevator_value == null or elevator_value.text != "0" or elevator_previous == null or elevator_next == null:
 		_fail("Navigation and Building Color must be authored as hidden sections with their default selectors initialized correctly.")
+		return
+	if internal_layout_host == null or internal_layout_host.visible or layout_type_value == null or layout_type_value.text != "CORRIDOR" or layout_type_previous == null or layout_type_next == null or corridor_layout_selector == null or corridor_layout_value == null or corridor_layout_value.text != "CROSS" or corridor_layout_previous == null or corridor_layout_next == null:
+		_fail("Internal Layout must be authored as a hidden no-slider section with Corridor and Cross as its default selections.")
 		return
 	if floor_slider.min_value != 1.0 or floor_slider.max_value != 30.0 or floor_slider.step != 1.0 or floor_slider.value != 1.0:
 		_fail("Custom floor slider must span integer values 1 through 30.")
@@ -708,8 +719,42 @@ func _run_test() -> void:
 		_fail("Switching back to Plain must preserve the previously configured second color.")
 		return
 	building_next.pressed.emit()
-	if section_heading.text != "BUILDING COLOR" or int(building_page.get("current_section_index")) != 10:
-		_fail("Building Worksite navigation must continue to Internal Layout as section 12.")
+	if section_heading.text != "INTERNAL LAYOUT" or not internal_layout_host.visible or building_color_host.visible or int(building_page.get("current_section_index")) != 11:
+		_fail("Bottom-right navigation must reveal Internal Layout as section 12 after Building Color.")
+		return
+	if layout_type_previous.get_script() == null or layout_type_next.get_script() == null or layout_type_previous.get("points_right") != false or layout_type_next.get("points_right") != true or corridor_layout_previous.get_script() == null or corridor_layout_next.get_script() == null or corridor_layout_previous.get("points_right") != false or corridor_layout_next.get("points_right") != true:
+		_fail("Internal Layout and Corridor Layout must use the shared left/right glass-arrow selectors.")
+		return
+	if not corridor_layout_selector.visible or layout_type_value.text != "CORRIDOR" or corridor_layout_value.text != "CROSS":
+		_fail("Corridor must reveal its secondary Corridor Layout selection, defaulting to Cross.")
+		return
+	var internal_layout_settings: Dictionary = building_page.call("get_internal_layout_settings")
+	if internal_layout_settings.get("layout_type") != "CORRIDOR" or internal_layout_settings.get("corridor_layout") != "CROSS":
+		_fail("Internal Layout settings must expose the selected Corridor type and shape.")
+		return
+	corridor_layout_next.pressed.emit()
+	if corridor_layout_value.text != "STRAIGHT" or building_page.call("get_internal_layout_settings").get("corridor_layout") != "STRAIGHT":
+		_fail("Corridor Layout next must change Cross to Straight and retain the selection.")
+		return
+	corridor_layout_next.pressed.emit()
+	if corridor_layout_value.text != "L-SHAPE":
+		_fail("Corridor Layout next must change Straight to L-Shape.")
+		return
+	corridor_layout_next.pressed.emit()
+	if corridor_layout_value.text != "CROSS":
+		_fail("Corridor Layout next must wrap from L-Shape to Cross.")
+		return
+	layout_type_next.pressed.emit()
+	if layout_type_value.text != "NO CORRIDOR" or corridor_layout_selector.visible or building_page.call("get_internal_layout_settings").get("corridor_layout") != "":
+		_fail("No Corridor must hide the secondary selector and expose no corridor shape setting.")
+		return
+	layout_type_next.pressed.emit()
+	if layout_type_value.text != "MIXED" or corridor_layout_selector.visible:
+		_fail("Mixed must remain a separate layout type without displaying Corridor Layout options.")
+		return
+	layout_type_next.pressed.emit()
+	if layout_type_value.text != "CORRIDOR" or not corridor_layout_selector.visible:
+		_fail("Internal Layout next must wrap from Mixed back to Corridor and restore its secondary selector.")
 		return
 	building_previous.pressed.emit()
 	if section_heading.text != "BALCONY" or not balcony_host.visible or building_color_host.visible:
@@ -798,6 +843,10 @@ func _run_test() -> void:
 		'_on_select_balcony_pressed"',
 		'_on_previous_building_color_mode_pressed"',
 		'_on_next_building_color_mode_pressed"',
+		'_on_previous_internal_layout_pressed"',
+		'_on_next_internal_layout_pressed"',
+		'_on_previous_corridor_layout_pressed"',
+		'_on_next_corridor_layout_pressed"',
 		'_on_primary_building_color_changed"',
 		'_on_gradient_building_color_changed"'
 	]
