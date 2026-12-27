@@ -297,7 +297,8 @@ func _run_test() -> void:
 		_fail("Body Type choices must use the shared left/right glass arrow controls.")
 		return
 	if width_previous.get_script() == null or width_next.get_script() == null or width_previous.get("points_right") != false or width_next.get("points_right") != true:
-		_fail("Building Width must use the same left/right glass arrow buttons beside its custom slider.")		return
+		_fail("Building Width must use the same left/right glass arrow buttons beside its custom slider.")
+		return
 	if depth_previous.get_script() == null or depth_next.get_script() == null or depth_previous.get("points_right") != false or depth_next.get("points_right") != true:
 		_fail("Building Depth must use the same left/right glass arrow buttons beside its custom slider.")
 		return
@@ -446,7 +447,8 @@ func _run_test() -> void:
 	stairs_next.pressed.emit()
 	elevator_next.pressed.emit()
 	if stairs_value.text != "2" or elevator_value.text != "1":
-		_fail("Navigation right switches must increment Stairs and Elevator counts independently.")		return
+		_fail("Navigation right switches must increment Stairs and Elevator counts independently.")
+		return
 	stairs_previous.pressed.emit()
 	elevator_previous.pressed.emit()
 	if stairs_value.text != "1" or elevator_value.text != "0":
