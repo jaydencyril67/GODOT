@@ -834,6 +834,20 @@ func _run_test() -> void:
 	if shape_label.text != "SQUARED":
 		_fail("The previous Building Shape arrow must switch from Circular to Squared.")
 		return
+	var approve_button := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/ApprovalContent/ApprovalLayout/ApproveButton") as Button
+	var approved_dimensions := Vector2i(-1, -1)
+	if approve_button == null or not building_page.has_signal("building_approved"):
+		_fail("The Approval button must emit the Building Worksite dimensions.")
+		return
+	building_page.building_approved.connect(func(width_metres: int, depth_metres: int) -> void:
+		approved_dimensions = Vector2i(width_metres, depth_metres)
+	)
+	building_page.call("_set_building_width", 9)
+	building_page.call("_set_building_depth", 7)
+	approve_button.pressed.emit()
+	if approved_dimensions != Vector2i(9, 7):
+		_fail("Approval must send the current building width and depth without depending on other options.")
+		return
 	building_layer.free()
 
 	var building_controller_source := FileAccess.get_file_as_string("res://scripts/world/building_worksite.gd")
@@ -876,7 +890,8 @@ func _run_test() -> void:
 		'_on_previous_corridor_layout_pressed"',
 		'_on_next_corridor_layout_pressed"',
 		'_on_primary_building_color_changed"',
-		'_on_gradient_building_color_changed"'
+		'_on_gradient_building_color_changed"',
+		'_on_approve_pressed"'
 	]
 	for connection_method in required_building_connections:
 		if not building_scene_source.contains(connection_method):
@@ -886,8 +901,55 @@ func _run_test() -> void:
 		_fail("Building Worksite visual controls and layout must remain authored in its TSCN.")
 		return
 
+
+	var wall_scene := load("res://scenes/world/building_wall_segment_step_1.tscn") as PackedScene
+	var shell_scene := load("res://scenes/world/building_shell_stage_1.tscn") as PackedScene
+	var shell_controller_source := FileAccess.get_file_as_string("res://scripts/world/building_shell_stage_1.gd")
+	var building_engine_source := FileAccess.get_file_as_string("res://scripts/world/building_construction_engine.gd")
+	if wall_scene == null or shell_scene == null or not shell_controller_source.contains("configure_dimensions") or not building_engine_source.contains("place_building_on_plot"):
+		_fail("Stage one must load its authored wall and shell scenes plus the reusable construction engine.")
+		return
+	var wall_segment := wall_scene.instantiate() as Node3D
+	if wall_segment == null or wall_segment.get_node_or_null("WallGeometry") == null or wall_segment.get_node_or_null("WallCollisionBody/WallCollisionShape") == null:
+		_fail("The reusable wall scene must contain solid authored geometry and matching collision.")
+		return
+	var wall_geometry := wall_segment.get_node("WallGeometry") as MeshInstance3D
+	var wall_box := wall_geometry.mesh as BoxMesh
+	var wall_material := wall_box.material as StandardMaterial3D if wall_box != null else null
+	if wall_box == null or wall_box.size != Vector3(1.0, 3.2, 0.24) or wall_material == null or wall_material.albedo_texture != null:
+		_fail("Stage-one wall geometry must be a 3.2 m textureless solid wall segment.")
+		return
+	wall_segment.free()
+
+	var active_plot := world.call("get_current_world_plot") as Node3D
+	var construction_engine := world.get_node_or_null("BuildingConstructionEngine") as Node3D
+	if not is_instance_valid(active_plot) or not is_instance_valid(construction_engine) or not world.has_method("construct_building_on_current_plot"):
+		_fail("World must expose reusable current-plot building placement through its authored engine node.")
+		return
+	if not bool(world.call("construct_building_on_current_plot", approved_dimensions.x, approved_dimensions.y)):
+		_fail("Approving width and depth must create a stage-one building on the character's current plot.")
+		return
+	var placed_building: Node3D = null
+	for engine_child in construction_engine.get_children():
+		if str(engine_child.get_meta("building_plot_id", "")) == str(active_plot.get_meta("plot_id", active_plot.name)):
+			placed_building = engine_child as Node3D
+			break
+	if not is_instance_valid(placed_building) or placed_building.get_parent() != construction_engine:
+		_fail("A building must be dynamically anchored in world space, not planted under the scaled plot node.")
+		return
+	if placed_building.global_position.distance_to(active_plot.global_position) > 0.01 or placed_building.get_child_count() != 4:
+		_fail("The stage-one building must be centered on its target plot and contain only four wall instances.")
+		return
+	if placed_building.has_node("Floor") or placed_building.has_node("Roof") or placed_building.has_node("Interior"):
+		_fail("Stage one must contain walls only, without a floor, roof or interior.")
+		return
+	var placed_dimensions: Vector2 = placed_building.call("get_dimensions")
+	if placed_dimensions != Vector2(approved_dimensions.x, approved_dimensions.y):
+		_fail("The building engine must pass the approved width and depth through exactly.")
+		return
+
 	var game_script := FileAccess.get_file_as_string("res://scripts/digitalworld_game.gd")
-	if not game_script.contains("construction_worksite_requested") or not game_script.contains("_open_construction_worksite") or not game_script.contains("_open_building_worksite_from_construction") or not game_script.contains("_close_building_worksite_to_construction") or not game_script.contains("_open_plot_worksite_from_construction") or not game_script.contains("building_worksite.tscn") or not game_script.contains("plot_worksite.tscn"):
+	if not game_script.contains("construction_worksite_requested") or not game_script.contains("_open_construction_worksite") or not game_script.contains("_open_building_worksite_from_construction") or not game_script.contains("_close_building_worksite_to_construction") or not game_script.contains("_open_plot_worksite_from_construction") or not game_script.contains("building_worksite.tscn") or not game_script.contains("plot_worksite.tscn") or not game_script.contains("_on_building_approved") or not game_script.contains("construct_building_on_current_plot"):
 		_fail("The main game scene is missing the Construction, Plot or Building Worksite navigation handlers.")
 		return
 
