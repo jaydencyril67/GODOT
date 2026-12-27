@@ -125,7 +125,7 @@ static func build_plan(
 
 	return {
 		"layout_type": normalized_layout,
-		"corridor_layout": normalized_corridor if normalized_layout != "NO CORRIDOR" and normalized_layout != "NO_CORRIDOR" else "",
+		"corridor_layout": normalized_corridor.replace("_", "-") if normalized_layout != "NO CORRIDOR" and normalized_layout != "NO_CORRIDOR" else "",
 		"minimum_room_size": MINIMUM_ROOM_SIZE,
 		"partition_thickness": PARTITION_THICKNESS,
 		"corridor_width": CORRIDOR_WIDTH if not corridors.is_empty() else 0.0,
