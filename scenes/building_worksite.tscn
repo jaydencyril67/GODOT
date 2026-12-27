@@ -132,7 +132,7 @@ metadata/standard_worksite_shell = true
 metadata/worksite_domain = "building"
 metadata/worksite_layout = "phone_creation_split_preview_controls"
 metadata/scene_authored = true
-metadata/worksite_stage = "building_shape_floor_body_type_width_depth_navigation_rooms_floor_design_doors"
+metadata/worksite_stage = "building_shape_floor_body_type_width_depth_navigation_rooms_floor_design_doors_balcony"
 
 [node name="DarkBackground" type="ColorRect" parent="BuildingWorksite"]
 layout_mode = 1
@@ -942,6 +942,81 @@ focus_mode = 0
 script = ExtResource("3_glass_arrow")
 points_right = true
 
+
+[node name="BalconyContent" type="Control" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion"]
+visible = false
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+mouse_filter = 1
+metadata/region_role = "balcony_floor_selection_host"
+
+[node name="BalconyLayout" type="VBoxContainer" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BalconyContent"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -155.0
+offset_top = -72.0
+offset_right = 155.0
+offset_bottom = 72.0
+grow_horizontal = 2
+grow_vertical = 2
+alignment = 1
+theme_override_constants/separation = 16
+metadata/region_role = "centered_balcony_floor_and_select_controls"
+
+[node name="BalconyFloorSelector" type="HBoxContainer" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BalconyContent/BalconyLayout"]
+custom_minimum_size = Vector2(244, 54)
+layout_mode = 2
+theme_override_constants/separation = 8
+alignment = 1
+metadata/selection_mode = "configured_floor_navigation"
+
+[node name="PreviousBalconyFloorButton" type="Button" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BalconyContent/BalconyLayout/BalconyFloorSelector"]
+custom_minimum_size = Vector2(54, 54)
+layout_mode = 2
+focus_mode = 0
+script = ExtResource("3_glass_arrow")
+points_right = false
+
+[node name="BalconyFloorValue" type="Label" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BalconyContent/BalconyLayout/BalconyFloorSelector"]
+custom_minimum_size = Vector2(120, 54)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.94902, 0.929412, 0.894118, 1)
+theme_override_font_sizes/font_size = 19
+theme_override_colors/font_outline_color = Color(0.04, 0.10, 0.16, 0.72)
+theme_override_constants/outline_size = 1
+text = "Floor 1"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="NextBalconyFloorButton" type="Button" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BalconyContent/BalconyLayout/BalconyFloorSelector"]
+custom_minimum_size = Vector2(54, 54)
+layout_mode = 2
+focus_mode = 0
+script = ExtResource("3_glass_arrow")
+points_right = true
+
+[node name="SelectBalconyButton" type="Button" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BalconyContent/BalconyLayout"]
+custom_minimum_size = Vector2(160, 54)
+layout_mode = 2
+size_flags_horizontal = 4
+focus_mode = 0
+toggle_mode = true
+text = "SELECT"
+theme_override_font_sizes/font_size = 16
+theme_override_colors/font_color = Color(0.96, 0.96, 0.94, 1)
+theme_override_colors/font_hover_color = Color(1, 1, 1, 1)
+theme_override_colors/font_pressed_color = Color(0.96, 0.86, 0.70, 1)
+theme_override_styles/normal = SubResource("BuildingWorksiteButtonNormal")
+theme_override_styles/hover = SubResource("BuildingWorksiteButtonHover")
+theme_override_styles/pressed = SubResource("BuildingWorksiteButtonPressed")
+theme_override_styles/focus = SubResource("BuildingWorksiteButtonNormal")
+metadata/action_role = "toggle_balcony_on_current_floor"
+
 [node name="WorksiteFooter" type="HBoxContainer" parent="BuildingWorksite/ContentMargin/PageLayout"]
 layout_mode = 2
 custom_minimum_size = Vector2(0, 58)
@@ -1006,3 +1081,6 @@ metadata/navigation_role = "next_section"
 [connection signal="pressed" from="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/DoorsContent/DoorsLayout/DoorDesignSelector/DoorDesignSwitchRow/NextDoorDesignButton" to="BuildingWorksite" method="_on_next_door_design_pressed"]
 [connection signal="pressed" from="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/DoorsContent/DoorsLayout/DoorTypeSelector/DoorTypeSwitchRow/PreviousDoorTypeButton" to="BuildingWorksite" method="_on_previous_door_type_pressed"]
 [connection signal="pressed" from="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/DoorsContent/DoorsLayout/DoorTypeSelector/DoorTypeSwitchRow/NextDoorTypeButton" to="BuildingWorksite" method="_on_next_door_type_pressed"]
+[connection signal="pressed" from="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BalconyContent/BalconyLayout/BalconyFloorSelector/PreviousBalconyFloorButton" to="BuildingWorksite" method="_on_previous_balcony_floor_pressed"]
+[connection signal="pressed" from="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BalconyContent/BalconyLayout/BalconyFloorSelector/NextBalconyFloorButton" to="BuildingWorksite" method="_on_next_balcony_floor_pressed"]
+[connection signal="pressed" from="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BalconyContent/BalconyLayout/SelectBalconyButton" to="BuildingWorksite" method="_on_select_balcony_pressed"]

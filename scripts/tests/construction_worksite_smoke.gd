@@ -206,6 +206,12 @@ func _run_test() -> void:
 	var floor_design_next := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/FloorDesignContent/FloorDesignSelector/NextFloorDesignButton") as Button
 	var floor_design_selector := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/FloorDesignContent/FloorDesignSelector") as HBoxContainer
 	var doors_host := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/DoorsContent") as Control
+	var balcony_host := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BalconyContent") as Control
+	var balcony_selector := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BalconyContent/BalconyLayout/BalconyFloorSelector") as HBoxContainer
+	var balcony_floor_value := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BalconyContent/BalconyLayout/BalconyFloorSelector/BalconyFloorValue") as Label
+	var balcony_previous := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BalconyContent/BalconyLayout/BalconyFloorSelector/PreviousBalconyFloorButton") as Button
+	var balcony_next := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BalconyContent/BalconyLayout/BalconyFloorSelector/NextBalconyFloorButton") as Button
+	var balcony_select := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BalconyContent/BalconyLayout/SelectBalconyButton") as Button
 	var door_design_value := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/DoorsContent/DoorsLayout/DoorDesignSelector/DoorDesignSwitchRow/DoorDesignValue") as Label
 	var door_design_previous := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/DoorsContent/DoorsLayout/DoorDesignSelector/DoorDesignSwitchRow/PreviousDoorDesignButton") as Button
 	var door_design_next := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/DoorsContent/DoorsLayout/DoorDesignSelector/DoorDesignSwitchRow/NextDoorDesignButton") as Button
@@ -221,8 +227,8 @@ func _run_test() -> void:
 	if building_header == null or building_header.text != "BUILDING WORKSITE" or building_back == null or preview_region == null or controls_region == null or footer_region == null or building_previous == null or building_next == null:
 		_fail("Building Worksite must retain the Plot Worksite shell structure and header/back navigation.")
 		return
-	if preview_region.get_child_count() != 0 or controls_region.get_child_count() != 10 or footer_region.get_child_count() != 3 or building_page.find_children("*", "Button", true, false).size() != 25:
-		_fail("Building Worksite must keep the preview empty and author all nine sections plus the three shell navigation buttons.")
+	if preview_region.get_child_count() != 0 or controls_region.get_child_count() != 11 or footer_region.get_child_count() != 3 or building_page.find_children("*", "Button", true, false).size() != 28:
+		_fail("Building Worksite must keep the preview empty and author all ten sections plus the three shell navigation buttons.")
 		return
 	for building_button in building_page.find_children("*", "Button", true, false):
 		if building_button.mouse_filter != Control.MOUSE_FILTER_STOP:
@@ -244,7 +250,7 @@ func _run_test() -> void:
 	if not building_previous.get_script() is Script or not building_next.get_script() is Script or building_previous.get("points_right") != false or building_next.get("points_right") != true:
 		_fail("Building Worksite footer buttons must use the shared circular glass-arrow design with correct left/right directions.")
 		return
-	if floor_host == null or floor_host.visible or floor_slider == null or floor_value == null or floor_previous == null or floor_next == null or body_type_host == null or body_type_host.visible or body_type_label == null or body_type_label.text != "CONVENTIONAL" or body_type_previous == null or body_type_next == null or width_host == null or width_host.visible or width_slider == null or width_value == null or width_value.text != "5 m" or width_previous == null or width_next == null or depth_host == null or depth_host.visible or depth_slider == null or depth_value == null or depth_value.text != "5 m" or depth_previous == null or depth_next == null or navigation_host == null or navigation_host.visible or rooms_host == null or rooms_host.visible or rooms_slider == null or rooms_value == null or rooms_value.text != "1" or rooms_previous == null or rooms_next == null or floor_design_host == null or floor_design_host.visible or floor_design_value == null or floor_design_value.text != "Floor 1" or doors_host == null or doors_host.visible or door_design_value == null or door_design_value.text != "WOOD" or door_design_previous == null or door_design_next == null or door_type_value == null or door_type_value.text != "SWING" or door_type_previous == null or door_type_next == null or stairs_value == null or stairs_value.text != "0" or stairs_previous == null or stairs_next == null or elevator_value == null or elevator_value.text != "0" or elevator_previous == null or elevator_next == null:
+	if floor_host == null or floor_host.visible or floor_slider == null or floor_value == null or floor_previous == null or floor_next == null or body_type_host == null or body_type_host.visible or body_type_label == null or body_type_label.text != "CONVENTIONAL" or body_type_previous == null or body_type_next == null or width_host == null or width_host.visible or width_slider == null or width_value == null or width_value.text != "5 m" or width_previous == null or width_next == null or depth_host == null or depth_host.visible or depth_slider == null or depth_value == null or depth_value.text != "5 m" or depth_previous == null or depth_next == null or navigation_host == null or navigation_host.visible or rooms_host == null or rooms_host.visible or rooms_slider == null or rooms_value == null or rooms_value.text != "1" or rooms_previous == null or rooms_next == null or floor_design_host == null or floor_design_host.visible or floor_design_value == null or floor_design_value.text != "Floor 1" or doors_host == null or doors_host.visible or door_design_value == null or door_design_value.text != "WOOD" or door_design_previous == null or door_design_next == null or door_type_value == null or door_type_value.text != "SWING" or door_type_previous == null or door_type_next == null or balcony_host == null or balcony_host.visible or balcony_selector == null or balcony_selector.get_child_count() != 3 or balcony_floor_value == null or balcony_floor_value.text != "Floor 1" or balcony_previous == null or balcony_next == null or balcony_select == null or balcony_select.text != "SELECT" or balcony_select.button_pressed or stairs_value == null or stairs_value.text != "0" or stairs_previous == null or stairs_next == null or elevator_value == null or elevator_value.text != "0" or elevator_previous == null or elevator_next == null:
 		_fail("Navigation must be authored as a hidden section with Stairs and Elevator selectors both initialized to zero.")
 		return
 	if floor_slider.min_value != 1.0 or floor_slider.max_value != 30.0 or floor_slider.step != 1.0 or floor_slider.value != 1.0:
@@ -521,6 +527,9 @@ func _run_test() -> void:
 	if floor_design_previous.get_script() == null or floor_design_next.get_script() == null or floor_design_previous.get("points_right") != false or floor_design_next.get("points_right") != true:
 		_fail("Floor Design must use the shared left/right glass-arrow switch buttons.")
 		return
+	if balcony_previous.get_script() == null or balcony_next.get_script() == null or balcony_previous.get("points_right") != false or balcony_next.get("points_right") != true or not balcony_select.toggle_mode:
+		_fail("Balcony must use the same left/right glass-arrow selector with a toggle-style Select button.")
+		return
 	if door_design_previous.get_script() == null or door_design_next.get_script() == null or door_design_previous.get("points_right") != false or door_design_next.get("points_right") != true or door_type_previous.get_script() == null or door_type_next.get_script() == null or door_type_previous.get("points_right") != false or door_type_next.get("points_right") != true:
 		_fail("Door Design and Type must use the shared left/right glass-arrow switch buttons.")
 		return
@@ -584,8 +593,63 @@ func _run_test() -> void:
 		return
 	door_type_next.pressed.emit()
 	building_next.pressed.emit()
-	if section_heading.text != "DOORS" or not doors_host.visible or int(building_page.get("current_section_index")) != 8:
-		_fail("Building Worksite navigation must stop at Doors as section 09.")
+	if section_heading.text != "BALCONY" or not balcony_host.visible or doors_host.visible or int(building_page.get("current_section_index")) != 9 or balcony_floor_value.text != "Floor 1":
+		_fail("Bottom-right navigation must reveal Balcony as section 10 after Doors, starting at Floor 1.")
+		return
+	if balcony_previous.disabled or balcony_next.disabled or balcony_select.text != "SELECT" or balcony_select.button_pressed:
+		_fail("Balcony must expose only the configured floors and start with no floor selected when three floors are configured.")
+		return
+	balcony_select.pressed.emit()
+	if balcony_select.text != "SELECTED" or building_page.get("balcony_enabled_floors") != [1]:
+		_fail("Select must enable balcony on the currently displayed floor and show its selected state.")
+		return
+	balcony_next.pressed.emit()
+	if balcony_floor_value.text != "Floor 2" or balcony_select.text != "SELECT":
+		_fail("Balcony next arrow must advance to Floor 2 and show its independent selection state.")
+		return
+	balcony_select.pressed.emit()
+	balcony_next.pressed.emit()
+	balcony_select.pressed.emit()
+	if balcony_floor_value.text != "Floor 3" or building_page.get("balcony_enabled_floors") != [1, 2, 3]:
+		_fail("Balcony must allow independent selection on every configured floor.")
+		return
+	floor_slider.set_value_and_emit(2.0)
+	if balcony_floor_value.text != "Floor 2" or not balcony_next.disabled or balcony_previous.disabled or building_page.get("balcony_enabled_floors") != [1, 2] or balcony_select.text != "SELECTED":
+		_fail("Reducing Number of Floors must clamp the Balcony selector and remove selections above the new floor count.")
+		return
+	balcony_select.pressed.emit()
+	if building_page.get("balcony_enabled_floors") != [1] or balcony_select.text != "SELECT":
+		_fail("Pressing Selected again must remove balcony from that floor without affecting other floors.")
+		return
+	floor_slider.set_value_and_emit(4.0)
+	balcony_next.pressed.emit()
+	if balcony_floor_value.text != "Floor 3" or balcony_next.disabled:
+		_fail("Increasing Number of Floors must immediately expose the newly configured Balcony floor options.")
+		return
+	balcony_select.pressed.emit()
+	balcony_next.pressed.emit()
+	if balcony_floor_value.text != "Floor 4" or building_page.get("balcony_enabled_floors") != [1, 3] or balcony_next.disabled:
+		_fail("Balcony selector must advance to the newly added final floor without wrapping into nonexistent floors.")
+		return
+	balcony_select.pressed.emit()
+	if building_page.get("balcony_enabled_floors") != [1, 3, 4]:
+		_fail("Select must retain multiple chosen Balcony floors in ascending order.")
+		return
+	floor_slider.set_value_and_emit(1.0)
+	if balcony_floor_value.text != "Floor 1" or not balcony_previous.disabled or not balcony_next.disabled or balcony_select.text != "SELECTED" or building_page.get("balcony_enabled_floors") != [1]:
+		_fail("Reducing the building to one floor must leave only Floor 1 selected and disable both Balcony arrows.")
+		return
+	floor_slider.set_value_and_emit(3.0)
+	if balcony_floor_value.text != "Floor 1" or balcony_next.disabled or building_page.get("balcony_enabled_floors") != [1]:
+		_fail("Re-expanding the building must preserve valid Balcony selections and make new floors available.")
+		return
+	building_next.pressed.emit()
+	if section_heading.text != "BALCONY" or int(building_page.get("current_section_index")) != 9:
+		_fail("Building Worksite navigation must stop at Balcony as section 10.")
+		return
+	building_previous.pressed.emit()
+	if section_heading.text != "DOORS" or not doors_host.visible or balcony_host.visible:
+		_fail("Bottom-left navigation must return from Balcony to Doors.")
 		return
 	building_previous.pressed.emit()
 	if section_heading.text != "FLOOR DESIGN" or not floor_design_host.visible or doors_host.visible:
@@ -660,7 +724,10 @@ func _run_test() -> void:
 		'_on_next_rooms_per_floor_pressed"',
 		'_on_rooms_per_floor_slider_value_changed"',
 		'_on_previous_floor_design_pressed"',
-		'_on_next_floor_design_pressed"'
+		'_on_next_floor_design_pressed"',
+		'_on_previous_balcony_floor_pressed"',
+		'_on_next_balcony_floor_pressed"',
+		'_on_select_balcony_pressed"'
 	]
 	for connection_method in required_building_connections:
 		if not building_scene_source.contains(connection_method):

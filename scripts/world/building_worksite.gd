@@ -3,6 +3,7 @@ extends Control
 signal back_requested
 signal previous_section_requested
 signal next_section_requested
+signal balcony_floors_changed(floors: Array[int])
 
 const BUILDING_SHAPES: Array[String] = ["SQUARED", "CIRCULAR"]
 const BODY_TYPES: Array[String] = ["CONVENTIONAL", "SKYSCRAPER"]
@@ -22,6 +23,8 @@ var rooms_per_floor: int = 1
 var floor_design_index: int = 0
 var door_design_index: int = 0
 var door_type_index: int = 0
+var balcony_floor_index: int = 0
+var balcony_enabled_floors: Array[int] = []
 
 
 func _ready() -> void:
@@ -39,6 +42,7 @@ func _ready() -> void:
 	_set_rooms_per_floor(rooms_per_floor)
 	_set_navigation_count_labels()
 	_update_floor_design_selection()
+	_update_balcony_selection()
 	_update_door_design_selection()
 	_update_door_type_selection()
 	_update_navigation_availability()
@@ -72,7 +76,7 @@ func _on_previous_section_pressed() -> void:
 
 
 func _on_next_section_pressed() -> void:
-	current_section_index = mini(8, current_section_index + 1)
+	current_section_index = mini(9, current_section_index + 1)
 	_update_section_display()
 	next_section_requested.emit()
 
@@ -116,6 +120,7 @@ func _update_section_display() -> void:
 	var rooms_host: Control = get_node(controls_region + "/" + "RoomsPerFloorContent")
 	var floor_design_host: Control = get_node(controls_region + "/" + "FloorDesignContent")
 	var doors_host: Control = get_node(controls_region + "/" + "DoorsContent")
+	var balcony_host: Control = get_node(controls_region + "/" + "BalconyContent")
 	var heading: Label = get_node(controls_region + "/" + "BuildingSectionHeaderRow/BuildingSectionHeading")
 	var counter: Label = get_node(controls_region + "/" + "BuildingSectionHeaderRow/BuildingSectionCounter")
 
@@ -128,8 +133,9 @@ func _update_section_display() -> void:
 	rooms_host.visible = current_section_index == 6
 	floor_design_host.visible = current_section_index == 7
 	doors_host.visible = current_section_index == 8
-	heading.text = ["BUILDING SHAPE", "NUMBER OF FLOORS", "BODY TYPE", "BUILDING WIDTH", "BUILDING DEPTH", "NAVIGATION", "ROOMS PER FLOOR", "FLOOR DESIGN", "DOORS"][current_section_index]
-	counter.text = ["01", "02", "03", "04", "05", "06", "07", "08", "09"][current_section_index]
+	balcony_host.visible = current_section_index == 9
+	heading.text = ["BUILDING SHAPE", "NUMBER OF FLOORS", "BODY TYPE", "BUILDING WIDTH", "BUILDING DEPTH", "NAVIGATION", "ROOMS PER FLOOR", "FLOOR DESIGN", "DOORS", "BALCONY"][current_section_index]
+	counter.text = ["01", "02", "03", "04", "05", "06", "07", "08", "09", "10"][current_section_index]
 
 
 func _on_previous_floor_pressed() -> void:
@@ -150,6 +156,16 @@ func _set_floor_count(value: int, update_slider: bool = true) -> void:
 	if update_slider:
 		slider.set_value_no_signal(floor_count)
 	$ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/FloorCountContent/FloorCountLayout/FloorCountValue.text = str(floor_count)
+	if balcony_floor_index >= floor_count:
+		balcony_floor_index = floor_count - 1
+	var removed_unavailable_balcony_floor := false
+	for selected_index in range(balcony_enabled_floors.size() - 1, -1, -1):
+		if balcony_enabled_floors[selected_index] > floor_count:
+			balcony_enabled_floors.remove_at(selected_index)
+			removed_unavailable_balcony_floor = true
+	if removed_unavailable_balcony_floor:
+		balcony_floors_changed.emit(balcony_enabled_floors.duplicate())
+	_update_balcony_selection()
 	if floor_count == 1:
 		stairs_count = 0
 		elevator_count = 0
@@ -227,6 +243,50 @@ func _on_next_floor_design_pressed() -> void:
 
 func _update_floor_design_selection() -> void:
 	$ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/FloorDesignContent/FloorDesignSelector/FloorDesignHeading.text = FLOOR_DESIGNS[floor_design_index]
+
+
+func _on_previous_balcony_floor_pressed() -> void:
+	_set_balcony_floor(balcony_floor_index - 1)
+
+
+func _on_next_balcony_floor_pressed() -> void:
+	_set_balcony_floor(balcony_floor_index + 1)
+
+
+func _set_balcony_floor(value: int) -> void:
+	balcony_floor_index = clampi(value, 0, floor_count - 1)
+	_update_balcony_selection()
+
+
+func _on_select_balcony_pressed() -> void:
+	var floor_number: int = balcony_floor_index + 1
+	var selected_index: int = balcony_enabled_floors.find(floor_number)
+	if selected_index >= 0:
+		balcony_enabled_floors.remove_at(selected_index)
+	else:
+		balcony_enabled_floors.append(floor_number)
+		balcony_enabled_floors.sort()
+	_update_balcony_selection()
+	balcony_floors_changed.emit(balcony_enabled_floors.duplicate())
+
+
+func _update_balcony_selection() -> void:
+	var balcony_path: String = "ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BalconyContent/BalconyLayout"
+	var floor_number: int = balcony_floor_index + 1
+	var floor_label := get_node(balcony_path + "/BalconyFloorSelector/BalconyFloorValue") as Label
+	var previous_button := get_node(balcony_path + "/BalconyFloorSelector/PreviousBalconyFloorButton") as Button
+	var next_button := get_node(balcony_path + "/BalconyFloorSelector/NextBalconyFloorButton") as Button
+	var select_button := get_node(balcony_path + "/SelectBalconyButton") as Button
+	var floor_enabled: bool = balcony_enabled_floors.has(floor_number)
+	floor_label.text = "Floor " + str(floor_number)
+	previous_button.disabled = balcony_floor_index <= 0
+	next_button.disabled = balcony_floor_index >= floor_count - 1
+	select_button.set_pressed_no_signal(floor_enabled)
+	select_button.text = "SELECTED" if floor_enabled else "SELECT"
+
+
+func get_selected_balcony_floors() -> Array[int]:
+	return balcony_enabled_floors.duplicate()
 
 
 func _on_previous_door_design_pressed() -> void:
