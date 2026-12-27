@@ -52,8 +52,6 @@ func configure_dimensions(
 
 	_squared_walls.visible = selected_shape == "SQUARED"
 	_circular_wall_segments.visible = selected_shape == "CIRCULAR"
-	_set_wall_collision_enabled(_squared_walls, selected_shape == "SQUARED")
-	_set_wall_collision_enabled(_circular_wall_segments, selected_shape == "CIRCULAR")
 
 	if room_plan.is_empty():
 		room_plan = ROOM_LAYOUT_CALCULATOR.build_plan(
@@ -72,6 +70,12 @@ func configure_dimensions(
 	for floor_index in range(1, clampi(floor_count, 1, 30)):
 		_build_upper_storey_exterior(width_metres, depth_metres, selected_shape, float(floor_index) * WALL_HEIGHT_METRES, room_plan)
 	_build_floor_plans(width_metres, depth_metres, selected_shape, room_plan, clampi(floor_count, 1, 30))
+
+	# Apply collision state only after doorway and window cuts have hidden their
+	# source wall segments. This final deferred sync must win over no earlier
+	# "visible wall" updates, so invisible source walls remain non-collidable.
+	_set_wall_collision_enabled(_squared_walls, selected_shape == "SQUARED")
+	_set_wall_collision_enabled(_circular_wall_segments, selected_shape == "CIRCULAR")
 
 	set_meta("building_width_metres", width_metres)
 	set_meta("building_depth_metres", depth_metres)
