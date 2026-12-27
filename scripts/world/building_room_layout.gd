@@ -1,0 +1,291 @@
+extends RefCounted
+## Shared room-capacity calculator and floor-plan generator.
+## All dimensions are metres. Room dimensions are clear internal dimensions.
+
+const MINIMUM_ROOM_SIZE := Vector2(2.5, 2.5)
+const PARTITION_THICKNESS := 0.12
+const EXTERIOR_WALL_THICKNESS := 0.24
+const CORRIDOR_WIDTH := 1.2
+
+
+static func calculate_max_rooms(
+	width_metres: float,
+	depth_metres: float,
+	layout_type: String,
+	corridor_layout: String,
+	building_shape: String = "SQUARED"
+) -> int:
+	return int(build_plan(
+		width_metres,
+		depth_metres,
+		layout_type,
+		corridor_layout,
+		-1,
+		building_shape
+	).get("max_rooms", 0))
+
+
+static func build_plan(
+	width_metres: float,
+	depth_metres: float,
+	layout_type: String,
+	corridor_layout: String,
+	requested_rooms: int = -1,
+	building_shape: String = "SQUARED"
+) -> Dictionary:
+	var inner_width := width_metres - EXTERIOR_WALL_THICKNESS * 2.0
+	var inner_depth := depth_metres - EXTERIOR_WALL_THICKNESS * 2.0
+	if inner_width < MINIMUM_ROOM_SIZE.x or inner_depth < MINIMUM_ROOM_SIZE.y:
+		return _empty_plan(layout_type, corridor_layout, Vector2(maxf(0.0, inner_width), maxf(0.0, inner_depth)))
+
+	var full_region := Rect2(
+		Vector2(-inner_width * 0.5, -inner_depth * 0.5),
+		Vector2(inner_width, inner_depth)
+	)
+	var normalized_layout := layout_type.strip_edges().to_upper()
+	var normalized_corridor := corridor_layout.strip_edges().to_upper().replace("-", "_")
+	var normalized_shape := building_shape.strip_edges().to_upper()
+	var regions: Array[Rect2] = []
+	var corridors: Array[Rect2] = []
+
+	match normalized_layout:
+		"NO CORRIDOR", "NO_CORRIDOR":
+			regions.append(full_region)
+		"MIXED":
+			_add_mixed_regions(full_region, regions, corridors)
+		_:
+			match normalized_corridor:
+				"CROSS":
+					_add_cross_regions(full_region, regions, corridors)
+				"L_SHAPE", "L":
+					_add_l_regions(full_region, regions, corridors)
+				_:
+					_add_straight_regions(full_region, regions, corridors)
+
+	var region_max_cells: Array = []
+	var total_capacity := 0
+	var ellipse_radii := Vector2(
+		width_metres * 0.5 - EXTERIOR_WALL_THICKNESS,
+		depth_metres * 0.5 - EXTERIOR_WALL_THICKNESS
+	)
+	for region in regions:
+		var cells := _make_region_cells(region, -1)
+		if normalized_shape == "CIRCULAR":
+			cells = _filter_cells_to_ellipse(cells, ellipse_radii)
+		region_max_cells.append(cells)
+		total_capacity += cells.size()
+
+	var selected_count := total_capacity if requested_rooms < 0 else clampi(requested_rooms, 0, total_capacity)
+	var rooms: Array[Rect2] = []
+	if selected_count > 0 and not region_max_cells.is_empty():
+		var allocations: Array[int] = []
+		for _region_cells in region_max_cells:
+			allocations.append(0)
+		var remaining := selected_count
+		while remaining > 0:
+			var made_progress := false
+			for region_index in range(region_max_cells.size()):
+				if remaining <= 0:
+					break
+				if allocations[region_index] >= (region_max_cells[region_index] as Array).size():
+					continue
+				allocations[region_index] += 1
+				remaining -= 1
+				made_progress = true
+			if not made_progress:
+				break
+
+		for region_index in range(regions.size()):
+			var allocation := allocations[region_index]
+			if allocation <= 0:
+				continue
+			var region_cells: Array = _make_region_cells(regions[region_index], allocation)
+			if normalized_shape == "CIRCULAR":
+				region_cells = _filter_cells_to_ellipse(region_cells, ellipse_radii)
+			if region_cells.size() < allocation:
+				var fallback_cells: Array = region_max_cells[region_index]
+				region_cells = fallback_cells.slice(0, allocation)
+			for cell in region_cells:
+				rooms.append(cell as Rect2)
+
+	return {
+		"layout_type": normalized_layout,
+		"corridor_layout": normalized_corridor if normalized_layout != "NO CORRIDOR" and normalized_layout != "NO_CORRIDOR" else "",
+		"minimum_room_size": MINIMUM_ROOM_SIZE,
+		"partition_thickness": PARTITION_THICKNESS,
+		"corridor_width": CORRIDOR_WIDTH if not corridors.is_empty() else 0.0,
+		"interior_size": Vector2(inner_width, inner_depth),
+		"regions": regions,
+		"corridors": corridors,
+		"rooms": rooms,
+		"max_rooms": total_capacity,
+		"room_count": rooms.size(),
+		"building_shape": normalized_shape
+	}
+
+
+static func _empty_plan(layout_type: String, corridor_layout: String, interior_size: Vector2) -> Dictionary:
+	return {
+		"layout_type": layout_type.strip_edges().to_upper(),
+		"corridor_layout": corridor_layout.strip_edges().to_upper(),
+		"minimum_room_size": MINIMUM_ROOM_SIZE,
+		"partition_thickness": PARTITION_THICKNESS,
+		"corridor_width": 0.0,
+		"interior_size": interior_size,
+		"regions": [],
+		"corridors": [],
+		"rooms": [],
+		"max_rooms": 0,
+		"room_count": 0
+	}
+
+
+static func _add_straight_regions(full: Rect2, regions: Array[Rect2], corridors: Array[Rect2]) -> void:
+	var width := full.size.x
+	var depth := full.size.y
+	var corridor := minf(CORRIDOR_WIDTH, minf(width, depth) - PARTITION_THICKNESS)
+	if width >= depth:
+		if depth - corridor - PARTITION_THICKNESS >= MINIMUM_ROOM_SIZE.y * 2.0:
+			corridors.append(Rect2(Vector2(full.position.x, -corridor * 0.5), Vector2(width, corridor)))
+			var band_depth := (depth - corridor - PARTITION_THICKNESS) * 0.5
+			regions.append(Rect2(Vector2(full.position.x, -depth * 0.5), Vector2(width, band_depth)))
+			regions.append(Rect2(Vector2(full.position.x, corridor * 0.5 + PARTITION_THICKNESS), Vector2(width, band_depth)))
+		elif depth - corridor - PARTITION_THICKNESS >= MINIMUM_ROOM_SIZE.y:
+			corridors.append(Rect2(Vector2(full.position.x, depth * 0.5 - corridor), Vector2(width, corridor)))
+			regions.append(Rect2(full.position, Vector2(width, depth - corridor - PARTITION_THICKNESS)))
+	else:
+		if width - corridor - PARTITION_THICKNESS >= MINIMUM_ROOM_SIZE.x * 2.0:
+			corridors.append(Rect2(Vector2(-corridor * 0.5, full.position.y), Vector2(corridor, depth)))
+			var band_width := (width - corridor - PARTITION_THICKNESS) * 0.5
+			regions.append(Rect2(Vector2(full.position.x, full.position.y), Vector2(band_width, depth)))
+			regions.append(Rect2(Vector2(corridor * 0.5 + PARTITION_THICKNESS, full.position.y), Vector2(band_width, depth)))
+		elif width - corridor - PARTITION_THICKNESS >= MINIMUM_ROOM_SIZE.x:
+			corridors.append(Rect2(Vector2(full.position.x, full.position.y), Vector2(corridor, depth)))
+			regions.append(Rect2(Vector2(full.position.x + corridor + PARTITION_THICKNESS, full.position.y), Vector2(width - corridor - PARTITION_THICKNESS, depth)))
+
+	# A short authored-plan connector takes the entrance to a crosswise main hall.
+	if width >= depth and not corridors.is_empty():
+		var main_lane := corridors[0]
+		if main_lane.position.y < 0.0 and main_lane.position.y + main_lane.size.y < depth * 0.5 - 0.01:
+			corridors.append(Rect2(Vector2(-CORRIDOR_WIDTH * 0.5, main_lane.end.y), Vector2(CORRIDOR_WIDTH, depth * 0.5 - main_lane.end.y)))
+
+
+static func _add_cross_regions(full: Rect2, regions: Array[Rect2], corridors: Array[Rect2]) -> void:
+	var width := full.size.x
+	var depth := full.size.y
+	var lane_width := CORRIDOR_WIDTH
+	corridors.append(Rect2(Vector2(-lane_width * 0.5, full.position.y), Vector2(lane_width, depth)))
+	corridors.append(Rect2(Vector2(full.position.x, -lane_width * 0.5), Vector2(width, lane_width)))
+	var region_width := (width - lane_width - PARTITION_THICKNESS) * 0.5
+	var region_depth := (depth - lane_width - PARTITION_THICKNESS) * 0.5
+	if region_width < MINIMUM_ROOM_SIZE.x or region_depth < MINIMUM_ROOM_SIZE.y:
+		return
+	regions.append(Rect2(Vector2(full.position.x, full.position.y), Vector2(region_width, region_depth)))
+	regions.append(Rect2(Vector2(lane_width * 0.5 + PARTITION_THICKNESS, full.position.y), Vector2(region_width, region_depth)))
+	regions.append(Rect2(Vector2(full.position.x, lane_width * 0.5 + PARTITION_THICKNESS), Vector2(region_width, region_depth)))
+	regions.append(Rect2(Vector2(lane_width * 0.5 + PARTITION_THICKNESS, lane_width * 0.5 + PARTITION_THICKNESS), Vector2(region_width, region_depth)))
+
+
+static func _add_l_regions(full: Rect2, regions: Array[Rect2], corridors: Array[Rect2]) -> void:
+	var width := full.size.x
+	var depth := full.size.y
+	var lane_width := CORRIDOR_WIDTH
+	# The two lane segments make a true right-angle path from the south
+	# entrance, then across to the east side of the footprint.
+	corridors.append(Rect2(Vector2(-lane_width * 0.5, 0.0), Vector2(lane_width, depth * 0.5)))
+	corridors.append(Rect2(Vector2(0.0, -lane_width * 0.5), Vector2(width * 0.5, lane_width)))
+	var half_width := (width - lane_width - PARTITION_THICKNESS) * 0.5
+	var half_depth := (depth - lane_width - PARTITION_THICKNESS) * 0.5
+	if half_width < MINIMUM_ROOM_SIZE.x or half_depth < MINIMUM_ROOM_SIZE.y:
+		return
+	# All four quadrants remain room-capable; adjacent rooms connect around
+	# the elbow, while the two corridor legs provide the primary route.
+	regions.append(Rect2(Vector2(full.position.x, full.position.y), Vector2(half_width, half_depth)))
+	regions.append(Rect2(Vector2(lane_width * 0.5 + PARTITION_THICKNESS, full.position.y), Vector2(half_width, half_depth)))
+	regions.append(Rect2(Vector2(full.position.x, lane_width * 0.5 + PARTITION_THICKNESS), Vector2(half_width, half_depth)))
+	regions.append(Rect2(Vector2(lane_width * 0.5 + PARTITION_THICKNESS, lane_width * 0.5 + PARTITION_THICKNESS), Vector2(half_width, half_depth)))
+
+
+static func _add_mixed_regions(full: Rect2, regions: Array[Rect2], corridors: Array[Rect2]) -> void:
+	var width := full.size.x
+	var depth := full.size.y
+	if width >= depth:
+		corridors.append(Rect2(Vector2(full.position.x, depth * 0.5 - CORRIDOR_WIDTH), Vector2(width, CORRIDOR_WIDTH)))
+		regions.append(Rect2(full.position, Vector2(width, depth - CORRIDOR_WIDTH - PARTITION_THICKNESS)))
+	else:
+		corridors.append(Rect2(Vector2(full.position.x, full.position.y), Vector2(CORRIDOR_WIDTH, depth)))
+		regions.append(Rect2(Vector2(full.position.x + CORRIDOR_WIDTH + PARTITION_THICKNESS, full.position.y), Vector2(width - CORRIDOR_WIDTH - PARTITION_THICKNESS, depth)))
+
+
+static func _make_region_cells(region: Rect2, requested_count: int) -> Array[Rect2]:
+	var cells: Array[Rect2] = []
+	if region.size.x < MINIMUM_ROOM_SIZE.x or region.size.y < MINIMUM_ROOM_SIZE.y:
+		return cells
+	var maximum_columns := maxi(0, int(floor((region.size.x + PARTITION_THICKNESS) / (MINIMUM_ROOM_SIZE.x + PARTITION_THICKNESS))))
+	var maximum_rows := maxi(0, int(floor((region.size.y + PARTITION_THICKNESS) / (MINIMUM_ROOM_SIZE.y + PARTITION_THICKNESS))))
+	if maximum_columns <= 0 or maximum_rows <= 0:
+		return cells
+
+	var columns := maximum_columns
+	var rows := maximum_rows
+	var room_count := columns * rows
+	if requested_count >= 0:
+		room_count = clampi(requested_count, 0, maximum_columns * maximum_rows)
+		if room_count <= 0:
+			return cells
+		var best_score := INF
+		for candidate_columns in range(1, maximum_columns + 1):
+			for candidate_rows in range(1, maximum_rows + 1):
+				if candidate_columns * candidate_rows < room_count:
+					continue
+				var candidate_width := (region.size.x - float(candidate_columns - 1) * PARTITION_THICKNESS) / float(candidate_columns)
+				var candidate_depth := (region.size.y - float(candidate_rows - 1) * PARTITION_THICKNESS) / float(candidate_rows)
+				if candidate_width < MINIMUM_ROOM_SIZE.x or candidate_depth < MINIMUM_ROOM_SIZE.y:
+					continue
+				var aspect_penalty := absf(log(candidate_width / candidate_depth))
+				var unused_penalty := float(candidate_columns * candidate_rows - room_count) * 0.015
+				var score := aspect_penalty + unused_penalty
+				if score < best_score:
+					best_score = score
+					columns = candidate_columns
+					rows = candidate_rows
+
+	var cell_width := (region.size.x - float(columns - 1) * PARTITION_THICKNESS) / float(columns)
+	var cell_depth := (region.size.y - float(rows - 1) * PARTITION_THICKNESS) / float(rows)
+	var slots := columns * rows
+	for room_index in range(room_count):
+		var slot_index := room_index if room_count == slots else int(floor((float(room_index) + 0.5) * float(slots) / float(room_count)))
+		slot_index = clampi(slot_index, 0, slots - 1)
+		var column := slot_index % columns
+		var row := int(slot_index / columns)
+		var origin := region.position + Vector2(
+			float(column) * (cell_width + PARTITION_THICKNESS),
+			float(row) * (cell_depth + PARTITION_THICKNESS)
+		)
+		cells.append(Rect2(origin, Vector2(cell_width, cell_depth)))
+	return cells
+
+
+static func _filter_cells_to_ellipse(cells: Array[Rect2], radii: Vector2) -> Array[Rect2]:
+	var valid_cells: Array[Rect2] = []
+	for cell in cells:
+		if _rect_inside_ellipse(cell, radii):
+			valid_cells.append(cell)
+	return valid_cells
+
+
+static func _rect_inside_ellipse(rect: Rect2, radii: Vector2) -> bool:
+	if radii.x <= 0.0 or radii.y <= 0.0:
+		return false
+	var corners := [
+		rect.position,
+		rect.position + Vector2(rect.size.x, 0.0),
+		rect.position + Vector2(0.0, rect.size.y),
+		rect.end
+	]
+	for corner in corners:
+		var normalized_x := corner.x / radii.x
+		var normalized_y := corner.y / radii.y
+		if normalized_x * normalized_x + normalized_y * normalized_y > 0.985:
+			return false
+	return true
