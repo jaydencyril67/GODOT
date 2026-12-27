@@ -1,5 +1,8 @@
 [gd_scene load_steps=7 format=3]
 
+[ext_resource type="Script" path="res://scripts/world/building_shell_stage_1.gd" id="1_shell_script"]
+[ext_resource type="PackedScene" path="res://scenes/world/building_wall_segment_step_1.tscn" id="2_wall_segment"]
+
 [sub_resource type="PlaneMesh" id="BuildingRoomFloorPlane"]
 size = Vector2(1, 1)
 
@@ -16,9 +19,6 @@ roughness = 0.92
 [sub_resource type="PlaneMesh" id="BuildingCorridorFloorPlane"]
 material = SubResource("BuildingCorridorFloorMaterial")
 size = Vector2(1, 1)
-
-[ext_resource type="Script" path="res://scripts/world/building_shell_stage_1.gd" id="1_shell_script"]
-[ext_resource type="PackedScene" path="res://scenes/world/building_wall_segment_step_1.tscn" id="2_wall_segment"]
 
 [node name="BuildingShellStage1" type="Node3D"]
 script = ExtResource("1_shell_script")
