@@ -205,6 +205,13 @@ func _run_test() -> void:
 	var floor_design_previous := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/FloorDesignContent/FloorDesignSelector/PreviousFloorDesignButton") as Button
 	var floor_design_next := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/FloorDesignContent/FloorDesignSelector/NextFloorDesignButton") as Button
 	var floor_design_selector := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/FloorDesignContent/FloorDesignSelector") as HBoxContainer
+var doors_host := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/DoorsContent") as Control
+var door_design_value := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/DoorsContent/DoorsLayout/DoorDesignSelector/DoorDesignSwitchRow/DoorDesignValue") as Label
+var door_design_previous := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/DoorsContent/DoorsLayout/DoorDesignSelector/DoorDesignSwitchRow/PreviousDoorDesignButton") as Button
+var door_design_next := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/DoorsContent/DoorsLayout/DoorDesignSelector/DoorDesignSwitchRow/NextDoorDesignButton") as Button
+var door_type_value := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/DoorsContent/DoorsLayout/DoorTypeSelector/DoorTypeSwitchRow/DoorTypeValue") as Label
+var door_type_previous := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/DoorsContent/DoorsLayout/DoorTypeSelector/DoorTypeSwitchRow/PreviousDoorTypeButton") as Button
+var door_type_next := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/DoorsContent/DoorsLayout/DoorTypeSelector/DoorTypeSwitchRow/NextDoorTypeButton") as Button
 	var stairs_value := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/NavigationContent/NavigationLayout/StairsSelector/StairsSwitchRow/StairsValue") as Label
 	var stairs_previous := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/NavigationContent/NavigationLayout/StairsSelector/StairsSwitchRow/PreviousStairsButton") as Button
 	var stairs_next := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/NavigationContent/NavigationLayout/StairsSelector/StairsSwitchRow/NextStairsButton") as Button
@@ -214,8 +221,8 @@ func _run_test() -> void:
 	if building_header == null or building_header.text != "BUILDING WORKSITE" or building_back == null or preview_region == null or controls_region == null or footer_region == null or building_previous == null or building_next == null:
 		_fail("Building Worksite must retain the Plot Worksite shell structure and header/back navigation.")
 		return
-	if preview_region.get_child_count() != 0 or controls_region.get_child_count() != 9 or footer_region.get_child_count() != 3 or building_page.find_children("*", "Button", true, false).size() != 21:
-		_fail("Building Worksite must keep the preview empty and author all eight sections plus the three shell navigation buttons.")
+	if preview_region.get_child_count() != 0 or controls_region.get_child_count() != 10 or footer_region.get_child_count() != 3 or building_page.find_children("*", "Button", true, false).size() != 25:
+		_fail("Building Worksite must keep the preview empty and author all nine sections plus the three shell navigation buttons.")
 		return
 	for building_button in building_page.find_children("*", "Button", true, false):
 		if building_button.mouse_filter != Control.MOUSE_FILTER_STOP:
@@ -237,7 +244,7 @@ func _run_test() -> void:
 	if not building_previous.get_script() is Script or not building_next.get_script() is Script or building_previous.get("points_right") != false or building_next.get("points_right") != true:
 		_fail("Building Worksite footer buttons must use the shared circular glass-arrow design with correct left/right directions.")
 		return
-	if floor_host == null or floor_host.visible or floor_slider == null or floor_value == null or floor_previous == null or floor_next == null or body_type_host == null or body_type_host.visible or body_type_label == null or body_type_label.text != "CONVENTIONAL" or body_type_previous == null or body_type_next == null or width_host == null or width_host.visible or width_slider == null or width_value == null or width_value.text != "5 m" or width_previous == null or width_next == null or depth_host == null or depth_host.visible or depth_slider == null or depth_value == null or depth_value.text != "5 m" or depth_previous == null or depth_next == null or navigation_host == null or navigation_host.visible or rooms_host == null or rooms_host.visible or rooms_slider == null or rooms_value == null or rooms_value.text != "1" or rooms_previous == null or rooms_next == null or floor_design_host == null or floor_design_host.visible or floor_design_value == null or floor_design_value.text != "Floor 1" or stairs_value == null or stairs_value.text != "0" or stairs_previous == null or stairs_next == null or elevator_value == null or elevator_value.text != "0" or elevator_previous == null or elevator_next == null:
+	if floor_host == null or floor_host.visible or floor_slider == null or floor_value == null or floor_previous == null or floor_next == null or body_type_host == null or body_type_host.visible or body_type_label == null or body_type_label.text != "CONVENTIONAL" or body_type_previous == null or body_type_next == null or width_host == null or width_host.visible or width_slider == null or width_value == null or width_value.text != "5 m" or width_previous == null or width_next == null or depth_host == null or depth_host.visible or depth_slider == null or depth_value == null or depth_value.text != "5 m" or depth_previous == null or depth_next == null or navigation_host == null or navigation_host.visible or rooms_host == null or rooms_host.visible or rooms_slider == null or rooms_value == null or rooms_value.text != "1" or rooms_previous == null or rooms_next == null or floor_design_host == null or floor_design_host.visible or floor_design_value == null or floor_design_value.text != "Floor 1" or doors_host == null or doors_host.visible or door_design_value == null or door_design_value.text != "WOOD" or door_design_previous == null or door_design_next == null or door_type_value == null or door_type_value.text != "SWING" or door_type_previous == null or door_type_next == null or stairs_value == null or stairs_value.text != "0" or stairs_previous == null or stairs_next == null or elevator_value == null or elevator_value.text != "0" or elevator_previous == null or elevator_next == null:
 		_fail("Navigation must be authored as a hidden section with Stairs and Elevator selectors both initialized to zero.")
 		return
 	if floor_slider.min_value != 1.0 or floor_slider.max_value != 30.0 or floor_slider.step != 1.0 or floor_slider.value != 1.0:
@@ -514,6 +521,9 @@ func _run_test() -> void:
 	if floor_design_previous.get_script() == null or floor_design_next.get_script() == null or floor_design_previous.get("points_right") != false or floor_design_next.get("points_right") != true:
 		_fail("Floor Design must use the shared left/right glass-arrow switch buttons.")
 		return
+	if door_design_previous.get_script() == null or door_design_next.get_script() == null or door_design_previous.get("points_right") != false or door_design_next.get("points_right") != true or door_type_previous.get_script() == null or door_type_next.get_script() == null or door_type_previous.get("points_right") != false or door_type_next.get("points_right") != true:
+		_fail("Door Design and Type must use the shared left/right glass-arrow switch buttons.")
+		return
 	if floor_design_host.get_node_or_null("FloorDesignLayout") != null or floor_design_host.get_node_or_null("FloorDesignSelector/FloorDesignGrid") != null:
 		_fail("Floor Design must not contain the old thumbnail grid or slider-style layout.")
 		return
@@ -535,6 +545,53 @@ func _run_test() -> void:
 	if int(building_page.get("floor_design_index")) != 0 or floor_design_value.text != "Floor 1":
 		_fail("Floor Design selector must return to Floor 1 as its default selection.")
 		return
+
+	building_next.pressed.emit()
+	if section_heading.text != "DOORS" or not doors_host.visible or floor_design_host.visible or door_design_value.text != "WOOD" or door_type_value.text != "SWING":
+		_fail("Bottom-right navigation must reveal Doors as section 09 with Wood and Swing as the default selections.")
+		return
+	if int(building_page.get("door_design_index")) != 0 or int(building_page.get("door_type_index")) != 0:
+		_fail("Door Design and Type must both initialize at their first options.")
+		return
+	door_design_next.pressed.emit()
+	if int(building_page.get("door_design_index")) != 1 or door_design_value.text != "STEEL":
+		_fail("Door Design next switch must change Wood to Steel.")
+		return
+	door_design_next.pressed.emit()
+	if int(building_page.get("door_design_index")) != 2 or door_design_value.text != "GLASS":
+		_fail("Door Design next switch must change Steel to Glass.")
+		return
+	door_design_next.pressed.emit()
+	if int(building_page.get("door_design_index")) != 0 or door_design_value.text != "WOOD":
+		_fail("Door Design next switch must wrap from Glass back to Wood.")
+		return
+	door_design_previous.pressed.emit()
+	if int(building_page.get("door_design_index")) != 2 or door_design_value.text != "GLASS":
+		_fail("Door Design previous switch must wrap from Wood back to Glass.")
+		return
+	door_design_next.pressed.emit()
+	door_type_next.pressed.emit()
+	if int(building_page.get("door_type_index")) != 1 or door_type_value.text != "SLIDE":
+		_fail("Door Type next switch must change Swing to Slide.")
+		return
+	door_type_next.pressed.emit()
+	if int(building_page.get("door_type_index")) != 0 or door_type_value.text != "SWING":
+		_fail("Door Type next switch must wrap from Slide back to Swing.")
+		return
+	door_type_previous.pressed.emit()
+	if int(building_page.get("door_type_index")) != 1 or door_type_value.text != "SLIDE":
+		_fail("Door Type previous switch must wrap from Swing back to Slide.")
+		return
+	door_type_next.pressed.emit()
+	building_next.pressed.emit()
+	if section_heading.text != "DOORS" or not doors_host.visible or int(building_page.get("current_section_index")) != 8:
+		_fail("Building Worksite navigation must stop at Doors as section 09.")
+		return
+	building_previous.pressed.emit()
+	if section_heading.text != "FLOOR DESIGN" or not floor_design_host.visible or doors_host.visible:
+		_fail("Bottom-left navigation must return from Doors to Floor Design.")
+		return
+
 	building_previous.pressed.emit()
 	if section_heading.text != "ROOMS PER FLOOR" or not rooms_host.visible or floor_design_host.visible:
 		_fail("Bottom-left navigation must return from Floor Design to Rooms per Floor.")
