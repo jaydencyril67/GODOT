@@ -207,6 +207,14 @@ func _run_test() -> void:
 	var floor_design_selector := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/FloorDesignContent/FloorDesignSelector") as HBoxContainer
 	var doors_host := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/DoorsContent") as Control
 	var balcony_host := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BalconyContent") as Control
+	var building_color_host := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BuildingColorContent") as Control
+	var building_color_mode_value := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BuildingColorContent/BuildingColorLayout/BuildingColorSelector/BuildingColorModeValue") as Label
+	var building_color_previous := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BuildingColorContent/BuildingColorLayout/BuildingColorSelector/PreviousBuildingColorModeButton") as Button
+	var building_color_next := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BuildingColorContent/BuildingColorLayout/BuildingColorSelector/NextBuildingColorModeButton") as Button
+	var primary_color_panel := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BuildingColorContent/BuildingColorLayout/BuildingColorScroll/BuildingColorPickers/PrimaryColorPanel") as VBoxContainer
+	var primary_color_picker := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BuildingColorContent/BuildingColorLayout/BuildingColorScroll/BuildingColorPickers/PrimaryColorPanel/PrimaryColorPicker") as BuildingWorksiteColorBoxPicker
+	var gradient_color_panel := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BuildingColorContent/BuildingColorLayout/BuildingColorScroll/BuildingColorPickers/GradientColorPanel") as VBoxContainer
+	var gradient_color_picker := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BuildingColorContent/BuildingColorLayout/BuildingColorScroll/BuildingColorPickers/GradientColorPanel/GradientColorPicker") as BuildingWorksiteColorBoxPicker
 	var balcony_selector := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BalconyContent/BalconyLayout/BalconyFloorSelector") as HBoxContainer
 	var balcony_floor_value := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BalconyContent/BalconyLayout/BalconyFloorSelector/BalconyFloorValue") as Label
 	var balcony_previous := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BalconyContent/BalconyLayout/BalconyFloorSelector/PreviousBalconyFloorButton") as Button
@@ -227,8 +235,8 @@ func _run_test() -> void:
 	if building_header == null or building_header.text != "BUILDING WORKSITE" or building_back == null or preview_region == null or controls_region == null or footer_region == null or building_previous == null or building_next == null:
 		_fail("Building Worksite must retain the Plot Worksite shell structure and header/back navigation.")
 		return
-	if preview_region.get_child_count() != 0 or controls_region.get_child_count() != 11 or footer_region.get_child_count() != 3 or building_page.find_children("*", "Button", true, false).size() != 28:
-		_fail("Building Worksite must keep the preview empty and author all ten sections plus the three shell navigation buttons.")
+	if preview_region.get_child_count() != 0 or controls_region.get_child_count() != 12 or footer_region.get_child_count() != 3 or building_page.find_children("*", "Button", true, false).size() != 30:
+		_fail("Building Worksite must keep the preview empty and author all eleven sections plus the three shell navigation buttons.")
 		return
 	for building_button in building_page.find_children("*", "Button", true, false):
 		if building_button.mouse_filter != Control.MOUSE_FILTER_STOP:
@@ -250,8 +258,8 @@ func _run_test() -> void:
 	if not building_previous.get_script() is Script or not building_next.get_script() is Script or building_previous.get("points_right") != false or building_next.get("points_right") != true:
 		_fail("Building Worksite footer buttons must use the shared circular glass-arrow design with correct left/right directions.")
 		return
-	if floor_host == null or floor_host.visible or floor_slider == null or floor_value == null or floor_previous == null or floor_next == null or body_type_host == null or body_type_host.visible or body_type_label == null or body_type_label.text != "CONVENTIONAL" or body_type_previous == null or body_type_next == null or width_host == null or width_host.visible or width_slider == null or width_value == null or width_value.text != "5 m" or width_previous == null or width_next == null or depth_host == null or depth_host.visible or depth_slider == null or depth_value == null or depth_value.text != "5 m" or depth_previous == null or depth_next == null or navigation_host == null or navigation_host.visible or rooms_host == null or rooms_host.visible or rooms_slider == null or rooms_value == null or rooms_value.text != "1" or rooms_previous == null or rooms_next == null or floor_design_host == null or floor_design_host.visible or floor_design_value == null or floor_design_value.text != "Floor 1" or doors_host == null or doors_host.visible or door_design_value == null or door_design_value.text != "WOOD" or door_design_previous == null or door_design_next == null or door_type_value == null or door_type_value.text != "SWING" or door_type_previous == null or door_type_next == null or balcony_host == null or balcony_host.visible or balcony_selector == null or balcony_selector.get_child_count() != 3 or balcony_floor_value == null or balcony_floor_value.text != "Floor 1" or balcony_previous == null or balcony_next == null or balcony_select == null or balcony_select.text != "SELECT" or balcony_select.button_pressed or stairs_value == null or stairs_value.text != "0" or stairs_previous == null or stairs_next == null or elevator_value == null or elevator_value.text != "0" or elevator_previous == null or elevator_next == null:
-		_fail("Navigation must be authored as a hidden section with Stairs and Elevator selectors both initialized to zero.")
+	if floor_host == null or floor_host.visible or floor_slider == null or floor_value == null or floor_previous == null or floor_next == null or body_type_host == null or body_type_host.visible or body_type_label == null or body_type_label.text != "CONVENTIONAL" or body_type_previous == null or body_type_next == null or width_host == null or width_host.visible or width_slider == null or width_value == null or width_value.text != "5 m" or width_previous == null or width_next == null or depth_host == null or depth_host.visible or depth_slider == null or depth_value == null or depth_value.text != "5 m" or depth_previous == null or depth_next == null or navigation_host == null or navigation_host.visible or rooms_host == null or rooms_host.visible or rooms_slider == null or rooms_value == null or rooms_value.text != "1" or rooms_previous == null or rooms_next == null or floor_design_host == null or floor_design_host.visible or floor_design_value == null or floor_design_value.text != "Floor 1" or doors_host == null or doors_host.visible or door_design_value == null or door_design_value.text != "WOOD" or door_design_previous == null or door_design_next == null or door_type_value == null or door_type_value.text != "SWING" or door_type_previous == null or door_type_next == null or balcony_host == null or balcony_host.visible or balcony_selector == null or balcony_selector.get_child_count() != 3 or balcony_floor_value == null or balcony_floor_value.text != "Floor 1" or balcony_previous == null or balcony_next == null or balcony_select == null or balcony_select.text != "SELECT" or balcony_select.button_pressed or building_color_host == null or building_color_host.visible or building_color_mode_value == null or building_color_mode_value.text != "PLAIN" or building_color_previous == null or building_color_next == null or primary_color_panel == null or primary_color_picker == null or gradient_color_panel == null or gradient_color_panel.visible or gradient_color_picker == null or stairs_value == null or stairs_value.text != "0" or stairs_previous == null or stairs_next == null or elevator_value == null or elevator_value.text != "0" or elevator_previous == null or elevator_next == null:
+		_fail("Navigation and Building Color must be authored as hidden sections with their default selectors initialized correctly.")
 		return
 	if floor_slider.min_value != 1.0 or floor_slider.max_value != 30.0 or floor_slider.step != 1.0 or floor_slider.value != 1.0:
 		_fail("Custom floor slider must span integer values 1 through 30.")
@@ -315,6 +323,19 @@ func _run_test() -> void:
 	if depth_previous.get_script() == null or depth_next.get_script() == null or depth_previous.get("points_right") != false or depth_next.get("points_right") != true:
 		_fail("Building Depth must use the same left/right glass arrow buttons beside its custom slider.")
 		return
+	if primary_color_picker.get_script() == null or primary_color_picker.get_script().resource_path != "res://scripts/world/building_worksite_color_box_picker.gd" or gradient_color_picker.get_script() == null or gradient_color_picker.get_script().resource_path != "res://scripts/world/building_worksite_color_box_picker.gd" or primary_color_panel.get_index() >= gradient_color_panel.get_index():
+		_fail("Both Building Color options must use the authored custom HSV colour-box picker, stacked vertically in order.")
+		return
+	if building_color_previous.get_script() == null or building_color_next.get_script() == null or building_color_previous.get("points_right") != false or building_color_next.get("points_right") != true:
+		_fail("Building Color mode must use the shared left/right glass arrow selector.")
+		return
+	if FileAccess.get_file_as_string("res://scenes/building_worksite.tscn").contains('type="ColorPickerButton"'):
+		_fail("Building Color must not fall back to the default popup color picker.")
+		return
+	var building_color_events: Array[Dictionary] = []
+	building_page.building_colors_changed.connect(func(mode: String, primary: Color, secondary: Color) -> void:
+		building_color_events.append({"mode": mode, "primary": primary, "secondary": secondary})
+	)
 	var building_back_requested := [false]
 	var building_previous_requested := [false]
 	var building_next_requested := [false]
@@ -644,8 +665,50 @@ func _run_test() -> void:
 		_fail("Re-expanding the building must preserve valid Balcony selections and make new floors available.")
 		return
 	building_next.pressed.emit()
-	if section_heading.text != "BALCONY" or int(building_page.get("current_section_index")) != 9:
-		_fail("Building Worksite navigation must stop at Balcony as section 10.")
+	if section_heading.text != "BUILDING COLOR" or not building_color_host.visible or balcony_host.visible or int(building_page.get("current_section_index")) != 10 or building_color_mode_value.text != "PLAIN" or not primary_color_panel.visible or gradient_color_panel.visible:
+		_fail("Bottom-right navigation must reveal Building Color as section 11, with one visible color box in Plain mode.")
+		return
+	await process_frame
+	var primary_color_before: Color = primary_color_picker.selected_color
+	primary_color_picker.apply_pointer_position(Vector2(primary_color_picker.size.x - 14.0, 18.0))
+	var primary_color_after: Color = primary_color_picker.selected_color
+	var stored_primary_color: Color = building_page.get("building_color_primary")
+	if primary_color_before.is_equal_approx(primary_color_after) or not stored_primary_color.is_equal_approx(primary_color_after) or building_color_events.is_empty():
+		_fail("Touching the custom first color box must update its live selected color and emit the Building Color setting.")
+		return
+	building_color_next.pressed.emit()
+	if building_color_mode_value.text != "GRADIENT" or not gradient_color_panel.visible or not primary_color_panel.visible:
+		_fail("Gradient mode must reveal exactly two color boxes while keeping the first box above the second.")
+		return
+	if gradient_color_panel.get_index() <= primary_color_panel.get_index() or gradient_color_picker.get_script().resource_path != "res://scripts/world/building_worksite_color_box_picker.gd":
+		_fail("Gradient Color 2 must use the same custom full color-box picker directly below Color 1.")
+		return
+	var gradient_color_before: Color = gradient_color_picker.selected_color
+	gradient_color_picker.apply_pointer_position(Vector2(gradient_color_picker.size.x * 0.58, gradient_color_picker.size.y * 0.48))
+	var gradient_color_after: Color = gradient_color_picker.selected_color
+	var stored_secondary_color: Color = building_page.get("building_color_secondary")
+	if gradient_color_before.is_equal_approx(gradient_color_after) or not stored_secondary_color.is_equal_approx(gradient_color_after):
+		_fail("The second Gradient color box must update and retain its own independent color.")
+		return
+	var color_settings: Dictionary = building_page.call("get_building_color_settings")
+	if color_settings.get("mode") != "GRADIENT" or not color_settings.get("primary_color").is_equal_approx(primary_color_after) or not color_settings.get("secondary_color").is_equal_approx(gradient_color_after):
+		_fail("Building Color settings must expose both selected colors and the active Gradient mode.")
+		return
+	building_color_previous.pressed.emit()
+	if building_color_mode_value.text != "PLAIN" or gradient_color_panel.visible or not primary_color_panel.visible:
+		_fail("Returning to Plain mode must hide Color 2 without discarding either selected color.")
+		return
+	color_settings = building_page.call("get_building_color_settings")
+	if color_settings.get("mode") != "PLAIN" or not color_settings.get("secondary_color").is_equal_approx(gradient_color_after):
+		_fail("Switching back to Plain must preserve the previously configured second color.")
+		return
+	building_next.pressed.emit()
+	if section_heading.text != "BUILDING COLOR" or int(building_page.get("current_section_index")) != 10:
+		_fail("Building Worksite navigation must stop at Building Color as section 11.")
+		return
+	building_previous.pressed.emit()
+	if section_heading.text != "BALCONY" or not balcony_host.visible or building_color_host.visible:
+		_fail("Bottom-left navigation must return from Building Color to Balcony.")
 		return
 	building_previous.pressed.emit()
 	if section_heading.text != "DOORS" or not doors_host.visible or balcony_host.visible:
@@ -727,7 +790,11 @@ func _run_test() -> void:
 		'_on_next_floor_design_pressed"',
 		'_on_previous_balcony_floor_pressed"',
 		'_on_next_balcony_floor_pressed"',
-		'_on_select_balcony_pressed"'
+		'_on_select_balcony_pressed"',
+		'_on_previous_building_color_mode_pressed"',
+		'_on_next_building_color_mode_pressed"',
+		'_on_primary_building_color_changed"',
+		'_on_gradient_building_color_changed"'
 	]
 	for connection_method in required_building_connections:
 		if not building_scene_source.contains(connection_method):
