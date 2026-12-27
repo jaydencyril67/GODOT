@@ -253,7 +253,7 @@ func _build_floor_plans(width_metres: float, depth_metres: float, selected_shape
 			room_plan.get("rooms", []),
 			interior_width,
 			interior_depth,
-			float(floor_index) * WALL_HEIGHT_METRES,
+			0.0,
 			str(room_plan.get("layout_type", "NO CORRIDOR")),
 			room_plan.get("corridors", [])
 		)
