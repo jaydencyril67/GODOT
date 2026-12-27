@@ -731,6 +731,16 @@ text = "1"
 horizontal_alignment = 1
 vertical_alignment = 1
 
+[node name="RoomsCapacityValue" type="Label" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/RoomsPerFloorContent/RoomsPerFloorLayout"]
+custom_minimum_size = Vector2(0, 34)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.72, 0.75, 0.79, 1)
+theme_override_font_sizes/font_size = 12
+text = "Maximum supported: 1 room · Minimum clear room: 2.5 × 2.5 m · Corridor: 1.2 m"
+autowrap_mode = 2
+horizontal_alignment = 1
+vertical_alignment = 1
+
 [node name="RoomsPerFloorSelector" type="HBoxContainer" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/RoomsPerFloorContent/RoomsPerFloorLayout"]
 custom_minimum_size = Vector2(310, 250)
 layout_mode = 2
@@ -920,7 +930,7 @@ custom_minimum_size = Vector2(310, 58)
 layout_mode = 2
 theme_override_constants/separation = 8
 alignment = 1
-metadata/selection_mode = "cross_straight_l_shape"
+metadata/selection_mode = "straight_cross_l_shape"
 
 [node name="PreviousCorridorLayoutButton" type="Button" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/InternalLayoutContent/InternalLayoutOptions/CorridorLayoutSelector/CorridorLayoutSwitchRow"]
 custom_minimum_size = Vector2(54, 54)
@@ -934,7 +944,7 @@ custom_minimum_size = Vector2(190, 54)
 layout_mode = 2
 theme_override_colors/font_color = Color(0.94902, 0.929412, 0.894118, 1)
 theme_override_font_sizes/font_size = 21
-text = "CROSS"
+text = "STRAIGHT"
 horizontal_alignment = 1
 vertical_alignment = 1
 
