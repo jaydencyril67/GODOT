@@ -152,10 +152,10 @@ func _update_section_display() -> void:
 	depth_host.visible = current_section_index == 4
 	navigation_host.visible = current_section_index == 5
 	rooms_host.visible = current_section_index == 7
-	floor_design_host.visible = current_section_index == 7
-	doors_host.visible = current_section_index == 8
-	balcony_host.visible = current_section_index == 9
-	building_color_host.visible = current_section_index == 10
+	floor_design_host.visible = current_section_index == 8
+	doors_host.visible = current_section_index == 9
+	balcony_host.visible = current_section_index == 10
+	building_color_host.visible = current_section_index == 11
 	internal_layout_host.visible = current_section_index == 6
 	approval_host.visible = current_section_index == 12
 	heading.text = ["BUILDING SHAPE", "NUMBER OF FLOORS", "BODY TYPE", "BUILDING WIDTH", "BUILDING DEPTH", "NAVIGATION", "INTERNAL LAYOUT", "ROOMS PER FLOOR", "FLOOR DESIGN", "DOORS", "BALCONY", "BUILDING COLOR", "APPROVAL"][current_section_index]
