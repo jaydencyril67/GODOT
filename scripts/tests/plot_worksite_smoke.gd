@@ -37,6 +37,9 @@ func _run_test() -> void:
 	var workspace := page.get_node_or_null("ContentMargin/PageLayout/PlotWorksiteWorkspace") as HBoxContainer
 	var preview_region := workspace.get_node_or_null("PlotPreviewRegion") as Control if workspace != null else null
 	var preview_renderer := preview_region.get_node_or_null("PlotPreviewRenderer") as Control if preview_region != null else null
+	var preview_container := preview_renderer.get_node_or_null("PreviewViewportContainer") as SubViewportContainer if preview_renderer != null else null
+	var preview_viewport := preview_container.get_node_or_null("PreviewViewport") as SubViewport if preview_container != null else null
+	var preview_environment_node := preview_viewport.get_node_or_null("PreviewWorld/PreviewWorldEnvironment") as WorldEnvironment if preview_viewport != null else null
 	var preview_model_root := preview_renderer.get_node_or_null("PreviewViewportContainer/PreviewViewport/PreviewWorld/PreviewModelRoot") as Node3D if preview_renderer != null else null
 	var controls_region := workspace.get_node_or_null("PlotControlsRegion") as VBoxContainer if workspace != null else null
 	var section_heading := controls_region.get_node_or_null("PlotSectionHeaderRow/PlotSectionHeading") as Label if controls_region != null else null
@@ -97,8 +100,17 @@ func _run_test() -> void:
 	if workspace.get_child_count() != 2 or workspace.get_child(0) != preview_region or workspace.get_child(1) != controls_region:
 		_fail("The workspace must remain split into exactly the preview and controls regions.")
 		return
-	if preview_region.get_child_count() != 1 or preview_renderer == null or preview_model_root == null or controls_host.get_child_count() != 6:
-		_fail("The left region must contain one authored 2D viewport preview while the right controls host retains its six existing controls.")
+	if preview_region.get_child_count() != 1 or preview_renderer == null or preview_container == null or preview_viewport == null or preview_environment_node == null or preview_model_root == null or controls_host.get_child_count() != 6:
+		_fail("The left region must contain one authored transparent 3D viewport preview while the right controls host retains its six existing controls.")
+		return
+	if preview_renderer.get_node_or_null("PreviewBackdrop") != null or not preview_viewport.transparent_bg or preview_environment_node.environment == null or preview_environment_node.environment.background_color.a > 0.001:
+		_fail("The 3D preview must have no independent backdrop and must transparently inherit the same Worksite background as the right section.")
+		return
+	if not preview_region.clip_contents or not preview_renderer.clip_contents or not preview_container.clip_contents:
+		_fail("The larger 3D previews must remain clipped cleanly inside the left preview section.")
+		return
+	if preview_viewport.size.x < 800 or preview_viewport.size.y < 700 or preview_region.size_flags_stretch_ratio <= controls_region.size_flags_stretch_ratio:
+		_fail("The 3D previews must use the larger render target and a responsive left region with enough room for the model.")
 		return
 	if floor_selector.get_parent() != controls_host or gate_selector.get_parent() != controls_host or fence_selector.get_parent() != controls_host or floor_select_button.get_parent() != controls_host or gate_select_button.get_parent() != controls_host or fence_select_button.get_parent() != controls_host:
 		_fail("All three selectors must be authored directly inside PlotSectionContentHost.")
@@ -402,6 +414,19 @@ func _check_component_preview(
 		return false
 	if not bool(preview_renderer.get_meta("preview_model_loaded", false)):
 		_fail("The preview asset for %s must be instantiated and visible." % component_name)
+		return false
+	if not bool(preview_renderer.get_meta("preview_uses_shared_worksite_background", false)) or not bool(preview_renderer.get_meta("preview_uses_authored_world_assets", false)):
+		_fail("Every 3D preview must share the Worksite background and reuse the authored World component assets.")
+		return false
+	var preview_container := preview_renderer.get_node_or_null("PreviewViewportContainer") as SubViewportContainer
+	var preview_camera := preview_container.get_node_or_null("PreviewViewport/PreviewWorld/PreviewCamera") as Camera3D if preview_container != null else null
+	if preview_camera == null or preview_container.size.y <= 1.0:
+		_fail("The active World component preview must have a valid responsive camera and viewport.")
+		return false
+	var aspect := clampf(preview_container.size.x / preview_container.size.y, 0.24, 1.8)
+	var expected_frame_width := 80.0 if section_name == "FLOOR" else 8.9
+	if not is_equal_approx(preview_camera.size * aspect, expected_frame_width):
+		_fail("The %s preview must use the enlarged responsive camera framing." % component_name)
 		return false
 	if section_name == "FENCE" and not _check_isolated_fence_preview(preview_renderer, component_name):
 		return false
