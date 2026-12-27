@@ -772,8 +772,8 @@ func _run_test() -> void:
 	if primary_swatch == null or not primary_swatch.color.is_equal_approx(building_page.get("building_color_primary")) or secondary_entry.visible:
 		_fail("Approval must show the selected primary color as a small swatch and hide Color 2 in Plain mode.")
 		return
-	if not approve_button.get_signal_connection_list("pressed").is_empty():
-		_fail("Approve must remain dormant with no pressed-signal action connected.")
+	if approve_button.get_signal_connection_list("pressed").size() != 1 or not building_page.has_signal("building_approved"):
+		_fail("Approve must connect only to the Building Worksite controller and emit its approved dimensions.")
 		return
 	approve_button.pressed.emit()
 	building_previous.pressed.emit()
