@@ -277,6 +277,9 @@ func _build_room_partitions(
 	for _room_index in range(room_rectangles.size()):
 		room_window_counts.append(1)
 	parent.set_meta("window_opening_count", room_window_counts.size())
+	parent.set_meta("window_opening_width_metres", WINDOW_OPENING_WIDTH_METRES)
+	parent.set_meta("window_opening_height_metres", WINDOW_OPENING_HEIGHT_METRES)
+	parent.set_meta("window_sill_height_metres", WINDOW_SILL_HEIGHT_METRES)
 	parent.set_meta("room_window_openings_per_room", room_window_counts)
 
 	# Corridor rooms remain separated. No Corridor and Mixed let rooms
