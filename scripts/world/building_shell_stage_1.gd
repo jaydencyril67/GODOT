@@ -154,7 +154,7 @@ func _build_ground_floor_entrance(width_metres: float, depth_metres: float, sele
 		_south_wall.visible = false
 		var collision := _south_wall.get_node_or_null("WallCollisionBody/WallCollisionShape") as CollisionShape3D
 		if collision != null:
-			collision.disabled = true
+			collision.set_deferred("disabled", true)
 		var z := depth_metres * 0.5 - WALL_THICKNESS_METRES * 0.5
 		_add_wall_with_doorway(_generated_exterior_details, Vector2(-width_metres * 0.5, z), Vector2(width_metres * 0.5, z), 0.0, DOOR_WIDTH_METRES, WALL_THICKNESS_METRES)
 	else:
@@ -226,7 +226,7 @@ func _build_floor_plans(width_metres: float, depth_metres: float, selected_shape
 			var corridor_surface := corridor_template.duplicate() as MeshInstance3D
 			corridor_surface.name = "CorridorSurface_%02d" % corridor_index
 			corridor_surface.visible = true
-			corridor_surface.position = Vector3(corridor.position.x + corridor.size.x * 0.5, 0.0, corridor.position.y + corridor.size.y * 0.5)
+			corridor_surface.position = Vector3(corridor.position.x + corridor.size.x * 0.5, corridor_template.position.y, corridor.position.y + corridor.size.y * 0.5)
 			corridor_surface.scale = Vector3(corridor.size.x, 1.0, corridor.size.y)
 			corridor_container.add_child(corridor_surface)
 			corridor_index += 1
@@ -337,7 +337,7 @@ func _set_wall_collision_enabled(wall_container: Node3D, enabled: bool) -> void:
 	for wall_segment in wall_container.get_children():
 		var collision_shape := wall_segment.get_node_or_null("WallCollisionBody/WallCollisionShape") as CollisionShape3D
 		if collision_shape != null:
-			collision_shape.set_deferred("disabled", not enabled)
+			collision_shape.set_deferred("disabled", not enabled or not wall_segment.visible)
 
 
 func get_dimensions() -> Vector2:
