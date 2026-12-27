@@ -754,6 +754,31 @@ func construct_building_on_current_plot(width_metres: int, depth_metres: int, bu
 	return is_instance_valid(building)
 
 
+func construct_building_with_configuration(configuration: Dictionary) -> bool:
+	var current_plot := get_current_world_plot()
+	if not is_instance_valid(current_plot):
+		push_warning("[World] Move onto a plot before approving a building.")
+		return false
+	if not is_instance_valid(_building_construction_engine):
+		push_error("[World] The reusable BuildingConstructionEngine node is missing.")
+		return false
+	var width_metres := float(configuration.get("width_metres", 0.0))
+	var depth_metres := float(configuration.get("depth_metres", 0.0))
+	var building_shape := str(configuration.get("shape", "SQUARED"))
+	if width_metres <= 0.0 or depth_metres <= 0.0:
+		push_warning("[World] The approved building configuration has invalid dimensions.")
+		return false
+	var building := _building_construction_engine.call(
+		"place_building_on_plot",
+		current_plot,
+		width_metres,
+		depth_metres,
+		building_shape,
+		configuration
+	) as Node3D
+	return is_instance_valid(building)
+
+
 func _update_floor_change_button_state() -> void:
 	if not is_instance_valid(_change_floor_button):
 		return
