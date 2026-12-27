@@ -174,6 +174,7 @@ func _build_ground_floor_entrance(width_metres: float, depth_metres: float, sele
 		var start_point := Vector2(radius_x * cos(start_angle), radius_z * sin(start_angle))
 		var end_point := Vector2(radius_x * cos(end_angle), radius_z * sin(end_angle))
 		_add_wall_with_doorway(_generated_exterior_details, start_point, end_point, 0.0, DOOR_WIDTH_METRES, WALL_THICKNESS_METRES)
+		_build_circular_exterior_windows(_circular_wall_segments, width_metres, depth_metres, 0.0, room_plan)
 
 
 func _build_upper_storey_exterior(width_metres: float, depth_metres: float, selected_shape: String, floor_y: float, room_plan: Dictionary) -> void:
@@ -205,6 +206,7 @@ func _build_upper_storey_exterior(width_metres: float, depth_metres: float, sele
 			DOOR_WIDTH_METRES,
 			WALL_THICKNESS_METRES
 		)
+		_build_circular_exterior_windows(upper_walls, width_metres, depth_metres, floor_y, room_plan)
 
 
 func _build_floor_plans(width_metres: float, depth_metres: float, selected_shape: String, room_plan: Dictionary, floor_count: int) -> void:
@@ -256,7 +258,8 @@ func _build_floor_plans(width_metres: float, depth_metres: float, selected_shape
 			interior_depth,
 			0.0,
 			str(room_plan.get("layout_type", "NO CORRIDOR")),
-			room_plan.get("corridors", [])
+			room_plan.get("corridors", []),
+			selected_shape
 		)
 
 
@@ -267,13 +270,16 @@ func _build_room_partitions(
 	interior_depth: float,
 	floor_y: float,
 	layout_type: String,
-	corridor_rectangles: Array
+	corridor_rectangles: Array,
+	building_shape: String
 ) -> void:
 	var half_width := interior_width * 0.5
 	var half_depth := interior_depth * 0.5
 	var normalized_layout := layout_type.strip_edges().to_upper()
 	var room_edges: Array[Dictionary] = _build_room_edges(room_rectangles)
-	var selected_window_edges: Dictionary = _select_room_window_edges(room_edges, half_width, half_depth)
+	var selected_window_edges: Dictionary = {}
+	if building_shape != "CIRCULAR":
+		selected_window_edges = _select_room_window_edges(room_edges, half_width, half_depth)
 	var room_window_counts: Array[int] = []
 	for _room_index in range(room_rectangles.size()):
 		room_window_counts.append(1)
@@ -498,6 +504,95 @@ func _build_squared_exterior_storey(
 				"height": DOOR_HEIGHT_METRES
 			})
 		_add_wall_with_openings(_generated_exterior_details, start_point, end_point, floor_y, WALL_THICKNESS_METRES, openings)
+
+
+
+
+func _build_circular_exterior_windows(
+	source_walls: Node3D,
+	width_metres: float,
+	depth_metres: float,
+	floor_y: float,
+	room_plan: Dictionary
+) -> int:
+	var rooms: Array = room_plan.get("rooms", [])
+	if rooms.is_empty():
+		return 0
+	var radius_x := width_metres * 0.5 - WALL_THICKNESS_METRES * 0.5
+	var radius_z := depth_metres * 0.5 - WALL_THICKNESS_METRES * 0.5
+	if radius_x <= 0.1 or radius_z <= 0.1:
+		return 0
+
+	# Reserve the authored entrance arc, then allocate a separate perimeter
+	# section to each room. Three adjoining facets make a broad enough window
+	# opening while preserving the circular wall's low-poly curved profile.
+	var reserved_segments: Dictionary = {}
+	for entrance_index in range(CIRCULAR_ENTRANCE_FIRST_SEGMENT, CIRCULAR_ENTRANCE_LAST_SEGMENT + 1):
+		reserved_segments[entrance_index] = true
+	var available_segments := CIRCULAR_WALL_SEGMENT_COUNT - (CIRCULAR_ENTRANCE_LAST_SEGMENT - CIRCULAR_ENTRANCE_FIRST_SEGMENT + 1)
+	var segment_span := mini(3, maxi(1, int(floor(float(available_segments) / float(rooms.size())))))
+	var generated_windows := 0
+
+	for room_value in rooms:
+		var room: Rect2 = room_value
+		var room_centre := room.get_center()
+		var target_angle := atan2(room_centre.y / radius_z, room_centre.x / radius_x)
+		var best_start_index := -1
+		var best_angle_delta := INF
+		for candidate_start in range(CIRCULAR_WALL_SEGMENT_COUNT):
+			var candidate_valid := true
+			for segment_offset in range(segment_span):
+				var candidate_segment := (candidate_start + segment_offset) % CIRCULAR_WALL_SEGMENT_COUNT
+				if reserved_segments.has(candidate_segment):
+					candidate_valid = false
+					break
+			if not candidate_valid:
+				continue
+			var candidate_centre_angle := TAU * (float(candidate_start) + float(segment_span) * 0.5) / float(CIRCULAR_WALL_SEGMENT_COUNT)
+			var angle_delta := absf(wrapf(candidate_centre_angle - target_angle, -PI, PI))
+			if angle_delta < best_angle_delta:
+				best_angle_delta = angle_delta
+				best_start_index = candidate_start
+
+		if best_start_index < 0:
+			push_warning("[BuildingShell] No unused circular perimeter section remained for a room window.")
+			continue
+
+		for segment_offset in range(segment_span):
+			var selected_segment_index := (best_start_index + segment_offset) % CIRCULAR_WALL_SEGMENT_COUNT
+			reserved_segments[selected_segment_index] = true
+			var selected_segment := source_walls.get_child(selected_segment_index) as Node3D
+			if selected_segment != null:
+				selected_segment.visible = false
+				var selected_collision := selected_segment.get_node_or_null("WallCollisionBody/WallCollisionShape") as CollisionShape3D
+				if selected_collision != null:
+					selected_collision.set_deferred("disabled", true)
+
+		var start_angle := TAU * float(best_start_index) / float(CIRCULAR_WALL_SEGMENT_COUNT)
+		var end_angle := TAU * (float(best_start_index) + float(segment_span)) / float(CIRCULAR_WALL_SEGMENT_COUNT)
+		var start_point := Vector2(radius_x * cos(start_angle), radius_z * sin(start_angle))
+		var end_point := Vector2(radius_x * cos(end_angle), radius_z * sin(end_angle))
+		var wall_length := start_point.distance_to(end_point)
+		var opening_width := minf(WINDOW_OPENING_WIDTH_METRES, wall_length * 0.76)
+		if opening_width < 0.2:
+			continue
+		var openings: Array[Dictionary] = [{
+			"offset": wall_length * 0.5,
+			"width": opening_width,
+			"bottom": WINDOW_SILL_HEIGHT_METRES,
+			"height": WINDOW_OPENING_HEIGHT_METRES
+		}]
+		_add_wall_with_openings(
+			_generated_exterior_details,
+			start_point,
+			end_point,
+			floor_y,
+			WALL_THICKNESS_METRES,
+			openings
+		)
+		generated_windows += 1
+
+	return generated_windows
 
 
 func _add_partition_wall_openings(
