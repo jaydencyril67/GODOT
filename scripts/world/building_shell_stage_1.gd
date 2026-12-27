@@ -293,8 +293,10 @@ func _build_room_partitions(
 	if building_shape != "CIRCULAR":
 		selected_window_edges = _select_room_window_edges(room_edges, half_width, half_depth)
 	var room_window_counts: Array[int] = []
+	var room_access_doors_per_room: Array[int] = []
 	for _room_index in range(room_rectangles.size()):
 		room_window_counts.append(1)
+		room_access_doors_per_room.append(0)
 	parent.set_meta("window_opening_count", room_window_counts.size())
 	parent.set_meta("window_opening_geometry_count", 0)
 	parent.set_meta("window_opening_dimensions_metres", [])
@@ -303,11 +305,14 @@ func _build_room_partitions(
 	parent.set_meta("window_opening_height_metres", WINDOW_OPENING_HEIGHT_METRES)
 	parent.set_meta("window_sill_height_metres", WINDOW_SILL_HEIGHT_METRES)
 	parent.set_meta("room_window_openings_per_room", room_window_counts)
+	parent.set_meta("room_access_doors_per_room", room_access_doors_per_room)
+	parent.set_meta("room_access_doors_complete", false)
 	parent.set_meta("circular_partition_edge_count", 0)
 	parent.set_meta("circular_partition_boundary_connection_count", 0)
 
-	# Corridor rooms remain separated. No Corridor and Mixed let rooms
-	# communicate directly through their own door openings.
+	# Every room must remain reachable. Corridor-facing walls receive their
+	# own openings below; shared room partitions also receive connecting doors
+	# so rooms in a deeper grid row are not sealed off from the corridor.
 	var paired_edges: Dictionary = {}
 	for first_index in range(room_edges.size()):
 		var first_edge: Dictionary = room_edges[first_index]
@@ -335,17 +340,17 @@ func _build_room_partitions(
 				point_a = clipped_points[0]
 				point_b = clipped_points[1]
 			var has_window := selected_window_edges.has(first_index) or selected_window_edges.has(second_index)
-			var has_doorway := normalized_layout != "CORRIDOR"
-			if has_window or has_doorway:
-				_add_partition_wall_openings(parent, point_a, point_b, floor_y, PARTITION_THICKNESS_METRES, has_doorway, has_window)
-			else:
-				_add_full_wall(parent, point_a, point_b, floor_y, PARTITION_THICKNESS_METRES)
+			var has_doorway := true
+			_add_partition_wall_openings(parent, point_a, point_b, floor_y, PARTITION_THICKNESS_METRES, has_doorway, has_window)
+			room_access_doors_per_room[int(first_edge["room"])] += 1
+			room_access_doors_per_room[int(second_edge["room"])] += 1
 			paired_edges[first_index] = true
 			paired_edges[second_index] = true
 
 	# A compact No Corridor circular floor needs one doorway to connect its
 	# inward room group to the exterior entrance arc.
 	var south_entry_edge_index := -1
+	var south_entry_room_index := -1
 	if normalized_layout == "NO CORRIDOR" or normalized_layout == "NO_CORRIDOR":
 		var southmost_boundary := -INF
 		var centre_distance := INF
@@ -365,6 +370,12 @@ func _build_room_partitions(
 				southmost_boundary = candidate_boundary
 				centre_distance = candidate_centre_distance
 				south_entry_edge_index = edge_index
+				south_entry_room_index = int(candidate_edge["room"])
+
+	# The exterior entry serves the room directly behind the south-facing
+	# door, so even a one-room No Corridor plan has a counted access point.
+	if south_entry_room_index >= 0:
+		room_access_doors_per_room[south_entry_room_index] += 1
 
 	for edge_index in range(room_edges.size()):
 		if paired_edges.has(edge_index):
@@ -392,10 +403,22 @@ func _build_room_partitions(
 		var has_doorway := edge_index == south_entry_edge_index or _edge_touches_corridor(edge, corridor_rectangles)
 		if has_window or has_doorway:
 			_add_partition_wall_openings(parent, point_a, point_b, floor_y, PARTITION_THICKNESS_METRES, has_doorway, has_window)
+			if has_doorway:
+				room_access_doors_per_room[int(edge["room"])] += 1
 		else:
 			_add_full_wall(parent, point_a, point_b, floor_y, PARTITION_THICKNESS_METRES)
 
 
+
+
+	var doors_complete := room_access_doors_per_room.size() == room_rectangles.size()
+	var room_access_door_association_count := 0
+	for door_count in room_access_doors_per_room:
+		doors_complete = doors_complete and door_count > 0
+		room_access_door_association_count += door_count
+	parent.set_meta("room_access_doors_per_room", room_access_doors_per_room)
+	parent.set_meta("room_access_doors_complete", doors_complete)
+	parent.set_meta("room_access_door_association_count", room_access_door_association_count)
 
 
 func _clip_partition_edge_to_circular_shell(
@@ -720,7 +743,7 @@ func _add_partition_wall_openings(
 	var openings: Array[Dictionary] = []
 	var door_width := 0.0
 	if include_doorway:
-		door_width = minf(DOOR_WIDTH_METRES, total_length * 0.36)
+		door_width = minf(DOOR_WIDTH_METRES, maxf(0.8, total_length - DOOR_EDGE_CLEARANCE_METRES * 2.0))
 		var door_offset := total_length - door_width * 0.5 - 0.02
 		openings.append({
 			"offset": door_offset,
