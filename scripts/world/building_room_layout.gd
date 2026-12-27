@@ -76,17 +76,12 @@ static func build_plan(
 	if normalized_shape == "CIRCULAR":
 		corridors = _clip_corridors_to_ellipse(corridors, ellipse_radii)
 	for region in regions:
+		# A circular building keeps the same straight, orthogonal room grid.
+		# Its curved shell is the outer room boundary, so do not inset rooms
+		# into a smaller square or discard the perimeter cells.
 		var room_region: Rect2 = region
-		if normalized_shape == "CIRCULAR":
-			# Reserve a curved perimeter margin so rectangular rooms stay
-			# wholly inside the ellipse instead of clipping through its wall.
-			var inset := Vector2(region.size.x * 0.15, region.size.y * 0.15)
-			room_region.position += inset
-			room_region.size -= inset * 2.0
 		room_regions.append(room_region)
 		var cells := _make_region_cells(room_region, -1)
-		if normalized_shape == "CIRCULAR":
-			cells = _filter_cells_to_ellipse(cells, ellipse_radii)
 		region_max_cells.append(cells)
 		total_capacity += cells.size()
 
