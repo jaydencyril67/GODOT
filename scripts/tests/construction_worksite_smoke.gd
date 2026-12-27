@@ -709,7 +709,7 @@ func _run_test() -> void:
 		return
 	building_next.pressed.emit()
 	if section_heading.text != "BUILDING COLOR" or int(building_page.get("current_section_index")) != 10:
-		_fail("Building Worksite navigation must stop at Building Color as section 11.")
+		_fail("Building Worksite navigation must continue to Internal Layout as section 12.")
 		return
 	building_previous.pressed.emit()
 	if section_heading.text != "BALCONY" or not balcony_host.visible or building_color_host.visible:
