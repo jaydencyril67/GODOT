@@ -15,13 +15,18 @@ const GATE_SCENES: Dictionary = {
 	"Elite": "res://scenes/world/elite_gate_step_1.tscn"
 }
 const FLOOR_MATERIALS: Dictionary = {
+	"GRASS": preload("res://scenes/world/world_grass_material.tres"),
+	"CONCRETE": preload("res://scenes/world/world_concrete_plot_material.tres"),
+	"INTERLOCK": preload("res://scenes/world/world_interlock_plot_material.tres")
+}
+const FLOOR_MATERIAL_PATHS: Dictionary = {
 	"GRASS": "res://scenes/world/world_grass_material.tres",
 	"CONCRETE": "res://scenes/world/world_concrete_plot_material.tres",
 	"INTERLOCK": "res://scenes/world/world_interlock_plot_material.tres"
 }
 const WORLD_PLOT_SURFACE_SCENE := "res://scenes/world/world_plot_surface.tscn"
 const FENCE_GATE_PREVIEW_FRAME_WIDTH := 8.9
-const FLOOR_PREVIEW_FRAME_WIDTH := 108.0
+const FLOOR_PREVIEW_FRAME_WIDTH := 136.0
 
 # The preview uses one representative north-side panel, framed to the same
 # opening width and presentation footprint as the gate previews.
@@ -114,7 +119,7 @@ func show_component_preview(section_name: String, component_name: String, floor_
 	set_meta("preview_fence_far_lod_hidden", safe_section == "FENCE" and not _has_visible_far_fence_lod())
 	set_meta("preview_fence_ground_visible", _ground_gate_pad.visible if safe_section == "FENCE" else false)
 	set_meta("preview_presentation_style", "gate_component" if safe_section in ["FENCE", "GATE"] else "full_plot")
-	var required_material_path := str(FLOOR_MATERIALS.get(safe_floor, ""))
+	var required_material_path := str(FLOOR_MATERIAL_PATHS.get(safe_floor, FLOOR_MATERIAL_PATHS["GRASS"]))
 	set_meta("preview_ground_material_path", required_material_path)
 	var component_loaded := scene_path.is_empty() or _model_root.get_child_count() > 0
 	var ground_loaded := not required_material_path.is_empty() and _loaded_floor_material_path == required_material_path
@@ -145,16 +150,33 @@ func _apply_closed_gate_pose(gate_root: Node3D, gate_type: String) -> void:
 
 
 func _apply_floor_material(floor_surface_name: String) -> void:
-	var material_path := str(FLOOR_MATERIALS.get(floor_surface_name, FLOOR_MATERIALS["GRASS"]))
-	if material_path == _loaded_floor_material_path:
+	var safe_floor := floor_surface_name.to_upper()
+	var floor_material := FLOOR_MATERIALS.get(safe_floor, FLOOR_MATERIALS["GRASS"]) as StandardMaterial3D
+	var material_path := str(FLOOR_MATERIAL_PATHS.get(safe_floor, FLOOR_MATERIAL_PATHS["GRASS"]))
+	if (
+		floor_material == null
+		or floor_material.albedo_texture == null
+		or floor_material.normal_texture == null
+		or floor_material.roughness_texture == null
+		or floor_material.ao_texture == null
+	):
+		_loaded_floor_material_path = ""
+		_show_preview_error("Ground PBR textures unavailable")
 		return
-	var floor_material := load(material_path) as Material
-	if floor_material == null:
-		_show_preview_error("Ground material unavailable")
-		return
-	_ground_full_plot_surface.material_override = floor_material
-	# Fence and gate previews keep their dedicated neutral display pad material.
+
+	# Reassign the shared World material explicitly for every selected finish.
+	# This keeps Grass, Concrete and Interlock previews tied to their real
+	# in-world PBR resources rather than a preview-only approximation.
+	if _ground_full_plot_surface.material_override != floor_material:
+		_ground_full_plot_surface.material_override = floor_material
 	_loaded_floor_material_path = material_path
+	set_meta("preview_ground_material_path", material_path)
+	set_meta("preview_ground_texture_paths", [
+		floor_material.albedo_texture.resource_path,
+		floor_material.normal_texture.resource_path,
+		floor_material.roughness_texture.resource_path,
+		floor_material.ao_texture.resource_path
+	])
 
 
 func _clear_preview_model() -> void:
@@ -341,17 +363,11 @@ func _shorten_brick_preview_piece(mesh_instance: MeshInstance3D) -> void:
 		mesh_instance.visible = false
 		return
 	var preview_box := source_box.duplicate(true) as BoxMesh
-	var length_ratio := FENCE_PREVIEW_LENGTH / maxf(source_box.size.x, 0.001)
 	preview_box.size.x = FENCE_PREVIEW_LENGTH
-	# Keep the brick texture's world-scale repeat density identical to the full
-	# World fence even though this preview-only BoxMesh is shorter.
-	var source_material := source_box.material as StandardMaterial3D
-	if source_material != null:
-		var preview_material := source_material.duplicate(true) as StandardMaterial3D
-		var uv_scale := preview_material.uv1_scale
-		uv_scale.x *= length_ratio
-		preview_material.uv1_scale = uv_scale
-		preview_box.material = preview_material
+	# Brick materials use world-space triplanar projection. Keep the exact shared
+	# World material and UV scale so the shortened preview has identical brick
+	# size, PBR maps and texel density instead of stretching the pattern.
+	preview_box.material = source_box.material
 	mesh_instance.mesh = preview_box
 	mesh_instance.position.x = FENCE_PREVIEW_CENTER
 

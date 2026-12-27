@@ -283,6 +283,8 @@ RULES: dict[str, tuple[str, ...]] = {
         "scripts/tests/world_grass_spawn_smoke.gd",
     ),
     "world-rendering-optimization-smoke": (
+        "scripts/world/plot_worksite_preview.gd",
+        "scenes/world/plot_worksite_preview.tscn",
         "scenes/world/wooden_fence_step_1.tscn",
         "scenes/world/wood_gate_step_1.tscn",
         "scripts/world/plot_wood_gate.gd",

@@ -426,7 +426,7 @@ func _check_component_preview(
 		_fail("The active World component preview must have a valid responsive camera and viewport.")
 		return false
 	var aspect := clampf(preview_container.size.x / preview_container.size.y, 0.24, 1.8)
-	var expected_frame_width := 108.0 if section_name == "FLOOR" else 8.9
+	var expected_frame_width := 136.0 if section_name == "FLOOR" else 8.9
 	if not is_equal_approx(preview_camera.size * aspect, expected_frame_width):
 		_fail("The %s preview must use the enlarged responsive camera framing." % component_name)
 		return false
@@ -450,8 +450,8 @@ func _check_component_preview_ground(preview_renderer: Control) -> bool:
 		_fail("Fence and gate previews must show only the component-sized floor pad.")
 		return false
 	var pad_color := pad_material.albedo_color
-	if absf(pad_color.r - 0.62) > 0.01 or absf(pad_color.g - 0.64) > 0.01 or absf(pad_color.b - 0.67) > 0.01:
-		_fail("Fence and gate preview floor must use the muted dark-white finish, not the green plot grass.")
+	if absf(pad_color.r - 0.28) > 0.01 or absf(pad_color.g - 0.30) > 0.01 or absf(pad_color.b - 0.32) > 0.01:
+		_fail("Fence and gate preview floor must use the darker graphite-grey display finish, not the green plot grass.")
 		return false
 	var grass_material := load("res://scenes/world/world_grass_material.tres") as StandardMaterial3D
 	if grass_material == null or pad_material == grass_material:
@@ -488,6 +488,60 @@ func _check_world_ground_preview(preview_renderer: Control, expected_material_pa
 	)
 	var expected_material := load(expected_material_path) as StandardMaterial3D
 	if expected_material == null or preview_surface.material_override != expected_material:
+		matches_world = false
+
+	# Verify the exact current texture maps behind each selectable World finish,
+	# not merely that a material resource with the expected filename was assigned.
+	var expected_texture_paths: Array[String] = []
+	var expected_heightmap_path := ""
+	match expected_material_path:
+		"res://scenes/world/world_grass_material.tres":
+			expected_texture_paths = [
+				"res://Textures/Grass/grass_dec_27_basecolor.jpg",
+				"res://Textures/Grass/grass_dec_27_normal.jpg",
+				"res://Textures/Grass/grass_dec_27_roughness.jpg",
+				"res://Textures/Grass/grass_dec_27_ao.jpg"
+			]
+			expected_heightmap_path = "res://Textures/Grass/grass_dec_27_height.jpg"
+		"res://scenes/world/world_concrete_plot_material.tres":
+			expected_texture_paths = [
+				"res://Textures/Concrete/Albedo.jpg",
+				"res://Textures/Concrete/Normal.jpg",
+				"res://Textures/Concrete/Roughness.jpg",
+				"res://Textures/Concrete/AO.jpg"
+			]
+		"res://scenes/world/world_interlock_plot_material.tres":
+			expected_texture_paths = [
+				"res://Textures/Interlock/Albedo.jpg",
+				"res://Textures/Interlock/Normal.jpg",
+				"res://Textures/Interlock/Roughness.jpg",
+				"res://Textures/Interlock/Ao.jpg"
+			]
+	var actual_texture_paths: Array[String] = []
+	var material_maps_match := expected_material != null
+	if material_maps_match:
+		material_maps_match = (
+			expected_material.albedo_texture != null
+			and expected_material.normal_texture != null
+			and expected_material.roughness_texture != null
+			and expected_material.ao_texture != null
+		)
+	if material_maps_match:
+		actual_texture_paths = [
+			expected_material.albedo_texture.resource_path,
+			expected_material.normal_texture.resource_path,
+			expected_material.roughness_texture.resource_path,
+			expected_material.ao_texture.resource_path
+		]
+		material_maps_match = actual_texture_paths == expected_texture_paths
+	if not expected_heightmap_path.is_empty():
+		material_maps_match = (
+			material_maps_match
+			and expected_material.heightmap_enabled
+			and expected_material.heightmap_texture != null
+			and expected_material.heightmap_texture.resource_path == expected_heightmap_path
+		)
+	if not material_maps_match:
 		matches_world = false
 
 	# The live World assigns these same shared resources when a floor finish is
@@ -550,6 +604,7 @@ func _check_isolated_fence_preview(preview_renderer: Control, component_name: St
 	var visible_geometry_count := 0
 	var glass_footing_visible := false
 	var near_board_batch_visible := false
+	var brick_preview_piece_names: Array[String] = []
 	for item in _get_descendants(model_root):
 		if not (item is MultiMeshInstance3D):
 			continue
@@ -596,7 +651,36 @@ func _check_isolated_fence_preview(preview_renderer: Control, component_name: St
 		if brick_box == null or brick_box.size.x > 7.65:
 			_fail("Brick fence preview must crop its wall, belt and coping meshes to the gate-width display panel.")
 			return false
+		brick_preview_piece_names.append(fence_piece.name)
+		var brick_material := brick_box.material as StandardMaterial3D
+		if fence_piece.name == "NorthCopingLeft":
+			if brick_material == null or brick_material.resource_path != "res://scenes/world/world_brick_fence_coping_material.tres":
+				_fail("The Brick preview coping must keep its exact graphite concrete cap material.")
+				return false
+		else:
+			if (
+				brick_material == null
+				or brick_material.resource_path != "res://scenes/world/world_brick_fence_north_south_material.tres"
+				or brick_material.albedo_texture == null
+				or brick_material.albedo_texture.resource_path != "res://Textures/Bricks/file_00000000aa1491f485401d8a9630e707_diffuse.jpg"
+				or brick_material.normal_texture == null
+				or brick_material.normal_texture.resource_path != "res://Textures/Bricks/file_00000000aa1491f485401d8a9630e707_normal.jpg"
+				or brick_material.roughness_texture == null
+				or brick_material.roughness_texture.resource_path != "res://Textures/Bricks/file_00000000aa1491f485401d8a9630e707_roughness.jpg"
+				or brick_material.ao_texture == null
+				or brick_material.ao_texture.resource_path != "res://Textures/Bricks/file_00000000aa1491f485401d8a9630e707_ao.jpg"
+				or not brick_material.uv1_scale.is_equal_approx(Vector3(0.25, 0.625, 0.25))
+				or not brick_material.uv1_triplanar
+				or not brick_material.uv1_world_triplanar
+			):
+				_fail("Brick preview wall and belt must preserve the exact shared World Bricks PBR maps and world-space texture scale.")
+				return false
 		visible_geometry_count += 1
+	if component_name == "Bricks":
+		for required_piece in ["NorthWallLeft", "NorthBeltLeft", "NorthCopingLeft"]:
+			if not brick_preview_piece_names.has(required_piece):
+				_fail("Brick preview must retain the complete textured wall, belt and graphite coping assembly.")
+				return false
 
 	if visible_geometry_count == 0:
 		var debug_summary: Array[String] = []
