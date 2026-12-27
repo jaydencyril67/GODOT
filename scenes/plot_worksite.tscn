@@ -154,8 +154,9 @@ metadata/invisible_two_region_split = true
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
-size_flags_stretch_ratio = 1.0
+size_flags_stretch_ratio = 1.12
 mouse_filter = 1
+clip_contents = true
 metadata/region_role = "live_2d_viewport_component_preview"
 
 [node name="PlotPreviewRenderer" parent="PlotWorksite/ContentMargin/PageLayout/PlotWorksiteWorkspace/PlotPreviewRegion" instance=ExtResource("5_plot_preview")]
