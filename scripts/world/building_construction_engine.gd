@@ -3,8 +3,8 @@ extends Node3D
 const BUILDING_SHELL_SCENE: PackedScene = preload("res://scenes/world/building_shell_stage_1.tscn")
 const ROOM_LAYOUT_CALCULATOR := preload("res://scripts/world/building_room_layout.gd")
 const MINIMUM_BUILDING_DIMENSION_METRES := 5.0
-const MINIMUM_ROOM_WIDTH_METRES := 2.5
-const MINIMUM_ROOM_DEPTH_METRES := 2.5
+const MINIMUM_ROOM_WIDTH_METRES := ROOM_LAYOUT_CALCULATOR.MINIMUM_ROOM_SIZE.x
+const MINIMUM_ROOM_DEPTH_METRES := ROOM_LAYOUT_CALCULATOR.MINIMUM_ROOM_SIZE.y
 const PLOT_EDGE_CLEARANCE_METRES := 1.0
 
 

@@ -941,7 +941,7 @@ func _run_test() -> void:
 		approved_configurations.append(configuration.duplicate(true))
 	)
 	# Use No Corridor for this compact circular test footprint so the floor
-	# plan can fit its clear 2.5 m x 2.5 m room minimum.
+	# plan can fit its clear 3.5 m x 3.5 m room minimum.
 	layout_type_next.pressed.emit()
 	building_page.call("_set_building_width", 9)
 	building_page.call("_set_building_depth", 7)
@@ -949,8 +949,8 @@ func _run_test() -> void:
 	if approved_dimensions[0] != 9 or approved_dimensions[1] != 7 or approved_shape[0] != "CIRCULAR":
 		_fail("Approval must send the selected Circular shape together with the exact configured width and depth.")
 		return
-	if approved_configurations.size() != 1 or int(approved_configurations[0].get("rooms_per_floor", 0)) != 1 or approved_configurations[0].get("internal_layout", {}).get("layout_type") != "NO CORRIDOR" or float(approved_configurations[0].get("minimum_room_width_metres", 0.0)) != 2.5:
-		_fail("Approval must transmit the selected room count, layout and 2.5 m minimum room constraints to World.")
+	if approved_configurations.size() != 1 or int(approved_configurations[0].get("rooms_per_floor", 0)) != 1 or approved_configurations[0].get("internal_layout", {}).get("layout_type") != "NO CORRIDOR" or float(approved_configurations[0].get("minimum_room_width_metres", 0.0)) != 3.5 or float(approved_configurations[0].get("minimum_room_depth_metres", 0.0)) != 3.5:
+		_fail("Approval must transmit the selected room count, layout and 3.5 m minimum room constraints to World.")
 		return
 	building_layer.free()
 
@@ -1141,8 +1141,8 @@ func _run_test() -> void:
 		"floor_count": 2,
 		"rooms_per_floor": 3,
 		"internal_layout": {"layout_type": "NO CORRIDOR", "corridor_layout": ""},
-		"minimum_room_width_metres": 2.5,
-		"minimum_room_depth_metres": 2.5,
+		"minimum_room_width_metres": 3.5,
+		"minimum_room_depth_metres": 3.5,
 		"corridor_width_metres": 0.0
 	}
 	if not bool(world.call("construct_building_with_configuration", configured_building)):
@@ -1189,8 +1189,8 @@ func _run_test() -> void:
 		"floor_count": 1,
 		"rooms_per_floor": 3,
 		"internal_layout": {"layout_type": "MIXED", "corridor_layout": "STRAIGHT"},
-		"minimum_room_width_metres": 2.5,
-		"minimum_room_depth_metres": 2.5,
+		"minimum_room_width_metres": 3.5,
+		"minimum_room_depth_metres": 3.5,
 		"corridor_width_metres": ROOM_LAYOUT_CALCULATOR.CORRIDOR_WIDTH
 	}
 	if not bool(world.call("construct_building_with_configuration", mixed_configuration)):
@@ -1213,14 +1213,14 @@ func _run_test() -> void:
 		return
 
 	var corridor_configuration := {
-		"width_metres": 12.0,
-		"depth_metres": 10.0,
+		"width_metres": 15.0,
+		"depth_metres": 15.0,
 		"shape": "SQUARED",
 		"floor_count": 1,
 		"rooms_per_floor": 3,
 		"internal_layout": {"layout_type": "CORRIDOR", "corridor_layout": "CROSS"},
-		"minimum_room_width_metres": 2.5,
-		"minimum_room_depth_metres": 2.5,
+		"minimum_room_width_metres": 3.5,
+		"minimum_room_depth_metres": 3.5,
 		"corridor_width_metres": ROOM_LAYOUT_CALCULATOR.CORRIDOR_WIDTH
 	}
 	if not bool(world.call("construct_building_with_configuration", corridor_configuration)):
@@ -1243,14 +1243,14 @@ func _run_test() -> void:
 		return
 
 	var t_corridor_configuration := {
-		"width_metres": 12.0,
-		"depth_metres": 10.0,
+		"width_metres": 15.0,
+		"depth_metres": 15.0,
 		"shape": "SQUARED",
 		"floor_count": 1,
 		"rooms_per_floor": 3,
 		"internal_layout": {"layout_type": "CORRIDOR", "corridor_layout": "T-SHAPE"},
-		"minimum_room_width_metres": 2.5,
-		"minimum_room_depth_metres": 2.5,
+		"minimum_room_width_metres": 3.5,
+		"minimum_room_depth_metres": 3.5,
 		"corridor_width_metres": ROOM_LAYOUT_CALCULATOR.CORRIDOR_WIDTH
 	}
 	if not bool(world.call("construct_building_with_configuration", t_corridor_configuration)):
@@ -1289,6 +1289,21 @@ func _run_test() -> void:
 	quit(0)
 
 func _run_room_window_geometry_test() -> bool:
+	var expected_minimum_room_size := Vector2(3.5, 3.5)
+	if ROOM_LAYOUT_CALCULATOR.MINIMUM_ROOM_SIZE != expected_minimum_room_size:
+		_fail("BUILDING_ROOM_WINDOWS_SMOKE_TEST: Shared room planner must enforce a 3.50 m by 3.50 m clear minimum.")
+		return false
+	var validation_engine_script := load("res://scripts/world/building_construction_engine.gd") as Script
+	if validation_engine_script == null:
+		_fail("BUILDING_ROOM_WINDOWS_SMOKE_TEST: Building engine validator script could not be loaded.")
+		return false
+	var validation_engine := validation_engine_script.new() as Node3D
+	if validation_engine == null or validation_engine.call("get_minimum_room_dimensions") != expected_minimum_room_size or not bool(validation_engine.call("is_valid_room_dimensions", 3.5, 3.5)) or bool(validation_engine.call("is_valid_room_dimensions", 3.49, 3.5)) or bool(validation_engine.call("is_valid_room_dimensions", 3.5, 3.49)):
+		_fail("BUILDING_ROOM_WINDOWS_SMOKE_TEST: Engine validation must accept 3.50 m rooms and reject either dimension below 3.50 m.")
+		if validation_engine != null:
+			validation_engine.free()
+		return false
+	validation_engine.free()
 	var shell_scene := load("res://scenes/world/building_shell_stage_1.tscn") as PackedScene
 	if shell_scene == null:
 		_fail("BUILDING_ROOM_WINDOWS_SMOKE_TEST: Building shell scene could not be loaded.")
@@ -1308,7 +1323,7 @@ func _run_room_window_geometry_test() -> bool:
 		3,
 		"SQUARED"
 	)
-	if int(room_plan.get("room_count", 0)) != 3 or not bool(shell.call("configure_dimensions", 12.0, 10.0, "SQUARED", room_plan, 2)):
+	if int(room_plan.get("room_count", 0)) != 3 or not _room_plan_respects_minimum(room_plan) or not bool(shell.call("configure_dimensions", 12.0, 10.0, "SQUARED", room_plan, 2)):
 		_fail("BUILDING_ROOM_WINDOWS_SMOKE_TEST: Three-room, two-storey squared shell configuration must build.")
 		shell.queue_free()
 		return false
@@ -1370,14 +1385,14 @@ func _run_room_window_geometry_test() -> bool:
 		return false
 
 	var circular_plan: Dictionary = ROOM_LAYOUT_CALCULATOR.build_plan(
+		16.0,
 		12.0,
-		10.0,
 		"NO CORRIDOR",
 		"",
 		3,
 		"CIRCULAR"
 	)
-	if int(circular_plan.get("room_count", 0)) != 3 or not bool(shell.call("configure_dimensions", 12.0, 10.0, "CIRCULAR", circular_plan, 2)):
+	if int(circular_plan.get("room_count", 0)) != 3 or not _room_plan_respects_minimum(circular_plan) or not bool(shell.call("configure_dimensions", 16.0, 12.0, "CIRCULAR", circular_plan, 2)):
 		_fail("BUILDING_ROOM_WINDOWS_SMOKE_TEST: Three-room, two-storey circular shell configuration must build.")
 		shell.queue_free()
 		return false
@@ -1430,6 +1445,18 @@ func _run_room_window_geometry_test() -> bool:
 	shell.queue_free()
 	print("BUILDING_ROOM_WINDOWS_SMOKE_TEST: PASS - square and circular rooms each receive one real window opening on both floors.")
 	return true
+
+func _room_plan_respects_minimum(room_plan: Dictionary) -> bool:
+	var minimum_size: Vector2 = ROOM_LAYOUT_CALCULATOR.MINIMUM_ROOM_SIZE
+	var room_rectangles: Array = room_plan.get("rooms", [])
+	if room_rectangles.is_empty():
+		return false
+	for room_value in room_rectangles:
+		var room_rect: Rect2 = room_value
+		if room_rect.size.x < minimum_size.x or room_rect.size.y < minimum_size.y:
+			return false
+	return true
+
 
 func _fail(message: String) -> void:
 	push_error("CONSTRUCTION_WORKSITE_SMOKE_TEST: FAIL - " + message)

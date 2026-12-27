@@ -2,7 +2,7 @@ extends RefCounted
 ## Shared room-capacity calculator and floor-plan generator.
 ## All dimensions are metres. Room dimensions are clear internal dimensions.
 
-const MINIMUM_ROOM_SIZE := Vector2(2.5, 2.5)
+const MINIMUM_ROOM_SIZE := Vector2(3.5, 3.5)
 const PARTITION_THICKNESS := 0.12
 const EXTERIOR_WALL_THICKNESS := 0.24
 const CORRIDOR_WIDTH := 2.76

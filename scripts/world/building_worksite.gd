@@ -275,7 +275,7 @@ func _set_rooms_per_floor(value: int, _update_slider: bool = true) -> void:
 		var circulation_label := "No corridor"
 		if str(layout_settings["layout_type"]) != "NO CORRIDOR":
 			circulation_label = "Corridor: %.2f m" % ROOM_LAYOUT_CALCULATOR.CORRIDOR_WIDTH
-		capacity_label.text = "Maximum supported: %d rooms · Minimum clear room: 2.5 × 2.5 m · %s" % [maximum_rooms_per_floor, circulation_label]
+		capacity_label.text = "Maximum supported: %d rooms · Minimum clear room: %.1f × %.1f m · %s" % [maximum_rooms_per_floor, ROOM_LAYOUT_CALCULATOR.MINIMUM_ROOM_SIZE.x, ROOM_LAYOUT_CALCULATOR.MINIMUM_ROOM_SIZE.y, circulation_label]
 
 
 func _recalculate_room_capacity() -> void:
@@ -551,8 +551,8 @@ func get_building_configuration() -> Dictionary:
 		"body_type": BODY_TYPES[body_type_index],
 		"rooms_per_floor": rooms_per_floor,
 		"maximum_rooms_per_floor": maximum_rooms_per_floor,
-		"minimum_room_width_metres": 2.5,
-		"minimum_room_depth_metres": 2.5,
+		"minimum_room_width_metres": ROOM_LAYOUT_CALCULATOR.MINIMUM_ROOM_SIZE.x,
+		"minimum_room_depth_metres": ROOM_LAYOUT_CALCULATOR.MINIMUM_ROOM_SIZE.y,
 		"internal_layout": layout_settings,
 		"corridor_width_metres": ROOM_LAYOUT_CALCULATOR.CORRIDOR_WIDTH if str(layout_settings["layout_type"]) != "NO CORRIDOR" else 0.0
 	}
@@ -561,7 +561,7 @@ func get_building_configuration() -> Dictionary:
 func _on_approve_pressed() -> void:
 	_recalculate_room_capacity()
 	if maximum_rooms_per_floor <= 0 or rooms_per_floor <= 0:
-		push_warning("[BuildingWorksite] The selected layout cannot fit a room with the 2.5 m x 2.5 m minimum. Increase the building size or choose another layout.")
+		push_warning("[BuildingWorksite] The selected layout cannot fit a room with the %.1f m x %.1f m minimum. Increase the building size or choose another layout." % [ROOM_LAYOUT_CALCULATOR.MINIMUM_ROOM_SIZE.x, ROOM_LAYOUT_CALCULATOR.MINIMUM_ROOM_SIZE.y])
 		return
 	building_approved.emit(building_width_meters, building_depth_meters, BUILDING_SHAPES[building_shape_index])
 	building_configuration_approved.emit(get_building_configuration())
