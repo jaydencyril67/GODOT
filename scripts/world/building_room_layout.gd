@@ -189,21 +189,22 @@ static func _add_cross_regions(full: Rect2, regions: Array[Rect2], corridors: Ar
 static func _add_l_regions(full: Rect2, regions: Array[Rect2], corridors: Array[Rect2]) -> void:
 	var width := full.size.x
 	var depth := full.size.y
-	var lane_width := CORRIDOR_WIDTH
-	# The two lane segments make a true right-angle path from the south
-	# entrance, then across to the east side of the footprint.
-	corridors.append(Rect2(Vector2(-lane_width * 0.5, 0.0), Vector2(lane_width, depth * 0.5)))
-	corridors.append(Rect2(Vector2(0.0, -lane_width * 0.5), Vector2(width * 0.5, lane_width)))
-	var half_width := (width - lane_width - PARTITION_THICKNESS) * 0.5
-	var half_depth := (depth - lane_width - PARTITION_THICKNESS) * 0.5
-	if half_width < MINIMUM_ROOM_SIZE.x or half_depth < MINIMUM_ROOM_SIZE.y:
-		return
-	# All four quadrants remain room-capable; adjacent rooms connect around
-	# the elbow, while the two corridor legs provide the primary route.
-	regions.append(Rect2(Vector2(full.position.x, full.position.y), Vector2(half_width, half_depth)))
-	regions.append(Rect2(Vector2(lane_width * 0.5 + PARTITION_THICKNESS, full.position.y), Vector2(half_width, half_depth)))
-	regions.append(Rect2(Vector2(full.position.x, lane_width * 0.5 + PARTITION_THICKNESS), Vector2(half_width, half_depth)))
-	regions.append(Rect2(Vector2(lane_width * 0.5 + PARTITION_THICKNESS, lane_width * 0.5 + PARTITION_THICKNESS), Vector2(half_width, half_depth)))
+	var lane_width := minf(CORRIDOR_WIDTH, minf(width, depth) - PARTITION_THICKNESS)
+	# An L-shaped perimeter route runs along the south and east sides. The
+	# remaining north-west room block can be subdivided without invading the
+	# 1.2 m circulation path.
+	corridors.append(Rect2(
+		Vector2(full.position.x, full.end.y - lane_width),
+		Vector2(width, lane_width)
+	))
+	corridors.append(Rect2(
+		Vector2(full.end.x - lane_width, full.position.y),
+		Vector2(lane_width, depth - lane_width)
+	))
+	var room_width := width - lane_width - PARTITION_THICKNESS
+	var room_depth := depth - lane_width - PARTITION_THICKNESS
+	if room_width >= MINIMUM_ROOM_SIZE.x and room_depth >= MINIMUM_ROOM_SIZE.y:
+		regions.append(Rect2(full.position, Vector2(room_width, room_depth)))
 
 
 static func _add_mixed_regions(full: Rect2, regions: Array[Rect2], corridors: Array[Rect2]) -> void:
