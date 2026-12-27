@@ -692,7 +692,7 @@ def run_self_tests() -> None:
         ),
         (
             ["scripts/world/plot_worksite.gd", "scripts/world/plot_worksite_preview.gd", "scenes/world/plot_worksite_preview.tscn", "scenes/plot_worksite.tscn", "scripts/tests/plot_worksite_smoke.gd"],
-            {"plot-worksite-layout-smoke"},
+            {"plot-worksite-layout-smoke", "world-rendering-optimization-smoke"},
         ),
         (
             ["scenes/construction_worksite.tscn", "scripts/construction_worksite.gd"],
