@@ -132,7 +132,7 @@ metadata/standard_worksite_shell = true
 metadata/worksite_domain = "building"
 metadata/worksite_layout = "phone_creation_split_preview_controls"
 metadata/scene_authored = true
-metadata/worksite_stage = "building_shape_floor_body_type_width_depth_navigation_controls"
+metadata/worksite_stage = "building_shape_floor_body_type_width_depth_navigation_rooms_floor_design_doors"
 
 [node name="DarkBackground" type="ColorRect" parent="BuildingWorksite"]
 layout_mode = 1
@@ -802,7 +802,7 @@ grow_horizontal = 2
 grow_vertical = 2
 theme_override_constants/separation = 8
 metadata/region_role = "centered_floor_design_selector"
-metadata/selection_mode = "five_option_left_right_switch"
+metadata/selection_mode = "three_option_left_right_switch"
 
 [node name="PreviousFloorDesignButton" type="Button" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/FloorDesignContent/FloorDesignSelector"]
 custom_minimum_size = Vector2(54, 54)
@@ -823,6 +823,119 @@ horizontal_alignment = 1
 vertical_alignment = 1
 
 [node name="NextFloorDesignButton" type="Button" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/FloorDesignContent/FloorDesignSelector"]
+custom_minimum_size = Vector2(54, 54)
+layout_mode = 2
+focus_mode = 0
+script = ExtResource("3_glass_arrow")
+points_right = true
+
+
+[node name="DoorsContent" type="Control" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion"]
+visible = false
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+mouse_filter = 1
+metadata/region_role = "doors_selection_host"
+
+[node name="DoorsLayout" type="VBoxContainer" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/DoorsContent"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -160.0
+offset_top = -142.0
+offset_right = 160.0
+offset_bottom = 142.0
+grow_horizontal = 2
+grow_vertical = 2
+alignment = 1
+theme_override_constants/separation = 22
+
+[node name="DoorDesignSelector" type="VBoxContainer" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/DoorsContent/DoorsLayout"]
+custom_minimum_size = Vector2(310, 105)
+layout_mode = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="DoorDesignHeading" type="Label" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/DoorsContent/DoorsLayout/DoorDesignSelector"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.94902, 0.929412, 0.894118, 1)
+theme_override_font_sizes/font_size = 18
+text = "DESIGN"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="DoorDesignSwitchRow" type="HBoxContainer" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/DoorsContent/DoorsLayout/DoorDesignSelector"]
+custom_minimum_size = Vector2(310, 58)
+layout_mode = 2
+theme_override_constants/separation = 8
+alignment = 1
+metadata/selection_mode = "wood_steel_glass"
+
+[node name="PreviousDoorDesignButton" type="Button" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/DoorsContent/DoorsLayout/DoorDesignSelector/DoorDesignSwitchRow"]
+custom_minimum_size = Vector2(54, 54)
+layout_mode = 2
+focus_mode = 0
+script = ExtResource("3_glass_arrow")
+points_right = false
+
+[node name="DoorDesignValue" type="Label" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/DoorsContent/DoorsLayout/DoorDesignSelector/DoorDesignSwitchRow"]
+custom_minimum_size = Vector2(180, 54)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.94902, 0.929412, 0.894118, 1)
+theme_override_font_sizes/font_size = 30
+text = "WOOD"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="NextDoorDesignButton" type="Button" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/DoorsContent/DoorsLayout/DoorDesignSelector/DoorDesignSwitchRow"]
+custom_minimum_size = Vector2(54, 54)
+layout_mode = 2
+focus_mode = 0
+script = ExtResource("3_glass_arrow")
+points_right = true
+
+[node name="DoorTypeSelector" type="VBoxContainer" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/DoorsContent/DoorsLayout"]
+custom_minimum_size = Vector2(310, 105)
+layout_mode = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="DoorTypeHeading" type="Label" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/DoorsContent/DoorsLayout/DoorTypeSelector"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.94902, 0.929412, 0.894118, 1)
+theme_override_font_sizes/font_size = 18
+text = "TYPE"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="DoorTypeSwitchRow" type="HBoxContainer" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/DoorsContent/DoorsLayout/DoorTypeSelector"]
+custom_minimum_size = Vector2(310, 58)
+layout_mode = 2
+theme_override_constants/separation = 8
+alignment = 1
+metadata/selection_mode = "swing_slide"
+
+[node name="PreviousDoorTypeButton" type="Button" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/DoorsContent/DoorsLayout/DoorTypeSelector/DoorTypeSwitchRow"]
+custom_minimum_size = Vector2(54, 54)
+layout_mode = 2
+focus_mode = 0
+script = ExtResource("3_glass_arrow")
+points_right = false
+
+[node name="DoorTypeValue" type="Label" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/DoorsContent/DoorsLayout/DoorTypeSelector/DoorTypeSwitchRow"]
+custom_minimum_size = Vector2(180, 54)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.94902, 0.929412, 0.894118, 1)
+theme_override_font_sizes/font_size = 30
+text = "SWING"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="NextDoorTypeButton" type="Button" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/DoorsContent/DoorsLayout/DoorTypeSelector/DoorTypeSwitchRow"]
 custom_minimum_size = Vector2(54, 54)
 layout_mode = 2
 focus_mode = 0
@@ -888,3 +1001,8 @@ metadata/navigation_role = "next_section"
 [connection signal="value_changed" from="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/RoomsPerFloorContent/RoomsPerFloorLayout/RoomsPerFloorSelector/RoomsPerFloorSlider" to="BuildingWorksite" method="_on_rooms_per_floor_slider_value_changed"]
 [connection signal="pressed" from="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/FloorDesignContent/FloorDesignSelector/PreviousFloorDesignButton" to="BuildingWorksite" method="_on_previous_floor_design_pressed"]
 [connection signal="pressed" from="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/FloorDesignContent/FloorDesignSelector/NextFloorDesignButton" to="BuildingWorksite" method="_on_next_floor_design_pressed"]
+
+[connection signal="pressed" from="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/DoorsContent/DoorsLayout/DoorDesignSelector/DoorDesignSwitchRow/PreviousDoorDesignButton" to="BuildingWorksite" method="_on_previous_door_design_pressed"]
+[connection signal="pressed" from="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/DoorsContent/DoorsLayout/DoorDesignSelector/DoorDesignSwitchRow/NextDoorDesignButton" to="BuildingWorksite" method="_on_next_door_design_pressed"]
+[connection signal="pressed" from="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/DoorsContent/DoorsLayout/DoorTypeSelector/DoorTypeSwitchRow/PreviousDoorTypeButton" to="BuildingWorksite" method="_on_previous_door_type_pressed"]
+[connection signal="pressed" from="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/DoorsContent/DoorsLayout/DoorTypeSelector/DoorTypeSwitchRow/NextDoorTypeButton" to="BuildingWorksite" method="_on_next_door_type_pressed"]
