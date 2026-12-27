@@ -147,7 +147,8 @@ func _run_test() -> void:
 			phone_ui_ready = true
 			break
 		await process_frame
-	if not phone_ui_ready:		_fail("World phone UI did not finish its batched construction before teardown.")
+	if not phone_ui_ready:
+		_fail("World phone UI did not finish its batched construction before teardown.")
 		return
 
 	var building_scene := load("res://scenes/building_worksite.tscn") as PackedScene
