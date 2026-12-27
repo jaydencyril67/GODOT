@@ -87,7 +87,7 @@ static func build_plan(
 			for region_index in range(region_max_cells.size()):
 				if remaining <= 0:
 					break
-				if allocations[region_index] >= (region_max_cells[region_index] as Array).size():
+				if allocations[region_index] >= region_max_cells[region_index].size():
 					continue
 				allocations[region_index] += 1
 				remaining -= 1
@@ -106,7 +106,7 @@ static func build_plan(
 				var fallback_cells: Array = region_max_cells[region_index]
 				region_cells = fallback_cells.slice(0, allocation)
 			for cell in region_cells:
-				rooms.append(cell as Rect2)
+				rooms.append(cell)
 
 	return {
 		"layout_type": normalized_layout,
