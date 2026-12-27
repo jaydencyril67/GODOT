@@ -3,7 +3,7 @@ extends SceneTree
 const WORLD_SCENE := "res://scenes/World.tscn"
 const WORLD_SKY_RESOURCE := "res://Textures/HDRI Environment/DaySkyHDRI055B_2K.tres"
 const WORLD_SKY_PANORAMA := "res://Textures/HDRI Environment/DaySkyHDRI055B_2K_TONEMAPPED.jpg"
-const GRASS_COLOR := "res://Textures/Grass/Basecolor.jpg"
+const GRASS_COLOR := "res://Textures/Grass/grass_dec_27_basecolor.jpg"
 const ASPHALT_COLOR := "res://Textures/Asphalt/Color.jpg"
 const CONCRETE_COLOR := "res://Textures/Concrete/Albedo.jpg"
 const CONCRETE_NORMAL := "res://Textures/Concrete/Normal.jpg"
