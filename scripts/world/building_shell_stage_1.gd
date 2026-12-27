@@ -31,6 +31,8 @@ func configure_dimensions(width_metres: float, depth_metres: float, building_sha
 
 	_squared_walls.visible = selected_shape == "SQUARED"
 	_circular_wall_segments.visible = selected_shape == "CIRCULAR"
+	_set_wall_collision_enabled(_squared_walls, selected_shape == "SQUARED")
+	_set_wall_collision_enabled(_circular_wall_segments, selected_shape == "CIRCULAR")
 
 	set_meta("building_width_metres", width_metres)
 	set_meta("building_depth_metres", depth_metres)
@@ -98,6 +100,13 @@ func _configure_circular_wall_segments(width_metres: float, depth_metres: float)
 		segment.scale = Vector3(chord.length(), 1.0, 1.0)
 
 	return true
+
+
+func _set_wall_collision_enabled(wall_container: Node3D, enabled: bool) -> void:
+	for wall_segment in wall_container.get_children():
+		var collision_shape := wall_segment.get_node_or_null("WallCollisionBody/WallCollisionShape") as CollisionShape3D
+		if collision_shape != null:
+			collision_shape.set_deferred("disabled", not enabled)
 
 
 func get_dimensions() -> Vector2:
