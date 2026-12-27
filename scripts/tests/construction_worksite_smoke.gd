@@ -835,17 +835,18 @@ func _run_test() -> void:
 		_fail("The previous Building Shape arrow must switch from Circular to Squared.")
 		return
 	var approval_action_button := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/ApprovalContent/ApprovalLayout/ApproveButton") as Button
-	var approved_dimensions := Vector2i(-1, -1)
+	var approved_dimensions: Array[int] = [-1, -1]
 	if approval_action_button == null or not building_page.has_signal("building_approved"):
 		_fail("The Approval button must emit the Building Worksite dimensions.")
 		return
 	building_page.connect("building_approved", func(width_metres: int, depth_metres: int) -> void:
-		approved_dimensions = Vector2i(width_metres, depth_metres)
+		approved_dimensions[0] = width_metres
+		approved_dimensions[1] = depth_metres
 	)
 	building_page.call("_set_building_width", 9)
 	building_page.call("_set_building_depth", 7)
 	approval_action_button.pressed.emit()
-	if approved_dimensions != Vector2i(9, 7):
+	if approved_dimensions[0] != 9 or approved_dimensions[1] != 7:
 		_fail("Approval must send the current building width and depth without depending on other options.")
 		return
 	building_layer.free()
@@ -926,7 +927,7 @@ func _run_test() -> void:
 	if not is_instance_valid(active_plot) or not is_instance_valid(construction_engine) or not world.has_method("construct_building_on_current_plot"):
 		_fail("World must expose reusable current-plot building placement through its authored engine node.")
 		return
-	if not bool(world.call("construct_building_on_current_plot", approved_dimensions.x, approved_dimensions.y)):
+	if not bool(world.call("construct_building_on_current_plot", approved_dimensions[0], approved_dimensions[1])):
 		_fail("Approving width and depth must create a stage-one building on the character's current plot.")
 		return
 	var placed_building: Node3D = null
@@ -944,7 +945,7 @@ func _run_test() -> void:
 		_fail("Stage one must contain walls only, without a floor, roof or interior.")
 		return
 	var placed_dimensions: Vector2 = placed_building.call("get_dimensions")
-	if placed_dimensions != Vector2(approved_dimensions.x, approved_dimensions.y):
+	if placed_dimensions != Vector2(approved_dimensions[0], approved_dimensions[1]):
 		_fail("The building engine must pass the approved width and depth through exactly.")
 		return
 
