@@ -7,12 +7,146 @@
 script = ExtResource("1_shell_script")
 metadata/scene_authored_assembly = true
 metadata/construction_stage = 1
-metadata/geometry_scope = "four_walls_only_no_windows_no_interiors_no_floor_no_roof"
+metadata/geometry_scope = "switchable_squared_or_circular_elliptical_walls_only_no_openings_no_floor_no_roof"
 
-[node name="NorthWall" parent="." instance=ExtResource("2_wall_segment")]
+[node name="SquaredWalls" type="Node3D" parent="."]
 
-[node name="SouthWall" parent="." instance=ExtResource("2_wall_segment")]
+[node name="NorthWall" parent="SquaredWalls" instance=ExtResource("2_wall_segment")]
 
-[node name="EastWall" parent="." instance=ExtResource("2_wall_segment")]
+[node name="SouthWall" parent="SquaredWalls" instance=ExtResource("2_wall_segment")]
 
-[node name="WestWall" parent="." instance=ExtResource("2_wall_segment")]
+[node name="EastWall" parent="SquaredWalls" instance=ExtResource("2_wall_segment")]
+
+[node name="WestWall" parent="SquaredWalls" instance=ExtResource("2_wall_segment")]
+
+[node name="CircularWallSegments" type="Node3D" parent="."]
+visible = false
+
+[node name="CircularWallSegment00" parent="CircularWallSegments" instance=ExtResource("2_wall_segment")]
+
+[node name="CircularWallSegment01" parent="CircularWallSegments" instance=ExtResource("2_wall_segment")]
+
+[node name="CircularWallSegment02" parent="CircularWallSegments" instance=ExtResource("2_wall_segment")]
+
+[node name="CircularWallSegment03" parent="CircularWallSegments" instance=ExtResource("2_wall_segment")]
+
+[node name="CircularWallSegment04" parent="CircularWallSegments" instance=ExtResource("2_wall_segment")]
+
+[node name="CircularWallSegment05" parent="CircularWallSegments" instance=ExtResource("2_wall_segment")]
+
+[node name="CircularWallSegment06" parent="CircularWallSegments" instance=ExtResource("2_wall_segment")]
+
+[node name="CircularWallSegment07" parent="CircularWallSegments" instance=ExtResource("2_wall_segment")]
+
+[node name="CircularWallSegment08" parent="CircularWallSegments" instance=ExtResource("2_wall_segment")]
+
+[node name="CircularWallSegment09" parent="CircularWallSegments" instance=ExtResource("2_wall_segment")]
+
+[node name="CircularWallSegment10" parent="CircularWallSegments" instance=ExtResource("2_wall_segment")]
+
+[node name="CircularWallSegment11" parent="CircularWallSegments" instance=ExtResource("2_wall_segment")]
+
+[node name="CircularWallSegment12" parent="CircularWallSegments" instance=ExtResource("2_wall_segment")]
+
+[node name="CircularWallSegment13" parent="CircularWallSegments" instance=ExtResource("2_wall_segment")]
+
+[node name="CircularWallSegment14" parent="CircularWallSegments" instance=ExtResource("2_wall_segment")]
+
+[node name="CircularWallSegment15" parent="CircularWallSegments" instance=ExtResource("2_wall_segment")]
+
+[node name="CircularWallSegment16" parent="CircularWallSegments" instance=ExtResource("2_wall_segment")]
+
+[node name="CircularWallSegment17" parent="CircularWallSegments" instance=ExtResource("2_wall_segment")]
+
+[node name="CircularWallSegment18" parent="CircularWallSegments" instance=ExtResource("2_wall_segment")]
+
+[node name="CircularWallSegment19" parent="CircularWallSegments" instance=ExtResource("2_wall_segment")]
+
+[node name="CircularWallSegment20" parent="CircularWallSegments" instance=ExtResource("2_wall_segment")]
+
+[node name="CircularWallSegment21" parent="CircularWallSegments" instance=ExtResource("2_wall_segment")]
+
+[node name="CircularWallSegment22" parent="CircularWallSegments" instance=ExtResource("2_wall_segment")]
+
+[node name="CircularWallSegment23" parent="CircularWallSegments" instance=ExtResource("2_wall_segment")]
+
+[node name="CircularWallSegment24" parent="CircularWallSegments" instance=ExtResource("2_wall_segment")]
+
+[node name="CircularWallSegment25" parent="CircularWallSegments" instance=ExtResource("2_wall_segment")]
+
+[node name="CircularWallSegment26" parent="CircularWallSegments" instance=ExtResource("2_wall_segment")]
+
+[node name="CircularWallSegment27" parent="CircularWallSegments" instance=ExtResource("2_wall_segment")]
+
+[node name="CircularWallSegment28" parent="CircularWallSegments" instance=ExtResource("2_wall_segment")]
+
+[node name="CircularWallSegment29" parent="CircularWallSegments" instance=ExtResource("2_wall_segment")]
+
+[node name="CircularWallSegment30" parent="CircularWallSegments" instance=ExtResource("2_wall_segment")]
+
+[node name="CircularWallSegment31" parent="CircularWallSegments" instance=ExtResource("2_wall_segment")]
+
+[node name="CircularWallSegment32" parent="CircularWallSegments" instance=ExtResource("2_wall_segment")]
+
+[node name="CircularWallSegment33" parent="CircularWallSegments" instance=ExtResource("2_wall_segment")]
+
+[node name="CircularWallSegment34" parent="CircularWallSegments" instance=ExtResource("2_wall_segment")]
+
+[node name="CircularWallSegment35" parent="CircularWallSegments" instance=ExtResource("2_wall_segment")]
+
+[node name="CircularWallSegment36" parent="CircularWallSegments" instance=ExtResource("2_wall_segment")]
+
+[node name="CircularWallSegment37" parent="CircularWallSegments" instance=ExtResource("2_wall_segment")]
+
+[node name="CircularWallSegment38" parent="CircularWallSegments" instance=ExtResource("2_wall_segment")]
+
+[node name="CircularWallSegment39" parent="CircularWallSegments" instance=ExtResource("2_wall_segment")]
+
+[node name="CircularWallSegment40" parent="CircularWallSegments" instance=ExtResource("2_wall_segment")]
+
+[node name="CircularWallSegment41" parent="CircularWallSegments" instance=ExtResource("2_wall_segment")]
+
+[node name="CircularWallSegment42" parent="CircularWallSegments" instance=ExtResource("2_wall_segment")]
+
+[node name="CircularWallSegment43" parent="CircularWallSegments" instance=ExtResource("2_wall_segment")]
+
+[node name="CircularWallSegment44" parent="CircularWallSegments" instance=ExtResource("2_wall_segment")]
+
+[node name="CircularWallSegment45" parent="CircularWallSegments" instance=ExtResource("2_wall_segment")]
+
+[node name="CircularWallSegment46" parent="CircularWallSegments" instance=ExtResource("2_wall_segment")]
+
+[node name="CircularWallSegment47" parent="CircularWallSegments" instance=ExtResource("2_wall_segment")]
+
+[node name="CircularWallSegment48" parent="CircularWallSegments" instance=ExtResource("2_wall_segment")]
+
+[node name="CircularWallSegment49" parent="CircularWallSegments" instance=ExtResource("2_wall_segment")]
+
+[node name="CircularWallSegment50" parent="CircularWallSegments" instance=ExtResource("2_wall_segment")]
+
+[node name="CircularWallSegment51" parent="CircularWallSegments" instance=ExtResource("2_wall_segment")]
+
+[node name="CircularWallSegment52" parent="CircularWallSegments" instance=ExtResource("2_wall_segment")]
+
+[node name="CircularWallSegment53" parent="CircularWallSegments" instance=ExtResource("2_wall_segment")]
+
+[node name="CircularWallSegment54" parent="CircularWallSegments" instance=ExtResource("2_wall_segment")]
+
+[node name="CircularWallSegment55" parent="CircularWallSegments" instance=ExtResource("2_wall_segment")]
+
+[node name="CircularWallSegment56" parent="CircularWallSegments" instance=ExtResource("2_wall_segment")]
+
+[node name="CircularWallSegment57" parent="CircularWallSegments" instance=ExtResource("2_wall_segment")]
+
+[node name="CircularWallSegment58" parent="CircularWallSegments" instance=ExtResource("2_wall_segment")]
+
+[node name="CircularWallSegment59" parent="CircularWallSegments" instance=ExtResource("2_wall_segment")]
+
+[node name="CircularWallSegment60" parent="CircularWallSegments" instance=ExtResource("2_wall_segment")]
+
+[node name="CircularWallSegment61" parent="CircularWallSegments" instance=ExtResource("2_wall_segment")]
+
+[node name="CircularWallSegment62" parent="CircularWallSegments" instance=ExtResource("2_wall_segment")]
+
+[node name="CircularWallSegment63" parent="CircularWallSegments" instance=ExtResource("2_wall_segment")]
+
