@@ -1049,7 +1049,11 @@ func _open_building_worksite_from_construction() -> void:
 	add_child(building_worksite_overlay)
 	if page.has_signal("back_requested"):
 		page.connect("back_requested", _close_building_worksite_to_construction)
-	if page.has_signal("building_approved"):
+	if page.has_signal("building_configuration_approved"):
+		var configuration_callback := Callable(self, "_on_building_configuration_approved")
+		if not page.is_connected("building_configuration_approved", configuration_callback):
+			page.connect("building_configuration_approved", configuration_callback)
+	elif page.has_signal("building_approved"):
 		var approval_callback := Callable(self, "_on_building_approved")
 		if not page.is_connected("building_approved", approval_callback):
 			page.connect("building_approved", approval_callback)
@@ -1073,6 +1077,32 @@ func _on_building_approved(width_metres: int, depth_metres: int, building_shape:
 		return
 	# A successful approval returns control to the live World so the new
 	# stage-one perimeter is visible around the selected plot.
+	if is_instance_valid(building_worksite_overlay):
+		building_worksite_overlay.queue_free()
+	building_worksite_overlay = null
+	if is_instance_valid(construction_worksite_overlay):
+		construction_worksite_overlay.queue_free()
+	construction_worksite_overlay = null
+	current_screen = "world"
+	local_world_tool.show()
+	local_world_tool.call("set_world_controls_visible", true)
+	local_world_tool.set_process_input(true)
+	local_world_tool.set_physics_process(true)
+	if not OS.has_feature("mobile"):
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	else:
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+
+func _on_building_configuration_approved(configuration: Dictionary) -> void:
+	if not is_instance_valid(local_world_tool) or not local_world_tool.has_method("construct_building_with_configuration"):
+		push_warning("[DigitalWorld] The World room-layout construction path is unavailable.")
+		return
+	var building_created := bool(local_world_tool.call("construct_building_with_configuration", configuration))
+	if not building_created:
+		return
+	# The complete room plan is now placed in the live World, so return from
+	# the Worksite only after the authored building shell accepted it.
 	if is_instance_valid(building_worksite_overlay):
 		building_worksite_overlay.queue_free()
 	building_worksite_overlay = null
