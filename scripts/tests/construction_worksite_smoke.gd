@@ -727,7 +727,7 @@ func _run_test() -> void:
 		_fail("Re-expanding the building must preserve valid Balcony selections and make new floors available.")
 		return
 	building_next.pressed.emit()
-	if section_heading.text != "BUILDING COLOR" or not building_color_host.visible or balcony_host.visible or int(building_page.get("current_section_index")) != 10 or building_color_mode_value.text != "PLAIN" or not primary_color_panel.visible or gradient_color_panel.visible:
+	if section_heading.text != "BUILDING COLOR" or not building_color_host.visible or balcony_host.visible or int(building_page.get("current_section_index")) != 11 or building_color_mode_value.text != "PLAIN" or not primary_color_panel.visible or gradient_color_panel.visible:
 		_fail("Bottom-right navigation must reveal Building Color as section 11, with one visible color box in Plain mode.")
 		return
 	await process_frame
@@ -773,12 +773,6 @@ func _run_test() -> void:
 	var approval_grid := building_page.get_node("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/ApprovalContent/ApprovalLayout/ApprovalGrid") as GridContainer
 	var approve_button := building_page.get_node("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/ApprovalContent/ApprovalLayout/ApproveButton") as Button
 	if section_heading.text != "APPROVAL" or int(building_page.get("current_section_index")) != 12 or not approval_host.visible or approval_grid == null or approval_grid.columns != 2 or approve_button == null:
-		_fail("Approval must remain section 13 after Building Color.")
-		return
-	var approval_host := building_page.get_node("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/ApprovalContent") as Control
-	var approval_grid := building_page.get_node("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/ApprovalContent/ApprovalLayout/ApprovalGrid") as GridContainer
-	var approve_button := building_page.get_node("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/ApprovalContent/ApprovalLayout/ApproveButton") as Button
-	if section_heading.text != "APPROVAL" or int(building_page.get("current_section_index")) != 12 or not approval_host.visible or approval_grid == null or approval_grid.columns != 2 or approve_button == null:
 		_fail("Approval must be section 13 with a responsive two-column configuration grid and an Approve button.")
 		return
 	await process_frame
@@ -795,12 +789,8 @@ func _run_test() -> void:
 		return
 	approve_button.pressed.emit()
 	building_previous.pressed.emit()
-	if section_heading.text != "INTERNAL LAYOUT" or not internal_layout_host.visible or approval_host.visible:
-		_fail("Bottom-left navigation must return from Approval to Internal Layout.")
-		return
-	building_previous.pressed.emit()
-	if section_heading.text != "BUILDING COLOR" or not building_color_host.visible or internal_layout_host.visible:
-		_fail("Bottom-left navigation must return from Internal Layout to Building Color.")
+	if section_heading.text != "BUILDING COLOR" or not building_color_host.visible or approval_host.visible:
+		_fail("Bottom-left navigation must return from Approval to Building Color.")
 		return
 	building_previous.pressed.emit()
 	if section_heading.text != "BALCONY" or not balcony_host.visible or building_color_host.visible:
@@ -820,8 +810,12 @@ func _run_test() -> void:
 		_fail("Bottom-left navigation must return from Floor Design to Rooms per Floor.")
 		return
 	building_previous.pressed.emit()
-	if section_heading.text != "NAVIGATION" or not navigation_host.visible or rooms_host.visible:
-		_fail("Bottom-left navigation must return from Rooms per Floor to Navigation.")
+	if section_heading.text != "INTERNAL LAYOUT" or not internal_layout_host.visible or rooms_host.visible:
+		_fail("Bottom-left navigation must return from Rooms per Floor to Internal Layout.")
+		return
+	building_previous.pressed.emit()
+	if section_heading.text != "NAVIGATION" or not navigation_host.visible or internal_layout_host.visible:
+		_fail("Bottom-left navigation must return from Internal Layout to Navigation.")
 		return
 
 	building_previous.pressed.emit()
@@ -859,19 +853,29 @@ func _run_test() -> void:
 	var approval_action_button := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/ApprovalContent/ApprovalLayout/ApproveButton") as Button
 	var approved_dimensions: Array[int] = [-1, -1]
 	var approved_shape: Array[String] = [""]
-	if approval_action_button == null or not building_page.has_signal("building_approved"):
-		_fail("The Approval button must emit the Building Worksite dimensions and selected shape.")
+	var approved_configurations: Array[Dictionary] = []
+	if approval_action_button == null or not building_page.has_signal("building_approved") or not building_page.has_signal("building_configuration_approved"):
+		_fail("The Approval button must emit both legacy dimensions and the complete building configuration.")
 		return
 	building_page.connect("building_approved", func(width_metres: int, depth_metres: int, building_shape: String) -> void:
 		approved_dimensions[0] = width_metres
 		approved_dimensions[1] = depth_metres
 		approved_shape[0] = building_shape
 	)
+	building_page.connect("building_configuration_approved", func(configuration: Dictionary) -> void:
+		approved_configurations.append(configuration.duplicate(true))
+	)
+	# Use No Corridor for this compact circular test footprint so the floor
+	# plan can fit its clear 2.5 m x 2.5 m room minimum.
+	layout_type_next.pressed.emit()
 	building_page.call("_set_building_width", 9)
 	building_page.call("_set_building_depth", 7)
 	approval_action_button.pressed.emit()
 	if approved_dimensions[0] != 9 or approved_dimensions[1] != 7 or approved_shape[0] != "CIRCULAR":
 		_fail("Approval must send the selected Circular shape together with the exact configured width and depth.")
+		return
+	if approved_configurations.size() != 1 or int(approved_configurations[0].get("rooms_per_floor", 0)) != 1 or approved_configurations[0].get("internal_layout", {}).get("layout_type") != "NO CORRIDOR" or float(approved_configurations[0].get("minimum_room_width_metres", 0.0)) != 2.5:
+		_fail("Approval must transmit the selected room count, layout and 2.5 m minimum room constraints to World.")
 		return
 	building_layer.free()
 
