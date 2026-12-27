@@ -1,0 +1,18 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/building_shell_stage_1.gd" id="1_shell_script"]
+[ext_resource type="PackedScene" path="res://scenes/world/building_wall_segment_step_1.tscn" id="2_wall_segment"]
+
+[node name="BuildingShellStage1" type="Node3D"]
+script = ExtResource("1_shell_script")
+metadata/scene_authored_assembly = true
+metadata/construction_stage = 1
+metadata/geometry_scope = "four_walls_only_no_windows_no_interiors_no_floor_no_roof"
+
+[node name="NorthWall" parent="." instance=ExtResource("2_wall_segment")]
+
+[node name="SouthWall" parent="." instance=ExtResource("2_wall_segment")]
+
+[node name="EastWall" parent="." instance=ExtResource("2_wall_segment")]
+
+[node name="WestWall" parent="." instance=ExtResource("2_wall_segment")]
