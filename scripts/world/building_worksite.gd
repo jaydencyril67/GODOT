@@ -252,20 +252,23 @@ func _on_rooms_per_floor_slider_value_changed(value: float) -> void:
 
 
 func _set_rooms_per_floor(value: int, update_slider: bool = true) -> void:
-	if maximum_rooms_per_floor <= 0:
-		rooms_per_floor = 0
-	else:
-		rooms_per_floor = clampi(value, 1, maximum_rooms_per_floor)
+	# Update the range before clamping/synchronizing the selected value. The
+	# footprint can shrink from a large building to a 5 m x 5 m footprint in
+	# one edit; never leave the custom slider holding a value outside its new
+	# capacity, even when this method is reached from the slider callback.
 	var slider: BuildingFloorCustomSlider = $ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/RoomsPerFloorContent/RoomsPerFloorLayout/RoomsPerFloorSelector/RoomsPerFloorSlider
-	slider.min_value = 0.0 if maximum_rooms_per_floor <= 0 else 1.0
-	slider.max_value = float(maximum_rooms_per_floor) if maximum_rooms_per_floor > 0 else 0.0
-	if update_slider:
-		slider.set_value_no_signal(float(rooms_per_floor))
+	var has_room_capacity := maximum_rooms_per_floor > 0
+	slider.min_value = 1.0 if has_room_capacity else 0.0
+	slider.max_value = float(maximum_rooms_per_floor) if has_room_capacity else 0.0
+	rooms_per_floor = clampi(value, 1, maximum_rooms_per_floor) if has_room_capacity else 0
+	# Always synchronize after changing bounds. update_slider is retained for
+	# call-site compatibility; the no-signal setter cannot recurse.
+	slider.set_value_no_signal(float(rooms_per_floor))
 	$ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/RoomsPerFloorContent/RoomsPerFloorLayout/RoomsPerFloorValue.text = str(rooms_per_floor)
 	var previous_button := $ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/RoomsPerFloorContent/RoomsPerFloorLayout/RoomsPerFloorSelector/PreviousRoomsPerFloorButton as Button
-	var next_button := $ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/RoomsPerFloorContent/RoomsPerFloorLayout/RoomsPerFloorSelector/NextRoomsPerFloorButton as Button
-	previous_button.disabled = maximum_rooms_per_floor <= 0 or rooms_per_floor <= 1
-	next_button.disabled = maximum_rooms_per_floor <= 0 or rooms_per_floor >= maximum_rooms_per_floor
+	var next_button := $ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/RoomsPerFloorContent/RoomsPerFloorSelector/NextRoomsPerFloorButton as Button
+	previous_button.disabled = not has_room_capacity or rooms_per_floor <= 1
+	next_button.disabled = not has_room_capacity or rooms_per_floor >= maximum_rooms_per_floor
 	var capacity_label := get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/RoomsPerFloorContent/RoomsPerFloorLayout/RoomsCapacityValue") as Label
 	if is_instance_valid(capacity_label):
 		var layout_settings := get_internal_layout_settings()
