@@ -834,9 +834,9 @@ func _run_test() -> void:
 	if shape_label.text != "SQUARED":
 		_fail("The previous Building Shape arrow must switch from Circular to Squared.")
 		return
-	var approve_button := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/ApprovalContent/ApprovalLayout/ApproveButton") as Button
+	var approval_action_button := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/ApprovalContent/ApprovalLayout/ApproveButton") as Button
 	var approved_dimensions := Vector2i(-1, -1)
-	if approve_button == null or not building_page.has_signal("building_approved"):
+	if approval_action_button == null or not building_page.has_signal("building_approved"):
 		_fail("The Approval button must emit the Building Worksite dimensions.")
 		return
 	building_page.connect("building_approved", func(width_metres: int, depth_metres: int) -> void:
@@ -844,7 +844,7 @@ func _run_test() -> void:
 	)
 	building_page.call("_set_building_width", 9)
 	building_page.call("_set_building_depth", 7)
-	approve_button.pressed.emit()
+	approval_action_button.pressed.emit()
 	if approved_dimensions != Vector2i(9, 7):
 		_fail("Approval must send the current building width and depth without depending on other options.")
 		return
