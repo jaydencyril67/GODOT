@@ -244,8 +244,8 @@ func _run_test() -> void:
 	if building_header == null or building_header.text != "BUILDING WORKSITE" or building_back == null or preview_region == null or controls_region == null or footer_region == null or building_previous == null or building_next == null:
 		_fail("Building Worksite must retain the Plot Worksite shell structure and header/back navigation.")
 		return
-	if preview_region.get_child_count() != 0 or controls_region.get_child_count() != 12 or footer_region.get_child_count() != 3 or building_page.find_children("*", "Button", true, false).size() != 30:
-		_fail("Building Worksite must keep the preview empty and author all eleven sections plus the three shell navigation buttons.")
+	if preview_region.get_child_count() != 0 or controls_region.get_child_count() != 13 or footer_region.get_child_count() != 3 or building_page.find_children("*", "Button", true, false).size() != 34:
+		_fail("Building Worksite must keep the preview empty and author all twelve sections plus the three shell navigation buttons.")
 		return
 	for building_button in building_page.find_children("*", "Button", true, false):
 		if building_button.mouse_filter != Control.MOUSE_FILTER_STOP:
