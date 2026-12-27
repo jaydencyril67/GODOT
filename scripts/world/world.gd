@@ -81,6 +81,7 @@ var _world_variant_application_in_progress := false
 @onready var _floor_selection_label: Label = get_node_or_null("WorldFloorChangeControls/FloorChangePanel/FloorChangeContent/FloorSelectionLabel") as Label
 @onready var _change_floor_button: Button = get_node_or_null("WorldFloorChangeControls/FloorChangePanel/FloorChangeContent/ChangeFloorButton") as Button
 @onready var _world_interaction_manager: Node = get_node_or_null("WorldInteractionManager")
+@onready var _building_construction_engine: Node3D = get_node_or_null("BuildingConstructionEngine") as Node3D
 
 
 class WorldJoystick extends Control:
@@ -733,6 +734,23 @@ func get_current_world_plot() -> Node3D:
 		if absf(local_position.x) <= plane.size.x * 0.5 and absf(local_position.z) <= plane.size.y * 0.5:
 			return plot
 	return null
+
+
+func construct_building_on_current_plot(width_metres: int, depth_metres: int) -> bool:
+	var current_plot := get_current_world_plot()
+	if not is_instance_valid(current_plot):
+		push_warning("[World] Move onto a plot before approving a building.")
+		return false
+	if not is_instance_valid(_building_construction_engine):
+		push_error("[World] The reusable BuildingConstructionEngine node is missing.")
+		return false
+	var building := _building_construction_engine.call(
+		"place_building_on_plot",
+		current_plot,
+		float(width_metres),
+		float(depth_metres)
+	) as Node3D
+	return is_instance_valid(building)
 
 
 func _update_floor_change_button_state() -> void:
