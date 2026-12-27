@@ -99,6 +99,7 @@ func _clear_generated_geometry() -> void:
 		for child in container.get_children():
 			container.remove_child(child)
 			child.free()
+	_generated_exterior_details.set_meta("window_opening_geometry_count", 0)
 	for wall in _squared_walls.get_children():
 		wall.visible = true
 		var wall_collision := wall.get_node_or_null("WallCollisionBody/WallCollisionShape") as CollisionShape3D
@@ -277,6 +278,7 @@ func _build_room_partitions(
 	for _room_index in range(room_rectangles.size()):
 		room_window_counts.append(1)
 	parent.set_meta("window_opening_count", room_window_counts.size())
+	parent.set_meta("window_opening_geometry_count", 0)
 	parent.set_meta("window_opening_width_metres", WINDOW_OPENING_WIDTH_METRES)
 	parent.set_meta("window_opening_height_metres", WINDOW_OPENING_HEIGHT_METRES)
 	parent.set_meta("window_sill_height_metres", WINDOW_SILL_HEIGHT_METRES)
@@ -545,6 +547,7 @@ func _add_wall_with_openings(
 		return
 	var direction := (end_point - start_point).normalized()
 	var valid_openings: Array[Dictionary] = []
+	var valid_window_count := 0
 	var breakpoints: Array[float] = [0.0, total_length]
 	for opening in openings:
 		var opening_width := minf(float(opening.get("width", 0.0)), total_length)
@@ -561,8 +564,13 @@ func _add_wall_with_openings(
 			"bottom": opening_bottom,
 			"top": opening_top
 		})
+		if opening_bottom >= WINDOW_SILL_HEIGHT_METRES - 0.001:
+			valid_window_count += 1
 		breakpoints.append(opening_start)
 		breakpoints.append(opening_end)
+	if valid_window_count > 0:
+		var existing_window_count := int(parent.get_meta("window_opening_geometry_count", 0))
+		parent.set_meta("window_opening_geometry_count", existing_window_count + valid_window_count)
 	breakpoints.sort()
 	var unique_breakpoints: Array[float] = []
 	for wall_point in breakpoints:
