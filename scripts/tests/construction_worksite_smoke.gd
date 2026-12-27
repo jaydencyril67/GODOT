@@ -839,7 +839,7 @@ func _run_test() -> void:
 	if approve_button == null or not building_page.has_signal("building_approved"):
 		_fail("The Approval button must emit the Building Worksite dimensions.")
 		return
-	building_page.building_approved.connect(func(width_metres: int, depth_metres: int) -> void:
+	building_page.connect("building_approved", func(width_metres: int, depth_metres: int) -> void:
 		approved_dimensions = Vector2i(width_metres, depth_metres)
 	)
 	building_page.call("_set_building_width", 9)
