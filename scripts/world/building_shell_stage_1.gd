@@ -446,9 +446,11 @@ func _clip_partition_edge_to_circular_shell(
 			clipped_start = Vector2(horizontal_upper, start_point.y)
 			clipped_end = Vector2(horizontal_lower, start_point.y)
 
-	if clipped_start.distance_to(start_point) > 0.04:
+	var start_radius_squared := pow(clipped_start.x / half_width, 2.0) + pow(clipped_start.y / half_depth, 2.0)
+	var end_radius_squared := pow(clipped_end.x / half_width, 2.0) + pow(clipped_end.y / half_depth, 2.0)
+	if clipped_start.distance_to(start_point) > 0.04 or start_radius_squared >= 0.985:
 		boundary_connections += 1
-	if clipped_end.distance_to(end_point) > 0.04:
+	if clipped_end.distance_to(end_point) > 0.04 or end_radius_squared >= 0.985:
 		boundary_connections += 1
 	if boundary_connections > 0:
 		parent.set_meta(
