@@ -672,8 +672,8 @@ func _run_test() -> void:
 		return
 	building_page.call("_set_building_width", 5)
 	building_page.call("_set_building_depth", 5)
-	if int(building_page.get("maximum_rooms_per_floor")) != default_room_capacity or rooms_value.text != "1":
-		_fail("Changing the footprint back to 5 m x 5 m must automatically shrink the room slider and clamp its selection.")
+	if int(building_page.get("maximum_rooms_per_floor")) != default_room_capacity or rooms_value.text != str(expected_initial_rooms) or rooms_slider.value != float(expected_initial_rooms) or rooms_slider.min_value != expected_rooms_slider_min or rooms_slider.max_value != float(default_room_capacity) or not rooms_previous.disabled or not rooms_next.disabled:
+		_fail("Changing the footprint back to 5 m x 5 m must shrink the room slider, clamp the selection to the valid count and disable unavailable room controls.")
 		return
 	building_next.pressed.emit()
 	if section_heading.text != "FLOOR DESIGN" or not floor_design_host.visible or rooms_host.visible or floor_design_value.text != "Floor 1":
