@@ -1,4 +1,4 @@
-[gd_scene load_steps=11 format=3]
+[gd_scene load_steps=12 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/world.gd" id="1_world"]
 [ext_resource type="Sky" path="res://Textures/HDRI Environment/DaySkyHDRI055B_2K.tres" id="6_world_sky"]
@@ -7,6 +7,7 @@
 [ext_resource type="Script" path="res://scripts/world/world_phone.gd" id="9_world_phone"]
 [ext_resource type="PackedScene" path="res://scenes/world/world_floor_change_controls.tscn" id="11_floor_change_controls"]
 [ext_resource type="Script" path="res://scripts/world/world_interaction_manager.gd" id="15_world_interaction_manager"]
+[ext_resource type="Script" path="res://scripts/world/building_construction_engine.gd" id="16_building_construction_engine"]
 
 [sub_resource type="BoxShape3D" id="WorldFloorCollision"]
 size = Vector3(707.1067811865476, 0.5, 707.1067811865476)
@@ -85,3 +86,8 @@ script = ExtResource("9_world_phone")
 
 [node name="WorldInteractionManager" type="Node" parent="."]
 script = ExtResource("15_world_interaction_manager")
+
+[node name="BuildingConstructionEngine" type="Node3D" parent="."]
+script = ExtResource("16_building_construction_engine")
+metadata/engine_role = "reusable_dynamic_plot_building_placement"
+metadata/current_stage = 1
