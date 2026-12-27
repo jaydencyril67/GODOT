@@ -1457,7 +1457,7 @@ theme_override_styles/normal = SubResource("BuildingWorksiteButtonNormal")
 theme_override_styles/hover = SubResource("BuildingWorksiteButtonHover")
 theme_override_styles/pressed = SubResource("BuildingWorksiteButtonPressed")
 theme_override_styles/focus = SubResource("BuildingWorksiteButtonNormal")
-metadata/action_state = "dormant_no_signal_connected"
+metadata/action_state = "connected_to_stage_one_building_creation"
 
 [node name="WorksiteFooter" type="HBoxContainer" parent="BuildingWorksite/ContentMargin/PageLayout"]
 layout_mode = 2
@@ -1535,3 +1535,5 @@ metadata/navigation_role = "next_section"
 [connection signal="pressed" from="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BuildingColorContent/BuildingColorLayout/BuildingColorSelector/NextBuildingColorModeButton" to="BuildingWorksite" method="_on_next_building_color_mode_pressed"]
 [connection signal="color_changed" from="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BuildingColorContent/BuildingColorLayout/BuildingColorScroll/BuildingColorPickers/PrimaryColorPanel/PrimaryColorPicker" to="BuildingWorksite" method="_on_primary_building_color_changed"]
 [connection signal="color_changed" from="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BuildingColorContent/BuildingColorLayout/BuildingColorScroll/BuildingColorPickers/GradientColorPanel/GradientColorPicker" to="BuildingWorksite" method="_on_gradient_building_color_changed"]
+
+[connection signal="pressed" from="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/ApprovalContent/ApprovalLayout/ApproveButton" to="BuildingWorksite" method="_on_approve_pressed"]
