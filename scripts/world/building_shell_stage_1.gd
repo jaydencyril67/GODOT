@@ -4,15 +4,18 @@ const MINIMUM_FOOTPRINT_METRES := 5.0
 const WALL_HEIGHT_METRES := 3.6
 const WALL_THICKNESS_METRES := 0.24
 const PARTITION_THICKNESS_METRES := 0.12
-const DOOR_WIDTH_METRES := 0.9
+const DOOR_WIDTH_METRES := 1.5
 const DOOR_HEIGHT_METRES := 2.1
-const WINDOW_OPENING_WIDTH_METRES := 1.0
-const WINDOW_OPENING_HEIGHT_METRES := 1.0
+const DOOR_EDGE_CLEARANCE_METRES := 0.4
+const WINDOW_OPENING_WIDTH_METRES := 2.0
+const WINDOW_OPENING_HEIGHT_METRES := 2.0
 const WINDOW_SILL_HEIGHT_METRES := 1.0
+const WINDOW_EDGE_CLEARANCE_METRES := 0.4
+const WINDOW_DOOR_CLEARANCE_METRES := 0.24
 const BUILDING_SHAPES: Array[String] = ["SQUARED", "CIRCULAR"]
 const CIRCULAR_WALL_SEGMENT_COUNT := 64
-const CIRCULAR_ENTRANCE_FIRST_SEGMENT := 14
-const CIRCULAR_ENTRANCE_LAST_SEGMENT := 18
+const CIRCULAR_ENTRANCE_FIRST_SEGMENT := 11
+const CIRCULAR_ENTRANCE_LAST_SEGMENT := 20
 const WALL_SEGMENT_SCENE: PackedScene = preload("res://scenes/world/building_wall_segment_step_1.tscn")
 const ROOM_LAYOUT_CALCULATOR := preload("res://scripts/world/building_room_layout.gd")
 
@@ -82,6 +85,9 @@ func configure_dimensions(
 	set_meta("building_shape", selected_shape)
 	set_meta("wall_height_metres", WALL_HEIGHT_METRES)
 	set_meta("wall_thickness_metres", WALL_THICKNESS_METRES)
+	set_meta("door_opening_width_metres", DOOR_WIDTH_METRES)
+	set_meta("window_opening_width_metres", WINDOW_OPENING_WIDTH_METRES)
+	set_meta("window_opening_height_metres", WINDOW_OPENING_HEIGHT_METRES)
 	set_meta("wall_segment_count", 4 if selected_shape == "SQUARED" else _circular_wall_segments.get_child_count())
 	set_meta("floor_count", clampi(floor_count, 1, 30))
 	set_meta("rooms_per_floor", int(room_plan.get("room_count", 0)))
@@ -104,6 +110,8 @@ func _clear_generated_geometry() -> void:
 			container.remove_child(child)
 			child.free()
 	_generated_exterior_details.set_meta("window_opening_geometry_count", 0)
+	_generated_exterior_details.set_meta("window_opening_dimensions_metres", [])
+	_generated_exterior_details.set_meta("door_opening_widths_metres", [])
 	for wall in _squared_walls.get_children():
 		wall.visible = true
 		var wall_collision := wall.get_node_or_null("WallCollisionBody/WallCollisionShape") as CollisionShape3D
@@ -289,6 +297,8 @@ func _build_room_partitions(
 		room_window_counts.append(1)
 	parent.set_meta("window_opening_count", room_window_counts.size())
 	parent.set_meta("window_opening_geometry_count", 0)
+	parent.set_meta("window_opening_dimensions_metres", [])
+	parent.set_meta("door_opening_widths_metres", [])
 	parent.set_meta("window_opening_width_metres", WINDOW_OPENING_WIDTH_METRES)
 	parent.set_meta("window_opening_height_metres", WINDOW_OPENING_HEIGHT_METRES)
 	parent.set_meta("window_sill_height_metres", WINDOW_SILL_HEIGHT_METRES)
@@ -419,6 +429,15 @@ func _exterior_side_for_edge(edge: Dictionary, half_width: float, half_depth: fl
 	return ""
 
 
+func _square_window_dimension(wall_length: float, reserved_width: float = 0.0, clearance: float = WINDOW_EDGE_CLEARANCE_METRES) -> float:
+	var available_width := maxf(0.0, wall_length - reserved_width - clearance)
+	var available_height := maxf(0.0, WALL_HEIGHT_METRES - WINDOW_SILL_HEIGHT_METRES)
+	return minf(
+		minf(WINDOW_OPENING_WIDTH_METRES, WINDOW_OPENING_HEIGHT_METRES),
+		minf(available_width, available_height)
+	)
+
+
 func _exterior_window_openings(
 	room_rectangles: Array,
 	interior_width: float,
@@ -437,14 +456,14 @@ func _exterior_window_openings(
 		var edge_centre := (float(edge["start"]) + float(edge["end"])) * 0.5
 		var edge_length := float(edge["end"]) - float(edge["start"])
 		var offset := edge_centre + building_width * 0.5 if side == "NORTH" or side == "SOUTH" else edge_centre + building_depth * 0.5 - WALL_THICKNESS_METRES
-		var opening_width := minf(WINDOW_OPENING_WIDTH_METRES, edge_length * 0.36)
-		if opening_width < 0.2:
+		var opening_size := _square_window_dimension(edge_length)
+		if opening_size < 0.2:
 			continue
 		openings.append({
 			"offset": offset,
-			"width": opening_width,
+			"width": opening_size,
 			"bottom": WINDOW_SILL_HEIGHT_METRES,
-			"height": WINDOW_OPENING_HEIGHT_METRES
+			"height": opening_size
 		})
 	return openings
 
@@ -529,14 +548,19 @@ func _build_circular_exterior_windows(
 	if radius_x <= 0.1 or radius_z <= 0.1:
 		return 0
 
-	# Reserve the authored entrance arc, then allocate a separate perimeter
-	# section to each room. Three adjoining facets make a broad enough window
-	# opening while preserving the circular wall's low-poly curved profile.
+	# Reserve the wider entrance first, then give each room enough adjacent
+	# perimeter facets to fit a two-metre square window where the footprint allows.
 	var reserved_segments: Dictionary = {}
 	for entrance_index in range(CIRCULAR_ENTRANCE_FIRST_SEGMENT, CIRCULAR_ENTRANCE_LAST_SEGMENT + 1):
 		reserved_segments[entrance_index] = true
 	var available_segments := CIRCULAR_WALL_SEGMENT_COUNT - (CIRCULAR_ENTRANCE_LAST_SEGMENT - CIRCULAR_ENTRANCE_FIRST_SEGMENT + 1)
-	var segment_span := mini(3, maxi(1, int(floor(float(available_segments) / float(rooms.size())))))
+	var maximum_segments_per_room := maxi(1, int(floor(float(available_segments) / float(rooms.size()))))
+	var minimum_radius := minf(radius_x, radius_z)
+	var target_wall_length := WINDOW_OPENING_WIDTH_METRES + WINDOW_EDGE_CLEARANCE_METRES
+	var target_ratio := clampf(target_wall_length / (2.0 * minimum_radius), 0.0, 0.999)
+	var target_angle := 2.0 * asin(target_ratio)
+	var required_segment_span := maxi(1, ceili(target_angle / TAU * float(CIRCULAR_WALL_SEGMENT_COUNT)))
+	var segment_span := mini(maximum_segments_per_room, required_segment_span)
 	var generated_windows := 0
 
 	for room_value in rooms:
@@ -579,14 +603,14 @@ func _build_circular_exterior_windows(
 		var start_point := Vector2(radius_x * cos(start_angle), radius_z * sin(start_angle))
 		var end_point := Vector2(radius_x * cos(end_angle), radius_z * sin(end_angle))
 		var wall_length := start_point.distance_to(end_point)
-		var opening_width := minf(WINDOW_OPENING_WIDTH_METRES, wall_length * 0.76)
-		if opening_width < 0.2:
+		var opening_size := _square_window_dimension(wall_length)
+		if opening_size < 0.2:
 			continue
 		var openings: Array[Dictionary] = [{
 			"offset": wall_length * 0.5,
-			"width": opening_width,
+			"width": opening_size,
 			"bottom": WINDOW_SILL_HEIGHT_METRES,
-			"height": WINDOW_OPENING_HEIGHT_METRES
+			"height": opening_size
 		}]
 		_add_wall_with_openings(
 			_generated_exterior_details,
@@ -614,9 +638,10 @@ func _add_partition_wall_openings(
 	if total_length <= 0.08:
 		return
 	var openings: Array[Dictionary] = []
+	var door_width := 0.0
 	if include_doorway:
-		var door_width := minf(DOOR_WIDTH_METRES, total_length * 0.36)
-		var door_offset := total_length * (0.70 if include_window else 0.5)
+		door_width = minf(DOOR_WIDTH_METRES, total_length * 0.36)
+		var door_offset := total_length - door_width * 0.5 - 0.02
 		openings.append({
 			"offset": door_offset,
 			"width": door_width,
@@ -624,14 +649,19 @@ func _add_partition_wall_openings(
 			"height": DOOR_HEIGHT_METRES
 		})
 	if include_window:
-		var window_width := minf(WINDOW_OPENING_WIDTH_METRES, total_length * 0.36)
-		var window_offset := total_length * (0.28 if include_doorway else 0.5)
-		openings.append({
-			"offset": window_offset,
-			"width": window_width,
-			"bottom": WINDOW_SILL_HEIGHT_METRES,
-			"height": WINDOW_OPENING_HEIGHT_METRES
-		})
+		var window_size := _square_window_dimension(
+			total_length,
+			door_width,
+			WINDOW_DOOR_CLEARANCE_METRES if include_doorway else WINDOW_EDGE_CLEARANCE_METRES
+		)
+		if window_size >= 0.2:
+			var window_offset := window_size * 0.5 + 0.02 if include_doorway else total_length * 0.5
+			openings.append({
+				"offset": window_offset,
+				"width": window_size,
+				"bottom": WINDOW_SILL_HEIGHT_METRES,
+				"height": window_size
+			})
 	_add_wall_with_openings(parent, start_point, end_point, floor_y, thickness, openings)
 
 
@@ -649,6 +679,8 @@ func _add_wall_with_openings(
 	var direction := (end_point - start_point).normalized()
 	var valid_openings: Array[Dictionary] = []
 	var valid_window_count := 0
+	var window_dimensions: Array = parent.get_meta("window_opening_dimensions_metres", [])
+	var door_widths: Array = parent.get_meta("door_opening_widths_metres", [])
 	var breakpoints: Array[float] = [0.0, total_length]
 	for opening in openings:
 		var opening_width := minf(float(opening.get("width", 0.0)), total_length)
@@ -665,13 +697,20 @@ func _add_wall_with_openings(
 			"bottom": opening_bottom,
 			"top": opening_top
 		})
+		var actual_opening_width := opening_end - opening_start
+		var actual_opening_height := opening_top - opening_bottom
 		if opening_bottom >= WINDOW_SILL_HEIGHT_METRES - 0.001:
 			valid_window_count += 1
+			window_dimensions.append(Vector2(actual_opening_width, actual_opening_height))
+		else:
+			door_widths.append(actual_opening_width)
 		breakpoints.append(opening_start)
 		breakpoints.append(opening_end)
 	if valid_window_count > 0:
 		var existing_window_count := int(parent.get_meta("window_opening_geometry_count", 0))
 		parent.set_meta("window_opening_geometry_count", existing_window_count + valid_window_count)
+	parent.set_meta("window_opening_dimensions_metres", window_dimensions)
+	parent.set_meta("door_opening_widths_metres", door_widths)
 	breakpoints.sort()
 	var unique_breakpoints: Array[float] = []
 	for wall_point in breakpoints:
@@ -755,9 +794,10 @@ func _add_wall_with_doorway(
 	var total_length := start_point.distance_to(end_point)
 	if total_length <= 0.08:
 		return
+	var available_gap := maxf(0.0, total_length - DOOR_EDGE_CLEARANCE_METRES)
 	var openings: Array[Dictionary] = [{
 		"offset": total_length * 0.5,
-		"width": minf(requested_gap, total_length * 0.42),
+		"width": minf(requested_gap, available_gap),
 		"bottom": 0.0,
 		"height": DOOR_HEIGHT_METRES
 	}]

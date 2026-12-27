@@ -1334,6 +1334,23 @@ func _run_room_window_geometry_test() -> bool:
 		+ int(first_partitions.get_meta("window_opening_geometry_count", 0))
 		+ int(second_partitions.get_meta("window_opening_geometry_count", 0))
 	)
+	var squared_window_dimensions: Array = (
+		exterior_details.get_meta("window_opening_dimensions_metres", [])
+		+ first_partitions.get_meta("window_opening_dimensions_metres", [])
+		+ second_partitions.get_meta("window_opening_dimensions_metres", [])
+	)
+	var square_windows_valid := not squared_window_dimensions.is_empty()
+	var full_size_square_window_found := false
+	for dimension_value in squared_window_dimensions:
+		var dimensions: Vector2 = dimension_value
+		square_windows_valid = square_windows_valid and dimensions.x > 0.0 and is_equal_approx(dimensions.x, dimensions.y)
+		if is_equal_approx(dimensions.x, 2.0) and is_equal_approx(dimensions.y, 2.0):
+			full_size_square_window_found = true
+	var square_door_widths: Array = exterior_details.get_meta("door_opening_widths_metres", [])
+	var full_width_door_found := false
+	for door_width_value in square_door_widths:
+		if is_equal_approx(float(door_width_value), 1.5):
+			full_width_door_found = true
 	var second_floor_uses_local_wall_height := false
 	for upper_partition_piece in second_partitions.get_children():
 		if upper_partition_piece is Node3D and absf((upper_partition_piece as Node3D).position.y) < 0.01:
@@ -1341,6 +1358,14 @@ func _run_room_window_geometry_test() -> bool:
 			break
 	if not room_counts_valid or generated_window_count < 6 or not second_floor_uses_local_wall_height:
 		_fail("BUILDING_ROOM_WINDOWS_SMOKE_TEST: Every room on both floors must have a real one-to-two window opening, generated wall geometry and correct local floor height.")
+		shell.queue_free()
+		return false
+	if not is_equal_approx(float(shell.get_meta("door_opening_width_metres", 0.0)), 1.5) or not full_width_door_found:
+		_fail("BUILDING_ROOM_WINDOWS_SMOKE_TEST: The squared building entrance must retain its full 1.50 m door opening.")
+		shell.queue_free()
+		return false
+	if not square_windows_valid or not full_size_square_window_found:
+		_fail("BUILDING_ROOM_WINDOWS_SMOKE_TEST: Generated square-building windows must stay square and reach 2.00 m by 2.00 m where the wall span permits.")
 		shell.queue_free()
 		return false
 
@@ -1367,8 +1392,29 @@ func _run_room_window_geometry_test() -> bool:
 	for circular_window_count in circular_room_counts + circular_room_counts_two:
 		circular_window_counts_valid = circular_window_counts_valid and int(circular_window_count) >= 1 and int(circular_window_count) <= 2
 	var circular_generated_windows := int(circular_details.get_meta("window_opening_geometry_count", 0)) if circular_details != null else 0
+	var circular_window_dimensions: Array = circular_details.get_meta("window_opening_dimensions_metres", []) if circular_details != null else []
+	var circular_windows_valid := not circular_window_dimensions.is_empty()
+	var circular_full_size_square_window_found := false
+	for circular_dimension_value in circular_window_dimensions:
+		var circular_dimensions: Vector2 = circular_dimension_value
+		circular_windows_valid = circular_windows_valid and circular_dimensions.x > 0.0 and is_equal_approx(circular_dimensions.x, circular_dimensions.y)
+		if is_equal_approx(circular_dimensions.x, 2.0) and is_equal_approx(circular_dimensions.y, 2.0):
+			circular_full_size_square_window_found = true
+	var circular_door_widths: Array = circular_details.get_meta("door_opening_widths_metres", []) if circular_details != null else []
+	var circular_full_width_door_found := false
+	for circular_door_width_value in circular_door_widths:
+		if is_equal_approx(float(circular_door_width_value), 1.5):
+			circular_full_width_door_found = true
 	if not circular_window_counts_valid or circular_generated_windows < 6:
 		_fail("BUILDING_ROOM_WINDOWS_SMOKE_TEST: Every circular room on both floors must have a real exterior window opening.")
+		shell.queue_free()
+		return false
+	if not circular_windows_valid or not circular_full_size_square_window_found:
+		_fail("BUILDING_ROOM_WINDOWS_SMOKE_TEST: Circular-building windows must remain square and reach 2.00 m by 2.00 m where the wall span permits.")
+		shell.queue_free()
+		return false
+	if not circular_full_width_door_found:
+		_fail("BUILDING_ROOM_WINDOWS_SMOKE_TEST: The circular building entrance must retain its full 1.50 m door opening.")
 		shell.queue_free()
 		return false
 
