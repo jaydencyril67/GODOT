@@ -61,7 +61,7 @@ func place_building_on_plot(
 			"internal_layout": {"layout_type": "NO CORRIDOR", "corridor_layout": ""},
 			"corridor_width_metres": ROOM_LAYOUT_CALCULATOR.CORRIDOR_WIDTH
 		}
-	var layout_settings: Dictionary = build_configuration.get("internal_layout", {}) as Dictionary
+	var layout_settings: Dictionary = build_configuration.get("internal_layout", {})
 	var layout_type := str(layout_settings.get("layout_type", "NO CORRIDOR"))
 	var corridor_layout := str(layout_settings.get("corridor_layout", ""))
 	var requested_rooms := int(build_configuration.get("rooms_per_floor", 1))
