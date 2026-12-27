@@ -5,7 +5,7 @@
 
 [sub_resource type="Environment" id="PreviewEnvironment"]
 background_mode = 1
-background_color = Color(0.105, 0.125, 0.145, 1)
+background_color = Color(0.0, 0.0, 0.0, 0.0)
 ambient_light_source = 2
 ambient_light_color = Color(0.78, 0.84, 0.92, 1)
 ambient_light_energy = 0.78
@@ -22,18 +22,9 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
+clip_contents = true
 script = ExtResource("1_preview_script")
 metadata/preview_renderer = "authored_subviewport_2d"
-
-[node name="PreviewBackdrop" type="ColorRect" parent="."]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-color = Color(0.075, 0.086, 0.096, 1)
-mouse_filter = 2
 
 [node name="PreviewEyebrow" type="Label" parent="."]
 layout_mode = 1
@@ -60,7 +51,7 @@ offset_bottom = 53.0
 grow_horizontal = 2
 text = "WOOD FENCE"
 theme_override_colors/font_color = Color(0.94, 0.94, 0.92, 1)
-theme_override_font_sizes/font_size = 20
+theme_override_font_sizes/font_size = 22
 theme_override_constants/outline_size = 1
 mouse_filter = 2
 
@@ -69,20 +60,21 @@ layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 7.0
-offset_top = 59.0
-offset_right = -7.0
-offset_bottom = -35.0
+offset_left = 2.0
+offset_top = 56.0
+offset_right = -2.0
+offset_bottom = -31.0
 grow_horizontal = 2
 grow_vertical = 2
+clip_contents = true
 stretch = true
 texture_filter = 1
 mouse_filter = 2
 
 [node name="PreviewViewport" type="SubViewport" parent="PreviewViewportContainer"]
-size = Vector2i(640, 560)
+size = Vector2i(960, 840)
 render_target_update_mode = 4
-transparent_bg = false
+transparent_bg = true
 own_world_3d = true
 
 [node name="PreviewWorld" type="Node3D" parent="PreviewViewportContainer/PreviewViewport"]
