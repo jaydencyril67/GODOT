@@ -21,7 +21,9 @@ const FLOOR_MATERIALS: Dictionary = {
 }
 const WORLD_PLOT_SURFACE_SCENE := "res://scenes/world/world_plot_surface.tscn"
 const FENCE_GATE_PREVIEW_FRAME_WIDTH := 8.9
-const FLOOR_PREVIEW_FRAME_WIDTH := 80.0
+const FLOOR_PREVIEW_FRAME_WIDTH := 88.0
+const PREVIEW_RENDER_SCALE := 1.5
+const PREVIEW_RENDER_MAX_EDGE := 1440.0
 
 # The preview uses one representative north-side panel, framed to the same
 # opening width and presentation footprint as the gate previews.
@@ -375,7 +377,26 @@ func _configure_camera(section_name: String) -> void:
 	set_meta("preview_camera_aspect", aspect)
 
 
+func _sync_viewport_resolution() -> void:
+	# Keep the rendered 3D aspect ratio identical to the responsive left column.
+	# A modest supersampling factor keeps fine fence bars, glass edges and gate
+	# detailing crisp without allowing the SubViewport to grow without bounds.
+	var preview_size := _viewport_container.size
+	if preview_size.x <= 1.0 or preview_size.y <= 1.0:
+		return
+	var render_scale := PREVIEW_RENDER_SCALE
+	var longest_edge := maxf(preview_size.x, preview_size.y)
+	render_scale = minf(render_scale, PREVIEW_RENDER_MAX_EDGE / longest_edge)
+	var target_size := Vector2i(
+		maxi(2, roundi(preview_size.x * render_scale)),
+		maxi(2, roundi(preview_size.y * render_scale))
+	)
+	if _viewport.size != target_size:
+		_viewport.size = target_size
+
+
 func _on_preview_resized() -> void:
+	_sync_viewport_resolution()
 	if not _active_section.is_empty():
 		_configure_camera(_active_section)
 
