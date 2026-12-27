@@ -265,8 +265,8 @@ func _set_rooms_per_floor(value: int, _update_slider: bool = true) -> void:
 	# call-site compatibility; the no-signal setter cannot recurse.
 	slider.set_value_no_signal(float(rooms_per_floor))
 	$ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/RoomsPerFloorContent/RoomsPerFloorLayout/RoomsPerFloorValue.text = str(rooms_per_floor)
-	var previous_button := $ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/RoomsPerFloorContent/RoomsPerFloorLayout/RoomsPerFloorLayout/RoomsPerFloorSelector/PreviousRoomsPerFloorButton as Button
-	var next_button := $ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/RoomsPerFloorContent/RoomsPerFloorLayout/RoomsPerFloorLayout/RoomsPerFloorSelector/NextRoomsPerFloorButton as Button
+	var previous_button := $ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/RoomsPerFloorContent/RoomsPerFloorLayout/RoomsPerFloorSelector/PreviousRoomsPerFloorButton as Button
+	var next_button := $ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/RoomsPerFloorContent/RoomsPerFloorLayout/RoomsPerFloorSelector/NextRoomsPerFloorButton as Button
 	previous_button.disabled = not has_room_capacity or rooms_per_floor <= 1
 	next_button.disabled = not has_room_capacity or rooms_per_floor >= maximum_rooms_per_floor
 	var capacity_label := get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/RoomsPerFloorContent/RoomsPerFloorLayout/RoomsCapacityValue") as Label
