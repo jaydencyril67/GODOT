@@ -6,7 +6,7 @@ signal next_section_requested
 
 const BUILDING_SHAPES: Array[String] = ["SQUARED", "CIRCULAR"]
 const BODY_TYPES: Array[String] = ["CONVENTIONAL", "SKYSCRAPER"]
-const FLOOR_DESIGNS: Array[String] = ["INTERLOCK PAVER", "BRICK PAVER", "CONCRETE SLAB", "ASPHALT FINISH", "TIMBER-LOOK TILE"]
+const FLOOR_DESIGNS: Array[String] = ["MARBLE", "WOOD", "TERRAZZO", "CONCRETE", "GEOMETRIC"]
 
 var building_shape_index: int = 0
 var body_type_index: int = 0
@@ -207,46 +207,18 @@ func _set_rooms_per_floor(value: int, update_slider: bool = true) -> void:
 	$ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/RoomsPerFloorContent/RoomsPerFloorLayout/RoomsPerFloorValue.text = str(rooms_per_floor)
 
 
-func _select_floor_design(index: int) -> void:
-	floor_design_index = clampi(index, 0, FLOOR_DESIGNS.size() - 1)
+func _on_previous_floor_design_pressed() -> void:
+	floor_design_index = posmod(floor_design_index - 1, FLOOR_DESIGNS.size())
+	_update_floor_design_selection()
+
+
+func _on_next_floor_design_pressed() -> void:
+	floor_design_index = posmod(floor_design_index + 1, FLOOR_DESIGNS.size())
 	_update_floor_design_selection()
 
 
 func _update_floor_design_selection() -> void:
-	$ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/FloorDesignContent/FloorDesignLayout/FloorDesignValue.text = FLOOR_DESIGNS[floor_design_index]
-	for design_index in range(FLOOR_DESIGNS.size()):
-		var card_name := "FloorDesignOption" + str(design_index + 1)
-		var card := get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/FloorDesignContent/FloorDesignLayout/FloorDesignGrid/" + card_name) as PanelContainer
-		if card == null:
-			continue
-		var selected := design_index == floor_design_index
-		var selected_marker := card.get_node_or_null("TileCardContent/TileSelectedMarker") as Label
-		var select_button := card.get_node_or_null("TileCardContent/TileSelectButton") as Button
-		if selected_marker != null:
-			selected_marker.visible = selected
-		if select_button != null:
-			select_button.add_theme_color_override("font_color", Color(0.95, 0.77, 0.48, 1.0) if selected else Color(0.93, 0.93, 0.92, 1.0))
-		card.self_modulate = Color(1.08, 0.91, 0.72, 1.0) if selected else Color.WHITE
-
-
-func _on_interlock_paver_pressed() -> void:
-	_select_floor_design(0)
-
-
-func _on_brick_paver_pressed() -> void:
-	_select_floor_design(1)
-
-
-func _on_concrete_slab_pressed() -> void:
-	_select_floor_design(2)
-
-
-func _on_asphalt_finish_pressed() -> void:
-	_select_floor_design(3)
-
-
-func _on_timber_look_tile_pressed() -> void:
-	_select_floor_design(4)
+	$ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/FloorDesignContent/FloorDesignSelector/FloorDesignHeading.text = FLOOR_DESIGNS[floor_design_index]
 
 
 func _on_previous_stairs_pressed() -> void:
