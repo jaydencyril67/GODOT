@@ -194,6 +194,9 @@ func _prepare_fence_preview(fence_root: Node3D, fence_type: String) -> void:
 				side_instance.visible = false
 			elif side_instance.name.begins_with(FENCE_PREVIEW_SIDE):
 				_trim_fence_multimesh(side_instance)
+				if fence_type != "Glass" and side_instance.visible:
+					# Turn on preview-only shadows for a clearer, sculpted material read.
+					side_instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 			elif fence_type == "Glass" and side_instance.name == "ConcretePavement":
 				_trim_glass_pavement_preview(side_instance)
 			else:
@@ -204,6 +207,7 @@ func _prepare_fence_preview(fence_root: Node3D, fence_type: String) -> void:
 			mesh_instance.visible = is_brick_run
 			if is_brick_run:
 				_shorten_brick_preview_piece(mesh_instance)
+				mesh_instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		elif node is StaticBody3D:
 			node.visible = false
 		elif node.name == "DesignNotes":
