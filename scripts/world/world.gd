@@ -736,7 +736,7 @@ func get_current_world_plot() -> Node3D:
 	return null
 
 
-func construct_building_on_current_plot(width_metres: int, depth_metres: int) -> bool:
+func construct_building_on_current_plot(width_metres: int, depth_metres: int, building_shape: String = "SQUARED") -> bool:
 	var current_plot := get_current_world_plot()
 	if not is_instance_valid(current_plot):
 		push_warning("[World] Move onto a plot before approving a building.")
@@ -748,7 +748,8 @@ func construct_building_on_current_plot(width_metres: int, depth_metres: int) ->
 		"place_building_on_plot",
 		current_plot,
 		float(width_metres),
-		float(depth_metres)
+		float(depth_metres),
+		building_shape
 	) as Node3D
 	return is_instance_valid(building)
 
