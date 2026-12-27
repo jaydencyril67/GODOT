@@ -381,7 +381,7 @@ func _run_room_window_geometry_test() -> bool:
 		if bool(navigation_color_checks[check_name]):
 			failed_navigation_color_checks.append(check_name)
 	if not failed_navigation_color_checks.is_empty():
-		_fail("Navigation and Building Color initial-state checks failed: " + ", ".join(failed_navigation_color_checks) + ".")
+		_fail("Navigation and Building Color initial-state checks failed: " + ", ".join(PackedStringArray(failed_navigation_color_checks)) + ".")
 		return
 		return
 	if internal_layout_host == null or internal_layout_host.visible or layout_type_value == null or layout_type_value.text != "CORRIDOR" or layout_type_previous == null or layout_type_next == null or corridor_layout_selector == null or corridor_layout_value == null or corridor_layout_value.text != "STRAIGHT" or corridor_layout_previous == null or corridor_layout_next == null:
