@@ -471,21 +471,21 @@ func _update_approval_summary() -> void:
 	var layout_settings: Dictionary = get_internal_layout_settings()
 	var balcony_text: String = ", ".join(PackedStringArray(balcony_enabled_floors.map(func(floor_number: int) -> String: return str(floor_number))))
 	var values := {
-		"ShapeValue": BUILDING_SHAPES[building_shape_index],
-		"FloorsValue": str(floor_count),
-		"TypeValue": BODY_TYPES[body_type_index],
-		"WidthValue": str(building_width_meters) + " m",
-		"DepthValue": str(building_depth_meters) + " m",
-		"StairsValue": str(stairs_count),
-		"ElevatorsValue": str(elevator_count),
-		"RoomsValue": str(rooms_per_floor),
-		"FloorDesignValue": FLOOR_DESIGNS[floor_design_index],
-		"DoorDesignValue": DOOR_DESIGNS[door_design_index],
-		"DoorTypeValue": DOOR_TYPES[door_type_index],
-		"BalconyValue": balcony_text if not balcony_text.is_empty() else "None",
-		"LayoutValue": layout_settings["layout_type"],
-		"CorridorValue": layout_settings["corridor_layout"] if not str(layout_settings["corridor_layout"]).is_empty() else "—",
-		"ColorModeValue": BUILDING_COLOR_MODES[building_color_mode_index]
+		"ShapeValue": "Shape: " + BUILDING_SHAPES[building_shape_index],
+		"FloorsValue": "Floors: " + str(floor_count),
+		"TypeValue": "Type: " + BODY_TYPES[body_type_index],
+		"WidthValue": "Width: " + str(building_width_meters) + " m",
+		"DepthValue": "Depth: " + str(building_depth_meters) + " m",
+		"StairsValue": "Stairs: " + str(stairs_count),
+		"ElevatorsValue": "Elevators: " + str(elevator_count),
+		"Rooms / Floor: " + str(rooms_per_floor),
+		"Floor: " + FLOOR_DESIGNS[floor_design_index],
+		"Door: " + DOOR_DESIGNS[door_design_index],
+		"Door Type: " + DOOR_TYPES[door_type_index],
+		"Balconies: " + (balcony_text if not balcony_text.is_empty() else "None"),
+		"Layout: " + str(layout_settings["layout_type"]),
+		"Corridor: " + (str(layout_settings["corridor_layout"]) if not str(layout_settings["corridor_layout"]).is_empty() else "—"),
+		"Color: " + BUILDING_COLOR_MODES[building_color_mode_index]
 	}
 	for node_name in values:
 		(get_node(base + node_name) as Label).text = str(values[node_name])
