@@ -147,8 +147,7 @@ func _run_test() -> void:
 			phone_ui_ready = true
 			break
 		await process_frame
-	if not phone_ui_ready:
-		_fail("World phone UI did not finish its batched construction before teardown.")
+	if not phone_ui_ready:		_fail("World phone UI did not finish its batched construction before teardown.")
 		return
 
 	var building_scene := load("res://scenes/building_worksite.tscn") as PackedScene
@@ -237,7 +236,7 @@ func _run_test() -> void:
 	if not building_previous.get_script() is Script or not building_next.get_script() is Script or building_previous.get("points_right") != false or building_next.get("points_right") != true:
 		_fail("Building Worksite footer buttons must use the shared circular glass-arrow design with correct left/right directions.")
 		return
-	if floor_host == null or floor_host.visible or floor_slider == null or floor_value == null or floor_previous == null or floor_next == null or body_type_host == null or body_type_host.visible or body_type_label == null or body_type_label.text != "CONVENTIONAL" or body_type_previous == null or body_type_next == null or width_host == null or width_host.visible or width_slider == null or width_value == null or width_value.text != "5 m" or width_previous == null or width_next == null or depth_host == null or depth_host.visible or depth_slider == null or depth_value == null or depth_value.text != "5 m" or depth_previous == null or depth_next == null or navigation_host == null or navigation_host.visible or rooms_host == null or rooms_host.visible or rooms_slider == null or rooms_value == null or rooms_value.text != "1" or rooms_previous == null or rooms_next == null or floor_design_host == null or floor_design_host.visible or floor_design_value == null or floor_design_value.text != "MARBLE" or stairs_value == null or stairs_value.text != "0" or stairs_previous == null or stairs_next == null or elevator_value == null or elevator_value.text != "0" or elevator_previous == null or elevator_next == null:
+	if floor_host == null or floor_host.visible or floor_slider == null or floor_value == null or floor_previous == null or floor_next == null or body_type_host == null or body_type_host.visible or body_type_label == null or body_type_label.text != "CONVENTIONAL" or body_type_previous == null or body_type_next == null or width_host == null or width_host.visible or width_slider == null or width_value == null or width_value.text != "5 m" or width_previous == null or width_next == null or depth_host == null or depth_host.visible or depth_slider == null or depth_value == null or depth_value.text != "5 m" or depth_previous == null or depth_next == null or navigation_host == null or navigation_host.visible or rooms_host == null or rooms_host.visible or rooms_slider == null or rooms_value == null or rooms_value.text != "1" or rooms_previous == null or rooms_next == null or floor_design_host == null or floor_design_host.visible or floor_design_value == null or floor_design_value.text != "STRAIGHT LAY" or stairs_value == null or stairs_value.text != "0" or stairs_previous == null or stairs_next == null or elevator_value == null or elevator_value.text != "0" or elevator_previous == null or elevator_next == null:
 		_fail("Navigation must be authored as a hidden section with Stairs and Elevator selectors both initialized to zero.")
 		return
 	if floor_slider.min_value != 1.0 or floor_slider.max_value != 30.0 or floor_slider.step != 1.0 or floor_slider.value != 1.0:
@@ -297,8 +296,7 @@ func _run_test() -> void:
 		_fail("Body Type choices must use the shared left/right glass arrow controls.")
 		return
 	if width_previous.get_script() == null or width_next.get_script() == null or width_previous.get("points_right") != false or width_next.get("points_right") != true:
-		_fail("Building Width must use the same left/right glass arrow buttons beside its custom slider.")
-		return
+		_fail("Building Width must use the same left/right glass arrow buttons beside its custom slider.")		return
 	if depth_previous.get_script() == null or depth_next.get_script() == null or depth_previous.get("points_right") != false or depth_next.get("points_right") != true:
 		_fail("Building Depth must use the same left/right glass arrow buttons beside its custom slider.")
 		return
@@ -447,8 +445,7 @@ func _run_test() -> void:
 	stairs_next.pressed.emit()
 	elevator_next.pressed.emit()
 	if stairs_value.text != "2" or elevator_value.text != "1":
-		_fail("Navigation right switches must increment Stairs and Elevator counts independently.")
-		return
+		_fail("Navigation right switches must increment Stairs and Elevator counts independently.")		return
 	stairs_previous.pressed.emit()
 	elevator_previous.pressed.emit()
 	if stairs_value.text != "1" or elevator_value.text != "0":
@@ -505,10 +502,10 @@ func _run_test() -> void:
 		return
 
 	building_next.pressed.emit()
-	if section_heading.text != "FLOOR DESIGN" or not floor_design_host.visible or rooms_host.visible or floor_design_value.text != "MARBLE":
+	if section_heading.text != "FLOOR DESIGN" or not floor_design_host.visible or rooms_host.visible or floor_design_value.text != "STRAIGHT LAY":
 		_fail("Bottom-right navigation must reveal Floor Design as section 08 after Rooms per Floor.")
 		return
-	if floor_design_selector == null or floor_design_selector.get_child_count() != 3 or floor_design_previous == null or floor_design_next == null or floor_design_value == null or floor_design_value.text != "MARBLE":
+	if floor_design_selector == null or floor_design_selector.get_child_count() != 3 or floor_design_previous == null or floor_design_next == null or floor_design_value == null or floor_design_value.text != "STRAIGHT LAY":
 		_fail("Floor Design must use the same centered three-part switch layout as Building Shape and Body Type.")
 		return
 	if floor_design_previous.get_script() == null or floor_design_next.get_script() == null or floor_design_previous.get("points_right") != false or floor_design_next.get("points_right") != true:
@@ -517,23 +514,23 @@ func _run_test() -> void:
 	if floor_design_host.get_node_or_null("FloorDesignLayout") != null or floor_design_host.get_node_or_null("FloorDesignSelector/FloorDesignGrid") != null:
 		_fail("Floor Design must not contain the old thumbnail grid or slider-style layout.")
 		return
-	var tile_design_names := ["MARBLE", "WOOD", "TERRAZZO", "CONCRETE", "GEOMETRIC"]
-	for tile_index in range(1, tile_design_names.size()):
+	var tile_pattern_names := ["STRAIGHT LAY", "HERRINGBONE", "BASKETWEAVE"]
+	for tile_index in range(1, tile_pattern_names.size()):
 		floor_design_next.pressed.emit()
-		if int(building_page.get("floor_design_index")) != tile_index or floor_design_value.text != tile_design_names[tile_index]:
-			_fail("Floor Design next switch must cycle through all five real-world tile design names in order.")
+		if int(building_page.get("floor_design_index")) != tile_index or floor_design_value.text != tile_pattern_names[tile_index]:
+			_fail("Floor Design next switch must cycle through all three real-world tile pattern names in order.")
 			return
 	floor_design_next.pressed.emit()
-	if int(building_page.get("floor_design_index")) != 0 or floor_design_value.text != "MARBLE":
-		_fail("Floor Design next switch must wrap from Geometric back to Marble.")
+	if int(building_page.get("floor_design_index")) != 0 or floor_design_value.text != "STRAIGHT LAY":
+		_fail("Floor Design next switch must wrap from Basketweave back to Straight Lay.")
 		return
 	floor_design_previous.pressed.emit()
-	if int(building_page.get("floor_design_index")) != 4 or floor_design_value.text != "GEOMETRIC":
-		_fail("Floor Design previous switch must wrap from Marble back to Geometric.")
+	if int(building_page.get("floor_design_index")) != 4 or floor_design_value.text != "BASKETWEAVE":
+		_fail("Floor Design previous switch must wrap from Straight Lay back to Basketweave.")
 		return
 	floor_design_next.pressed.emit()
-	if int(building_page.get("floor_design_index")) != 0 or floor_design_value.text != "MARBLE":
-		_fail("Floor Design selector must return to Marble as its default selection.")
+	if int(building_page.get("floor_design_index")) != 0 or floor_design_value.text != "STRAIGHT LAY":
+		_fail("Floor Design selector must return to Straight Lay as its default selection.")
 		return
 	building_previous.pressed.emit()
 	if section_heading.text != "ROOMS PER FLOOR" or not rooms_host.visible or floor_design_host.visible:
@@ -597,8 +594,7 @@ func _run_test() -> void:
 		'_on_next_building_depth_pressed"',
 		'_on_building_depth_slider_value_changed"',
 		'_on_previous_stairs_pressed"',
-		'_on_next_stairs_pressed"',
-		'_on_previous_elevator_pressed"',
+		'_on_next_stairs_pressed"',		'_on_previous_elevator_pressed"',
 		'_on_next_elevator_pressed"',
 		'_on_previous_rooms_per_floor_pressed"',
 		'_on_next_rooms_per_floor_pressed"',
