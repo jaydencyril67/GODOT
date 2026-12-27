@@ -1256,51 +1256,73 @@ layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 4.0
-offset_top = 4.0
-offset_right = -4.0
-offset_bottom = -4.0
+offset_left = 20.0
+offset_top = 14.0
+offset_right = -20.0
+offset_bottom = -14.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_constants/separation = 12
+theme_override_constants/separation = 28
+metadata/layout_rule = "full_right_panel_inset_and_even_vertical_distribution"
 
 [node name="ApprovalGrid" type="GridContainer" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/ApprovalContent/ApprovalLayout"]
 layout_mode = 2
 size_flags_horizontal = 3
+size_flags_vertical = 3
 columns = 2
-theme_override_constants/h_separation = 8
-theme_override_constants/v_separation = 8
-metadata/layout_rule = "two_equal_columns_responsive_no_horizontal_scroll"
+theme_override_constants/h_separation = 22
+theme_override_constants/v_separation = 18
+metadata/layout_rule = "two_equal_columns_responsive_no_horizontal_scroll_full_panel"
 
 [node name="ShapeValue" type="Label" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/ApprovalContent/ApprovalLayout/ApprovalGrid"]
 layout_mode = 2
+custom_minimum_size = Vector2(0, 42)
 size_flags_horizontal = 3
+size_flags_vertical = 3
 text = "Shape: SQUARED"
 autowrap_mode = 2
+vertical_alignment = 1
+theme_override_font_sizes/font_size = 19
 
 [node name="FloorsValue" type="Label" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/ApprovalContent/ApprovalLayout/ApprovalGrid"]
 layout_mode = 2
+custom_minimum_size = Vector2(0, 42)
 size_flags_horizontal = 3
+size_flags_vertical = 3
 text = "Floors: 1"
 autowrap_mode = 2
+vertical_alignment = 1
+theme_override_font_sizes/font_size = 19
 
 [node name="TypeValue" type="Label" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/ApprovalContent/ApprovalLayout/ApprovalGrid"]
 layout_mode = 2
+custom_minimum_size = Vector2(0, 42)
 size_flags_horizontal = 3
+size_flags_vertical = 3
 text = "Type: CONVENTIONAL"
 autowrap_mode = 2
+vertical_alignment = 1
+theme_override_font_sizes/font_size = 19
 
 [node name="WidthValue" type="Label" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/ApprovalContent/ApprovalLayout/ApprovalGrid"]
 layout_mode = 2
+custom_minimum_size = Vector2(0, 42)
 size_flags_horizontal = 3
+size_flags_vertical = 3
 text = "Width: 5 m"
 autowrap_mode = 2
+vertical_alignment = 1
+theme_override_font_sizes/font_size = 19
 
 [node name="DepthValue" type="Label" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/ApprovalContent/ApprovalLayout/ApprovalGrid"]
 layout_mode = 2
+custom_minimum_size = Vector2(0, 42)
 size_flags_horizontal = 3
+size_flags_vertical = 3
 text = "Depth: 5 m"
 autowrap_mode = 2
+vertical_alignment = 1
+theme_override_font_sizes/font_size = 19
 
 [node name="StairsValue" type="Label" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/ApprovalContent/ApprovalLayout/ApprovalGrid"]
 layout_mode = 2
@@ -1310,27 +1332,43 @@ autowrap_mode = 2
 
 [node name="ElevatorsValue" type="Label" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/ApprovalContent/ApprovalLayout/ApprovalGrid"]
 layout_mode = 2
+custom_minimum_size = Vector2(0, 42)
 size_flags_horizontal = 3
+size_flags_vertical = 3
 text = "Elevators: 0"
 autowrap_mode = 2
+vertical_alignment = 1
+theme_override_font_sizes/font_size = 19
 
 [node name="RoomsValue" type="Label" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/ApprovalContent/ApprovalLayout/ApprovalGrid"]
 layout_mode = 2
+custom_minimum_size = Vector2(0, 42)
 size_flags_horizontal = 3
+size_flags_vertical = 3
 text = "Rooms / Floor: 1"
 autowrap_mode = 2
+vertical_alignment = 1
+theme_override_font_sizes/font_size = 19
 
 [node name="FloorValue" type="Label" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/ApprovalContent/ApprovalLayout/ApprovalGrid"]
 layout_mode = 2
+custom_minimum_size = Vector2(0, 42)
 size_flags_horizontal = 3
+size_flags_vertical = 3
 text = "Floor: Floor 1"
 autowrap_mode = 2
+vertical_alignment = 1
+theme_override_font_sizes/font_size = 19
 
 [node name="DoorValue" type="Label" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/ApprovalContent/ApprovalLayout/ApprovalGrid"]
 layout_mode = 2
+custom_minimum_size = Vector2(0, 42)
 size_flags_horizontal = 3
+size_flags_vertical = 3
 text = "Door: WOOD"
 autowrap_mode = 2
+vertical_alignment = 1
+theme_override_font_sizes/font_size = 19
 
 [node name="DoorTypeValue" type="Label" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/ApprovalContent/ApprovalLayout/ApprovalGrid"]
 layout_mode = 2
@@ -1340,39 +1378,55 @@ autowrap_mode = 2
 
 [node name="BalconiesValue" type="Label" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/ApprovalContent/ApprovalLayout/ApprovalGrid"]
 layout_mode = 2
+custom_minimum_size = Vector2(0, 42)
 size_flags_horizontal = 3
+size_flags_vertical = 3
 text = "Balconies: None"
 autowrap_mode = 2
+vertical_alignment = 1
+theme_override_font_sizes/font_size = 19
 
 [node name="LayoutValue" type="Label" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/ApprovalContent/ApprovalLayout/ApprovalGrid"]
 layout_mode = 2
+custom_minimum_size = Vector2(0, 42)
 size_flags_horizontal = 3
+size_flags_vertical = 3
 text = "Layout: CORRIDOR"
 autowrap_mode = 2
+vertical_alignment = 1
+theme_override_font_sizes/font_size = 19
 
 [node name="CorridorValue" type="Label" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/ApprovalContent/ApprovalLayout/ApprovalGrid"]
 layout_mode = 2
+custom_minimum_size = Vector2(0, 42)
 size_flags_horizontal = 3
+size_flags_vertical = 3
 text = "Corridor: CROSS"
 autowrap_mode = 2
+vertical_alignment = 1
+theme_override_font_sizes/font_size = 19
 
 [node name="ColorModeValue" type="Label" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/ApprovalContent/ApprovalLayout/ApprovalGrid"]
 layout_mode = 2
+custom_minimum_size = Vector2(0, 42)
 size_flags_horizontal = 3
+size_flags_vertical = 3
 text = "Color: PLAIN"
 autowrap_mode = 2
+vertical_alignment = 1
+theme_override_font_sizes/font_size = 19
 
 [node name="PrimaryColorEntry" type="HBoxContainer" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/ApprovalContent/ApprovalLayout/ApprovalGrid"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/separation = 6
+theme_override_constants/separation = 10
 
 [node name="PrimaryColorLabel" type="Label" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/ApprovalContent/ApprovalLayout/ApprovalGrid/PrimaryColorEntry"]
 layout_mode = 2
 text = "Color 1"
 
 [node name="PrimaryColorSwatch" type="ColorRect" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/ApprovalContent/ApprovalLayout/ApprovalGrid/PrimaryColorEntry"]
-custom_minimum_size = Vector2(18, 18)
+custom_minimum_size = Vector2(26, 26)
 layout_mode = 2
 color = Color(0.847059, 0.819608, 0.768627, 1)
 
@@ -1392,12 +1446,12 @@ layout_mode = 2
 color = Color(0.396078, 0.494118, 0.607843, 1)
 
 [node name="ApproveButton" type="Button" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/ApprovalContent/ApprovalLayout"]
-custom_minimum_size = Vector2(160, 48)
+custom_minimum_size = Vector2(220, 64)
 layout_mode = 2
 size_flags_horizontal = 4
 focus_mode = 0
 text = "APPROVE"
-theme_override_font_sizes/font_size = 16
+theme_override_font_sizes/font_size = 20
 theme_override_colors/font_color = Color(0.96, 0.96, 0.94, 1)
 theme_override_styles/normal = SubResource("BuildingWorksiteButtonNormal")
 theme_override_styles/hover = SubResource("BuildingWorksiteButtonHover")
