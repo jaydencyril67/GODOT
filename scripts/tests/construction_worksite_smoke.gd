@@ -314,6 +314,16 @@ func _run_test() -> void:
 	if rooms_slider.min_value != 1.0 or rooms_slider.max_value != float(default_room_capacity) or rooms_slider.step != 1.0 or rooms_slider.value != 1.0 or rooms_slider.horizontal:
 		_fail("Rooms per Floor must calculate its initial slider range from the 5 m x 5 m Straight Corridor footprint.")
 		return
+	var circular_corridor_plan: Dictionary = ROOM_LAYOUT_CALCULATOR.build_plan(20.0, 15.0, "CORRIDOR", "STRAIGHT", 1, "CIRCULAR")
+	var circular_corridor_radii := Vector2(9.76, 7.26)
+	if int(circular_corridor_plan.get("room_count", 0)) != 1 or circular_corridor_plan.get("corridors", []).is_empty():
+		_fail("Circular buildings must retain a valid room and corridor plan after accounting for the elliptical perimeter.")
+		return
+	for corridor_piece_value in circular_corridor_plan.get("corridors", []):
+		var corridor_piece: Rect2 = corridor_piece_value
+		if not ROOM_LAYOUT_CALCULATOR._rect_inside_ellipse(corridor_piece, circular_corridor_radii):
+			_fail("Circular corridor floor segments must be clipped inside the elliptical building footprint.")
+			return
 	if rooms_slider.get_script() == null or rooms_slider.get_script().resource_path != "res://scripts/world/building_floor_custom_slider.gd" or rooms_slider.get_node_or_null("Track") is not Panel or rooms_slider.get_node_or_null("Fill") is not Panel or rooms_slider.get_node_or_null("Thumb") is not Panel:
 		_fail("Rooms per Floor must reuse the custom scene-authored metal slider parts.")
 		return
