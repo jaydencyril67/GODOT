@@ -764,7 +764,7 @@ func _run_test() -> void:
 		_fail("Approval must be section 13 with a responsive two-column configuration grid and an Approve button.")
 		return
 	await process_frame
-	if approval_grid.get_node("FloorsValue").text != "3" or approval_grid.get_node("WidthValue").text != "5 m" or approval_grid.get_node("DepthValue").text != "5 m" or approval_grid.get_node("TypeValue").text != "CONVENTIONAL":
+	if approval_grid.get_node("FloorsValue").text != "Floors: 3" or approval_grid.get_node("WidthValue").text != "Width: 5 m" or approval_grid.get_node("DepthValue").text != "Depth: 5 m" or approval_grid.get_node("TypeValue").text != "Type: CONVENTIONAL":
 		_fail("Approval must show the current live floor, type, width and depth settings.")
 		return
 	var primary_swatch := approval_grid.get_node("PrimaryColorEntry/PrimaryColorSwatch") as ColorRect
@@ -772,12 +772,10 @@ func _run_test() -> void:
 	if primary_swatch == null or not primary_swatch.color.is_equal_approx(building_page.get("building_color_primary")) or secondary_entry.visible:
 		_fail("Approval must show the selected primary color as a small swatch and hide Color 2 in Plain mode.")
 		return
-	var approve_pressed := [false]
-	approve_button.pressed.connect(func() -> void: approve_pressed[0] = true)
-	approve_button.pressed.emit()
-	if approve_pressed[0]:
-		_fail("Approve must remain dormant and must not trigger an action yet.")
+	if not approve_button.get_signal_connection_list("pressed").is_empty():
+		_fail("Approve must remain dormant with no pressed-signal action connected.")
 		return
+	approve_button.pressed.emit()
 	building_previous.pressed.emit()
 	if section_heading.text != "INTERNAL LAYOUT" or not internal_layout_host.visible or approval_host.visible:
 		_fail("Bottom-left navigation must return from Approval to Internal Layout.")
