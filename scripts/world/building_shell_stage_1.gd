@@ -636,8 +636,8 @@ func _build_circular_exterior_windows(
 	var minimum_radius := minf(radius_x, radius_z)
 	var target_wall_length := WINDOW_OPENING_WIDTH_METRES + WINDOW_EDGE_CLEARANCE_METRES
 	var target_ratio := clampf(target_wall_length / (2.0 * minimum_radius), 0.0, 0.999)
-	var target_angle := 2.0 * asin(target_ratio)
-	var required_segment_span := maxi(1, ceili(target_angle / TAU * float(CIRCULAR_WALL_SEGMENT_COUNT)))
+	var required_window_angle := 2.0 * asin(target_ratio)
+	var required_segment_span := maxi(1, ceili(required_window_angle / TAU * float(CIRCULAR_WALL_SEGMENT_COUNT)))
 	var segment_span := mini(maximum_segments_per_room, required_segment_span)
 	var generated_windows := 0
 
