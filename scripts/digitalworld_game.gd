@@ -1079,6 +1079,15 @@ func _on_building_approved(width_metres: int, depth_metres: int) -> void:
 	if is_instance_valid(construction_worksite_overlay):
 		construction_worksite_overlay.queue_free()
 	construction_worksite_overlay = null
+	current_screen = "world"
+	local_world_tool.show()
+	local_world_tool.call("set_world_controls_visible", true)
+	local_world_tool.set_process_input(true)
+	local_world_tool.set_physics_process(true)
+	if not OS.has_feature("mobile"):
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	else:
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 
 func _open_plot_worksite_from_construction() -> void:
