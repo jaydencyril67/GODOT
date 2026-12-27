@@ -217,6 +217,16 @@ func _build_floor_plans(width_metres: float, depth_metres: float, selected_shape
 		square_surface.scale = floor_size
 		circular_surface.scale = floor_size
 
+		# Match the active collision footprint to the selected floor surface.
+		# Both collision shapes stay disabled on the hidden authored template,
+		# so no stray 1 m collider exists at the world origin.
+		var square_floor_collision := floor_root.get_node("FloorCollisionBody/SquareFloorCollision") as CollisionShape3D
+		var circular_floor_collision := floor_root.get_node("FloorCollisionBody/CircularFloorCollision") as CollisionShape3D
+		square_floor_collision.scale = floor_size
+		circular_floor_collision.scale = floor_size
+		square_floor_collision.set_deferred("disabled", selected_shape != "SQUARED")
+		circular_floor_collision.set_deferred("disabled", selected_shape != "CIRCULAR")
+
 		var corridor_container := floor_root.get_node("CorridorSurfaces") as Node3D
 		var partition_container := floor_root.get_node("RoomPartitions") as Node3D
 		var corridor_template := floor_root.get_node("CorridorSurfaceTemplate") as MeshInstance3D
