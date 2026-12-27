@@ -426,14 +426,38 @@ func _check_component_preview(
 		_fail("The active World component preview must have a valid responsive camera and viewport.")
 		return false
 	var aspect := clampf(preview_container.size.x / preview_container.size.y, 0.24, 1.8)
-	var expected_frame_width := 88.0 if section_name == "FLOOR" else 8.9
+	var expected_frame_width := 108.0 if section_name == "FLOOR" else 8.9
 	if not is_equal_approx(preview_camera.size * aspect, expected_frame_width):
 		_fail("The %s preview must use the enlarged responsive camera framing." % component_name)
+		return false
+	if section_name in ["FENCE", "GATE"] and not _check_component_preview_ground(preview_renderer):
 		return false
 	if section_name == "FENCE" and not _check_isolated_fence_preview(preview_renderer, component_name):
 		return false
 	return true
 
+
+
+func _check_component_preview_ground(preview_renderer: Control) -> bool:
+	var preview_world := preview_renderer.get_node_or_null("PreviewViewportContainer/PreviewViewport/PreviewWorld") as Node3D
+	var full_plot_ground := preview_world.get_node_or_null("PreviewGroundFullPlot") as Node3D if preview_world != null else null
+	var gate_style_ground := preview_world.get_node_or_null("PreviewGroundGatePad") as MeshInstance3D if preview_world != null else null
+	var pad_material := gate_style_ground.material_override as StandardMaterial3D if gate_style_ground != null else null
+	if full_plot_ground == null or gate_style_ground == null or pad_material == null:
+		_fail("Fence and gate previews must provide their own authored neutral floor pad.")
+		return false
+	if full_plot_ground.visible or not gate_style_ground.visible:
+		_fail("Fence and gate previews must show only the component-sized floor pad.")
+		return false
+	var pad_color := pad_material.albedo_color
+	if absf(pad_color.r - 0.62) > 0.01 or absf(pad_color.g - 0.64) > 0.01 or absf(pad_color.b - 0.67) > 0.01:
+		_fail("Fence and gate preview floor must use the muted dark-white finish, not the green plot grass.")
+		return false
+	var grass_material := load("res://scenes/world/world_grass_material.tres") as StandardMaterial3D
+	if grass_material == null or pad_material == grass_material:
+		_fail("Fence and gate preview ground must remain independent from the selectable World floor materials.")
+		return false
+	return true
 
 
 func _check_world_ground_preview(preview_renderer: Control, expected_material_path: String) -> bool:
@@ -509,6 +533,7 @@ func _check_isolated_fence_preview(preview_renderer: Control, component_name: St
 		return false
 	if (
 		not bool(preview_renderer.get_meta("preview_fence_isolated", false))
+		or not bool(preview_renderer.get_meta("preview_fence_far_lod_hidden", false))
 		or str(preview_renderer.get_meta("preview_fence_side", "")) != "North"
 		or not is_equal_approx(float(preview_renderer.get_meta("preview_fence_segment_length", 0.0)), 7.64)
 		or str(preview_renderer.get_meta("preview_presentation_style", "")) != "gate_component"
@@ -524,12 +549,18 @@ func _check_isolated_fence_preview(preview_renderer: Control, component_name: St
 
 	var visible_geometry_count := 0
 	var glass_footing_visible := false
+	var near_board_batch_visible := false
 	for item in _get_descendants(model_root):
 		if not (item is MultiMeshInstance3D):
 			continue
 		var fence_batch := item as MultiMeshInstance3D
 		if not fence_batch.visible:
 			continue
+		if fence_batch.name.ends_with("BoardsFar"):
+			_fail("Fence preview must hide the distant LOD batch so it does not overlap the detailed near geometry.")
+			return false
+		if fence_batch.name == "NorthBoardsNear":
+			near_board_batch_visible = true
 		if fence_batch.name == "ConcretePavement":
 			if component_name != "Glass" or fence_batch.multimesh == null or fence_batch.multimesh.instance_count != 1:
 				_fail("Only the Glass fence preview may show one cropped concrete footing strip.")
@@ -539,6 +570,9 @@ func _check_isolated_fence_preview(preview_renderer: Control, component_name: St
 			_fail("Fence preview must contain only cropped batches from one side, not full-perimeter batches.")
 			return false
 		visible_geometry_count += 1
+	if component_name in ["Wood", "Metal"] and not near_board_batch_visible:
+		_fail("Wood and Metal fence previews must show their detailed near-LOD board batch.")
+		return false
 	if component_name == "Glass" and not glass_footing_visible:
 		_fail("The Glass fence preview must retain its own low concrete footing strip.")
 		return false
