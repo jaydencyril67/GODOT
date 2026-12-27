@@ -1049,10 +1049,14 @@ func _run_test() -> void:
 	if not is_instance_valid(squared_building) or not (squared_building.get_node("SquaredWalls") as Node3D).visible or (squared_building.get_node("CircularWallSegments") as Node3D).visible or squared_building.call("get_building_shape") != "SQUARED":
 		_fail("Squared approval must continue to show the original four-sided perimeter and hide the circular segments.")
 		return
-	var active_square_collision := squared_building.get_node("SquaredWalls/NorthWall/WallCollisionBody/WallCollisionShape") as CollisionShape3D
+	var north_square_collision := squared_building.get_node("SquaredWalls/NorthWall/WallCollisionBody/WallCollisionShape") as CollisionShape3D
+	var south_square_collision := squared_building.get_node("SquaredWalls/SouthWall/WallCollisionBody/WallCollisionShape") as CollisionShape3D
+	var east_square_collision := squared_building.get_node("SquaredWalls/EastWall/WallCollisionBody/WallCollisionShape") as CollisionShape3D
+	var west_square_collision := squared_building.get_node("SquaredWalls/WestWall/WallCollisionBody/WallCollisionShape") as CollisionShape3D
 	var disabled_circle_collision := squared_building.get_node("CircularWallSegments/CircularWallSegment00/WallCollisionBody/WallCollisionShape") as CollisionShape3D
-	if active_square_collision.disabled or not disabled_circle_collision.disabled:
-		_fail("Squared selection must reactivate only the original four wall collisions.")
+	var squared_exterior_details := squared_building.get_node("GeneratedExteriorDetails") as Node3D
+	if north_square_collision == null or not north_square_collision.disabled or south_square_collision == null or not south_square_collision.disabled or east_square_collision == null or east_square_collision.disabled or west_square_collision == null or west_square_collision.disabled or squared_exterior_details == null or squared_exterior_details.get_child_count() <= 0 or disabled_circle_collision == null or not disabled_circle_collision.disabled:
+		_fail("Squared selection must replace the window and entry-door walls with segmented collidable openings while retaining the other square walls and disabling circular collisions.")
 		return
 
 	var configured_building := {
