@@ -917,8 +917,8 @@ func _run_test() -> void:
 	var wall_geometry := wall_segment.get_node("WallGeometry") as MeshInstance3D
 	var wall_box := wall_geometry.mesh as BoxMesh
 	var wall_material := wall_box.material as StandardMaterial3D if wall_box != null else null
-	if wall_box == null or wall_box.size != Vector3(1.0, 3.2, 0.24) or wall_material == null or wall_material.albedo_texture != null:
-		_fail("Stage-one wall geometry must be a 3.2 m textureless solid wall segment.")
+	if wall_box == null or wall_box.size != Vector3(1.0, 3.6, 0.24) or wall_material == null or wall_material.albedo_texture != null:
+		_fail("Stage-one wall geometry must be a 3.6 m textureless solid wall segment.")
 		return
 	wall_segment.free()
 
