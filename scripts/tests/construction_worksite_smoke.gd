@@ -915,11 +915,35 @@ func _run_test() -> void:
 		_fail("The reusable wall scene must contain solid authored geometry and matching collision.")
 		return
 	var wall_geometry := wall_segment.get_node("WallGeometry") as MeshInstance3D
+	var wall_collision_shape := wall_segment.get_node("WallCollisionBody/WallCollisionShape") as CollisionShape3D
 	var wall_box := wall_geometry.mesh as BoxMesh
 	var wall_material := wall_box.material as StandardMaterial3D if wall_box != null else null
-	if wall_box == null or wall_box.size != Vector3(1.0, 3.6, 0.24) or wall_material == null or wall_material.albedo_texture != null:
-		_fail("Stage-one wall geometry must be a 3.6 m textureless solid wall segment.")
+	var wall_collision_box := wall_collision_shape.shape as BoxShape3D if wall_collision_shape != null else null
+	if wall_box == null or wall_box.size != Vector3(1.0, 3.6, 0.24) or wall_collision_box == null or wall_collision_box.size != Vector3(1.0, 3.6, 0.24):
+		_fail("Stage-one wall must retain its 3.6 m solid geometry and matching collision.")
 		return
+	if str(wall_segment.get_meta("geometry_role", "")) != "single_solid_textured_concrete_wall_segment" or not bool(wall_segment.get_meta("textures_applied", false)) or str(wall_segment.get_meta("material", "")) != "res://scenes/world/building_wall_concrete_material.tres":
+		_fail("Stage-one wall must identify its authored concrete material and textured geometry.")
+		return
+	if wall_material == null or wall_material.resource_path != "res://scenes/world/building_wall_concrete_material.tres":
+		_fail("Stage-one wall mesh must use the dedicated Wall Concrete material resource.")
+		return
+	var wall_texture_paths := [
+		"res://Textures/Wall Concrete/concrete_dec_27_basecolor.jpg",
+		"res://Textures/Wall Concrete/concrete_dec_27_normal.jpg",
+		"res://Textures/Wall Concrete/concrete_dec_27_roughness.jpg",
+		"res://Textures/Wall Concrete/concrete_dec_27_ao.jpg"
+	]
+	if wall_material.albedo_texture == null or wall_material.albedo_texture.resource_path != wall_texture_paths[0] or not wall_material.normal_enabled or wall_material.normal_texture == null or wall_material.normal_texture.resource_path != wall_texture_paths[1] or wall_material.roughness_texture == null or wall_material.roughness_texture.resource_path != wall_texture_paths[2] or not wall_material.ao_enabled or wall_material.ao_texture == null or wall_material.ao_texture.resource_path != wall_texture_paths[3]:
+		_fail("The wall material must use the uploaded Basecolor, Normal, Roughness and AO maps.")
+		return
+	if not wall_material.uv1_triplanar or not wall_material.uv1_world_triplanar or wall_material.uv1_scale != Vector3(0.5, 0.5, 0.5):
+		_fail("The wall concrete texture must use consistent world-space triplanar mapping without stretching across scaled wall lengths.")
+		return
+	for wall_texture_path in wall_texture_paths:
+		if not FileAccess.file_exists(wall_texture_path) or load(wall_texture_path) == null:
+			_fail("A required uploaded Wall Concrete PBR texture is missing or failed to import: " + wall_texture_path)
+			return
 	wall_segment.free()
 
 	var active_plot := world.call("get_current_world_plot") as Node3D
