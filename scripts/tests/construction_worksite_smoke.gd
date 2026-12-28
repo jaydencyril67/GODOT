@@ -1137,9 +1137,12 @@ func _run_test() -> void:
 	var west_window_wall_replaced := west_square_collision != null and west_square_collision.disabled
 	var circle_collision_disabled := disabled_circle_collision != null and disabled_circle_collision.disabled
 	var replacement_piece_count := squared_exterior_details.get_child_count() if squared_exterior_details != null else -1
-	var lateral_collision_state_valid := east_square_collision != null and west_square_collision != null and (east_collision_active or west_collision_active) and (east_window_wall_replaced or west_window_wall_replaced)
+	var squared_floor_partitions := squared_building.get_node_or_null("GeneratedFloors/FloorPlan_01/RoomPartitions") as Node3D
+	var squared_window_counts: Array = squared_floor_partitions.get_meta("room_window_openings_per_room", []) if squared_floor_partitions != null else []
+	var squared_portal_room_windowless := squared_floor_partitions != null and bool(squared_floor_partitions.get_meta("room_windows_complete", false)) and squared_window_counts.size() == 1 and int(squared_window_counts[0]) == 0 and int(squared_floor_partitions.get_meta("window_opening_count", -1)) == 0
+	var lateral_collision_state_valid := east_square_collision != null and west_square_collision != null and east_collision_active and west_collision_active and squared_portal_room_windowless
 	if not north_collision_disabled or not south_collision_disabled or not lateral_collision_state_valid or replacement_piece_count <= 0 or not circle_collision_disabled:
-		_fail("Squared walls must have centered entrance/exit cuts, a lateral window cut with at least one intact side-wall collider, generated replacement pieces and disabled circular collision.")
+		_fail("Squared No Corridor entrance/exit room must remain windowless with both lateral wall colliders intact, while centered portal cuts generate replacement pieces and circular collision stays disabled.")
 		return
 
 	var configured_building := {
