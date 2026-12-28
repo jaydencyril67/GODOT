@@ -77,7 +77,7 @@ static func build_plan(
 		region_capacities.append(_grid_capacity(right_region))
 	else:
 		regions.append(full_region)
-		region_capacities.append(_grid_capacity(full_region))
+		region_capacities.append(_grid_capacity(full_region, true))
 
 	var total_capacity := 0
 	for capacity in region_capacities:
@@ -93,7 +93,7 @@ static func build_plan(
 	var grid_rows: Array[int] = []
 
 	if normalized_layout == "NO CORRIDOR":
-		var cells := _make_grid_cells(full_region, selected_count)
+		var cells := _make_grid_cells(full_region, selected_count, true)
 		for cell in cells:
 			rooms.append(cell)
 		var dimensions := _grid_dimensions(full_region, selected_count)
@@ -174,16 +174,18 @@ static func _empty_plan(layout_type: String, interior_size: Vector2, building_sh
 	}
 
 
-static func _grid_capacity(region: Rect2) -> int:
-	var dimensions := _grid_dimensions(region, -1)
+static func _grid_capacity(region: Rect2, preserve_centre_column: bool = false) -> int:
+	var dimensions := _grid_dimensions(region, -1, preserve_centre_column)
 	return dimensions.x * dimensions.y
 
 
-static func _grid_dimensions(region: Rect2, requested_count: int) -> Vector2i:
+static func _grid_dimensions(region: Rect2, requested_count: int, preserve_centre_column: bool = false) -> Vector2i:
 	if region.size.x < MINIMUM_ROOM_SIZE.x or region.size.y < MINIMUM_ROOM_SIZE.y:
 		return Vector2i.ZERO
 	var maximum_columns := maxi(0, int(floor((region.size.x + PARTITION_THICKNESS) / (MINIMUM_ROOM_SIZE.x + PARTITION_THICKNESS))))
 	var maximum_rows := maxi(0, int(floor((region.size.y + PARTITION_THICKNESS) / (MINIMUM_ROOM_SIZE.y + PARTITION_THICKNESS))))
+	if preserve_centre_column and maximum_columns > 1 and maximum_columns % 2 == 0:
+		maximum_columns -= 1
 	if maximum_columns <= 0 or maximum_rows <= 0:
 		return Vector2i.ZERO
 	if requested_count < 0:
@@ -194,6 +196,8 @@ static func _grid_dimensions(region: Rect2, requested_count: int) -> Vector2i:
 	var best_dimensions := Vector2i.ZERO
 	var best_score := INF
 	for candidate_columns in range(1, maximum_columns + 1):
+		if preserve_centre_column and candidate_columns % 2 == 0:
+			continue
 		var candidate_rows := int(ceil(float(requested_count) / float(candidate_columns)))
 		if candidate_rows <= 0 or candidate_rows > maximum_rows:
 			continue
@@ -210,11 +214,11 @@ static func _grid_dimensions(region: Rect2, requested_count: int) -> Vector2i:
 	return best_dimensions
 
 
-static func _make_grid_cells(region: Rect2, requested_count: int) -> Array[Rect2]:
+static func _make_grid_cells(region: Rect2, requested_count: int, preserve_centre_column: bool = false) -> Array[Rect2]:
 	var cells: Array[Rect2] = []
 	if requested_count <= 0:
 		return cells
-	var dimensions := _grid_dimensions(region, requested_count)
+	var dimensions := _grid_dimensions(region, requested_count, preserve_centre_column)
 	var columns := dimensions.x
 	var rows := dimensions.y
 	if columns <= 0 or rows <= 0:
@@ -227,10 +231,15 @@ static func _make_grid_cells(region: Rect2, requested_count: int) -> Array[Rect2
 		if first_room_index >= requested_count:
 			break
 		var rooms_in_row := mini(columns, requested_count - first_room_index)
-		var row_offset := float(columns - rooms_in_row) * 0.5 * (cell_width + PARTITION_THICKNESS)
+		var first_column := int(floor(float(columns - rooms_in_row) * 0.5))
+		if preserve_centre_column and columns % 2 == 1:
+			var centre_column := int(columns / 2)
+			var minimum_start := maxi(0, centre_column - rooms_in_row + 1)
+			var maximum_start := mini(centre_column, columns - rooms_in_row)
+			first_column = clampi(first_column, minimum_start, maximum_start)
 		for column in range(rooms_in_row):
 			var origin := region.position + Vector2(
-				row_offset + float(column) * (cell_width + PARTITION_THICKNESS),
+				float(first_column + column) * (cell_width + PARTITION_THICKNESS),
 				float(row) * (cell_depth + PARTITION_THICKNESS)
 			)
 			cells.append(Rect2(origin, Vector2(cell_width, cell_depth)))
