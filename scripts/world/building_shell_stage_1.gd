@@ -133,6 +133,10 @@ func _clear_generated_geometry() -> void:
 	_generated_exterior_details.set_meta("door_opening_wall_spans_metres", [])
 	_generated_exterior_details.set_meta("window_opening_center_offsets_metres", [])
 	_generated_exterior_details.set_meta("window_opening_wall_spans_metres", [])
+	_generated_exterior_details.set_meta("door_opening_center_offsets_metres", [])
+	_generated_exterior_details.set_meta("door_opening_wall_spans_metres", [])
+	_generated_exterior_details.set_meta("window_opening_center_offsets_metres", [])
+	_generated_exterior_details.set_meta("window_opening_wall_spans_metres", [])
 	for wall in _squared_walls.get_children():
 		wall.visible = true
 		wall.set_meta("opening_replacement_piece_count", 0)
@@ -819,6 +823,8 @@ func _exterior_window_openings(
 			continue
 		openings.append({
 			"offset": offset,
+			"reference_offset": edge_length * 0.5,
+			"reference_span": edge_length,
 			"width": opening_size,
 			"bottom": WINDOW_SILL_HEIGHT_METRES,
 			"height": opening_size
@@ -837,6 +843,7 @@ func _build_squared_exterior_storey(
 	var interior_width := width_metres - WALL_THICKNESS_METRES * 2.0
 	var interior_depth := depth_metres - WALL_THICKNESS_METRES * 2.0
 	var side_names: Array[String] = ["NORTH", "SOUTH", "EAST", "WEST"]
+	var portal_count := 0
 	for side in side_names:
 		var wall_node_name := str(side).capitalize() + "Wall"
 		var source_wall := source_walls.get_node_or_null(wall_node_name) as Node3D
@@ -862,6 +869,7 @@ func _build_squared_exterior_storey(
 				var x := -(width_metres * 0.5 - WALL_THICKNESS_METRES * 0.5)
 				start_point = Vector2(x, -depth_metres * 0.5 + WALL_THICKNESS_METRES)
 				end_point = Vector2(x, depth_metres * 0.5 - WALL_THICKNESS_METRES)
+
 		var window_openings := _exterior_window_openings(
 			room_plan.get("rooms", []),
 			interior_width,
@@ -870,12 +878,14 @@ func _build_squared_exterior_storey(
 			depth_metres,
 			str(side)
 		)
-		var needs_entry_door: bool = include_entry_door and side == "SOUTH"
-		if window_openings.is_empty() and not needs_entry_door:
+		var needs_portal := include_entry_door and (side == "SOUTH" or side == "NORTH")
+		if needs_portal:
+			portal_count += 1
+		if window_openings.is_empty() and not needs_portal:
 			continue
 
 		var openings := window_openings.duplicate()
-		if needs_entry_door:
+		if needs_portal:
 			openings.append({
 				"offset": start_point.distance_to(end_point) * 0.5,
 				"width": DOOR_WIDTH_METRES,
@@ -887,7 +897,7 @@ func _build_squared_exterior_storey(
 		var replacement_piece_count := _generated_exterior_details.get_child_count() - replacement_start_count
 		source_wall.set_meta("opening_replacement_piece_count", replacement_piece_count)
 		if replacement_piece_count <= 0:
-			# Leave the authored wall intact when an opening replacement fails.
+			# Keep the original continuous wall when a full replacement fails.
 			source_wall.visible = true
 			var source_collision := source_wall.get_node_or_null("WallCollisionBody/WallCollisionShape") as CollisionShape3D
 			if source_collision != null:
@@ -898,6 +908,10 @@ func _build_squared_exterior_storey(
 		var source_collision := source_wall.get_node_or_null("WallCollisionBody/WallCollisionShape") as CollisionShape3D
 		if source_collision != null:
 			source_collision.set_deferred("disabled", true)
+	if include_entry_door:
+		source_walls.set_meta("entrance_exit_openings_count", portal_count)
+
+
 func _build_circular_exterior_windows(
 	source_walls: Node3D,
 	width_metres: float,
@@ -1087,6 +1101,8 @@ func _add_wall_with_openings(
 	for opening in openings:
 		var opening_width := minf(float(opening.get("width", 0.0)), total_length)
 		var opening_centre := clampf(float(opening.get("offset", total_length * 0.5)), 0.0, total_length)
+		var reference_centre := float(opening.get("reference_offset", opening_centre))
+		var reference_span := float(opening.get("reference_span", total_length))
 		var opening_start := clampf(opening_centre - opening_width * 0.5, 0.0, total_length)
 		var opening_end := clampf(opening_centre + opening_width * 0.5, 0.0, total_length)
 		var opening_bottom := clampf(float(opening.get("bottom", 0.0)), 0.0, WALL_HEIGHT_METRES)
@@ -1104,12 +1120,12 @@ func _add_wall_with_openings(
 		if opening_bottom >= WINDOW_SILL_HEIGHT_METRES - 0.001:
 			valid_window_count += 1
 			window_dimensions.append(Vector2(actual_opening_width, actual_opening_height))
-			window_centres.append(opening_centre)
-			window_spans.append(total_length)
+			window_centres.append(reference_centre)
+			window_spans.append(reference_span)
 		else:
 			door_widths.append(actual_opening_width)
-			door_centres.append(opening_centre)
-			door_spans.append(total_length)
+			door_centres.append(reference_centre)
+			door_spans.append(reference_span)
 		breakpoints.append(opening_start)
 		breakpoints.append(opening_end)
 	if valid_window_count > 0:
