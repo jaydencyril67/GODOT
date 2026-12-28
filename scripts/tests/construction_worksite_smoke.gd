@@ -1365,7 +1365,7 @@ func _run_room_window_geometry_test() -> bool:
 		return false
 	var generated_windows := shell.get_node_or_null("GeneratedWindows") as Node3D
 	if generated_windows == null or generated_windows.get_child_count() != generated_window_count or generated_windows.get_child_count() <= 0 or not _sliding_window_interaction_contract_is_valid(generated_windows.get_child(0) as Node3D):
-		_fail("BUILDING_ROOM_WINDOWS_SMOKE_TEST: Exterior openings must receive authored two-panel glass assemblies with nearest-side sliding and two-sided Open/Close interaction.")
+		_fail("BUILDING_ROOM_WINDOWS_SMOKE_TEST: Exterior openings must use the Metal and Glass PBR texture sets and retain authored two-panel nearest-side sliding with two-sided Open/Close interaction.")
 		shell.queue_free()
 		return false
 
@@ -1656,6 +1656,70 @@ func _sliding_window_interaction_contract_is_valid(window: Node3D) -> bool:
 	for method_name in ["configure_dimensions", "get_interaction_action", "toggle_window", "is_window_open", "get_active_sliding_panel_side"]:
 		if not window.has_method(method_name):
 			return false
+
+	# All authored aluminium members must use the shared Metal PBR material,
+	# and both sliding panes must use the shared Glass PBR material.
+	const FRAME_MATERIAL_PATH := "res://scenes/world/world_metal_fence_material.tres"
+	const GLASS_MATERIAL_PATH := "res://scenes/world/world_glass_fence_material.tres"
+	const FRAME_TEXTURE_PATHS := [
+		"res://Textures/Metal/1Albedo.jpg",
+		"res://Textures/Metal/1Metalic.jpg",
+		"res://Textures/Metal/1Normal.jpg",
+		"res://Textures/Metal/1Ao.jpg"
+	]
+	const GLASS_TEXTURE_PATHS := [
+		"res://Textures/Glass/1Albedo.jpg",
+		"res://Textures/Glass/1Normal.jpg",
+		"res://Textures/Glass/1Roughness.jpg",
+		"res://Textures/Glass/1Ao.jpg"
+	]
+	var frame_resource := load(FRAME_MATERIAL_PATH) as StandardMaterial3D
+	var glass_resource := load(GLASS_MATERIAL_PATH) as StandardMaterial3D
+	if frame_resource == null or glass_resource == null:
+		return false
+	var frame_textures := [
+		frame_resource.albedo_texture,
+		frame_resource.metallic_texture,
+		frame_resource.normal_texture,
+		frame_resource.ao_texture
+	]
+	var glass_textures := [
+		glass_resource.albedo_texture,
+		glass_resource.normal_texture,
+		glass_resource.roughness_texture,
+		glass_resource.ao_texture
+	]
+	for texture_index in range(FRAME_TEXTURE_PATHS.size()):
+		var frame_texture := frame_textures[texture_index] as Texture2D
+		if frame_texture == null or frame_texture.resource_path != FRAME_TEXTURE_PATHS[texture_index]:
+			return false
+	for texture_index in range(GLASS_TEXTURE_PATHS.size()):
+		var glass_texture := glass_textures[texture_index] as Texture2D
+		if glass_texture == null or glass_texture.resource_path != GLASS_TEXTURE_PATHS[texture_index]:
+			return false
+
+	var frame_mesh_paths := [
+		"OuterTopRail", "OuterBottomRail", "OuterLeftJamb", "OuterRightJamb", "WindowSill",
+		"LeftPanel/PanelTopRail", "LeftPanel/PanelBottomRail", "LeftPanel/PanelLeftStile",
+		"LeftPanel/PanelRightStile", "LeftPanel/OuterPullHandle", "LeftPanel/InnerPullHandle",
+		"RightPanel/PanelTopRail", "RightPanel/PanelBottomRail", "RightPanel/PanelLeftStile",
+		"RightPanel/PanelRightStile", "RightPanel/OuterPullHandle", "RightPanel/InnerPullHandle"
+	]
+	for mesh_path in frame_mesh_paths:
+		var frame_mesh_instance := window.get_node_or_null(mesh_path) as MeshInstance3D
+		if frame_mesh_instance == null or frame_mesh_instance.get_active_material(0) == null:
+			return false
+		if frame_mesh_instance.get_active_material(0).resource_path != FRAME_MATERIAL_PATH:
+			return false
+	for glass_path in ["LeftPanel/Glass", "RightPanel/Glass"]:
+		var glass_mesh_instance := window.get_node_or_null(glass_path) as MeshInstance3D
+		if glass_mesh_instance == null or glass_mesh_instance.get_active_material(0) == null:
+			return false
+		if glass_mesh_instance.get_active_material(0).resource_path != GLASS_MATERIAL_PATH:
+			return false
+
+	if str(window.get_meta("frame_material", "")) != FRAME_MATERIAL_PATH or str(window.get_meta("glass_material", "")) != GLASS_MATERIAL_PATH:
+		return false
 	var left_panel := window.get_node_or_null("LeftPanel") as AnimatableBody3D
 	var right_panel := window.get_node_or_null("RightPanel") as AnimatableBody3D
 	var outside_target := window.get_node_or_null("OutsideInteractionTarget") as Area3D
@@ -1700,7 +1764,6 @@ func _sliding_window_interaction_contract_is_valid(window: Node3D) -> bool:
 	if not bool(window.call("toggle_window", right_player_position, false)):
 		return false
 	return not bool(window.call("is_window_open")) and is_equal_approx(right_panel.position.x, right_home_x)
-
 
 func _run_internal_room_window_exclusion_test(shell: Node3D) -> bool:
 	var square_plan: Dictionary = ROOM_LAYOUT_CALCULATOR.build_plan(
