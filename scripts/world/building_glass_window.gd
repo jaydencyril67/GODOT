@@ -153,6 +153,10 @@ func _animate_panel_to_x(panel: AnimatableBody3D, target_x: float, animate: bool
 		var immediate_position := panel.position
 		immediate_position.x = target_x
 		panel.position = immediate_position
+		# AnimatableBody3D syncs its physics transform on the physics tick.
+		# Force the scene transform update as well so an immediate open/close
+		# (including a freshly generated window) is not left at its cached pose.
+		panel.force_update_transform()
 		return
 
 	_window_tween = create_tween()
