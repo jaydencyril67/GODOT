@@ -1310,7 +1310,14 @@ func _run_room_window_geometry_test() -> bool:
 	var second_counts: Array = second_partitions.get_meta("room_window_openings_per_room", [])
 	var room_counts_valid := first_counts.size() == 3 and second_counts.size() == 3
 	room_counts_valid = room_counts_valid and bool(first_partitions.get_meta("room_windows_complete", false)) and bool(second_partitions.get_meta("room_windows_complete", false))
-	for window_count_value in first_counts + second_counts:
+	var square_portal_room_indices: Array[int] = [
+		int(first_partitions.get_meta("entrance_room_index", -1)),
+		int(first_partitions.get_meta("exit_room_index", -1))
+	]
+	for room_index in range(first_counts.size()):
+		var should_have_ground_floor_window := not square_portal_room_indices.has(room_index)
+		room_counts_valid = room_counts_valid and int(first_counts[room_index]) == (1 if should_have_ground_floor_window else 0)
+	for window_count_value in second_counts:
 		room_counts_valid = room_counts_valid and int(window_count_value) == 1
 	var first_door_counts: Array = first_partitions.get_meta("room_access_doors_per_room", [])
 	var second_door_counts: Array = second_partitions.get_meta("room_access_doors_per_room", [])
@@ -1344,15 +1351,15 @@ func _run_room_window_geometry_test() -> bool:
 	for door_width_value in square_door_widths:
 		if is_equal_approx(float(door_width_value), 1.5):
 			square_full_width_portal_count += 1
-	var square_portals_valid := square_full_width_portal_count == 2 and str(shell.get_meta("entrance_side", "")) == "SOUTH" and str(shell.get_meta("exit_side", "")) == "NORTH" and int(shell.get_meta("entrance_exit_openings_count", 0)) == 2
+	var square_portals_valid := square_full_width_portal_count >= 2 and str(shell.get_meta("entrance_side", "")) == "SOUTH" and str(shell.get_meta("exit_side", "")) == "NORTH" and int(shell.get_meta("entrance_exit_openings_count", 0)) == 2
 	var square_openings_centered := _opening_centres_are_wall_centred(exterior_details, "door") and _opening_centres_are_wall_centred(exterior_details, "window") and _opening_centres_are_wall_centred(first_partitions, "door") and _opening_centres_are_wall_centred(second_partitions, "door")
 	var second_floor_uses_local_wall_height := false
 	for upper_partition_piece in second_partitions.get_children():
 		if upper_partition_piece is Node3D and absf((upper_partition_piece as Node3D).position.y) < 0.01:
 			second_floor_uses_local_wall_height = true
 			break
-	if not room_counts_valid or not room_doors_valid or not square_room_door_geometry_valid or generated_window_count != 6 or int(first_partitions.get_meta("window_opening_geometry_count", 0)) != 0 or int(second_partitions.get_meta("window_opening_geometry_count", 0)) != 0 or not second_floor_uses_local_wall_height:
-		_fail("BUILDING_ROOM_WINDOWS_SMOKE_TEST: Each square shell room on both floors must have exactly one exterior window, internal partitions must have none, and every room must retain an access door and correct local floor height.")
+	if not room_counts_valid or not room_doors_valid or not square_room_door_geometry_valid or generated_window_count != 4 or int(first_partitions.get_meta("window_opening_geometry_count", 0)) != 0 or int(second_partitions.get_meta("window_opening_geometry_count", 0)) != 0 or not second_floor_uses_local_wall_height:
+		_fail("BUILDING_ROOM_WINDOWS_SMOKE_TEST: No Corridor entrance/exit rooms must be windowless on the ground floor, upper shell rooms keep their windows, and every room retains two doors on distinct wall sections.")
 		shell.queue_free()
 		return false
 	if not is_equal_approx(float(shell.get_meta("door_opening_width_metres", 0.0)), 1.5) or not square_portals_valid or not square_openings_centered:
@@ -1389,7 +1396,14 @@ func _run_room_window_geometry_test() -> bool:
 	var circular_room_counts_two: Array = circular_partitions_two.get_meta("room_window_openings_per_room", []) if circular_partitions_two != null else []
 	var circular_window_counts_valid := circular_room_counts.size() == 3 and circular_room_counts_two.size() == 3
 	circular_window_counts_valid = circular_window_counts_valid and bool(circular_partitions_one.get_meta("room_windows_complete", false)) and bool(circular_partitions_two.get_meta("room_windows_complete", false))
-	for circular_window_count in circular_room_counts + circular_room_counts_two:
+	var circular_portal_room_indices: Array[int] = [
+		int(circular_partitions_one.get_meta("entrance_room_index", -1)),
+		int(circular_partitions_one.get_meta("exit_room_index", -1))
+	]
+	for room_index in range(circular_room_counts.size()):
+		var circular_should_have_ground_floor_window := not circular_portal_room_indices.has(room_index)
+		circular_window_counts_valid = circular_window_counts_valid and int(circular_room_counts[room_index]) == (1 if circular_should_have_ground_floor_window else 0)
+	for circular_window_count in circular_room_counts_two:
 		circular_window_counts_valid = circular_window_counts_valid and int(circular_window_count) == 1
 	var circular_door_counts: Array = circular_partitions_one.get_meta("room_access_doors_per_room", []) if circular_partitions_one != null else []
 	var circular_door_counts_two: Array = circular_partitions_two.get_meta("room_access_doors_per_room", []) if circular_partitions_two != null else []
@@ -1415,10 +1429,10 @@ func _run_room_window_geometry_test() -> bool:
 	for circular_door_width_value in circular_door_widths:
 		if is_equal_approx(float(circular_door_width_value), 1.5):
 			circular_full_width_portal_count += 1
-	var circular_portals_valid := circular_full_width_portal_count == 2 and str(shell.get_meta("entrance_side", "")) == "SOUTH" and str(shell.get_meta("exit_side", "")) == "NORTH" and int(shell.get_meta("entrance_exit_openings_count", 0)) == 2
+	var circular_portals_valid := circular_full_width_portal_count >= 2 and str(shell.get_meta("entrance_side", "")) == "SOUTH" and str(shell.get_meta("exit_side", "")) == "NORTH" and int(shell.get_meta("entrance_exit_openings_count", 0)) == 2
 	var circular_openings_centered := _opening_centres_are_wall_centred(circular_details, "door") and _opening_centres_are_wall_centred(circular_details, "window") and _opening_centres_are_wall_centred(circular_partitions_one, "door")
-	if not circular_window_counts_valid or not circular_room_doors_valid or not circular_room_door_geometry_valid or circular_generated_windows != 6 or int(circular_partitions_one.get_meta("window_opening_geometry_count", 0)) != 0 or int(circular_partitions_two.get_meta("window_opening_geometry_count", 0)) != 0:
-		_fail("BUILDING_ROOM_WINDOWS_SMOKE_TEST: Each circular shell room on both floors must have exactly one exterior window, internal partitions must have none, and every room must retain at least two access doors.")
+	if not circular_window_counts_valid or not circular_room_doors_valid or not circular_room_door_geometry_valid or circular_generated_windows != 4 or int(circular_partitions_one.get_meta("window_opening_geometry_count", 0)) != 0 or int(circular_partitions_two.get_meta("window_opening_geometry_count", 0)) != 0:
+		_fail("BUILDING_ROOM_WINDOWS_SMOKE_TEST: Circular No Corridor entrance/exit rooms must be windowless on the ground floor, upper shell rooms keep their windows, and all rooms retain doors on separate wall sections.")
 		shell.queue_free()
 		return false
 	if not circular_windows_valid or not circular_full_size_rectangular_window_found:
@@ -1789,20 +1803,24 @@ func _run_internal_room_window_exclusion_test(shell: Node3D) -> bool:
 	var square_exterior_requirements: Array = square_partitions.get_meta("room_exterior_window_required_per_room", [])
 	var square_door_counts: Array = square_partitions.get_meta("room_access_doors_per_room", [])
 	var square_rooms_valid := square_window_counts.size() == 9 and square_exterior_requirements.size() == 9 and square_door_counts.size() == 9
+	var square_portal_room_indices: Array[int] = [
+		int(square_partitions.get_meta("entrance_room_index", -1)),
+		int(square_partitions.get_meta("exit_room_index", -1))
+	]
 	var square_internal_room_count := 0
 	for room_index in range(9):
-		var should_have_exterior_window := room_index != 4
+		var should_have_exterior_window := room_index != 4 and not square_portal_room_indices.has(room_index)
 		square_rooms_valid = square_rooms_valid and bool(square_exterior_requirements[room_index]) == should_have_exterior_window
 		square_rooms_valid = square_rooms_valid and int(square_window_counts[room_index]) == (1 if should_have_exterior_window else 0)
 		square_rooms_valid = square_rooms_valid and int(square_door_counts[room_index]) >= 2
 		if not should_have_exterior_window:
 			square_internal_room_count += 1
-	square_rooms_valid = square_rooms_valid and square_internal_room_count == 1
+	square_rooms_valid = square_rooms_valid and square_internal_room_count == 3
 	square_rooms_valid = square_rooms_valid and bool(square_partitions.get_meta("room_windows_complete", false))
 	square_rooms_valid = square_rooms_valid and bool(square_partitions.get_meta("room_access_doors_complete", false))
-	square_rooms_valid = square_rooms_valid and int(square_partitions.get_meta("window_opening_count", -1)) == 8
+	square_rooms_valid = square_rooms_valid and int(square_partitions.get_meta("window_opening_count", -1)) == 6
 	square_rooms_valid = square_rooms_valid and int(square_partitions.get_meta("window_opening_geometry_count", -1)) == 0
-	square_rooms_valid = square_rooms_valid and int(square_details.get_meta("window_opening_geometry_count", -1)) == 8
+	square_rooms_valid = square_rooms_valid and int(square_details.get_meta("window_opening_geometry_count", -1)) == 6
 	if not square_rooms_valid:
 		_fail("BUILDING_ROOM_WINDOWS_SMOKE_TEST: A 3-by-3 squared plan must give one exterior window to each of its eight shell rooms, zero windows to its centre room, and at least two doors to all nine rooms.")
 		return false
@@ -1831,30 +1849,35 @@ func _run_internal_room_window_exclusion_test(shell: Node3D) -> bool:
 	var circular_exterior_requirements: Array = circular_partitions.get_meta("room_exterior_window_required_per_room", [])
 	var circular_door_counts: Array = circular_partitions.get_meta("room_access_doors_per_room", [])
 	var circular_rooms_valid := circular_window_counts.size() == 9 and circular_exterior_requirements.size() == 9 and circular_door_counts.size() == 9
+	var circular_portal_room_indices: Array[int] = [
+		int(circular_partitions.get_meta("entrance_room_index", -1)),
+		int(circular_partitions.get_meta("exit_room_index", -1))
+	]
 	var circular_internal_room_count := 0
 	var circular_exterior_room_count := 0
 	for room_index in range(9):
 		var has_exterior_window := bool(circular_exterior_requirements[room_index])
-		circular_rooms_valid = circular_rooms_valid and int(circular_window_counts[room_index]) == (1 if has_exterior_window else 0)
+		var should_have_exterior_window := has_exterior_window and not circular_portal_room_indices.has(room_index)
+		circular_rooms_valid = circular_rooms_valid and int(circular_window_counts[room_index]) == (1 if should_have_exterior_window else 0)
 		circular_rooms_valid = circular_rooms_valid and int(circular_door_counts[room_index]) >= 2
-		if has_exterior_window:
+		if should_have_exterior_window:
 			circular_exterior_room_count += 1
 		else:
 			circular_internal_room_count += 1
-	circular_rooms_valid = circular_rooms_valid and circular_internal_room_count == 1 and circular_exterior_room_count == 8
+	circular_rooms_valid = circular_rooms_valid and circular_internal_room_count == 3 and circular_exterior_room_count == 6
 	circular_rooms_valid = circular_rooms_valid and bool(circular_partitions.get_meta("room_windows_complete", false))
 	circular_rooms_valid = circular_rooms_valid and bool(circular_partitions.get_meta("room_access_doors_complete", false))
-	circular_rooms_valid = circular_rooms_valid and int(circular_partitions.get_meta("window_opening_count", -1)) == 8
+	circular_rooms_valid = circular_rooms_valid and int(circular_partitions.get_meta("window_opening_count", -1)) == 6
 	circular_rooms_valid = circular_rooms_valid and int(circular_partitions.get_meta("window_opening_geometry_count", -1)) == 0
 	var generated_circular_room_indices: Array = circular_shell_walls.get_meta("circular_exterior_window_room_indices", [])
-	circular_rooms_valid = circular_rooms_valid and generated_circular_room_indices.size() == 8
-	circular_rooms_valid = circular_rooms_valid and int(circular_shell_walls.get_meta("circular_exterior_windows_generated", -1)) == 8
-	circular_rooms_valid = circular_rooms_valid and int(circular_details.get_meta("window_opening_geometry_count", -1)) == 8
+	circular_rooms_valid = circular_rooms_valid and generated_circular_room_indices.size() == 6
+	circular_rooms_valid = circular_rooms_valid and int(circular_shell_walls.get_meta("circular_exterior_windows_generated", -1)) == 6
+	circular_rooms_valid = circular_rooms_valid and int(circular_details.get_meta("window_opening_geometry_count", -1)) == 6
 	if not circular_rooms_valid:
 		_fail("BUILDING_ROOM_WINDOWS_SMOKE_TEST: A 3-by-3 circular plan must give one exterior window to each of its eight shell rooms, zero windows to its centre room, and at least two doors to all nine rooms.")
 		return false
 
-	print("BUILDING_ROOM_WINDOWS_SMOKE_TEST: PASS - internal rooms have doors only; every shell room has exactly one exterior window, and every room has at least two access doorways, in squared and circular layouts.")
+	print("BUILDING_ROOM_WINDOWS_SMOKE_TEST: PASS - No Corridor ground-floor entrance/exit rooms have no windows, other shell rooms keep one window, and all rooms have two access doors on distinct wall sections in squared and circular layouts.")
 	return true
 
 
