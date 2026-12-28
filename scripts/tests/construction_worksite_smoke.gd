@@ -1110,8 +1110,14 @@ func _run_test() -> void:
 	var west_square_collision := squared_building.get_node("SquaredWalls/WestWall/WallCollisionBody/WallCollisionShape") as CollisionShape3D
 	var disabled_circle_collision := squared_building.get_node("CircularWallSegments/CircularWallSegment00/WallCollisionBody/WallCollisionShape") as CollisionShape3D
 	var squared_exterior_details := squared_building.get_node("GeneratedExteriorDetails") as Node3D
-	if north_square_collision == null or not north_square_collision.disabled or south_square_collision == null or not south_square_collision.disabled or east_square_collision == null or east_square_collision.disabled or west_square_collision == null or west_square_collision.disabled or squared_exterior_details == null or squared_exterior_details.get_child_count() <= 0 or disabled_circle_collision == null or not disabled_circle_collision.disabled:
-		_fail("Squared selection must replace the window and entry-door walls with segmented collidable openings while retaining the other square walls and disabling circular collisions.")
+	var north_collision_disabled := north_square_collision != null and north_square_collision.disabled
+	var south_collision_disabled := south_square_collision != null and south_square_collision.disabled
+	var east_collision_active := east_square_collision != null and not east_square_collision.disabled
+	var west_collision_active := west_square_collision != null and not west_square_collision.disabled
+	var circle_collision_disabled := disabled_circle_collision != null and disabled_circle_collision.disabled
+	var replacement_piece_count := squared_exterior_details.get_child_count() if squared_exterior_details != null else -1
+	if not north_collision_disabled or not south_collision_disabled or not east_collision_active or not west_collision_active or replacement_piece_count <= 0 or not circle_collision_disabled:
+		_fail("Squared wall replacement state mismatch: north_disabled=%s south_disabled=%s east_active=%s west_active=%s exterior_pieces=%d circle_disabled=%s." % [north_collision_disabled, south_collision_disabled, east_collision_active, west_collision_active, replacement_piece_count, circle_collision_disabled])
 		return
 
 	var configured_building := {
