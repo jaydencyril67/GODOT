@@ -691,120 +691,72 @@ func _show_menu() -> void:
 	landing_menu_buttons.clear()
 	_clear_world()
 
-	# The curtains, camera, buildings and atmospheric motion are all real 3D.
-	var landing_scene := _load_feature_scene(LANDING_CAMPUS_SCENE_PATH, "Landing Campus")
-	if landing_scene == null:
-		return
-	landing_world = landing_scene.instantiate() as Node3D
-	if not is_instance_valid(landing_world):
-		push_error("[DigitalWorld] Landing Campus scene could not be instantiated.")
-		return
-	landing_world.name = "Landing_Corporate_World"
-	add_child(landing_world)
-
+	# Simple image-led landing page: use the same authored splash artwork as
+	# the full-screen background and keep the menu as the only foreground UI.
 	var root := _new_screen()
+	var background := TextureRect.new()
+	background.name = "Landing_Splash_Background"
+	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	background.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	background.stretch_mode = TextureRect.STRETCH_SCALE
+	background.texture = load("res://assets/splash/Splash.jpg") as Texture2D
+	background.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(background)
+	if background.texture == null:
+		push_error("[DigitalWorld] Landing background could not load res://assets/splash/Splash.jpg.")
+		return
+
 	var veil := ColorRect.new()
-	veil.name = "Landing_Obsidian_Veil"
+	veil.name = "Landing_Slight_Dark_Overlay"
 	veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	veil.color = Color(0.006, 0.008, 0.012, 0.22)
+	veil.color = Color(0.0, 0.0, 0.0, 0.34)
 	veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(veil)
 
-	var layout := HBoxContainer.new()
-	layout.name = "Landing_Layout"
-	layout.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	layout.add_theme_constant_override("separation", 0)
-	layout.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.add_child(layout)
-
 	var viewport_size := get_viewport().get_visible_rect().size
 	var compact := viewport_size.x < 900.0 or viewport_size.y < 520.0
-	var showcase := Control.new()
-	showcase.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	showcase.size_flags_stretch_ratio = 1.25
-	showcase.mouse_filter = Control.MOUSE_FILTER_PASS
-	layout.add_child(showcase)
-
-	var welcome := VBoxContainer.new()
-	welcome.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT)
-	welcome.position = Vector2(34.0 if compact else 58.0, 26.0 if compact else 30.0)
-	welcome.custom_minimum_size = Vector2(300.0 if compact else 430.0, 160.0)
-	welcome.add_theme_constant_override("separation", 10)
-	welcome.mouse_filter = Control.MOUSE_FILTER_PASS
-	showcase.add_child(welcome)
-
-	var eyebrow := _label("DIGITAL WORLD MOBILES", 9 if compact else 11, Color("#D2A15C"))
-	eyebrow.name = "Landing_Eyebrow"
-	welcome.add_child(eyebrow)
-
-	# The headline is split into two independently revealed lines.
-	var title_line_one := _label("BUILD YOUR", 25 if compact else 37, Color("#f4f6fa"))
-	title_line_one.name = "Landing_Hero_Line_One"
-	title_line_one.autowrap_mode = TextServer.AUTOWRAP_OFF
-	_apply_menu_3d_label(title_line_one, 1)
-	welcome.add_child(title_line_one)
-	var title_line_two := _label("TECHNOLOGY EMPIRE.", 25 if compact else 37, Color("#f4f6fa"))
-	title_line_two.name = "Landing_Hero_Line_Two"
-	title_line_two.autowrap_mode = TextServer.AUTOWRAP_OFF
-	_apply_menu_3d_label(title_line_two, 1)
-	welcome.add_child(title_line_two)
-
-	var caption_line_one := _label("Design the devices. Build your company.", 12 if compact else 15, Color("#D6D0C5"))
-	caption_line_one.name = "Landing_Caption_Line_One"
-	welcome.add_child(caption_line_one)
-	var caption_line_two := _label("Lead the next generation of mobile technology.", 12 if compact else 15, Color("#D6D0C5"))
-	caption_line_two.name = "Landing_Caption_Line_Two"
-	welcome.add_child(caption_line_two)
-
-	# Direct access to Battery Worksite; no account is required.
-	var battery_worksite_button := _add_action_button(welcome, "BATTERY WORKSITE", false, _open_battery_creation_worksite)
-	battery_worksite_button.set_meta("requires_account", false)
-
-	var command_area := CenterContainer.new()
-	command_area.name = "Landing_Command_Area"
-	# The menu card is static UI, not part of the landing cinematic.
-	command_area.modulate.a = 1.0
-	command_area.size_flags_horizontal = Control.SIZE_SHRINK_END
-	command_area.custom_minimum_size.x = 292.0 if compact else 370.0
-	command_area.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	layout.add_child(command_area)
+	var center := CenterContainer.new()
+	center.name = "Landing_Menu_Center"
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(center)
 
 	var command_panel := PanelContainer.new()
 	command_panel.name = "Landing_Glass_Command_Panel"
 	command_panel.custom_minimum_size = Vector2(270.0 if compact else 330.0, 0.0)
 	command_panel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var panel_style := StyleBoxFlat.new()
-	panel_style.bg_color = Color(0.035, 0.038, 0.040, 0.94)
+	panel_style.bg_color = Color(0.025, 0.028, 0.032, 0.88)
 	panel_style.border_color = Color("#C58A3A")
-	panel_style.border_color.a = 0.84
+	panel_style.border_color.a = 0.78
 	panel_style.set_border_width_all(1)
 	panel_style.border_width_top = 2
-	panel_style.set_corner_radius_all(18)
-	panel_style.shadow_color = Color(0.0, 0.0, 0.0, 0.76)
-	panel_style.shadow_size = 28
-	panel_style.shadow_offset = Vector2(0, 9)
+	panel_style.set_corner_radius_all(16)
+	panel_style.shadow_color = Color(0.0, 0.0, 0.0, 0.62)
+	panel_style.shadow_size = 22
+	panel_style.shadow_offset = Vector2(0, 7)
 	panel_style.anti_aliasing = true
-	panel_style.content_margin_left = 20 if compact else 25
-	panel_style.content_margin_right = 20 if compact else 25
-	panel_style.content_margin_top = 21 if compact else 27
-	panel_style.content_margin_bottom = 20 if compact else 25
+	panel_style.content_margin_left = 14 if compact else 24
+	panel_style.content_margin_right = 14 if compact else 24
+	panel_style.content_margin_top = 12 if compact else 22
+	panel_style.content_margin_bottom = 12 if compact else 20
 	command_panel.add_theme_stylebox_override("panel", panel_style)
-	command_area.add_child(command_panel)
-	command_panel.scale = Vector2.ONE
+	center.add_child(command_panel)
 
 	var menu := VBoxContainer.new()
-	menu.add_theme_constant_override("separation", 8 if compact else 14)
+	menu.name = "Landing_Existing_Menu_Buttons"
+	menu.add_theme_constant_override("separation", 4 if compact else 10)
 	command_panel.add_child(menu)
 	var menu_heading := _label("DIGITAL WORLD MOBILES", 9 if compact else 10, Color("#D2A15C"), HORIZONTAL_ALIGNMENT_CENTER)
 	menu.add_child(menu_heading)
-	var menu_title := _label("YOUR COMPANY STARTS HERE", 16 if compact else 19, Color("#f4f6fa"), HORIZONTAL_ALIGNMENT_CENTER)
+	var menu_title := _label("YOUR COMPANY STARTS HERE", 13 if compact else 18, Color("#F4F6FA"), HORIZONTAL_ALIGNMENT_CENTER)
 	menu.add_child(menu_title)
 	var menu_rule := ColorRect.new()
 	menu_rule.custom_minimum_size = Vector2(0, 1)
 	menu_rule.color = Color(0.72, 0.49, 0.20, 0.82)
 	menu.add_child(menu_rule)
 
-	# Local worker preview is deliberately available before account detection.
+	# Preserve every existing landing-page action and its account requirements.
 	var worker_factory := _add_action_button(menu, "WORKER MODEL FACTORY", true, _open_worker_model_factory)
 	worker_factory.set_meta("requires_account", false)
 	var world_button := _add_action_button(menu, "WORLD · 80 HECTARES", false, _open_world)
@@ -820,24 +772,25 @@ func _show_menu() -> void:
 	settings.set_meta("requires_account", false)
 	var exit_game := _add_action_button(menu, "EXIT", false, _confirm_exit)
 	exit_game.set_meta("requires_account", false)
+	var battery_worksite_button := _add_action_button(menu, "BATTERY WORKSITE", false, _open_battery_creation_worksite)
+	battery_worksite_button.set_meta("requires_account", false)
+
 	landing_menu_buttons = [worker_factory, world_button, new_game, continue_game, account, settings, exit_game, battery_worksite_button]
 	for button in landing_menu_buttons:
-		button.custom_minimum_size = Vector2(0, 38 if compact else 54)
+		button.custom_minimum_size = Vector2(0, 30 if compact else 48)
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		button.disabled = true
 		_style_landing_command_button(button, button == new_game)
 
 	var footer_rule := ColorRect.new()
 	footer_rule.custom_minimum_size = Vector2(0, 1)
-	footer_rule.color = Color(0.72, 0.49, 0.20, 0.38)
+	footer_rule.color = Color(0.72, 0.49, 0.20, 0.32)
 	menu.add_child(footer_rule)
-	var footer := _label("POWERED BY KINGSHALL", 8 if compact else 9, Color("#A19A8F"), HORIZONTAL_ALIGNMENT_CENTER)
+	var footer := _label("POWERED BY KINGSHALL", 7 if compact else 9, Color("#A19A8F"), HORIZONTAL_ALIGNMENT_CENTER)
 	menu.add_child(footer)
 
 	_build_account_detection_ui(root, compact)
-	# Menu interaction is independent of the promotional text/cinematic reveal.
 	_update_landing_button_states()
-	landing_world.connect("cinematic_reveal_finished", _animate_landing_menu.bind(root, welcome, command_area, command_panel))
 
 
 func _open_world() -> void:
