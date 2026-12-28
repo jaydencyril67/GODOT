@@ -2036,6 +2036,11 @@ func _run_building_door_geometry_test() -> bool:
 				if visual == null or slab == null or glass == null or visual.find_children("*", "MeshInstance3D", true, false).size() < 20:
 					_fail("BUILDING_DOORS_SMOKE_TEST: Doors must use the detailed authored geometry prefab.")
 					return false
+				var rounded_moulding := visual.get_node_or_null("FrontUpperTopMoulding") as MeshInstance3D if visual != null else null
+				var rounded_flute := visual.get_node_or_null("FrontFlute1") as MeshInstance3D if visual != null else null
+				if rounded_moulding == null or not (rounded_moulding.mesh is CapsuleMesh) or rounded_flute == null or not (rounded_flute.mesh is CapsuleMesh):
+					_fail("BUILDING_DOORS_SMOKE_TEST: Door mouldings and reeded detailing must use rounded sculpted geometry.")
+					return false
 				if design == "WOOD":
 					var wood_material := slab.material_override as StandardMaterial3D
 					if wood_material == null or wood_material.albedo_texture == null or wood_material.albedo_texture.resource_path != "res://Textures/Wood/1Albedo4.jpg" or not slab.visible or glass.visible:
