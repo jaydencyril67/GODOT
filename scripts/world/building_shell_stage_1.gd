@@ -663,6 +663,44 @@ func _build_room_partitions(
 		var room_index := int(room_edges[int(edge_index)]["room"])
 		room_access_doors_per_room[room_index] += 1
 
+	# Rooms that currently have only one access opening receive one additional
+	# opening in an existing access wall. Prefer a corridor-facing wall so the
+	# extra door does not increase a neighbouring room's doorway count.
+	var additional_doorway_pairs: Dictionary = {}
+	var additional_doorway_edges: Dictionary = {}
+	for room_index in range(room_count):
+		if room_access_doors_per_room[room_index] >= 2:
+			continue
+		var additional_corridor_edge := -1
+		for edge_index in doorway_edges:
+			if int(room_edges[int(edge_index)]["room"]) == room_index and not additional_doorway_edges.has(edge_index):
+				additional_corridor_edge = int(edge_index)
+				break
+		if additional_corridor_edge >= 0:
+			additional_doorway_edges[additional_corridor_edge] = true
+			room_access_doors_per_room[room_index] += 1
+			continue
+
+		var selected_pair_index := -1
+		var selected_partner_count := 2147483647
+		for pair_index_value in room_adjacencies[room_index]:
+			var pair_index := int(pair_index_value)
+			if not doorway_pairs.has(pair_index) or additional_doorway_pairs.has(pair_index):
+				continue
+			var pair: Dictionary = shared_pairs[pair_index]
+			var partner_room := int(pair["room_b"]) if int(pair["room_a"]) == room_index else int(pair["room_a"])
+			var partner_count := room_access_doors_per_room[partner_room]
+			if partner_count < selected_partner_count:
+				selected_pair_index = pair_index
+				selected_partner_count = partner_count
+		if selected_pair_index >= 0:
+			additional_doorway_pairs[selected_pair_index] = true
+			var selected_pair: Dictionary = shared_pairs[selected_pair_index]
+			var selected_partner := int(selected_pair["room_b"]) if int(selected_pair["room_a"]) == room_index else int(selected_pair["room_a"])
+			room_access_doors_per_room[room_index] += 1
+			room_access_doors_per_room[selected_partner] += 1
+
+
 	# Shared interior partitions are reserved for access doors or solid walls.
 	# Rooms without an exterior edge deliberately remain windowless.
 	# Emit each shared partition once. Doors connect rooms; every other
@@ -672,7 +710,10 @@ func _build_room_partitions(
 		var point_a: Vector2 = pair["point_a"]
 		var point_b: Vector2 = pair["point_b"]
 		if doorway_pairs.has(pair_index):
-			_add_partition_wall_openings(parent, point_a, point_b, floor_y, PARTITION_THICKNESS_METRES, true)
+			if additional_doorway_pairs.has(pair_index):
+				_add_partition_wall_two_openings(parent, point_a, point_b, floor_y, PARTITION_THICKNESS_METRES)
+			else:
+				_add_partition_wall_openings(parent, point_a, point_b, floor_y, PARTITION_THICKNESS_METRES, true)
 		else:
 			_add_full_wall(parent, point_a, point_b, floor_y, PARTITION_THICKNESS_METRES)
 
@@ -699,7 +740,10 @@ func _build_room_partitions(
 			point_b = clipped_points[1]
 		var needs_corridor_door := doorway_edges.has(edge_index)
 		if needs_corridor_door:
-			_add_partition_wall_openings(parent, point_a, point_b, floor_y, PARTITION_THICKNESS_METRES, true)
+			if additional_doorway_edges.has(edge_index):
+				_add_partition_wall_two_openings(parent, point_a, point_b, floor_y, PARTITION_THICKNESS_METRES)
+			else:
+				_add_partition_wall_openings(parent, point_a, point_b, floor_y, PARTITION_THICKNESS_METRES, true)
 		else:
 			_add_full_wall(parent, point_a, point_b, floor_y, PARTITION_THICKNESS_METRES)
 
@@ -708,7 +752,7 @@ func _build_room_partitions(
 	var exterior_window_room_count := 0
 	var association_count := 0
 	for room_index in range(room_count):
-		doors_complete = doors_complete and room_access_doors_per_room[room_index] > 0
+		doors_complete = doors_complete and room_access_doors_per_room[room_index] >= 2
 		if room_requires_exterior_window[room_index]:
 			exterior_window_room_count += 1
 			windows_complete = windows_complete and room_window_counts[room_index] == 1
@@ -719,6 +763,7 @@ func _build_room_partitions(
 	parent.set_meta("room_exterior_window_required_per_room", room_requires_exterior_window)
 	parent.set_meta("room_access_doors_per_room", room_access_doors_per_room)
 	parent.set_meta("room_access_doors_complete", doors_complete)
+	parent.set_meta("room_access_door_minimum_per_room", 2)
 	parent.set_meta("room_access_door_association_count", association_count)
 	parent.set_meta("room_window_openings_per_room", room_window_counts)
 	parent.set_meta("room_windows_complete", windows_complete)
@@ -1238,6 +1283,45 @@ func _build_circular_exterior_windows(
 	source_walls.set_meta("circular_exterior_segment_windows_generated", generated_segment_windows)
 	source_walls.set_meta("circular_portal_window_count", generated_room_indices.size() - generated_segment_windows)
 	return generated_windows
+
+
+func _add_partition_wall_two_openings(
+	parent: Node3D,
+	start_point: Vector2,
+	end_point: Vector2,
+	floor_y: float,
+	thickness: float
+) -> void:
+	var total_length := start_point.distance_to(end_point)
+	if total_length <= 1.8:
+		_add_partition_wall_openings(parent, start_point, end_point, floor_y, thickness, true)
+		return
+	var door_width := minf(DOOR_WIDTH_METRES, maxf(0.8, (total_length - 0.2) * 0.5))
+	var centre_gap := 0.2
+	var edge_margin := (total_length - door_width * 2.0 - centre_gap) * 0.5
+	if edge_margin < 0.0:
+		door_width = maxf(0.8, (total_length - centre_gap) * 0.5)
+		edge_margin = maxf(0.0, (total_length - door_width * 2.0 - centre_gap) * 0.5)
+	var wall_centre := total_length * 0.5
+	var openings: Array[Dictionary] = [
+		{
+			"offset": edge_margin + door_width * 0.5,
+			"width": door_width,
+			"bottom": 0.0,
+			"height": DOOR_HEIGHT_METRES,
+			"reference_offset": wall_centre,
+			"reference_span": total_length
+		},
+		{
+			"offset": total_length - edge_margin - door_width * 0.5,
+			"width": door_width,
+			"bottom": 0.0,
+			"height": DOOR_HEIGHT_METRES,
+			"reference_offset": wall_centre,
+			"reference_span": total_length
+		}
+	]
+	_add_wall_with_openings(parent, start_point, end_point, floor_y, thickness, openings)
 
 
 func _add_partition_wall_openings(
