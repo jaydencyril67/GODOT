@@ -130,10 +130,7 @@ func _animate_panel_to_x(panel: AnimatableBody3D, target_x: float, animate: bool
 	if not animate or not is_inside_tree():
 		var immediate_position := panel.position
 		immediate_position.x = target_x
-		print("[WINDOW_MOVE_DIAGNOSTIC] node=", panel.get_path(), " in_tree=", is_inside_tree(), " animate=", animate, " old=", panel.position, " target=", target_x)
 		panel.position = immediate_position
-		panel.force_update_transform()
-		print("[WINDOW_MOVE_DIAGNOSTIC] after=", panel.position)
 		return
 
 	_window_tween = create_tween()

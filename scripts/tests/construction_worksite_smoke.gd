@@ -1799,7 +1799,7 @@ func _sliding_window_interaction_contract_is_valid(window: Node3D) -> bool:
 	var left_player_position := window.to_global(Vector3(-0.8, 0.0, 1.2))
 	if not bool(window.call("toggle_window", left_player_position, false)):
 		return false
-	await process_frame
+	await physics_frame
 	if not bool(window.call("is_window_open")) or str(window.call("get_active_sliding_panel_side")) != "LEFT":
 		return false
 	if left_panel.position.x <= left_home_x or not is_equal_approx(right_panel.position.x, right_home_x):
@@ -1808,24 +1808,21 @@ func _sliding_window_interaction_contract_is_valid(window: Node3D) -> bool:
 		return false
 	if not bool(window.call("toggle_window", left_player_position, false)):
 		return false
-	await process_frame
+	await physics_frame
 	if bool(window.call("is_window_open")) or not is_equal_approx(left_panel.position.x, left_home_x):
 		return false
 	var right_player_position := window.to_global(Vector3(0.8, 0.0, -1.2))
 	if not bool(window.call("toggle_window", right_player_position, false)):
 		return false
-	await process_frame
+	await physics_frame
 	if str(window.call("get_active_sliding_panel_side")) != "RIGHT":
 		return false
 	if right_panel.position.x >= right_home_x or not is_equal_approx(left_panel.position.x, left_home_x):
 		return false
 	if not bool(window.call("toggle_window", right_player_position, false)):
 		return false
-	await process_frame
-	var right_panel_restored := not bool(window.call("is_window_open")) and is_equal_approx(right_panel.position.x, right_home_x)
-	if not right_panel_restored:
-		return false
-	return right_panel_restored
+	await physics_frame
+	return not bool(window.call("is_window_open")) and is_equal_approx(right_panel.position.x, right_home_x)
 
 func _run_internal_room_window_exclusion_test(shell: Node3D) -> bool:
 	var square_plan: Dictionary = ROOM_LAYOUT_CALCULATOR.build_plan(
