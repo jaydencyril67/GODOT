@@ -8,6 +8,8 @@ func _initialize() -> void:
 	call_deferred("_run_test")
 
 func _run_test() -> void:
+	if not await _run_building_door_geometry_test():
+		return
 	if not await _run_room_window_geometry_test():
 		return
 	var packed_scene := load(SCENE_PATH) as PackedScene
@@ -719,12 +721,12 @@ func _run_test() -> void:
 		_fail("Door Design and Type must both initialize at their first options.")
 		return
 	door_design_next.pressed.emit()
-	if int(building_page.get("door_design_index")) != 1 or door_design_value.text != "STEEL":
-		_fail("Door Design next switch must change Wood to Steel.")
+	if int(building_page.get("door_design_index")) != 1 or door_design_value.text != "METAL":
+		_fail("Door Design next switch must change Wood to Metal.")
 		return
 	door_design_next.pressed.emit()
 	if int(building_page.get("door_design_index")) != 2 or door_design_value.text != "GLASS":
-		_fail("Door Design next switch must change Steel to Glass.")
+		_fail("Door Design next switch must change Metal to Glass.")
 		return
 	door_design_next.pressed.emit()
 	if int(building_page.get("door_design_index")) != 0 or door_design_value.text != "WOOD":
@@ -950,6 +952,8 @@ func _run_test() -> void:
 	if approved_configurations.size() != 1 or int(approved_configurations[0].get("rooms_per_floor", 0)) != 2 or approved_configurations[0].get("internal_layout", {}).get("layout_type") != "NO CORRIDOR" or float(approved_configurations[0].get("minimum_room_width_metres", 0.0)) != 3.5 or float(approved_configurations[0].get("minimum_room_depth_metres", 0.0)) != 3.5:
 		_fail("Approval must transmit the selected room count, layout and 3.5 m minimum room constraints to World.")
 		return
+	if str(approved_configurations[0].get("door_design", "")) != "WOOD" or str(approved_configurations[0].get("door_type", "")) != "SWING":
+		_fail("Approval must transmit the selected Wood finish and Swing mode to the building engine.")
 	building_layer.free()
 
 	var building_controller_source := FileAccess.get_file_as_string("res://scripts/world/building_worksite.gd")
@@ -1981,6 +1985,103 @@ func _room_plan_respects_minimum(room_plan: Dictionary) -> bool:
 		var room_rect: Rect2 = room_value
 		if room_rect.size.x < minimum_size.x or room_rect.size.y < minimum_size.y:
 			return false
+	return true
+
+
+
+func _run_building_door_geometry_test() -> bool:
+	var shell_scene := load("res://scenes/world/building_shell_stage_1.tscn") as PackedScene
+	if shell_scene == null:
+		_fail("BUILDING_DOORS_SMOKE_TEST: Authored building shell could not be loaded.")
+		return false
+	var room_plan: Dictionary = ROOM_LAYOUT_CALCULATOR.build_plan(12.0, 10.0, "NO CORRIDOR", 3, "SQUARED")
+	var shell := shell_scene.instantiate() as Node3D
+	if shell == null:
+		_fail("BUILDING_DOORS_SMOKE_TEST: Building shell root must be Node3D.")
+		return false
+	root.add_child(shell)
+	await process_frame
+	for design in ["WOOD", "METAL", "GLASS"]:
+		for door_type in ["SWING", "SLIDE"]:
+			if not bool(shell.call("configure_dimensions", 12.0, 10.0, "SQUARED", room_plan, 2, 0, design, door_type)):
+				_fail("BUILDING_DOORS_SMOKE_TEST: Shell rejected %s / %s." % [design, door_type])
+				return false
+			await process_frame
+			var doors := shell.get_node_or_null("GeneratedDoors") as Node3D
+			if doors == null or doors.get_child_count() < 4:
+				_fail("BUILDING_DOORS_SMOKE_TEST: Generated room/exterior openings need door assemblies.")
+				return false
+			for node in doors.get_children():
+				var door := node as Node3D
+				if door == null or str(door.get_meta("door_design", "")) != design or str(door.get_meta("door_type", "")) != door_type:
+					_fail("BUILDING_DOORS_SMOKE_TEST: Every opening must receive the selected finish and motion type.")
+					return false
+				var left := door.get_node_or_null("LeftLeaf") as AnimatableBody3D
+				var right := door.get_node_or_null("RightLeaf") as AnimatableBody3D
+				var outside := door.get_node_or_null("OutsideInteractionTarget") as Area3D
+				var inside := door.get_node_or_null("InsideInteractionTarget") as Area3D
+				if left == null or right == null or not left.sync_to_physics or not right.sync_to_physics or left.get_node_or_null("LeafCollision") == null or right.get_node_or_null("LeafCollision") == null:
+					_fail("BUILDING_DOORS_SMOKE_TEST: Both leaves must own a physics-synchronised collider.")
+					return false
+				if outside == null or inside == null or int(outside.collision_layer) != 8 or int(inside.collision_layer) != 8 or str(outside.get_meta("interaction_type", "")) != "building_door" or str(inside.get_meta("interaction_type", "")) != "building_door":
+					_fail("BUILDING_DOORS_SMOKE_TEST: Doors need inside and outside interaction targets.")
+					return false
+				var visual := left.get_node_or_null("DoorLeafVisual") as Node3D
+				var slab: MeshInstance3D = visual.get_node_or_null("PanelSlab") as MeshInstance3D if visual != null else null
+				var glass: MeshInstance3D = visual.get_node_or_null("GlassInsert") as MeshInstance3D if visual != null else null
+				if visual == null or slab == null or glass == null or visual.find_children("*", "MeshInstance3D", true, false).size() < 20:
+					_fail("BUILDING_DOORS_SMOKE_TEST: Doors must use the detailed authored geometry prefab.")
+					return false
+				if design == "WOOD":
+					var wood_material := slab.material_override as StandardMaterial3D
+					if wood_material == null or wood_material.albedo_texture == null or wood_material.albedo_texture.resource_path != "res://Textures/Wood/1Albedo4.jpg" or not slab.visible or glass.visible:
+						_fail("BUILDING_DOORS_SMOKE_TEST: Wood finish must use existing Wood PBR textures.")
+						return false
+				elif design == "METAL":
+					var metal_material := slab.material_override as StandardMaterial3D
+					if metal_material == null or metal_material.albedo_texture == null or metal_material.albedo_texture.resource_path != "res://Textures/Metal/1Albedo.jpg" or not slab.visible or glass.visible:
+						_fail("BUILDING_DOORS_SMOKE_TEST: Metal finish must use existing Metal PBR textures.")
+						return false
+				else:
+					var glass_material := glass.material_override as StandardMaterial3D
+					if glass_material == null or glass_material.albedo_texture == null or glass_material.albedo_texture.resource_path != "res://Textures/Glass/1Albedo.jpg" or slab.visible or not glass.visible:
+						_fail("BUILDING_DOORS_SMOKE_TEST: Glass finish must use existing translucent Glass PBR textures.")
+						return false
+				if str(door.call("get_interaction_action")) != "Open":
+					_fail("BUILDING_DOORS_SMOKE_TEST: Closed doors must advertise Open.")
+					return false
+				var left_position := left.position
+				var right_position := right.position
+				var left_rotation := left.quaternion
+				var right_rotation := right.quaternion
+				door.call("set_door_open", true, false, 1)
+				if door_type == "SWING":
+					if left_rotation.angle_to(left.quaternion) < 1.2 or right_rotation.angle_to(right.quaternion) < 1.2:
+						_fail("BUILDING_DOORS_SMOKE_TEST: Swing mode must rotate both leaves.")
+						return false
+				else:
+					if left.position.x >= left_position.x - 0.25 or right.position.x <= right_position.x + 0.25:
+						_fail("BUILDING_DOORS_SMOKE_TEST: Slide mode must move both leaves apart.")
+						return false
+				door.call("set_door_open", false, false)
+				if left.position.distance_to(left_position) > 0.01 or right.position.distance_to(right_position) > 0.01 or left.quaternion.angle_to(left_rotation) > 0.02 or right.quaternion.angle_to(right_rotation) > 0.02:
+					_fail("BUILDING_DOORS_SMOKE_TEST: Closing must restore both leaves.")
+					return false
+				if not bool(door.call("toggle_door", Vector3(0,0,1), false)) or str(door.call("get_interaction_action")) != "Close":
+					_fail("BUILDING_DOORS_SMOKE_TEST: Open must change the action label to Close.")
+					return false
+				if not bool(door.call("toggle_door", Vector3(0,0,-1), false)) or str(door.call("get_interaction_action")) != "Open":
+					_fail("BUILDING_DOORS_SMOKE_TEST: Close must restore the Open label.")
+					return false
+				door.call("set_door_enabled", false)
+				if str(door.call("get_interaction_action")) != "":
+					_fail("BUILDING_DOORS_SMOKE_TEST: Disabled doors must hide their contextual action.")
+					return false
+				door.call("set_door_enabled", true)
+	root.remove_child(shell)
+	shell.free()
+	await process_frame
+	print("BUILDING_DOORS_SMOKE_TEST: PASS (three finishes, swing/slide, detailed geometry, physics and interactions)")
 	return true
 
 

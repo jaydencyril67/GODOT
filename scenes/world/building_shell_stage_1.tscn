@@ -1,8 +1,9 @@
-[gd_scene load_steps=16 format=3]
+[gd_scene load_steps=17 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/building_shell_stage_1.gd" id="1_shell_script"]
 [ext_resource type="PackedScene" path="res://scenes/world/building_wall_segment_step_1.tscn" id="2_wall_segment"]
 [ext_resource type="PackedScene" path="res://scenes/world/building_glass_window.tscn" id="3_glass_window"]
+[ext_resource type="PackedScene" path="res://scenes/world/building_door.tscn" id="4_building_door"]
 
 [sub_resource type="PlaneMesh" id="BuildingRoomFloorPlane"]
 size = Vector2(1, 1)
@@ -77,6 +78,10 @@ metadata/geometry_scope = "switchable_squared_or_circular_shell_with_room_partit
 
 [node name="GeneratedWindows" type="Node3D" parent="."]
 metadata/window_assemblies_are_authored_scenes = true
+
+[node name="GeneratedDoors" type="Node3D" parent="."]
+metadata/door_assemblies_are_authored_scenes = true
+metadata/door_geometry_source = "building_door.tscn"
 
 [node name="GeneratedFloorAccess" type="Node3D" parent="."]
 

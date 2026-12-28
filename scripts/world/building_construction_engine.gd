@@ -101,7 +101,9 @@ func place_building_on_plot(
 		building_shape,
 		room_plan,
 		requested_floors,
-		requested_floor_design_index
+		requested_floor_design_index,
+		str(build_configuration.get("door_design", "WOOD")),
+		str(build_configuration.get("door_type", "SWING"))
 	)):
 		building.queue_free()
 		push_error("[BuildingConstruction] The building wall and room-layout assembly rejected the approved configuration.")
@@ -119,6 +121,8 @@ func place_building_on_plot(
 	building.set_meta("floor_count", requested_floors)
 	building.set_meta("building_floor_design_index", requested_floor_design_index)
 	building.set_meta("building_floor_design", requested_floor_design)
+	building.set_meta("building_door_design", str(build_configuration.get("door_design", "WOOD")).to_upper())
+	building.set_meta("building_door_type", str(build_configuration.get("door_type", "SWING")).to_upper())
 	building.set_meta("floor_raise_height_metres", 0.12)
 	building.set_meta("minimum_room_dimensions_metres", Vector2(MINIMUM_ROOM_WIDTH_METRES, MINIMUM_ROOM_DEPTH_METRES))
 	building.set_meta("corridor_width_metres", float(build_configuration.get("corridor_width_metres", ROOM_LAYOUT_CALCULATOR.CORRIDOR_WIDTH)))

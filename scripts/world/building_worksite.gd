@@ -12,7 +12,7 @@ signal building_configuration_approved(configuration: Dictionary)
 const BUILDING_SHAPES: Array[String] = ["SQUARED", "CIRCULAR"]
 const BODY_TYPES: Array[String] = ["CONVENTIONAL", "SKYSCRAPER"]
 const FLOOR_DESIGNS: Array[String] = ["Floor 1", "Floor 2", "Floor 3"]
-const DOOR_DESIGNS: Array[String] = ["WOOD", "STEEL", "GLASS"]
+const DOOR_DESIGNS: Array[String] = ["WOOD", "METAL", "GLASS"]
 const DOOR_TYPES: Array[String] = ["SWING", "SLIDE"]
 const BUILDING_COLOR_MODES: Array[String] = ["PLAIN", "GRADIENT"]
 const INTERNAL_LAYOUT_TYPES: Array[String] = ["CORRIDOR", "NO CORRIDOR"]
@@ -542,6 +542,10 @@ func get_building_configuration() -> Dictionary:
 		"floor_count": floor_count,
 		"floor_design_index": floor_design_index,
 		"floor_design": FLOOR_DESIGNS[floor_design_index],
+		"door_design_index": door_design_index,
+		"door_design": DOOR_DESIGNS[door_design_index],
+		"door_type_index": door_type_index,
+		"door_type": DOOR_TYPES[door_type_index],
 		"body_type": BODY_TYPES[body_type_index],
 		"rooms_per_floor": rooms_per_floor,
 		"maximum_rooms_per_floor": maximum_rooms_per_floor,

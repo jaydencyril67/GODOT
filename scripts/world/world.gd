@@ -504,6 +504,11 @@ func _get_world_interaction_action(target: Node, _shape_index: int) -> String:
 	if not is_instance_valid(target):
 		return ""
 	var interaction_type := str(target.get_meta("interaction_type", ""))
+	if interaction_type == "building_door":
+		var door := target.get_parent() as Node3D
+		if not is_instance_valid(door) or not door.has_method("get_interaction_action"):
+			return ""
+		return str(door.call("get_interaction_action"))
 	if interaction_type == "building_glass_window":
 		var window := target.get_parent() as Node3D
 		if not is_instance_valid(window) or not window.has_method("get_interaction_action"):
@@ -516,11 +521,16 @@ func _get_world_interaction_action(target: Node, _shape_index: int) -> String:
 		return ""
 	return str(gate.call("get_interaction_action"))
 
-
 func _handle_world_component_interaction(target: Node, _shape_index: int) -> bool:
 	if not is_instance_valid(target):
 		return false
 	var interaction_type := str(target.get_meta("interaction_type", ""))
+	if interaction_type == "building_door":
+		var door := target.get_parent() as Node3D
+		if not is_instance_valid(door) or not door.has_method("toggle_door"):
+			return false
+		var door_player_position := player.global_position if is_instance_valid(player) else door.global_position
+		return bool(door.call("toggle_door", door_player_position))
 	if interaction_type == "building_glass_window":
 		var window := target.get_parent() as Node3D
 		if not is_instance_valid(window) or not window.has_method("toggle_window"):
@@ -533,7 +543,6 @@ func _handle_world_component_interaction(target: Node, _shape_index: int) -> boo
 	if not is_instance_valid(gate) or not gate.has_method("toggle_gate"):
 		return false
 	return bool(gate.call("toggle_gate"))
-
 
 func _position_action_button_on_joystick_arc(button: Button, angle_degrees: float) -> void:
 	var world_joystick := joystick as WorldJoystick

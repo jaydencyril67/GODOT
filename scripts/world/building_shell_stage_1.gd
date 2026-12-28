@@ -38,6 +38,7 @@ const CIRCULAR_EXIT_FIRST_SEGMENT := 43
 const CIRCULAR_EXIT_LAST_SEGMENT := 52
 const WALL_SEGMENT_SCENE: PackedScene = preload("res://scenes/world/building_wall_segment_step_1.tscn")
 const GLASS_WINDOW_SCENE: PackedScene = preload("res://scenes/world/building_glass_window.tscn")
+const BUILDING_DOOR_SCENE: PackedScene = preload("res://scenes/world/building_door.tscn")
 const ROOM_LAYOUT_CALCULATOR := preload("res://scripts/world/building_room_layout.gd")
 
 @onready var _squared_walls: Node3D = $SquaredWalls
@@ -50,9 +51,13 @@ const ROOM_LAYOUT_CALCULATOR := preload("res://scripts/world/building_room_layou
 @onready var _generated_exterior_walls: Node3D = $GeneratedExteriorWalls
 @onready var _generated_exterior_details: Node3D = $GeneratedExteriorDetails
 @onready var _generated_windows: Node3D = $GeneratedWindows
+@onready var _generated_doors: Node3D = $GeneratedDoors
 @onready var _generated_floor_access: Node3D = $GeneratedFloorAccess
 @onready var _floor_template: Node3D = $FloorTemplates/FloorTemplate
 @onready var _floor_access_ramp_template: Node3D = $FloorTemplates/FloorAccessRampTemplate
+
+var _selected_door_design := "WOOD"
+var _selected_door_type := "SWING"
 
 
 func configure_dimensions(
@@ -61,13 +66,22 @@ func configure_dimensions(
 	building_shape: String = "SQUARED",
 	room_plan: Dictionary = {},
 	floor_count: int = 1,
-	floor_design_index: int = 0
+	floor_design_index: int = 0,
+	door_design: String = "WOOD",
+	door_type: String = "SWING"
 ) -> bool:
 	if width_metres < MINIMUM_FOOTPRINT_METRES or depth_metres < MINIMUM_FOOTPRINT_METRES:
 		return false
 
 	var selected_shape := building_shape.strip_edges().to_upper()
 	var selected_floor_design_index := clampi(floor_design_index, 0, FLOOR_TILE_MATERIALS.size() - 1)
+	var normalized_door_design := door_design.strip_edges().to_upper()
+	var normalized_door_type := door_type.strip_edges().to_upper()
+	if normalized_door_design not in ["WOOD", "METAL", "GLASS"] or normalized_door_type not in ["SWING", "SLIDE"]:
+		push_warning("[BuildingShell] Unsupported door design or opening type: %s / %s" % [door_design, door_type])
+		return false
+	_selected_door_design = normalized_door_design
+	_selected_door_type = normalized_door_type
 	if not BUILDING_SHAPES.has(selected_shape):
 		push_warning("[BuildingShell] Unsupported building shape: " + building_shape)
 		return false
@@ -129,6 +143,10 @@ func configure_dimensions(
 	set_meta("wall_height_metres", WALL_HEIGHT_METRES)
 	set_meta("wall_thickness_metres", WALL_THICKNESS_METRES)
 	set_meta("door_opening_width_metres", DOOR_WIDTH_METRES)
+	set_meta("building_door_design", _selected_door_design)
+	set_meta("building_door_type", _selected_door_type)
+	set_meta("building_door_count", _generated_doors.get_child_count())
+	set_meta("building_door_geometry", "authored_two_leaf_panelled_geometry_with_physics_synced_motion")
 	set_meta("window_opening_width_metres", WINDOW_OPENING_WIDTH_METRES)
 	set_meta("window_opening_height_metres", WINDOW_OPENING_HEIGHT_METRES)
 	set_meta("window_design", "dark_charcoal_aluminium_two_panel_sliding_tinted_glass")
@@ -153,7 +171,7 @@ func configure_dimensions(
 
 
 func _clear_generated_geometry() -> void:
-	for container in [_generated_floors, _generated_exterior_walls, _generated_exterior_details, _generated_windows, _generated_floor_access]:
+	for container in [_generated_floors, _generated_exterior_walls, _generated_exterior_details, _generated_windows, _generated_doors, _generated_floor_access]:
 		for child in container.get_children():
 			container.remove_child(child)
 			child.free()
@@ -1797,17 +1815,34 @@ func _add_wall_with_openings(
 			)
 
 	for opening in valid_openings:
-		if not bool(opening.get("is_glass_window", false)):
-			continue
-		_add_glass_window_assembly(
-			start_point,
-			direction,
-			floor_y,
-			float(opening["start"]),
-			float(opening["end"]),
-			float(opening["bottom"]),
-			float(opening["top"])
-		)
+		if bool(opening.get("is_glass_window", false)):
+			_add_glass_window_assembly(start_point, direction, floor_y, float(opening["start"]), float(opening["end"]), float(opening["bottom"]), float(opening["top"]))
+		elif float(opening["bottom"]) < WINDOW_SILL_HEIGHT_METRES:
+			_add_building_door_assembly(start_point, direction, floor_y, float(opening["start"]), float(opening["end"]), float(opening["bottom"]), float(opening["top"]))
+
+
+func _add_building_door_assembly(start_point: Vector2, direction: Vector2, floor_y: float, opening_start: float, opening_end: float, opening_bottom: float, opening_top: float) -> void:
+	var opening_width := opening_end - opening_start
+	var opening_height := opening_top - opening_bottom
+	if opening_width < 0.2 or opening_height < 0.2:
+		return
+	var door := BUILDING_DOOR_SCENE.instantiate() as Node3D
+	if door == null:
+		push_error("[BuildingShell] Could not instance the authored building door scene.")
+		return
+	var opening_centre := (opening_start + opening_end) * 0.5
+	var centre_point := start_point + direction * opening_centre
+	door.name = "BuildingDoor_%03d" % (_generated_doors.get_child_count() + 1)
+	door.position = Vector3(centre_point.x, floor_y + opening_bottom + opening_height * 0.5, centre_point.y)
+	door.rotation.y = atan2(-direction.y, direction.x)
+	_generated_doors.add_child(door)
+	if not bool(door.call("configure_dimensions", opening_width, opening_height, _selected_door_design, _selected_door_type)):
+		door.queue_free()
+		push_warning("[BuildingShell] Skipped a door whose generated opening dimensions were invalid.")
+		return
+	door.set_meta("door_floor_elevation_metres", floor_y)
+	door.set_meta("door_opening_width_metres", opening_width)
+	door.set_meta("door_opening_height_metres", opening_height)
 
 
 func _add_glass_window_assembly(

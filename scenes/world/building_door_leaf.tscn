@@ -1,0 +1,469 @@
+[gd_scene load_steps=15 format=3]
+
+[sub_resource type="BoxMesh" id="PanelSlabMesh"]
+size = Vector3(0.72, 1.98, 0.075)
+[sub_resource type="BoxMesh" id="DoorStileMesh"]
+size = Vector3(0.075, 1.96, 0.105)
+[sub_resource type="BoxMesh" id="DoorRailMesh"]
+size = Vector3(0.72, 0.075, 0.105)
+[sub_resource type="BoxMesh" id="PanelRecessMesh"]
+size = Vector3(0.53, 0.63, 0.018)
+[sub_resource type="BoxMesh" id="PanelTrimHorizontalMesh"]
+size = Vector3(0.56, 0.025, 0.024)
+[sub_resource type="BoxMesh" id="PanelTrimVerticalMesh"]
+size = Vector3(0.025, 0.62, 0.024)
+[sub_resource type="BoxMesh" id="GlassInsertMesh"]
+size = Vector3(0.54, 1.38, 0.022)
+[sub_resource type="BoxMesh" id="HardwarePlateMesh"]
+size = Vector3(0.075, 0.22, 0.026)
+[sub_resource type="CylinderMesh" id="HandleBarMesh"]
+top_radius = 0.012
+bottom_radius = 0.012
+height = 0.15
+radial_segments = 12
+[sub_resource type="CylinderMesh" id="HandleHubMesh"]
+top_radius = 0.031
+bottom_radius = 0.031
+height = 0.025
+radial_segments = 20
+[sub_resource type="CylinderMesh" id="HingeBarrelMesh"]
+top_radius = 0.026
+bottom_radius = 0.026
+height = 0.095
+radial_segments = 16
+[sub_resource type="BoxMesh" id="HingeLeafMesh"]
+size = Vector3(0.052, 0.12, 0.014)
+[sub_resource type="BoxMesh" id="FluteMesh"]
+size = Vector3(0.012, 0.54, 0.012)
+[sub_resource type="BoxMesh" id="AccentMesh"]
+size = Vector3(0.58, 0.018, 0.018)
+
+[node name="BuildingDoorLeaf" type="Node3D"]
+metadata/scene_authored_geometry = true
+metadata/geometry_style = "panelled_stiles_rails_recessed_panels_mouldings_dual_side_hardware_three_hinges"
+metadata/geometry_has_baked_texture = false
+
+[node name="PanelSlab" type="MeshInstance3D" parent="."]
+position = Vector3(0.375, 1.05, 0)
+mesh = SubResource("PanelSlabMesh")
+cast_shadow = 0
+gi_mode = 0
+metadata/door_material_role = "PRIMARY"
+
+[node name="FrontOuterStile" type="MeshInstance3D" parent="."]
+position = Vector3(0.055, 1.05, 0.047)
+mesh = SubResource("DoorStileMesh")
+cast_shadow = 0
+gi_mode = 0
+metadata/door_material_role = "PRIMARY"
+
+[node name="FrontInnerStile" type="MeshInstance3D" parent="."]
+position = Vector3(0.695, 1.05, 0.047)
+mesh = SubResource("DoorStileMesh")
+cast_shadow = 0
+gi_mode = 0
+metadata/door_material_role = "PRIMARY"
+
+[node name="FrontTopRail" type="MeshInstance3D" parent="."]
+position = Vector3(0.375, 1.98, 0.047)
+mesh = SubResource("DoorRailMesh")
+cast_shadow = 0
+gi_mode = 0
+metadata/door_material_role = "PRIMARY"
+
+[node name="FrontCentreRail" type="MeshInstance3D" parent="."]
+position = Vector3(0.375, 1.05, 0.047)
+mesh = SubResource("DoorRailMesh")
+cast_shadow = 0
+gi_mode = 0
+metadata/door_material_role = "PRIMARY"
+
+[node name="FrontBottomRail" type="MeshInstance3D" parent="."]
+position = Vector3(0.375, 0.12, 0.047)
+mesh = SubResource("DoorRailMesh")
+cast_shadow = 0
+gi_mode = 0
+metadata/door_material_role = "PRIMARY"
+
+[node name="FrontUpperRaisedPanel" type="MeshInstance3D" parent="."]
+position = Vector3(0.375, 1.49, 0.052640000000000006)
+mesh = SubResource("PanelRecessMesh")
+cast_shadow = 0
+gi_mode = 0
+metadata/door_material_role = "PRIMARY"
+
+[node name="FrontUpperTopMoulding" type="MeshInstance3D" parent="."]
+position = Vector3(0.375, 1.805, 0.06345)
+mesh = SubResource("PanelTrimHorizontalMesh")
+cast_shadow = 0
+gi_mode = 0
+metadata/door_material_role = "METAL"
+
+[node name="FrontUpperBottomMoulding" type="MeshInstance3D" parent="."]
+position = Vector3(0.375, 1.175, 0.06345)
+mesh = SubResource("PanelTrimHorizontalMesh")
+cast_shadow = 0
+gi_mode = 0
+metadata/door_material_role = "METAL"
+
+[node name="FrontUpperLeftMoulding" type="MeshInstance3D" parent="."]
+position = Vector3(0.095, 1.49, 0.06345)
+mesh = SubResource("PanelTrimVerticalMesh")
+cast_shadow = 0
+gi_mode = 0
+metadata/door_material_role = "METAL"
+
+[node name="FrontUpperRightMoulding" type="MeshInstance3D" parent="."]
+position = Vector3(0.655, 1.49, 0.06345)
+mesh = SubResource("PanelTrimVerticalMesh")
+cast_shadow = 0
+gi_mode = 0
+metadata/door_material_role = "METAL"
+
+[node name="FrontLowerRaisedPanel" type="MeshInstance3D" parent="."]
+position = Vector3(0.375, 0.51, 0.052640000000000006)
+mesh = SubResource("PanelRecessMesh")
+cast_shadow = 0
+gi_mode = 0
+metadata/door_material_role = "PRIMARY"
+
+[node name="FrontLowerTopMoulding" type="MeshInstance3D" parent="."]
+position = Vector3(0.375, 0.825, 0.06345)
+mesh = SubResource("PanelTrimHorizontalMesh")
+cast_shadow = 0
+gi_mode = 0
+metadata/door_material_role = "METAL"
+
+[node name="FrontLowerBottomMoulding" type="MeshInstance3D" parent="."]
+position = Vector3(0.375, 0.195, 0.06345)
+mesh = SubResource("PanelTrimHorizontalMesh")
+cast_shadow = 0
+gi_mode = 0
+metadata/door_material_role = "METAL"
+
+[node name="FrontLowerLeftMoulding" type="MeshInstance3D" parent="."]
+position = Vector3(0.095, 0.51, 0.06345)
+mesh = SubResource("PanelTrimVerticalMesh")
+cast_shadow = 0
+gi_mode = 0
+metadata/door_material_role = "METAL"
+
+[node name="FrontLowerRightMoulding" type="MeshInstance3D" parent="."]
+position = Vector3(0.655, 0.51, 0.06345)
+mesh = SubResource("PanelTrimVerticalMesh")
+cast_shadow = 0
+gi_mode = 0
+metadata/door_material_role = "METAL"
+
+[node name="FrontFlute1" type="MeshInstance3D" parent="."]
+position = Vector3(0.22, 1.49, 0.07050000000000001)
+mesh = SubResource("FluteMesh")
+cast_shadow = 0
+gi_mode = 0
+metadata/door_material_role = "METAL"
+
+[node name="FrontFlute2" type="MeshInstance3D" parent="."]
+position = Vector3(0.325, 1.49, 0.07050000000000001)
+mesh = SubResource("FluteMesh")
+cast_shadow = 0
+gi_mode = 0
+metadata/door_material_role = "METAL"
+
+[node name="FrontFlute3" type="MeshInstance3D" parent="."]
+position = Vector3(0.43, 1.49, 0.07050000000000001)
+mesh = SubResource("FluteMesh")
+cast_shadow = 0
+gi_mode = 0
+metadata/door_material_role = "METAL"
+
+[node name="FrontFlute4" type="MeshInstance3D" parent="."]
+position = Vector3(0.535, 1.49, 0.07050000000000001)
+mesh = SubResource("FluteMesh")
+cast_shadow = 0
+gi_mode = 0
+metadata/door_material_role = "METAL"
+
+[node name="FrontHandleBackplate" type="MeshInstance3D" parent="."]
+position = Vector3(0.625, 1.05, 0.07285)
+mesh = SubResource("HardwarePlateMesh")
+cast_shadow = 0
+gi_mode = 0
+metadata/door_material_role = "METAL"
+
+[node name="FrontHandleHub" type="MeshInstance3D" parent="."]
+position = Vector3(0.625, 1.05, 0.09118)
+rotation = Vector3(1.5707963267948966, 0, 0)
+mesh = SubResource("HandleHubMesh")
+cast_shadow = 0
+gi_mode = 0
+metadata/door_material_role = "METAL"
+
+[node name="FrontLeverHandle" type="MeshInstance3D" parent="."]
+position = Vector3(0.565, 1.05, 0.09494)
+rotation = Vector3(1.5707963267948966, 0, 0)
+mesh = SubResource("HandleBarMesh")
+cast_shadow = 0
+gi_mode = 0
+metadata/door_material_role = "METAL"
+
+[node name="FrontHingeBarrel1" type="MeshInstance3D" parent="."]
+position = Vector3(0.045, 0.35, 0.06345)
+mesh = SubResource("HingeBarrelMesh")
+cast_shadow = 0
+gi_mode = 0
+metadata/door_material_role = "METAL"
+
+[node name="FrontHingeLeaf1" type="MeshInstance3D" parent="."]
+position = Vector3(0.075, 0.35, 0.06486)
+mesh = SubResource("HingeLeafMesh")
+cast_shadow = 0
+gi_mode = 0
+metadata/door_material_role = "METAL"
+
+[node name="FrontHingeBarrel2" type="MeshInstance3D" parent="."]
+position = Vector3(0.045, 1.0499999999999998, 0.06345)
+mesh = SubResource("HingeBarrelMesh")
+cast_shadow = 0
+gi_mode = 0
+metadata/door_material_role = "METAL"
+
+[node name="FrontHingeLeaf2" type="MeshInstance3D" parent="."]
+position = Vector3(0.075, 1.0499999999999998, 0.06486)
+mesh = SubResource("HingeLeafMesh")
+cast_shadow = 0
+gi_mode = 0
+metadata/door_material_role = "METAL"
+
+[node name="FrontHingeBarrel3" type="MeshInstance3D" parent="."]
+position = Vector3(0.045, 1.75, 0.06345)
+mesh = SubResource("HingeBarrelMesh")
+cast_shadow = 0
+gi_mode = 0
+metadata/door_material_role = "METAL"
+
+[node name="FrontHingeLeaf3" type="MeshInstance3D" parent="."]
+position = Vector3(0.075, 1.75, 0.06486)
+mesh = SubResource("HingeLeafMesh")
+cast_shadow = 0
+gi_mode = 0
+metadata/door_material_role = "METAL"
+
+[node name="FrontCentreAccent" type="MeshInstance3D" parent="."]
+position = Vector3(0.375, 1.05, 0.0752)
+mesh = SubResource("AccentMesh")
+cast_shadow = 0
+gi_mode = 0
+metadata/door_material_role = "METAL"
+
+[node name="BackOuterStile" type="MeshInstance3D" parent="."]
+position = Vector3(0.055, 1.05, -0.047)
+mesh = SubResource("DoorStileMesh")
+cast_shadow = 0
+gi_mode = 0
+metadata/door_material_role = "PRIMARY"
+
+[node name="BackInnerStile" type="MeshInstance3D" parent="."]
+position = Vector3(0.695, 1.05, -0.047)
+mesh = SubResource("DoorStileMesh")
+cast_shadow = 0
+gi_mode = 0
+metadata/door_material_role = "PRIMARY"
+
+[node name="BackTopRail" type="MeshInstance3D" parent="."]
+position = Vector3(0.375, 1.98, -0.047)
+mesh = SubResource("DoorRailMesh")
+cast_shadow = 0
+gi_mode = 0
+metadata/door_material_role = "PRIMARY"
+
+[node name="BackCentreRail" type="MeshInstance3D" parent="."]
+position = Vector3(0.375, 1.05, -0.047)
+mesh = SubResource("DoorRailMesh")
+cast_shadow = 0
+gi_mode = 0
+metadata/door_material_role = "PRIMARY"
+
+[node name="BackBottomRail" type="MeshInstance3D" parent="."]
+position = Vector3(0.375, 0.12, -0.047)
+mesh = SubResource("DoorRailMesh")
+cast_shadow = 0
+gi_mode = 0
+metadata/door_material_role = "PRIMARY"
+
+[node name="BackUpperRaisedPanel" type="MeshInstance3D" parent="."]
+position = Vector3(0.375, 1.49, -0.052640000000000006)
+mesh = SubResource("PanelRecessMesh")
+cast_shadow = 0
+gi_mode = 0
+metadata/door_material_role = "PRIMARY"
+
+[node name="BackUpperTopMoulding" type="MeshInstance3D" parent="."]
+position = Vector3(0.375, 1.805, -0.06345)
+mesh = SubResource("PanelTrimHorizontalMesh")
+cast_shadow = 0
+gi_mode = 0
+metadata/door_material_role = "METAL"
+
+[node name="BackUpperBottomMoulding" type="MeshInstance3D" parent="."]
+position = Vector3(0.375, 1.175, -0.06345)
+mesh = SubResource("PanelTrimHorizontalMesh")
+cast_shadow = 0
+gi_mode = 0
+metadata/door_material_role = "METAL"
+
+[node name="BackUpperLeftMoulding" type="MeshInstance3D" parent="."]
+position = Vector3(0.095, 1.49, -0.06345)
+mesh = SubResource("PanelTrimVerticalMesh")
+cast_shadow = 0
+gi_mode = 0
+metadata/door_material_role = "METAL"
+
+[node name="BackUpperRightMoulding" type="MeshInstance3D" parent="."]
+position = Vector3(0.655, 1.49, -0.06345)
+mesh = SubResource("PanelTrimVerticalMesh")
+cast_shadow = 0
+gi_mode = 0
+metadata/door_material_role = "METAL"
+
+[node name="BackLowerRaisedPanel" type="MeshInstance3D" parent="."]
+position = Vector3(0.375, 0.51, -0.052640000000000006)
+mesh = SubResource("PanelRecessMesh")
+cast_shadow = 0
+gi_mode = 0
+metadata/door_material_role = "PRIMARY"
+
+[node name="BackLowerTopMoulding" type="MeshInstance3D" parent="."]
+position = Vector3(0.375, 0.825, -0.06345)
+mesh = SubResource("PanelTrimHorizontalMesh")
+cast_shadow = 0
+gi_mode = 0
+metadata/door_material_role = "METAL"
+
+[node name="BackLowerBottomMoulding" type="MeshInstance3D" parent="."]
+position = Vector3(0.375, 0.195, -0.06345)
+mesh = SubResource("PanelTrimHorizontalMesh")
+cast_shadow = 0
+gi_mode = 0
+metadata/door_material_role = "METAL"
+
+[node name="BackLowerLeftMoulding" type="MeshInstance3D" parent="."]
+position = Vector3(0.095, 0.51, -0.06345)
+mesh = SubResource("PanelTrimVerticalMesh")
+cast_shadow = 0
+gi_mode = 0
+metadata/door_material_role = "METAL"
+
+[node name="BackLowerRightMoulding" type="MeshInstance3D" parent="."]
+position = Vector3(0.655, 0.51, -0.06345)
+mesh = SubResource("PanelTrimVerticalMesh")
+cast_shadow = 0
+gi_mode = 0
+metadata/door_material_role = "METAL"
+
+[node name="BackFlute1" type="MeshInstance3D" parent="."]
+position = Vector3(0.22, 1.49, -0.07050000000000001)
+mesh = SubResource("FluteMesh")
+cast_shadow = 0
+gi_mode = 0
+metadata/door_material_role = "METAL"
+
+[node name="BackFlute2" type="MeshInstance3D" parent="."]
+position = Vector3(0.325, 1.49, -0.07050000000000001)
+mesh = SubResource("FluteMesh")
+cast_shadow = 0
+gi_mode = 0
+metadata/door_material_role = "METAL"
+
+[node name="BackFlute3" type="MeshInstance3D" parent="."]
+position = Vector3(0.43, 1.49, -0.07050000000000001)
+mesh = SubResource("FluteMesh")
+cast_shadow = 0
+gi_mode = 0
+metadata/door_material_role = "METAL"
+
+[node name="BackFlute4" type="MeshInstance3D" parent="."]
+position = Vector3(0.535, 1.49, -0.07050000000000001)
+mesh = SubResource("FluteMesh")
+cast_shadow = 0
+gi_mode = 0
+metadata/door_material_role = "METAL"
+
+[node name="BackHandleBackplate" type="MeshInstance3D" parent="."]
+position = Vector3(0.625, 1.05, -0.07285)
+mesh = SubResource("HardwarePlateMesh")
+cast_shadow = 0
+gi_mode = 0
+metadata/door_material_role = "METAL"
+
+[node name="BackHandleHub" type="MeshInstance3D" parent="."]
+position = Vector3(0.625, 1.05, -0.09118)
+rotation = Vector3(1.5707963267948966, 0, 0)
+mesh = SubResource("HandleHubMesh")
+cast_shadow = 0
+gi_mode = 0
+metadata/door_material_role = "METAL"
+
+[node name="BackLeverHandle" type="MeshInstance3D" parent="."]
+position = Vector3(0.565, 1.05, -0.09494)
+rotation = Vector3(1.5707963267948966, 0, 0)
+mesh = SubResource("HandleBarMesh")
+cast_shadow = 0
+gi_mode = 0
+metadata/door_material_role = "METAL"
+
+[node name="BackHingeBarrel1" type="MeshInstance3D" parent="."]
+position = Vector3(0.045, 0.35, -0.06345)
+mesh = SubResource("HingeBarrelMesh")
+cast_shadow = 0
+gi_mode = 0
+metadata/door_material_role = "METAL"
+
+[node name="BackHingeLeaf1" type="MeshInstance3D" parent="."]
+position = Vector3(0.075, 0.35, -0.06486)
+mesh = SubResource("HingeLeafMesh")
+cast_shadow = 0
+gi_mode = 0
+metadata/door_material_role = "METAL"
+
+[node name="BackHingeBarrel2" type="MeshInstance3D" parent="."]
+position = Vector3(0.045, 1.0499999999999998, -0.06345)
+mesh = SubResource("HingeBarrelMesh")
+cast_shadow = 0
+gi_mode = 0
+metadata/door_material_role = "METAL"
+
+[node name="BackHingeLeaf2" type="MeshInstance3D" parent="."]
+position = Vector3(0.075, 1.0499999999999998, -0.06486)
+mesh = SubResource("HingeLeafMesh")
+cast_shadow = 0
+gi_mode = 0
+metadata/door_material_role = "METAL"
+
+[node name="BackHingeBarrel3" type="MeshInstance3D" parent="."]
+position = Vector3(0.045, 1.75, -0.06345)
+mesh = SubResource("HingeBarrelMesh")
+cast_shadow = 0
+gi_mode = 0
+metadata/door_material_role = "METAL"
+
+[node name="BackHingeLeaf3" type="MeshInstance3D" parent="."]
+position = Vector3(0.075, 1.75, -0.06486)
+mesh = SubResource("HingeLeafMesh")
+cast_shadow = 0
+gi_mode = 0
+metadata/door_material_role = "METAL"
+
+[node name="BackCentreAccent" type="MeshInstance3D" parent="."]
+position = Vector3(0.375, 1.05, -0.0752)
+mesh = SubResource("AccentMesh")
+cast_shadow = 0
+gi_mode = 0
+metadata/door_material_role = "METAL"
+
+[node name="GlassInsert" type="MeshInstance3D" parent="."]
+visible = false
+position = Vector3(0.375, 1.12, 0.046)
+mesh = SubResource("GlassInsertMesh")
+cast_shadow = 0
+gi_mode = 0
+metadata/door_material_role = "GLASS"
