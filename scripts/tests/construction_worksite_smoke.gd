@@ -1103,7 +1103,31 @@ func _run_test() -> void:
 	var circular_window_counts: Array = circular_room_partitions.get_meta("room_window_openings_per_room", []) if circular_room_partitions != null else []
 	var circular_tile_material := circular_floor.material_override as StandardMaterial3D if circular_floor != null else null
 	var tile_1_physical_scale_valid := circular_tile_material != null and is_equal_approx(circular_tile_material.uv1_scale.x * 1.5, circular_floor.scale.x) and is_equal_approx(circular_tile_material.uv1_scale.y * 1.5, circular_floor.scale.z)
+	var circular_floor_failure_details := {
+		"floor_exists": circular_floor != null,
+		"floor_visible": circular_floor.visible if circular_floor != null else false,
+		"material_exists": circular_tile_material != null,
+		"albedo": circular_tile_material.albedo_texture.resource_path if circular_tile_material != null and circular_tile_material.albedo_texture != null else "missing",
+		"normal": circular_tile_material.normal_texture.resource_path if circular_tile_material != null and circular_tile_material.normal_texture != null else "missing",
+		"roughness": circular_tile_material.roughness_texture.resource_path if circular_tile_material != null and circular_tile_material.roughness_texture != null else "missing",
+		"ao": circular_tile_material.ao_texture.resource_path if circular_tile_material != null and circular_tile_material.ao_texture != null else "missing",
+		"uv_scale": circular_tile_material.uv1_scale if circular_tile_material != null else Vector3.ZERO,
+		"floor_scale": circular_floor.scale if circular_floor != null else Vector3.ZERO,
+		"physical_tile_scale_valid": tile_1_physical_scale_valid,
+		"partitions_exists": circular_room_partitions != null,
+		"circular_collision_exists": circular_floor_collision != null,
+		"circular_collision_disabled": circular_floor_collision.disabled if circular_floor_collision != null else true,
+		"square_collision_exists": disabled_square_floor_collision != null,
+		"square_collision_disabled": disabled_square_floor_collision.disabled if disabled_square_floor_collision != null else false,
+		"rooms_per_floor": placed_building.get_meta("rooms_per_floor", -1),
+		"floor_count": placed_building.get_meta("floor_count", -1),
+		"window_counts": circular_window_counts,
+		"building_dimensions": placed_building.call("get_dimensions"),
+		"layout": placed_building.get_meta("building_internal_layout", "missing"),
+		"room_count": circular_room_partitions.get_child_count() if circular_room_partitions != null else -1
+	}
 	if circular_floor == null or not circular_floor.visible or circular_tile_material == null or circular_tile_material.albedo_texture == null or circular_tile_material.albedo_texture.resource_path != "res://Textures/Tile 1/material_dec_28_basecolor.jpg" or circular_tile_material.normal_texture == null or circular_tile_material.normal_texture.resource_path != "res://Textures/Tile 1/material_dec_28_normal.jpg" or circular_tile_material.roughness_texture == null or circular_tile_material.roughness_texture.resource_path != "res://Textures/Tile 1/material_dec_28_roughness.jpg" or circular_tile_material.ao_texture == null or circular_tile_material.ao_texture.resource_path != "res://Textures/Tile 1/material_dec_28_ao.jpg" or not tile_1_physical_scale_valid or circular_room_partitions == null or circular_floor_collision == null or circular_floor_collision.disabled or disabled_square_floor_collision == null or not disabled_square_floor_collision.disabled or int(placed_building.get_meta("rooms_per_floor", 0)) != 1 or int(placed_building.get_meta("floor_count", 0)) != 1 or circular_window_counts.size() != 1 or int(circular_window_counts[0]) != 1:
+		push_error("CIRCULAR_APPROVAL_DEBUG " + str(circular_floor_failure_details))
 		_fail("Circular approval must build its visible floor, matching active elliptical collision, approved one-room plan and exactly one real exterior window for its room.")
 		return
 	var placed_dimensions: Vector2 = placed_building.call("get_dimensions")
