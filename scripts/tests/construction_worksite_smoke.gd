@@ -1103,31 +1103,8 @@ func _run_test() -> void:
 	var circular_window_counts: Array = circular_room_partitions.get_meta("room_window_openings_per_room", []) if circular_room_partitions != null else []
 	var circular_tile_material := circular_floor.material_override as StandardMaterial3D if circular_floor != null else null
 	var tile_1_physical_scale_valid := circular_tile_material != null and is_equal_approx(circular_tile_material.uv1_scale.x * 1.5, circular_floor.scale.x) and is_equal_approx(circular_tile_material.uv1_scale.y * 1.5, circular_floor.scale.z)
-	var circular_floor_failure_details := {
-		"floor_exists": circular_floor != null,
-		"floor_visible": circular_floor.visible if circular_floor != null else false,
-		"material_exists": circular_tile_material != null,
-		"albedo": circular_tile_material.albedo_texture.resource_path if circular_tile_material != null and circular_tile_material.albedo_texture != null else "missing",
-		"normal": circular_tile_material.normal_texture.resource_path if circular_tile_material != null and circular_tile_material.normal_texture != null else "missing",
-		"roughness": circular_tile_material.roughness_texture.resource_path if circular_tile_material != null and circular_tile_material.roughness_texture != null else "missing",
-		"ao": circular_tile_material.ao_texture.resource_path if circular_tile_material != null and circular_tile_material.ao_texture != null else "missing",
-		"uv_scale": circular_tile_material.uv1_scale if circular_tile_material != null else Vector3.ZERO,
-		"floor_scale": circular_floor.scale if circular_floor != null else Vector3.ZERO,
-		"physical_tile_scale_valid": tile_1_physical_scale_valid,
-		"partitions_exists": circular_room_partitions != null,
-		"circular_collision_exists": circular_floor_collision != null,
-		"circular_collision_disabled": circular_floor_collision.disabled if circular_floor_collision != null else true,
-		"square_collision_exists": disabled_square_floor_collision != null,
-		"square_collision_disabled": disabled_square_floor_collision.disabled if disabled_square_floor_collision != null else false,
-		"rooms_per_floor": placed_building.get_meta("rooms_per_floor", -1),
-		"floor_count": placed_building.get_meta("floor_count", -1),
-		"window_counts": circular_window_counts,
-		"building_dimensions": placed_building.call("get_dimensions"),
-		"layout": placed_building.get_meta("building_internal_layout", "missing"),
-		"room_count": circular_room_partitions.get_child_count() if circular_room_partitions != null else -1
-	}
+
 	if circular_floor == null or not circular_floor.visible or circular_tile_material == null or circular_tile_material.albedo_texture == null or circular_tile_material.albedo_texture.resource_path != "res://Textures/Tile 1/material_dec_28_basecolor.jpg" or circular_tile_material.normal_texture == null or circular_tile_material.normal_texture.resource_path != "res://Textures/Tile 1/material_dec_28_normal.jpg" or circular_tile_material.roughness_texture == null or circular_tile_material.roughness_texture.resource_path != "res://Textures/Tile 1/material_dec_28_roughness.jpg" or circular_tile_material.ao_texture == null or circular_tile_material.ao_texture.resource_path != "res://Textures/Tile 1/material_dec_28_ao.jpg" or not tile_1_physical_scale_valid or circular_room_partitions == null or circular_floor_collision == null or circular_floor_collision.disabled or disabled_square_floor_collision == null or not disabled_square_floor_collision.disabled or int(placed_building.get_meta("rooms_per_floor", 0)) != 1 or int(placed_building.get_meta("floor_count", 0)) != 1 or not bool(circular_room_partitions.get_meta("room_windows_complete", false)) or circular_window_counts.size() != 1 or int(circular_window_counts[0]) != 0 or int(circular_walls.get_meta("circular_exterior_windows_generated", 0)) != 0:
-		push_error("CIRCULAR_APPROVAL_DEBUG " + str(circular_floor_failure_details))
 		_fail("Circular approval must build its visible floor and matching active elliptical collision while keeping its combined entrance/exit room windowless.")
 		return
 	var placed_dimensions: Vector2 = placed_building.call("get_dimensions")
@@ -1741,7 +1718,6 @@ func _circular_shell_storey_has_no_unreplaced_gaps(walls: Node3D) -> bool:
 
 func _sliding_window_interaction_contract_is_valid(window: Node3D) -> bool:
 	if window == null:
-		push_error("SLIDING_WINDOW_CONTRACT_REJECT_1")
 		return false
 	for method_name in ["configure_dimensions", "get_interaction_action", "toggle_window", "is_window_open", "get_active_sliding_panel_side"]:
 		if not window.has_method(method_name):
@@ -1765,7 +1741,6 @@ func _sliding_window_interaction_contract_is_valid(window: Node3D) -> bool:
 	var frame_resource := load(FRAME_MATERIAL_PATH) as StandardMaterial3D
 	var glass_resource := load(GLASS_MATERIAL_PATH) as StandardMaterial3D
 	if frame_resource == null or glass_resource == null:
-		push_error("SLIDING_WINDOW_CONTRACT_REJECT_3")
 		return false
 	var frame_textures := [
 		frame_resource.albedo_texture,
@@ -1807,82 +1782,59 @@ func _sliding_window_interaction_contract_is_valid(window: Node3D) -> bool:
 		if glass_mesh_instance.get_active_material(0).resource_path != GLASS_MATERIAL_PATH:
 			return false
 	if str(window.get_meta("frame_material", "")) != FRAME_MATERIAL_PATH or str(window.get_meta("glass_material", "")) != GLASS_MATERIAL_PATH:
-		push_error("SLIDING_WINDOW_CONTRACT_REJECT_10")
 		return false
 	var left_panel := window.get_node_or_null("LeftPanel") as AnimatableBody3D
 	var right_panel := window.get_node_or_null("RightPanel") as AnimatableBody3D
 	var outside_target := window.get_node_or_null("OutsideInteractionTarget") as Area3D
 	var inside_target := window.get_node_or_null("InsideInteractionTarget") as Area3D
 	if left_panel == null or right_panel == null or outside_target == null or inside_target == null:
-		push_error("SLIDING_WINDOW_CONTRACT_REJECT_11")
 		return false
 	if not left_panel.sync_to_physics or not right_panel.sync_to_physics:
-		push_error("SLIDING_WINDOW_CONTRACT_REJECT_12")
 		return false
 	if outside_target.collision_layer != 8 or inside_target.collision_layer != 8:
-		push_error("SLIDING_WINDOW_CONTRACT_REJECT_13")
 		return false
 	if str(outside_target.get_meta("interaction_type", "")) != "building_glass_window" or str(inside_target.get_meta("interaction_type", "")) != "building_glass_window":
-		push_error("SLIDING_WINDOW_CONTRACT_REJECT_14")
 		return false
 	var dimensions: Vector2 = window.get_meta("window_opening_dimensions_metres", Vector2.ZERO)
 	if dimensions.x <= 0.0 or dimensions.y <= 0.0 or dimensions.y > 1.7 + 0.001:
-		push_error("SLIDING_WINDOW_CONTRACT_REJECT_15")
 		return false
 	if str(window.call("get_interaction_action")) != "Open":
-		push_error("SLIDING_WINDOW_CONTRACT_REJECT_16")
 		return false
 	var left_home_x := left_panel.position.x
 	var right_home_x := right_panel.position.x
 	var left_player_position := window.to_global(Vector3(-0.8, 0.0, 1.2))
 	if not bool(window.call("toggle_window", left_player_position, false)):
-		push_error("SLIDING_WINDOW_CONTRACT_REJECT_17")
 		return false
 	var left_open_tween := window.get("_window_tween") as Tween
 	if left_open_tween != null and left_open_tween.is_running():
 		await left_open_tween.finished
 	await physics_frame
 	if not bool(window.call("is_window_open")) or str(window.call("get_active_sliding_panel_side")) != "LEFT":
-		push_error("SLIDING_WINDOW_CONTRACT_REJECT_18")
 		return false
 	if left_panel.position.x <= left_home_x or not is_equal_approx(right_panel.position.x, right_home_x):
-		push_error(
-			"SLIDING_WINDOW_MOVE_STATE left_local=%f left_home=%f right_local=%f right_home=%f left_global=%s right_global=%s window_scale=%s cached_left=%s cached_right=%s active=%s"
-			% [left_panel.position.x, left_home_x, right_panel.position.x, right_home_x,
-				str(left_panel.global_position), str(right_panel.global_position), str(window.scale),
-				str(window.get("_left_closed_x")), str(window.get("_right_closed_x")),
-				str(window.call("get_active_sliding_panel_side"))]
-		)
 		return false
 	if str(window.call("get_interaction_action")) != "Close":
-		push_error("SLIDING_WINDOW_CONTRACT_REJECT_20")
 		return false
 	if not bool(window.call("toggle_window", left_player_position, false)):
-		push_error("SLIDING_WINDOW_CONTRACT_REJECT_21")
 		return false
 	var left_close_tween := window.get("_window_tween") as Tween
 	if left_close_tween != null and left_close_tween.is_running():
 		await left_close_tween.finished
 	await physics_frame
 	if bool(window.call("is_window_open")) or not is_equal_approx(left_panel.position.x, left_home_x):
-		push_error("SLIDING_WINDOW_CONTRACT_REJECT_22")
 		return false
 	var right_player_position := window.to_global(Vector3(0.8, 0.0, -1.2))
 	if not bool(window.call("toggle_window", right_player_position, false)):
-		push_error("SLIDING_WINDOW_CONTRACT_REJECT_23")
 		return false
 	var right_open_tween := window.get("_window_tween") as Tween
 	if right_open_tween != null and right_open_tween.is_running():
 		await right_open_tween.finished
 	await physics_frame
 	if str(window.call("get_active_sliding_panel_side")) != "RIGHT":
-		push_error("SLIDING_WINDOW_CONTRACT_REJECT_24")
 		return false
 	if right_panel.position.x >= right_home_x or not is_equal_approx(left_panel.position.x, left_home_x):
-		push_error("SLIDING_WINDOW_CONTRACT_REJECT_25")
 		return false
 	if not bool(window.call("toggle_window", right_player_position, false)):
-		push_error("SLIDING_WINDOW_CONTRACT_REJECT_26")
 		return false
 	var right_close_tween := window.get("_window_tween") as Tween
 	if right_close_tween != null and right_close_tween.is_running():
