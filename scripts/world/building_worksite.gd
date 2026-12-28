@@ -540,6 +540,8 @@ func get_building_configuration() -> Dictionary:
 		"depth_metres": building_depth_meters,
 		"shape": BUILDING_SHAPES[building_shape_index],
 		"floor_count": floor_count,
+		"floor_design_index": floor_design_index,
+		"floor_design": FLOOR_DESIGNS[floor_design_index],
 		"body_type": BODY_TYPES[body_type_index],
 		"rooms_per_floor": rooms_per_floor,
 		"maximum_rooms_per_floor": maximum_rooms_per_floor,
