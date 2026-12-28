@@ -69,9 +69,25 @@ func configure_dimensions(
 		push_warning("[BuildingShell] The approved room plan contains no valid rooms.")
 		return false
 
+	# Keep an untouched wall source for every upper storey. Ground-floor doors
+	# and windows must never become inherited holes in the next storey's shell.
+	var wall_source: Node3D = _squared_walls if selected_shape == "SQUARED" else _circular_wall_segments
+	var upper_storey_wall_template := wall_source.duplicate() as Node3D
+	if upper_storey_wall_template == null:
+		push_error("[BuildingShell] Could not create the clean upper-storey wall template.")
+		return false
+
 	_build_ground_floor_entrance(width_metres, depth_metres, selected_shape, room_plan)
 	for floor_index in range(1, clampi(floor_count, 1, 30)):
-		_build_upper_storey_exterior(width_metres, depth_metres, selected_shape, float(floor_index) * WALL_HEIGHT_METRES, room_plan)
+		_build_upper_storey_exterior(
+			upper_storey_wall_template,
+			width_metres,
+			depth_metres,
+			selected_shape,
+			float(floor_index) * WALL_HEIGHT_METRES,
+			room_plan
+		)
+	upper_storey_wall_template.free()
 	_build_floor_plans(width_metres, depth_metres, selected_shape, room_plan, clampi(floor_count, 1, 30))
 
 	# Apply collision state only after doorway and window cuts have hidden their
@@ -114,6 +130,7 @@ func _clear_generated_geometry() -> void:
 	_generated_exterior_details.set_meta("door_opening_widths_metres", [])
 	for wall in _squared_walls.get_children():
 		wall.visible = true
+		wall.set_meta("opening_replacement_piece_count", 0)
 		var wall_collision := wall.get_node_or_null("WallCollisionBody/WallCollisionShape") as CollisionShape3D
 		if wall_collision != null:
 			wall_collision.disabled = false
@@ -146,6 +163,9 @@ func _configure_circular_wall_segments(width_metres: float, depth_metres: float)
 		push_error("[BuildingShell] Circular wall scene must keep all 64 authored wall segments.")
 		return false
 
+	_circular_wall_segments.set_meta("circular_window_segment_indices", [])
+	_circular_wall_segments.set_meta("circular_exterior_windows_generated", 0)
+	_circular_wall_segments.set_meta("circular_entrance_replacement_piece_count", 0)
 	var radius_x := width_metres * 0.5 - WALL_THICKNESS_METRES * 0.5
 	var radius_z := depth_metres * 0.5 - WALL_THICKNESS_METRES * 0.5
 	for index in range(CIRCULAR_WALL_SEGMENT_COUNT):
@@ -167,31 +187,56 @@ func _configure_circular_wall_segments(width_metres: float, depth_metres: float)
 		if collision != null:
 			collision.disabled = not segment.visible
 	return true
-
-
 func _build_ground_floor_entrance(width_metres: float, depth_metres: float, selected_shape: String, room_plan: Dictionary) -> void:
 	if selected_shape == "SQUARED":
 		_build_squared_exterior_storey(_squared_walls, width_metres, depth_metres, 0.0, room_plan, true)
-	else:
-		for segment_index in range(CIRCULAR_ENTRANCE_FIRST_SEGMENT, CIRCULAR_ENTRANCE_LAST_SEGMENT + 1):
+		return
+
+	var entrance_segment_indices: Array[int] = []
+	for segment_index in range(CIRCULAR_ENTRANCE_FIRST_SEGMENT, CIRCULAR_ENTRANCE_LAST_SEGMENT + 1):
+		var entrance_segment := _circular_wall_segments.get_child(segment_index) as Node3D
+		if entrance_segment == null:
+			continue
+		entrance_segment_indices.append(segment_index)
+		entrance_segment.visible = true
+		var entrance_collision := entrance_segment.get_node_or_null("WallCollisionBody/WallCollisionShape") as CollisionShape3D
+		if entrance_collision != null:
+			entrance_collision.set_deferred("disabled", false)
+
+	var radius_x := width_metres * 0.5 - WALL_THICKNESS_METRES * 0.5
+	var radius_z := depth_metres * 0.5 - WALL_THICKNESS_METRES * 0.5
+	var start_angle := TAU * float(CIRCULAR_ENTRANCE_FIRST_SEGMENT) / float(CIRCULAR_WALL_SEGMENT_COUNT)
+	var end_angle := TAU * float(CIRCULAR_ENTRANCE_LAST_SEGMENT + 1) / float(CIRCULAR_WALL_SEGMENT_COUNT)
+	var start_point := Vector2(radius_x * cos(start_angle), radius_z * sin(start_angle))
+	var end_point := Vector2(radius_x * cos(end_angle), radius_z * sin(end_angle))
+	var replacement_start_count := _generated_exterior_details.get_child_count()
+	_add_wall_with_doorway(_generated_exterior_details, start_point, end_point, 0.0, DOOR_WIDTH_METRES, WALL_THICKNESS_METRES)
+	var replacement_piece_count := _generated_exterior_details.get_child_count() - replacement_start_count
+	_circular_wall_segments.set_meta("circular_entrance_replacement_piece_count", replacement_piece_count)
+
+	# If an entrance replacement cannot be built, keep the original perimeter
+	# segments visible rather than leaving an unprotected opening in the shell.
+	if replacement_piece_count > 0:
+		for segment_index in entrance_segment_indices:
 			var entrance_segment := _circular_wall_segments.get_child(segment_index) as Node3D
 			entrance_segment.visible = false
 			var entrance_collision := entrance_segment.get_node_or_null("WallCollisionBody/WallCollisionShape") as CollisionShape3D
 			if entrance_collision != null:
 				entrance_collision.set_deferred("disabled", true)
-		var radius_x := width_metres * 0.5 - WALL_THICKNESS_METRES * 0.5
-		var radius_z := depth_metres * 0.5 - WALL_THICKNESS_METRES * 0.5
-		var start_angle := TAU * float(CIRCULAR_ENTRANCE_FIRST_SEGMENT) / float(CIRCULAR_WALL_SEGMENT_COUNT)
-		var end_angle := TAU * float(CIRCULAR_ENTRANCE_LAST_SEGMENT + 1) / float(CIRCULAR_WALL_SEGMENT_COUNT)
-		var start_point := Vector2(radius_x * cos(start_angle), radius_z * sin(start_angle))
-		var end_point := Vector2(radius_x * cos(end_angle), radius_z * sin(end_angle))
-		_add_wall_with_doorway(_generated_exterior_details, start_point, end_point, 0.0, DOOR_WIDTH_METRES, WALL_THICKNESS_METRES)
-		_build_circular_exterior_windows(_circular_wall_segments, width_metres, depth_metres, 0.0, room_plan)
 
-
-func _build_upper_storey_exterior(width_metres: float, depth_metres: float, selected_shape: String, floor_y: float, room_plan: Dictionary) -> void:
-	var source: Node3D = _squared_walls if selected_shape == "SQUARED" else _circular_wall_segments
-	var upper_walls := source.duplicate() as Node3D
+	_build_circular_exterior_windows(_circular_wall_segments, width_metres, depth_metres, 0.0, room_plan)
+func _build_upper_storey_exterior(
+	source_template: Node3D,
+	width_metres: float,
+	depth_metres: float,
+	selected_shape: String,
+	floor_y: float,
+	room_plan: Dictionary
+) -> void:
+	var upper_walls := source_template.duplicate() as Node3D
+	if upper_walls == null:
+		push_error("[BuildingShell] Could not duplicate the clean upper-storey wall template.")
+		return
 	upper_walls.name = "ExteriorWalls_Storey_%02d" % int(round(floor_y / WALL_HEIGHT_METRES) + 1)
 	upper_walls.position.y = floor_y
 	upper_walls.visible = true
@@ -200,27 +245,43 @@ func _build_upper_storey_exterior(width_metres: float, depth_metres: float, sele
 	if selected_shape == "SQUARED":
 		_build_squared_exterior_storey(upper_walls, width_metres, depth_metres, floor_y, room_plan, true)
 	else:
+		var entrance_segment_indices: Array[int] = []
 		for segment_index in range(CIRCULAR_ENTRANCE_FIRST_SEGMENT, CIRCULAR_ENTRANCE_LAST_SEGMENT + 1):
 			var entrance_segment := upper_walls.get_child(segment_index) as Node3D
-			entrance_segment.visible = false
+			if entrance_segment == null:
+				continue
+			entrance_segment_indices.append(segment_index)
+			entrance_segment.visible = true
 			var entrance_collision := entrance_segment.get_node_or_null("WallCollisionBody/WallCollisionShape") as CollisionShape3D
 			if entrance_collision != null:
-				entrance_collision.disabled = true
+				entrance_collision.set_deferred("disabled", false)
+
 		var radius_x := width_metres * 0.5 - WALL_THICKNESS_METRES * 0.5
 		var radius_z := depth_metres * 0.5 - WALL_THICKNESS_METRES * 0.5
 		var start_angle := TAU * float(CIRCULAR_ENTRANCE_FIRST_SEGMENT) / float(CIRCULAR_WALL_SEGMENT_COUNT)
 		var end_angle := TAU * float(CIRCULAR_ENTRANCE_LAST_SEGMENT + 1) / float(CIRCULAR_WALL_SEGMENT_COUNT)
+		var start_point := Vector2(radius_x * cos(start_angle), radius_z * sin(start_angle))
+		var end_point := Vector2(radius_x * cos(end_angle), radius_z * sin(end_angle))
+		var replacement_start_count := _generated_exterior_details.get_child_count()
 		_add_wall_with_doorway(
 			_generated_exterior_details,
-			Vector2(radius_x * cos(start_angle), radius_z * sin(start_angle)),
-			Vector2(radius_x * cos(end_angle), radius_z * sin(end_angle)),
+			start_point,
+			end_point,
 			floor_y,
 			DOOR_WIDTH_METRES,
 			WALL_THICKNESS_METRES
 		)
+		var replacement_piece_count := _generated_exterior_details.get_child_count() - replacement_start_count
+		upper_walls.set_meta("circular_entrance_replacement_piece_count", replacement_piece_count)
+		if replacement_piece_count > 0:
+			for segment_index in entrance_segment_indices:
+				var entrance_segment := upper_walls.get_child(segment_index) as Node3D
+				entrance_segment.visible = false
+				var entrance_collision := entrance_segment.get_node_or_null("WallCollisionBody/WallCollisionShape") as CollisionShape3D
+				if entrance_collision != null:
+					entrance_collision.set_deferred("disabled", true)
+
 		_build_circular_exterior_windows(upper_walls, width_metres, depth_metres, floor_y, room_plan)
-
-
 func _build_floor_plans(width_metres: float, depth_metres: float, selected_shape: String, room_plan: Dictionary, floor_count: int) -> void:
 	var interior_width := width_metres - WALL_THICKNESS_METRES * 2.0
 	var interior_depth := depth_metres - WALL_THICKNESS_METRES * 2.0
@@ -587,6 +648,7 @@ func _build_squared_exterior_storey(
 		var source_wall := source_walls.get_node_or_null(wall_node_name) as Node3D
 		if source_wall == null:
 			continue
+		source_wall.set_meta("opening_replacement_piece_count", 0)
 		var start_point := Vector2.ZERO
 		var end_point := Vector2.ZERO
 		match side:
@@ -617,12 +679,7 @@ func _build_squared_exterior_storey(
 		var needs_entry_door: bool = include_entry_door and side == "SOUTH"
 		if window_openings.is_empty() and not needs_entry_door:
 			continue
-		source_wall.visible = false
-		var source_collision := source_wall.get_node_or_null("WallCollisionBody/WallCollisionShape") as CollisionShape3D
-		if source_collision != null:
-			# Match the deferred enable/disable pass above. Otherwise its queued
-			# enable can overwrite this immediate disable after the frame ends.
-			source_collision.set_deferred("disabled", true)
+
 		var openings := window_openings.duplicate()
 		if needs_entry_door:
 			openings.append({
@@ -631,11 +688,22 @@ func _build_squared_exterior_storey(
 				"bottom": 0.0,
 				"height": DOOR_HEIGHT_METRES
 			})
+		var replacement_start_count := _generated_exterior_details.get_child_count()
 		_add_wall_with_openings(_generated_exterior_details, start_point, end_point, floor_y, WALL_THICKNESS_METRES, openings)
+		var replacement_piece_count := _generated_exterior_details.get_child_count() - replacement_start_count
+		source_wall.set_meta("opening_replacement_piece_count", replacement_piece_count)
+		if replacement_piece_count <= 0:
+			# Leave the authored wall intact when an opening replacement fails.
+			source_wall.visible = true
+			var source_collision := source_wall.get_node_or_null("WallCollisionBody/WallCollisionShape") as CollisionShape3D
+			if source_collision != null:
+				source_collision.set_deferred("disabled", false)
+			continue
 
-
-
-
+		source_wall.visible = false
+		var source_collision := source_wall.get_node_or_null("WallCollisionBody/WallCollisionShape") as CollisionShape3D
+		if source_collision != null:
+			source_collision.set_deferred("disabled", true)
 func _build_circular_exterior_windows(
 	source_walls: Node3D,
 	width_metres: float,
@@ -644,15 +712,20 @@ func _build_circular_exterior_windows(
 	room_plan: Dictionary
 ) -> int:
 	var rooms: Array = room_plan.get("rooms", [])
+	var replaced_segment_indices: Array[int] = []
 	if rooms.is_empty():
+		source_walls.set_meta("circular_window_segment_indices", replaced_segment_indices)
+		source_walls.set_meta("circular_exterior_windows_generated", 0)
 		return 0
 	var radius_x := width_metres * 0.5 - WALL_THICKNESS_METRES * 0.5
 	var radius_z := depth_metres * 0.5 - WALL_THICKNESS_METRES * 0.5
 	if radius_x <= 0.1 or radius_z <= 0.1:
+		source_walls.set_meta("circular_window_segment_indices", replaced_segment_indices)
+		source_walls.set_meta("circular_exterior_windows_generated", 0)
 		return 0
 
-	# Reserve the wider entrance first, then give each room enough adjacent
-	# perimeter facets to fit a two-metre square window where the footprint allows.
+	# Reserve the entrance first. A candidate window span must also be long
+	# enough to build its replacement before any original shell segment is cut.
 	var reserved_segments: Dictionary = {}
 	for entrance_index in range(CIRCULAR_ENTRANCE_FIRST_SEGMENT, CIRCULAR_ENTRANCE_LAST_SEGMENT + 1):
 		reserved_segments[entrance_index] = true
@@ -681,25 +754,40 @@ func _build_circular_exterior_windows(
 					break
 			if not candidate_valid:
 				continue
+
+			# Ellipse segment lengths vary substantially on stretched footprints.
+			# Check the real chord length at this location instead of assuming
+			# the shortest radius can represent every candidate window span.
+			var candidate_start_angle := TAU * float(candidate_start) / float(CIRCULAR_WALL_SEGMENT_COUNT)
+			var candidate_end_angle := TAU * (float(candidate_start) + float(segment_span)) / float(CIRCULAR_WALL_SEGMENT_COUNT)
+			var candidate_start_point := Vector2(radius_x * cos(candidate_start_angle), radius_z * sin(candidate_start_angle))
+			var candidate_end_point := Vector2(radius_x * cos(candidate_end_angle), radius_z * sin(candidate_end_angle))
+			var candidate_wall_length := candidate_start_point.distance_to(candidate_end_point)
+			if _square_window_dimension(candidate_wall_length) < 0.2:
+				continue
+
 			var candidate_centre_angle := TAU * (float(candidate_start) + float(segment_span) * 0.5) / float(CIRCULAR_WALL_SEGMENT_COUNT)
 			var angle_delta := absf(wrapf(candidate_centre_angle - target_angle, -PI, PI))
 			if angle_delta < best_angle_delta:
 				best_angle_delta = angle_delta
 				best_start_index = candidate_start
 
+		# No viable span is better than cutting a hole. Keep the perimeter
+		# segments solid when this room cannot receive a window on the shell.
 		if best_start_index < 0:
-			push_warning("[BuildingShell] No unused circular perimeter section remained for a room window.")
 			continue
 
+		var selected_segment_indices: Array[int] = []
+		var selected_segments_valid := true
 		for segment_offset in range(segment_span):
 			var selected_segment_index := (best_start_index + segment_offset) % CIRCULAR_WALL_SEGMENT_COUNT
-			reserved_segments[selected_segment_index] = true
 			var selected_segment := source_walls.get_child(selected_segment_index) as Node3D
-			if selected_segment != null:
-				selected_segment.visible = false
-				var selected_collision := selected_segment.get_node_or_null("WallCollisionBody/WallCollisionShape") as CollisionShape3D
-				if selected_collision != null:
-					selected_collision.set_deferred("disabled", true)
+			if selected_segment == null:
+				selected_segments_valid = false
+				break
+			selected_segment_indices.append(selected_segment_index)
+		if not selected_segments_valid:
+			continue
 
 		var start_angle := TAU * float(best_start_index) / float(CIRCULAR_WALL_SEGMENT_COUNT)
 		var end_angle := TAU * (float(best_start_index) + float(segment_span)) / float(CIRCULAR_WALL_SEGMENT_COUNT)
@@ -715,6 +803,8 @@ func _build_circular_exterior_windows(
 			"bottom": WINDOW_SILL_HEIGHT_METRES,
 			"height": opening_size
 		}]
+
+		var replacement_start_count := _generated_exterior_details.get_child_count()
 		_add_wall_with_openings(
 			_generated_exterior_details,
 			start_point,
@@ -723,11 +813,26 @@ func _build_circular_exterior_windows(
 			WALL_THICKNESS_METRES,
 			openings
 		)
+		var replacement_piece_count := _generated_exterior_details.get_child_count() - replacement_start_count
+		if replacement_piece_count <= 0:
+			continue
+
+		# Commit the cut only after the window's complete solid replacement is
+		# present in the scene, so every hidden source segment has coverage.
+		for selected_segment_index in selected_segment_indices:
+			reserved_segments[selected_segment_index] = true
+			var selected_segment := source_walls.get_child(selected_segment_index) as Node3D
+			selected_segment.visible = false
+			var selected_collision := selected_segment.get_node_or_null("WallCollisionBody/WallCollisionShape") as CollisionShape3D
+			if selected_collision != null:
+				selected_collision.set_deferred("disabled", true)
+			replaced_segment_indices.append(selected_segment_index)
+
 		generated_windows += 1
 
+	source_walls.set_meta("circular_window_segment_indices", replaced_segment_indices)
+	source_walls.set_meta("circular_exterior_windows_generated", generated_windows)
 	return generated_windows
-
-
 func _add_partition_wall_openings(
 	parent: Node3D,
 	start_point: Vector2,
