@@ -206,8 +206,10 @@ func _ready() -> void:
 	# the landing controls silently disabled.
 	_show_menu()
 	print("[StartupTiming] landing_page_built_after_ms=%d" % Time.get_ticks_msec())
-	# Keep SmartCache completely out of the pre-main-scene startup path.
-	# Initialize it only after the landing experience has been constructed.
+	# Let the landing page complete its first rendered frame before SmartCache starts.
+	await RenderingServer.frame_post_draw
+	print("[StartupTiming] landing_first_frame_after_ms=%d" % Time.get_ticks_msec())
+	# Keep SmartCache completely out of the pre-main-scene and first-frame startup path.
 	var smart_cache_started_ms := Time.get_ticks_msec()
 	var smart_cache_script := load("res://scripts/core/digital_world_cache.gd") as Script
 	if smart_cache_script != null:
