@@ -1819,6 +1819,7 @@ func _sliding_window_interaction_contract_is_valid(window: Node3D) -> bool:
 	if not bool(window.call("is_window_open")) or str(window.call("get_active_sliding_panel_side")) != "LEFT":
 		push_error("[WINDOW_CONTRACT_DIAGNOSTIC] Failed check 18.")
 		return false
+	print("[WINDOW_CONTRACT_DIAGNOSTIC] left-home=", left_home_x, ", left-current=", left_panel.position.x, ", right-home=", right_home_x, ", right-current=", right_panel.position.x, ", cached-left=", window.get("_left_closed_x"), ", cached-right=", window.get("_right_closed_x"))
 	if left_panel.position.x <= left_home_x or not is_equal_approx(right_panel.position.x, right_home_x):
 		push_error("[WINDOW_CONTRACT_DIAGNOSTIC] Failed check 19: left=%f home=%f right=%f home=%f scale=%s." % [left_panel.position.x, left_home_x, right_panel.position.x, right_home_x, str(window.scale)])
 		return false
