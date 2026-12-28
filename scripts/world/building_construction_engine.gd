@@ -66,6 +66,8 @@ func place_building_on_plot(
 	)
 	var requested_rooms := int(build_configuration.get("rooms_per_floor", 1))
 	var requested_floors := clampi(int(build_configuration.get("floor_count", 1)), 1, 30)
+	var requested_floor_design_index := clampi(int(build_configuration.get("floor_design_index", 0)), 0, 2)
+	var requested_floor_design := ["Floor 1", "Floor 2", "Floor 3"][requested_floor_design_index]
 	var room_plan: Dictionary = ROOM_LAYOUT_CALCULATOR.build_plan(
 		width_metres,
 		depth_metres,
@@ -98,7 +100,8 @@ func place_building_on_plot(
 		depth_metres,
 		building_shape,
 		room_plan,
-		requested_floors
+		requested_floors,
+		requested_floor_design_index
 	)):
 		building.queue_free()
 		push_error("[BuildingConstruction] The building wall and room-layout assembly rejected the approved configuration.")
@@ -114,6 +117,9 @@ func place_building_on_plot(
 	building.set_meta("rooms_per_floor", requested_rooms)
 	building.set_meta("maximum_rooms_per_floor", maximum_rooms)
 	building.set_meta("floor_count", requested_floors)
+	building.set_meta("building_floor_design_index", requested_floor_design_index)
+	building.set_meta("building_floor_design", requested_floor_design)
+	building.set_meta("floor_raise_height_metres", 0.12)
 	building.set_meta("minimum_room_dimensions_metres", Vector2(MINIMUM_ROOM_WIDTH_METRES, MINIMUM_ROOM_DEPTH_METRES))
 	building.set_meta("corridor_width_metres", float(build_configuration.get("corridor_width_metres", ROOM_LAYOUT_CALCULATOR.CORRIDOR_WIDTH)))
 	set_meta("last_built_plot_id", plot_id)
