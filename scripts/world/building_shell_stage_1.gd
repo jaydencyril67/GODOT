@@ -189,7 +189,11 @@ func _configure_circular_wall_segments(width_metres: float, depth_metres: float)
 		return false
 
 	_circular_wall_segments.set_meta("circular_window_segment_indices", [])
+	_circular_wall_segments.set_meta("circular_exterior_window_room_indices", [])
+	_circular_wall_segments.set_meta("circular_exterior_window_room_count", 0)
 	_circular_wall_segments.set_meta("circular_exterior_windows_generated", 0)
+	_circular_wall_segments.set_meta("circular_exterior_segment_windows_generated", 0)
+	_circular_wall_segments.set_meta("circular_portal_window_count", 0)
 	_circular_wall_segments.set_meta("circular_entrance_replacement_piece_count", 0)
 	_circular_wall_segments.set_meta("circular_exit_replacement_piece_count", 0)
 	var radius_x := width_metres * 0.5 - WALL_THICKNESS_METRES * 0.5
@@ -226,6 +230,12 @@ func _build_ground_floor_entrance(width_metres: float, depth_metres: float, sele
 		_build_floor_access_ramps(depth_metres)
 		return
 
+	var rooms: Array = room_plan.get("rooms", [])
+	var entrance_room_index := _find_portal_room(rooms, true)
+	var exit_room_index := _find_portal_room(rooms, false)
+	var portal_window_room_indices: Array[int] = []
+	if entrance_room_index >= 0:
+		portal_window_room_indices.append(entrance_room_index)
 	_build_circular_exterior_portal(
 		_circular_wall_segments,
 		width_metres,
@@ -233,8 +243,12 @@ func _build_ground_floor_entrance(width_metres: float, depth_metres: float, sele
 		0.0,
 		CIRCULAR_ENTRANCE_FIRST_SEGMENT,
 		CIRCULAR_ENTRANCE_LAST_SEGMENT,
-		"entrance"
+		"entrance",
+		entrance_room_index >= 0
 	)
+	var exit_room_needs_its_own_window := exit_room_index >= 0 and exit_room_index != entrance_room_index
+	if exit_room_needs_its_own_window:
+		portal_window_room_indices.append(exit_room_index)
 	_build_circular_exterior_portal(
 		_circular_wall_segments,
 		width_metres,
@@ -242,9 +256,17 @@ func _build_ground_floor_entrance(width_metres: float, depth_metres: float, sele
 		0.0,
 		CIRCULAR_EXIT_FIRST_SEGMENT,
 		CIRCULAR_EXIT_LAST_SEGMENT,
-		"exit"
+		"exit",
+		exit_room_needs_its_own_window
 	)
-	_build_circular_exterior_windows(_circular_wall_segments, width_metres, depth_metres, 0.0, room_plan)
+	_build_circular_exterior_windows(
+		_circular_wall_segments,
+		width_metres,
+		depth_metres,
+		0.0,
+		room_plan,
+		portal_window_room_indices
+	)
 	_build_floor_access_ramps(depth_metres)
 	set_meta("entrance_side", "SOUTH")
 	set_meta("exit_side", "NORTH")
@@ -300,7 +322,8 @@ func _build_circular_exterior_portal(
 	floor_y: float,
 	first_segment_index: int,
 	last_segment_index: int,
-	portal_name: String
+	portal_name: String,
+	include_window_transom: bool = false
 ) -> void:
 	var radius_x := width_metres * 0.5 - WALL_THICKNESS_METRES * 0.5
 	var radius_z := depth_metres * 0.5 - WALL_THICKNESS_METRES * 0.5
@@ -319,14 +342,32 @@ func _build_circular_exterior_portal(
 			collision.set_deferred("disabled", false)
 		original_segments.append(segment)
 
+	var portal_length := start_point.distance_to(end_point)
+	var portal_openings: Array[Dictionary] = [{
+		"offset": portal_length * 0.5,
+		"width": minf(DOOR_WIDTH_METRES, maxf(0.8, portal_length - DOOR_EDGE_CLEARANCE_METRES * 2.0)),
+		"bottom": 0.0,
+		"height": DOOR_HEIGHT_METRES
+	}]
+	if include_window_transom:
+		var transom_size := minf(
+			WINDOW_OPENING_WIDTH_METRES,
+			WALL_HEIGHT_METRES - DOOR_HEIGHT_METRES - 0.12
+		)
+		portal_openings.append({
+			"offset": portal_length * 0.5,
+			"width": transom_size,
+			"bottom": DOOR_HEIGHT_METRES + 0.06,
+			"height": transom_size
+		})
 	var replacement_start_count := _generated_exterior_details.get_child_count()
-	_add_wall_with_doorway(
+	_add_wall_with_openings(
 		_generated_exterior_details,
 		start_point,
 		end_point,
 		floor_y,
-		DOOR_WIDTH_METRES,
-		WALL_THICKNESS_METRES
+		WALL_THICKNESS_METRES,
+		portal_openings
 	)
 	var replacement_piece_count := _generated_exterior_details.get_child_count() - replacement_start_count
 	source_walls.set_meta("circular_" + portal_name + "_replacement_piece_count", replacement_piece_count)
@@ -460,19 +501,15 @@ func _build_room_partitions(
 	var normalized_layout := ROOM_LAYOUT_CALCULATOR.normalize_layout_type(layout_type)
 	var room_count := room_rectangles.size()
 	var room_edges: Array[Dictionary] = _build_room_edges(room_rectangles)
-	var selected_window_edges: Dictionary = {}
-	if building_shape != "CIRCULAR":
-		selected_window_edges = _select_room_window_edges(room_edges, half_width, half_depth)
-
 	var room_window_counts: Array[int] = []
 	var room_access_doors_per_room: Array[int] = []
-	var room_has_window: Array[bool] = []
+	var room_requires_exterior_window: Array[bool] = []
 	for _room_index in range(room_count):
 		room_window_counts.append(0)
 		room_access_doors_per_room.append(0)
-		room_has_window.append(false)
+		room_requires_exterior_window.append(false)
 
-	parent.set_meta("window_opening_count", room_count)
+	parent.set_meta("window_opening_count", 0)
 	parent.set_meta("window_opening_geometry_count", 0)
 	parent.set_meta("window_opening_dimensions_metres", [])
 	parent.set_meta("door_opening_widths_metres", [])
@@ -536,23 +573,20 @@ func _build_room_partitions(
 			paired_edges[first_index] = true
 			paired_edges[second_index] = true
 
-	# Windows on square buildings use real exterior-facing wall spans. Their
-	# edges are selected independently per room and kept clear of both portals.
-	for edge_index in selected_window_edges:
-		var edge: Dictionary = room_edges[int(edge_index)]
-		var room_index := int(edge["room"])
-		room_has_window[room_index] = true
-		room_window_counts[room_index] = 1
-
-	# A circular shell provides each room's window on its own curved perimeter.
-	if building_shape == "CIRCULAR":
-		for room_index in range(room_count):
-			room_has_window[room_index] = true
+	# A room needs a window only when its own floor-plan region reaches the
+	# building perimeter. Internal rooms intentionally receive no windows.
+	for room_index in range(room_count):
+		var room: Rect2 = room_rectangles[room_index]
+		var touches_exterior := (
+			_room_touches_circular_shell(room, half_width, half_depth)
+			if building_shape == "CIRCULAR"
+			else _room_touches_squared_shell(room, half_width, half_depth)
+		)
+		if touches_exterior:
+			room_requires_exterior_window[room_index] = true
 			room_window_counts[room_index] = 1
 
 	var doorway_pairs: Dictionary = {}
-	var window_pairs: Dictionary = {}
-	var door_window_pairs: Dictionary = {}
 	var doorway_edges: Dictionary = {}
 	var reached_rooms: Dictionary = {}
 	var queue: Array[int] = []
@@ -629,86 +663,22 @@ func _build_room_partitions(
 		var room_index := int(room_edges[int(edge_index)]["room"])
 		room_access_doors_per_room[room_index] += 1
 
-	# Give rooms without an exterior window one centered window on an unused
-	# internal shared partition. A shared window serves both adjacent rooms.
-	if building_shape != "CIRCULAR":
-		for room_index in range(room_count):
-			if room_has_window[room_index]:
-				continue
-			var best_pair_index := -1
-			var best_pair_length := -INF
-			for pair_index_value in room_adjacencies[room_index]:
-				var pair_index := int(pair_index_value)
-				if doorway_pairs.has(pair_index):
-					continue
-				var pair: Dictionary = shared_pairs[pair_index]
-				if float(pair["length"]) > best_pair_length:
-					best_pair_length = float(pair["length"])
-					best_pair_index = pair_index
-			if best_pair_index >= 0:
-				window_pairs[best_pair_index] = true
-				var window_pair: Dictionary = shared_pairs[best_pair_index]
-				var room_a := int(window_pair["room_a"])
-				var room_b := int(window_pair["room_b"])
-				room_has_window[room_a] = true
-				room_has_window[room_b] = true
-				if room_window_counts[room_a] == 0:
-					room_window_counts[room_a] = 1
-				elif room_window_counts[room_a] < 2:
-					room_window_counts[room_a] += 1
-				if room_window_counts[room_b] == 0:
-					room_window_counts[room_b] = 1
-				elif room_window_counts[room_b] < 2:
-					room_window_counts[room_b] += 1
-			else:
-				# If every adjacent partition is an access door (common in small
-				# room grids), add a centered transom above that door. Both openings
-				# share the wall centre but occupy separate vertical bands.
-				var best_door_pair_index := -1
-				var best_door_pair_length := -INF
-				for pair_index_value in room_adjacencies[room_index]:
-					var pair_index := int(pair_index_value)
-					if not doorway_pairs.has(pair_index):
-						continue
-					var pair: Dictionary = shared_pairs[pair_index]
-					if float(pair["length"]) > best_door_pair_length:
-						best_door_pair_length = float(pair["length"])
-						best_door_pair_index = pair_index
-				if best_door_pair_index >= 0:
-					door_window_pairs[best_door_pair_index] = true
-					var door_window_pair: Dictionary = shared_pairs[best_door_pair_index]
-					var door_room_a := int(door_window_pair["room_a"])
-					var door_room_b := int(door_window_pair["room_b"])
-					room_has_window[door_room_a] = true
-					room_has_window[door_room_b] = true
-					if room_window_counts[door_room_a] == 0:
-						room_window_counts[door_room_a] = 1
-					elif room_window_counts[door_room_a] < 2:
-						room_window_counts[door_room_a] += 1
-					if room_window_counts[door_room_b] == 0:
-						room_window_counts[door_room_b] = 1
-					elif room_window_counts[door_room_b] < 2:
-						room_window_counts[door_room_b] += 1
-
-	# Emit each paired partition once with exactly one function: door, window,
-	# or solid wall. No opening shares a span with another opening.
+	# Shared interior partitions are reserved for access doors or solid walls.
+	# Rooms without an exterior edge deliberately remain windowless.
+	# Emit each shared partition once. Doors connect rooms; every other
+	# internal partition remains a solid wall.
 	for pair_index in range(shared_pairs.size()):
 		var pair: Dictionary = shared_pairs[pair_index]
 		var point_a: Vector2 = pair["point_a"]
 		var point_b: Vector2 = pair["point_b"]
 		if doorway_pairs.has(pair_index):
-			if door_window_pairs.has(pair_index):
-				_add_partition_wall_door_transom_window(parent, point_a, point_b, floor_y, PARTITION_THICKNESS_METRES)
-			else:
-				_add_partition_wall_openings(parent, point_a, point_b, floor_y, PARTITION_THICKNESS_METRES, true, false)
-		elif building_shape != "CIRCULAR" and window_pairs.has(pair_index):
-			_add_partition_wall_openings(parent, point_a, point_b, floor_y, PARTITION_THICKNESS_METRES, false, true)
+			_add_partition_wall_openings(parent, point_a, point_b, floor_y, PARTITION_THICKNESS_METRES, true)
 		else:
 			_add_full_wall(parent, point_a, point_b, floor_y, PARTITION_THICKNESS_METRES)
 
-	# Emit room edges that are not shared. Corridor-facing edges get centered
-	# access doors; selected exterior edges and unused internal edges may carry
-	# windows. The exterior shell itself owns all actual perimeter openings.
+	# Emit non-shared interior room edges. Corridor-facing edges get centered
+	# access doors; other internal edges remain solid. Exterior walls and all
+	# room windows are owned by the exterior shell builder above.
 	for edge_index in range(room_edges.size()):
 		if paired_edges.has(edge_index):
 			continue
@@ -728,21 +698,25 @@ func _build_room_partitions(
 			point_a = clipped_points[0]
 			point_b = clipped_points[1]
 		var needs_corridor_door := doorway_edges.has(edge_index)
-		var needs_window := selected_window_edges.has(edge_index)
 		if needs_corridor_door:
-			_add_partition_wall_openings(parent, point_a, point_b, floor_y, PARTITION_THICKNESS_METRES, true, false)
-		elif needs_window:
-			_add_partition_wall_openings(parent, point_a, point_b, floor_y, PARTITION_THICKNESS_METRES, false, true)
+			_add_partition_wall_openings(parent, point_a, point_b, floor_y, PARTITION_THICKNESS_METRES, true)
 		else:
 			_add_full_wall(parent, point_a, point_b, floor_y, PARTITION_THICKNESS_METRES)
 
 	var doors_complete := room_access_doors_per_room.size() == room_count
 	var windows_complete := room_window_counts.size() == room_count
+	var exterior_window_room_count := 0
 	var association_count := 0
 	for room_index in range(room_count):
 		doors_complete = doors_complete and room_access_doors_per_room[room_index] > 0
-		windows_complete = windows_complete and room_window_counts[room_index] >= 1 and room_window_counts[room_index] <= 2
+		if room_requires_exterior_window[room_index]:
+			exterior_window_room_count += 1
+			windows_complete = windows_complete and room_window_counts[room_index] == 1
+		else:
+			windows_complete = windows_complete and room_window_counts[room_index] == 0
 		association_count += room_access_doors_per_room[room_index]
+	parent.set_meta("window_opening_count", exterior_window_room_count)
+	parent.set_meta("room_exterior_window_required_per_room", room_requires_exterior_window)
 	parent.set_meta("room_access_doors_per_room", room_access_doors_per_room)
 	parent.set_meta("room_access_doors_complete", doors_complete)
 	parent.set_meta("room_access_door_association_count", association_count)
@@ -847,6 +821,55 @@ func _clip_partition_edge_to_circular_shell(
 	return [clipped_start, clipped_end]
 
 
+func _room_touches_squared_shell(room: Rect2, half_width: float, half_depth: float) -> bool:
+	return (
+		absf(room.position.x + half_width) <= 0.03
+		or absf(room.end.x - half_width) <= 0.03
+		or absf(room.position.y + half_depth) <= 0.03
+		or absf(room.end.y - half_depth) <= 0.03
+	)
+
+
+func _room_touches_circular_shell(room: Rect2, radius_x: float, radius_z: float) -> bool:
+	if radius_x <= 0.0 or radius_z <= 0.0:
+		return false
+	var closest_x := 0.0
+	if room.position.x > 0.0:
+		closest_x = room.position.x
+	elif room.end.x < 0.0:
+		closest_x = room.end.x
+	var closest_z := 0.0
+	if room.position.y > 0.0:
+		closest_z = room.position.y
+	elif room.end.y < 0.0:
+		closest_z = room.end.y
+	var nearest_radius_squared := pow(closest_x / radius_x, 2.0) + pow(closest_z / radius_z, 2.0)
+	var farthest_radius_squared := 0.0
+	var corners: Array[Vector2] = [
+		room.position,
+		Vector2(room.end.x, room.position.y),
+		Vector2(room.position.x, room.end.y),
+		room.end
+	]
+	for corner in corners:
+		var normalized_x := corner.x / radius_x
+		var normalized_z := corner.y / radius_z
+		farthest_radius_squared = maxf(
+			farthest_radius_squared,
+			normalized_x * normalized_x + normalized_z * normalized_z
+		)
+	return nearest_radius_squared <= 1.001 and farthest_radius_squared >= 0.985
+
+
+func _circular_exterior_room_indices(rooms: Array, radius_x: float, radius_z: float) -> Array[int]:
+	var result: Array[int] = []
+	for room_index in range(rooms.size()):
+		var room: Rect2 = rooms[room_index]
+		if _room_touches_circular_shell(room, radius_x, radius_z):
+			result.append(room_index)
+	return result
+
+
 func _build_room_edges(room_rectangles: Array) -> Array[Dictionary]:
 	var room_edges: Array[Dictionary] = []
 	for room_index in range(room_rectangles.size()):
@@ -858,7 +881,12 @@ func _build_room_edges(room_rectangles: Array) -> Array[Dictionary]:
 	return room_edges
 
 
-func _select_room_window_edges(room_edges: Array[Dictionary], half_width: float, half_depth: float) -> Dictionary:
+func _select_room_window_edges(
+	room_edges: Array[Dictionary],
+	half_width: float,
+	half_depth: float,
+	reserve_portal_spans: bool = true
+) -> Dictionary:
 	var best_edge_by_room: Dictionary = {}
 	var best_score_by_room: Dictionary = {}
 	for edge_index in range(room_edges.size()):
@@ -870,8 +898,9 @@ func _select_room_window_edges(room_edges: Array[Dictionary], half_width: float,
 		var edge_start := float(edge["start"])
 		var edge_end := float(edge["end"])
 		var edge_length := edge_end - edge_start
-		if bool(edge["horizontal"]) and (exterior_side == "NORTH" or exterior_side == "SOUTH"):
-			# Leave the centered entrance/exit portal and its jamb clearance free.
+		if reserve_portal_spans and bool(edge["horizontal"]) and (exterior_side == "NORTH" or exterior_side == "SOUTH"):
+			# Reserve the centred portal on the ground floor only. Upper-storey
+			# exterior walls have no entrance/exit cut and may take a full window.
 			var portal_half_span := DOOR_WIDTH_METRES * 0.5 + WINDOW_DOOR_CLEARANCE_METRES
 			if edge_start < portal_half_span and edge_end > -portal_half_span:
 				continue
@@ -915,10 +944,16 @@ func _exterior_window_openings(
 	interior_depth: float,
 	building_width: float,
 	building_depth: float,
-	side: String
+	side: String,
+	include_portal_transom: bool = false
 ) -> Array[Dictionary]:
 	var room_edges := _build_room_edges(room_rectangles)
-	var selected_edges := _select_room_window_edges(room_edges, interior_width * 0.5, interior_depth * 0.5)
+	var selected_edges := _select_room_window_edges(
+		room_edges,
+		interior_width * 0.5,
+		interior_depth * 0.5,
+		include_portal_transom
+	)
 	var openings: Array[Dictionary] = []
 	for edge_index in selected_edges:
 		var edge: Dictionary = room_edges[int(edge_index)]
@@ -938,6 +973,45 @@ func _exterior_window_openings(
 			"bottom": WINDOW_SILL_HEIGHT_METRES,
 			"height": opening_size
 		})
+
+	# A portal room still gets exactly one window, but only on its exterior
+	# portal wall and above the door when no other exterior side was selected.
+	if include_portal_transom and (side == "NORTH" or side == "SOUTH"):
+		var entrance_room_index := _find_portal_room(room_rectangles, true)
+		var exit_room_index := _find_portal_room(room_rectangles, false)
+		var should_add_portal_window := side == "SOUTH" or exit_room_index != entrance_room_index
+		var portal_room_index := entrance_room_index if side == "SOUTH" else exit_room_index
+		var portal_room_has_other_window := false
+		for selected_edge_index in selected_edges:
+			var selected_edge: Dictionary = room_edges[int(selected_edge_index)]
+			if int(selected_edge["room"]) == portal_room_index:
+				portal_room_has_other_window = true
+				break
+		if should_add_portal_window and portal_room_index >= 0 and not portal_room_has_other_window:
+			for edge_value in room_edges:
+				var portal_edge: Dictionary = edge_value
+				if int(portal_edge["room"]) != portal_room_index:
+					continue
+				if _exterior_side_for_edge(portal_edge, interior_width * 0.5, interior_depth * 0.5) != side:
+					continue
+				var portal_edge_length := float(portal_edge["end"]) - float(portal_edge["start"])
+				var transom_size := minf(
+					WINDOW_OPENING_WIDTH_METRES,
+					WALL_HEIGHT_METRES - DOOR_HEIGHT_METRES - 0.12
+				)
+				transom_size = minf(transom_size, portal_edge_length - WINDOW_EDGE_CLEARANCE_METRES)
+				if transom_size >= 0.2:
+					var portal_edge_centre := (float(portal_edge["start"]) + float(portal_edge["end"])) * 0.5
+					var transom_offset := portal_edge_centre + building_width * 0.5 if side == "NORTH" or side == "SOUTH" else portal_edge_centre + building_depth * 0.5 - WALL_THICKNESS_METRES
+					openings.append({
+						"offset": transom_offset,
+						"reference_offset": portal_edge_length * 0.5,
+						"reference_span": portal_edge_length,
+						"width": transom_size,
+						"bottom": DOOR_HEIGHT_METRES + 0.06,
+						"height": transom_size
+					})
+				break
 	return openings
 
 
@@ -985,7 +1059,8 @@ func _build_squared_exterior_storey(
 			interior_depth,
 			width_metres,
 			depth_metres,
-			str(side)
+			str(side),
+			include_entry_door
 		)
 		var needs_portal := include_entry_door and (side == "SOUTH" or side == "NORTH")
 		if needs_portal:
@@ -1026,23 +1101,39 @@ func _build_circular_exterior_windows(
 	width_metres: float,
 	depth_metres: float,
 	floor_y: float,
-	room_plan: Dictionary
+	room_plan: Dictionary,
+	portal_window_room_indices: Array[int] = []
 ) -> int:
 	var rooms: Array = room_plan.get("rooms", [])
 	var replaced_segment_indices: Array[int] = []
-	if rooms.is_empty():
-		source_walls.set_meta("circular_window_segment_indices", replaced_segment_indices)
-		source_walls.set_meta("circular_exterior_windows_generated", 0)
-		return 0
+	var generated_room_indices: Array[int] = []
 	var radius_x := width_metres * 0.5 - WALL_THICKNESS_METRES * 0.5
 	var radius_z := depth_metres * 0.5 - WALL_THICKNESS_METRES * 0.5
+	var interior_radius_x := width_metres * 0.5 - WALL_THICKNESS_METRES
+	var interior_radius_z := depth_metres * 0.5 - WALL_THICKNESS_METRES
+	var exterior_room_indices := _circular_exterior_room_indices(rooms, interior_radius_x, interior_radius_z)
+	for room_index in portal_window_room_indices:
+		if exterior_room_indices.has(room_index) and not generated_room_indices.has(room_index):
+			generated_room_indices.append(room_index)
+	var remaining_room_indices: Array[int] = []
+	for room_index in exterior_room_indices:
+		if not generated_room_indices.has(room_index):
+			remaining_room_indices.append(room_index)
+	var generated_windows := generated_room_indices.size()
+	var generated_segment_windows := 0
+	source_walls.set_meta("circular_window_segment_indices", replaced_segment_indices)
+	source_walls.set_meta("circular_exterior_window_room_indices", generated_room_indices)
+	source_walls.set_meta("circular_exterior_window_room_count", exterior_room_indices.size())
+	source_walls.set_meta("circular_exterior_windows_generated", generated_windows)
+	source_walls.set_meta("circular_exterior_segment_windows_generated", 0)
+	source_walls.set_meta("circular_portal_window_count", generated_room_indices.size())
+	if rooms.is_empty() or exterior_room_indices.is_empty() or remaining_room_indices.is_empty():
+		return generated_windows
 	if radius_x <= 0.1 or radius_z <= 0.1:
-		source_walls.set_meta("circular_window_segment_indices", replaced_segment_indices)
-		source_walls.set_meta("circular_exterior_windows_generated", 0)
-		return 0
+		return generated_windows
 
-	# Reserve the entrance first. A candidate window span must also be long
-	# enough to build its replacement before any original shell segment is cut.
+	# Reserve the entrance and exit arcs. Each remaining exterior room receives
+	# one curved shell window near that room's perimeter-facing centre.
 	var reserved_segments: Dictionary = {}
 	for entrance_index in range(CIRCULAR_ENTRANCE_FIRST_SEGMENT, CIRCULAR_ENTRANCE_LAST_SEGMENT + 1):
 		reserved_segments[entrance_index] = true
@@ -1050,7 +1141,7 @@ func _build_circular_exterior_windows(
 		reserved_segments[exit_index] = true
 	var portal_segment_count := (CIRCULAR_ENTRANCE_LAST_SEGMENT - CIRCULAR_ENTRANCE_FIRST_SEGMENT + 1) + (CIRCULAR_EXIT_LAST_SEGMENT - CIRCULAR_EXIT_FIRST_SEGMENT + 1)
 	var available_segments := CIRCULAR_WALL_SEGMENT_COUNT - portal_segment_count
-	var maximum_segments_per_room := maxi(1, int(floor(float(available_segments) / float(rooms.size()))))
+	var maximum_segments_per_room := maxi(1, int(floor(float(available_segments) / float(remaining_room_indices.size()))))
 	var minimum_radius := minf(radius_x, radius_z)
 	var target_wall_length := WINDOW_OPENING_WIDTH_METRES + WINDOW_EDGE_CLEARANCE_METRES
 	var target_ratio := clampf(target_wall_length / (2.0 * minimum_radius), 0.0, 0.999)
@@ -1066,10 +1157,9 @@ func _build_circular_exterior_windows(
 	for arc_range in free_arc_ranges:
 		for candidate_start in range(arc_range.x, arc_range.y - segment_span + 2, segment_span):
 			candidate_starts.append(candidate_start)
-	var generated_windows := 0
 
-	for room_value in rooms:
-		var room: Rect2 = room_value
+	for room_index in remaining_room_indices:
+		var room: Rect2 = rooms[room_index]
 		var room_centre := room.get_center()
 		var target_angle := atan2(room_centre.y / radius_z, room_centre.x / radius_x)
 		var best_start_index := -1
@@ -1083,10 +1173,6 @@ func _build_circular_exterior_windows(
 					break
 			if not candidate_valid:
 				continue
-
-			# Ellipse segment lengths vary substantially on stretched footprints.
-			# Check the real chord length at this location instead of assuming
-			# the shortest radius can represent every candidate window span.
 			var candidate_start_angle := TAU * float(candidate_start) / float(CIRCULAR_WALL_SEGMENT_COUNT)
 			var candidate_end_angle := TAU * (float(candidate_start) + float(segment_span)) / float(CIRCULAR_WALL_SEGMENT_COUNT)
 			var candidate_start_point := Vector2(radius_x * cos(candidate_start_angle), radius_z * sin(candidate_start_angle))
@@ -1094,15 +1180,11 @@ func _build_circular_exterior_windows(
 			var candidate_wall_length := candidate_start_point.distance_to(candidate_end_point)
 			if _square_window_dimension(candidate_wall_length) < 0.2:
 				continue
-
 			var candidate_centre_angle := TAU * (float(candidate_start) + float(segment_span) * 0.5) / float(CIRCULAR_WALL_SEGMENT_COUNT)
 			var angle_delta := absf(wrapf(candidate_centre_angle - target_angle, -PI, PI))
 			if angle_delta < best_angle_delta:
 				best_angle_delta = angle_delta
 				best_start_index = candidate_start
-
-		# No viable span is better than cutting a hole. Keep the perimeter
-		# segments solid when this room cannot receive a window on the shell.
 		if best_start_index < 0:
 			continue
 
@@ -1132,22 +1214,12 @@ func _build_circular_exterior_windows(
 			"bottom": WINDOW_SILL_HEIGHT_METRES,
 			"height": opening_size
 		}]
-
 		var replacement_start_count := _generated_exterior_details.get_child_count()
-		_add_wall_with_openings(
-			_generated_exterior_details,
-			start_point,
-			end_point,
-			floor_y,
-			WALL_THICKNESS_METRES,
-			openings
-		)
+		_add_wall_with_openings(_generated_exterior_details, start_point, end_point, floor_y, WALL_THICKNESS_METRES, openings)
 		var replacement_piece_count := _generated_exterior_details.get_child_count() - replacement_start_count
 		if replacement_piece_count <= 0:
 			continue
 
-		# Commit the cut only after the window's complete solid replacement is
-		# present in the scene, so every hidden source segment has coverage.
 		for selected_segment_index in selected_segment_indices:
 			reserved_segments[selected_segment_index] = true
 			var selected_segment := source_walls.get_child(selected_segment_index) as Node3D
@@ -1156,20 +1228,26 @@ func _build_circular_exterior_windows(
 			if selected_collision != null:
 				selected_collision.set_deferred("disabled", true)
 			replaced_segment_indices.append(selected_segment_index)
-
 		generated_windows += 1
+		generated_segment_windows += 1
+		generated_room_indices.append(room_index)
 
 	source_walls.set_meta("circular_window_segment_indices", replaced_segment_indices)
+	source_walls.set_meta("circular_exterior_window_room_indices", generated_room_indices)
+	source_walls.set_meta("circular_exterior_window_room_count", exterior_room_indices.size())
 	source_walls.set_meta("circular_exterior_windows_generated", generated_windows)
+	source_walls.set_meta("circular_exterior_segment_windows_generated", generated_segment_windows)
+	source_walls.set_meta("circular_portal_window_count", generated_room_indices.size() - generated_segment_windows)
 	return generated_windows
+
+
 func _add_partition_wall_openings(
 	parent: Node3D,
 	start_point: Vector2,
 	end_point: Vector2,
 	floor_y: float,
 	thickness: float,
-	include_doorway: bool,
-	include_window: bool
+	include_doorway: bool
 ) -> void:
 	var total_length := start_point.distance_to(end_point)
 	if total_length <= 0.08:
@@ -1183,48 +1261,8 @@ func _add_partition_wall_openings(
 			"bottom": 0.0,
 			"height": DOOR_HEIGHT_METRES
 		})
-	if include_window:
-		var window_size := _square_window_dimension(total_length)
-		if window_size >= 0.2:
-			openings.append({
-				"offset": total_length * 0.5,
-				"width": window_size,
-				"bottom": WINDOW_SILL_HEIGHT_METRES,
-				"height": window_size
-			})
 	_add_wall_with_openings(parent, start_point, end_point, floor_y, thickness, openings)
 
-
-
-func _add_partition_wall_door_transom_window(
-	parent: Node3D,
-	start_point: Vector2,
-	end_point: Vector2,
-	floor_y: float,
-	thickness: float
-) -> void:
-	var total_length := start_point.distance_to(end_point)
-	if total_length <= 0.08:
-		return
-	var door_width := minf(DOOR_WIDTH_METRES, maxf(0.8, total_length - DOOR_EDGE_CLEARANCE_METRES * 2.0))
-	var transom_size := minf(
-		_square_window_dimension(total_length),
-		WALL_HEIGHT_METRES - DOOR_HEIGHT_METRES - 0.12
-	)
-	var openings: Array[Dictionary] = [{
-		"offset": total_length * 0.5,
-		"width": door_width,
-		"bottom": 0.0,
-		"height": DOOR_HEIGHT_METRES
-	}]
-	if transom_size >= 0.2:
-		openings.append({
-			"offset": total_length * 0.5,
-			"width": transom_size,
-			"bottom": DOOR_HEIGHT_METRES + 0.06,
-			"height": transom_size
-		})
-	_add_wall_with_openings(parent, start_point, end_point, floor_y, thickness, openings)
 
 
 func _add_wall_with_openings(
