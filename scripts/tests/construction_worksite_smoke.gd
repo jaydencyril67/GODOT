@@ -1166,7 +1166,7 @@ func _run_test() -> void:
 		if str(engine_child.get_meta("building_plot_id", "")) == str(active_plot.get_meta("plot_id", active_plot.name)):
 			configured_world_building = engine_child as Node3D
 			break
-	if not is_instance_valid(configured_world_building) or int(configured_world_building.get_meta("floor_count", 0)) != 2 or int(configured_world_building.get_meta("rooms_per_floor", 0)) != 3 or str(configured_world_building.get_meta("internal_layout", "")) != "NO CORRIDOR" or int(configured_world_building.get_meta("building_floor_design_index", -1)) != 1 or str(configured_world_building.get_meta("building_floor_design", "")) != "Floor 2" or not is_equal_approx(float(configured_world_building.get_meta("floor_raise_height_metres", 0.0)), 0.12):
+	if not is_instance_valid(configured_world_building) or int(configured_world_building.get_meta("floor_count", 0)) != 2 or int(configured_world_building.get_meta("rooms_per_floor", 0)) != 3 or str(configured_world_building.get_meta("building_internal_layout", "")) != "NO CORRIDOR" or int(configured_world_building.get_meta("building_floor_design_index", -1)) != 1 or str(configured_world_building.get_meta("building_floor_design", "")) != "Floor 2" or not is_equal_approx(float(configured_world_building.get_meta("floor_raise_height_metres", 0.0)), 0.12):
 		_fail("World must retain the approved floor count, rooms-per-floor and internal-layout values.")
 		return
 	var first_floor_plan := configured_world_building.get_node_or_null("GeneratedFloors/FloorPlan_01") as Node3D
