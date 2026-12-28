@@ -2,8 +2,8 @@ extends Node
 
 signal career_save_failed(message: String)
 
-const API_BASE_URL := "https://api-godot.onrender.com/api"
-const API_HEALTH_URL := "https://api-godot.onrender.com/health"
+const API_BASE_URL := "https://api-godot.go.altare.global/api"
+const API_HEALTH_URL := "https://api-godot.go.altare.global/health"
 const AUTH_SESSION_PATH := "user://digitalworld_auth.cfg"
 const REQUEST_TIMEOUT_SECONDS := 25.0
 const SESSION_RESTORE_TIMEOUT_SECONDS := 90.0
@@ -155,7 +155,7 @@ func get_network_diagnostics() -> Dictionary:
 		"session_refresh": last_session_refresh_diagnostic.duplicate(true),
 		"career_fetch": last_career_fetch_diagnostic.duplicate(true),
 		"recent_requests": recent_network_diagnostics.duplicate(true),
-		"api_host": "api-godot.onrender.com"
+		"api_host": "api-godot.go.altare.global"
 	}
 
 
