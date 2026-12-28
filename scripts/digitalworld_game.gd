@@ -205,6 +205,7 @@ func _ready() -> void:
 	# makes connection and saved-session detection visible instead of leaving
 	# the landing controls silently disabled.
 	_show_menu()
+	print("[StartupTiming] landing_page_built_after_ms=%d" % Time.get_ticks_msec())
 	# Keep SmartCache completely out of the pre-main-scene startup path.
 	# Initialize it only after the landing experience has been constructed.
 	var smart_cache_started_ms := Time.get_ticks_msec()
