@@ -13,6 +13,8 @@ adb start-server
 adb devices
 echo "ADB daemon is running and accepting connections on 127.0.0.1:5037."
 
+bash scripts/ci/prepare_boot_splash.sh
+
 BACKUP="$RUNNER_TEMP/project.godot.before-smoke-import"
 IMPORT_LOG="godot-smoke-import.log"
 cp project.godot "$BACKUP"
