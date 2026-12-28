@@ -2056,8 +2056,10 @@ func _run_building_door_geometry_test() -> bool:
 				var right_rotation := right.quaternion
 				door.call("set_door_open", true, false, 1)
 				if door_type == "SWING":
-					if left_rotation.angle_to(left.quaternion) < 1.2 or right_rotation.angle_to(right.quaternion) < 1.2:
-						_fail("BUILDING_DOORS_SMOKE_TEST: Swing mode must rotate both leaves.")
+					var left_swing_angle := left_rotation.angle_to(left.quaternion)
+					var right_swing_angle := right_rotation.angle_to(right.quaternion)
+					if left_swing_angle < 1.2 or right_swing_angle < 1.2:
+						_fail("BUILDING_DOORS_SMOKE_TEST: Swing mode must rotate both leaves. Left angle=%.3f, right angle=%.3f, left yaw=%.3f, right yaw=%.3f." % [left_swing_angle, right_swing_angle, left.rotation.y, right.rotation.y])
 						return false
 				else:
 					if left.position.x >= left_position.x - 0.25 or right.position.x <= right_position.x + 0.25:
