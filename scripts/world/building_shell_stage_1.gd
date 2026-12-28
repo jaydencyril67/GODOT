@@ -95,6 +95,9 @@ func configure_dimensions(
 		push_error("[BuildingShell] Could not create the clean upper-storey wall template.")
 		return false
 
+	# Build floor partitions first so the exterior shell can place any additional
+	# room doors on a different wall section instead of doubling up a shared wall.
+	_build_floor_plans(width_metres, depth_metres, selected_shape, room_plan, clampi(floor_count, 1, 30), selected_floor_design_index)
 	_build_ground_floor_entrance(width_metres, depth_metres, selected_shape, room_plan)
 	for floor_index in range(1, clampi(floor_count, 1, 30)):
 		_build_upper_storey_exterior(
@@ -106,7 +109,6 @@ func configure_dimensions(
 			room_plan
 		)
 	upper_storey_wall_template.free()
-	_build_floor_plans(width_metres, depth_metres, selected_shape, room_plan, clampi(floor_count, 1, 30), selected_floor_design_index)
 
 	# Apply collision state only after doorway and window cuts have hidden their
 	# source wall segments. This final deferred sync must win over no earlier
