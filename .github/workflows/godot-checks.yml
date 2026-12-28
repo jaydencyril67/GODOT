@@ -215,6 +215,8 @@ jobs:
           adb start-server
           adb devices
           echo "ADB daemon is running and accepting connections on 127.0.0.1:5037."
+      - name: Prepare PNG boot splash
+        run: bash scripts/ci/prepare_boot_splash.sh
       - name: Import and parse project
         shell: bash
         run: |
@@ -1008,6 +1010,8 @@ jobs:
           adb start-server
           adb devices
           echo "ADB daemon is running and accepting connections on 127.0.0.1:5037."
+      - name: Prepare PNG boot splash
+        run: bash scripts/ci/prepare_boot_splash.sh
       - name: Import project resources
         shell: bash
         run: |
