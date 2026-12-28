@@ -464,6 +464,7 @@ func _build_room_partitions(
 			room_window_counts[room_index] = 1
 
 	var doorway_pairs: Dictionary = {}
+	var window_pairs: Dictionary = {}
 	var doorway_edges: Dictionary = {}
 	var reached_rooms: Dictionary = {}
 	var queue: Array[int] = []
@@ -510,6 +511,8 @@ func _build_room_partitions(
 			if reached_rooms.has(neighbor_room):
 				continue
 			doorway_pairs[pair_index] = true
+			room_access_doors_per_room[current_room] += 1
+			room_access_doors_per_room[neighbor_room] += 1
 			reached_rooms[neighbor_room] = true
 			queue.append(neighbor_room)
 
@@ -555,6 +558,7 @@ func _build_room_partitions(
 					best_pair_length = float(pair["length"])
 					best_pair_index = pair_index
 			if best_pair_index >= 0:
+				window_pairs[best_pair_index] = true
 				var window_pair: Dictionary = shared_pairs[best_pair_index]
 				var room_a := int(window_pair["room_a"])
 				var room_b := int(window_pair["room_b"])
@@ -571,7 +575,7 @@ func _build_room_partitions(
 		var point_b: Vector2 = pair["point_b"]
 		if doorway_pairs.has(pair_index):
 			_add_partition_wall_openings(parent, point_a, point_b, floor_y, PARTITION_THICKNESS_METRES, true, false)
-		elif building_shape != "CIRCULAR" and _shared_pair_is_window(pair_index, room_adjacencies, room_has_window, shared_pairs, doorway_pairs):
+		elif building_shape != "CIRCULAR" and window_pairs.has(pair_index):
 			_add_partition_wall_openings(parent, point_a, point_b, floor_y, PARTITION_THICKNESS_METRES, false, true)
 		else:
 			_add_full_wall(parent, point_a, point_b, floor_y, PARTITION_THICKNESS_METRES)
@@ -657,19 +661,6 @@ func _find_centre_room(room_rectangles: Array) -> int:
 			selected_room = room_index
 			selected_distance = distance
 	return selected_room
-
-
-func _shared_pair_is_window(
-	pair_index: int,
-	room_adjacencies: Array,
-	room_has_window: Array[bool],
-	shared_pairs: Array[Dictionary],
-	doorway_pairs: Dictionary
-) -> bool:
-	if doorway_pairs.has(pair_index):
-		return false
-	var pair: Dictionary = shared_pairs[pair_index]
-	return room_has_window[int(pair["room_a"])] or room_has_window[int(pair["room_b"])]
 
 
 func _clip_partition_edge_to_circular_shell(
