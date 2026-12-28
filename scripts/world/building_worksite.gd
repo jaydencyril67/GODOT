@@ -5,7 +5,7 @@ signal previous_section_requested
 signal next_section_requested
 signal balcony_floors_changed(floors: Array[int])
 signal building_colors_changed(mode: String, primary_color: Color, secondary_color: Color)
-signal internal_layout_changed(layout_type: String, corridor_layout: String)
+signal internal_layout_changed(layout_type: String)
 signal building_approved(width_metres: int, depth_metres: int, building_shape: String)
 signal building_configuration_approved(configuration: Dictionary)
 
@@ -16,7 +16,6 @@ const DOOR_DESIGNS: Array[String] = ["WOOD", "STEEL", "GLASS"]
 const DOOR_TYPES: Array[String] = ["SWING", "SLIDE"]
 const BUILDING_COLOR_MODES: Array[String] = ["PLAIN", "GRADIENT"]
 const INTERNAL_LAYOUT_TYPES: Array[String] = ["CORRIDOR", "NO CORRIDOR", "MIXED"]
-const CORRIDOR_LAYOUTS: Array[String] = ["STRAIGHT", "CROSS", "L-SHAPE", "T-SHAPE"]
 const ROOM_LAYOUT_CALCULATOR := preload("res://scripts/world/building_room_layout.gd")
 
 var building_shape_index: int = 0
@@ -36,7 +35,6 @@ var balcony_floor_index: int = 0
 var balcony_enabled_floors: Array[int] = []
 var building_color_mode_index: int = 0
 var internal_layout_index: int = 0
-var corridor_layout_index: int = 0
 var building_color_primary: Color = Color("#D8D1C4")
 var building_color_secondary: Color = Color("#657E9B")
 
@@ -284,7 +282,6 @@ func _recalculate_room_capacity() -> void:
 		float(building_width_meters),
 		float(building_depth_meters),
 		str(layout_settings["layout_type"]),
-		str(layout_settings["corridor_layout"]),
 		BUILDING_SHAPES[building_shape_index]
 	))
 	_set_rooms_per_floor(rooms_per_floor)
@@ -386,31 +383,16 @@ func _on_next_internal_layout_pressed() -> void:
 	_update_internal_layout_selection()
 
 
-func _on_previous_corridor_layout_pressed() -> void:
-	corridor_layout_index = posmod(corridor_layout_index - 1, CORRIDOR_LAYOUTS.size())
-	_update_internal_layout_selection()
-
-
-func _on_next_corridor_layout_pressed() -> void:
-	corridor_layout_index = posmod(corridor_layout_index + 1, CORRIDOR_LAYOUTS.size())
-	_update_internal_layout_selection()
-
-
 func _update_internal_layout_selection() -> void:
 	var layout_path: String = "ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/InternalLayoutContent/InternalLayoutOptions"
 	get_node(layout_path + "/LayoutTypeSelector/LayoutTypeSwitchRow/LayoutTypeValue").text = INTERNAL_LAYOUT_TYPES[internal_layout_index]
-	var has_corridor := internal_layout_index != 1
-	get_node(layout_path + "/CorridorLayoutSelector").visible = has_corridor
-	get_node(layout_path + "/CorridorLayoutSelector/CorridorLayoutSwitchRow/CorridorLayoutValue").text = CORRIDOR_LAYOUTS[corridor_layout_index]
-	internal_layout_changed.emit(INTERNAL_LAYOUT_TYPES[internal_layout_index], CORRIDOR_LAYOUTS[corridor_layout_index] if has_corridor else "")
+	internal_layout_changed.emit(INTERNAL_LAYOUT_TYPES[internal_layout_index])
 	_recalculate_room_capacity()
 
 
 func get_internal_layout_settings() -> Dictionary:
-	var has_corridor := internal_layout_index != 1
 	return {
-		"layout_type": INTERNAL_LAYOUT_TYPES[internal_layout_index],
-		"corridor_layout": CORRIDOR_LAYOUTS[corridor_layout_index] if has_corridor else ""
+		"layout_type": INTERNAL_LAYOUT_TYPES[internal_layout_index]
 	}
 
 
@@ -527,7 +509,7 @@ func _update_approval_summary() -> void:
 		"DoorTypeValue": "Door Type: " + DOOR_TYPES[door_type_index],
 		"BalconiesValue": "Balconies: " + (balcony_text if not balcony_text.is_empty() else "None"),
 		"LayoutValue": "Layout: " + str(layout_settings["layout_type"]),
-		"CorridorValue": "Corridor: " + (str(layout_settings["corridor_layout"]) if not str(layout_settings["corridor_layout"]).is_empty() else "—"),
+
 		"ColorModeValue": "Color: " + BUILDING_COLOR_MODES[building_color_mode_index]
 	}
 	for node_name in values:
