@@ -1156,7 +1156,7 @@ func _run_test() -> void:
 	for window_count_value in first_floor_window_counts + second_floor_window_counts:
 		windows_valid = windows_valid and int(window_count_value) == 1
 	if first_floor_plan == null or second_floor_plan == null or first_floor_partitions == null or second_floor_partitions == null or first_floor_partitions.get_child_count() <= 0 or second_floor_partitions.get_child_count() <= 0 or first_partition == null or first_partition.get_node_or_null("WallGeometry") == null or first_partition.get_node_or_null("WallCollisionBody/WallCollisionShape") == null or first_floor_collision == null or first_floor_collision.disabled or second_floor_collision == null or second_floor_collision.disabled or not windows_valid or not second_floor_has_floor_local_partition or int(first_floor_partitions.get_meta("window_opening_count", 0)) != 3 or int(second_floor_partitions.get_meta("window_opening_count", 0)) != 3:
-		_fail("Every room on every approved floor must have one or two actual window openings, with solid wall and collision around each opening.")
+		_fail("Every room on every approved floor must have one actual window opening, with solid wall and collision around each opening.")
 		return
 	if configured_world_building.get_node("GeneratedExteriorWalls").get_child_count() != 1:
 		_fail("A two-storey building must have its upper perimeter walls instantiated from the authored wall scene.")
@@ -1290,21 +1290,23 @@ func _run_room_window_geometry_test() -> bool:
 		if is_equal_approx(dimensions.x, 2.0) and is_equal_approx(dimensions.y, 2.0):
 			full_size_square_window_found = true
 	var square_door_widths: Array = exterior_details.get_meta("door_opening_widths_metres", [])
-	var full_width_door_found := false
+	var square_full_width_portal_count := 0
 	for door_width_value in square_door_widths:
 		if is_equal_approx(float(door_width_value), 1.5):
-			full_width_door_found = true
+			square_full_width_portal_count += 1
+	var square_portals_valid := square_full_width_portal_count == 2 and str(shell.get_meta("entrance_side", "")) == "SOUTH" and str(shell.get_meta("exit_side", "")) == "NORTH" and int(shell.get_meta("entrance_exit_openings_count", 0)) == 2
+	var square_openings_centered := _opening_centres_are_wall_centred(exterior_details, "door") and _opening_centres_are_wall_centred(exterior_details, "window") and _opening_centres_are_wall_centred(first_partitions, "door") and _opening_centres_are_wall_centred(first_partitions, "window") and _opening_centres_are_wall_centred(second_partitions, "door") and _opening_centres_are_wall_centred(second_partitions, "window")
 	var second_floor_uses_local_wall_height := false
 	for upper_partition_piece in second_partitions.get_children():
 		if upper_partition_piece is Node3D and absf((upper_partition_piece as Node3D).position.y) < 0.01:
 			second_floor_uses_local_wall_height = true
 			break
 	if not room_counts_valid or not room_doors_valid or not square_room_door_geometry_valid or generated_window_count < 6 or not second_floor_uses_local_wall_height:
-		_fail("BUILDING_ROOM_WINDOWS_SMOKE_TEST: Every square room on both floors must have a real access door, one-to-two window openings, generated wall geometry and correct local floor height.")
+		_fail("BUILDING_ROOM_WINDOWS_SMOKE_TEST: Every square room on both floors must have a real access door, one window opening, generated wall geometry and correct local floor height.")
 		shell.queue_free()
 		return false
-	if not is_equal_approx(float(shell.get_meta("door_opening_width_metres", 0.0)), 1.5) or not full_width_door_found:
-		_fail("BUILDING_ROOM_WINDOWS_SMOKE_TEST: The squared building entrance must retain its full 1.50 m door opening.")
+	if not is_equal_approx(float(shell.get_meta("door_opening_width_metres", 0.0)), 1.5) or not square_portals_valid or not square_openings_centered:
+		_fail("BUILDING_ROOM_WINDOWS_SMOKE_TEST: Squared buildings must have centered 1.50 m entrance and exit openings plus centered room doors and windows.")
 		shell.queue_free()
 		return false
 	if not square_windows_valid or not full_size_square_window_found:
@@ -1353,10 +1355,12 @@ func _run_room_window_geometry_test() -> bool:
 		if is_equal_approx(circular_dimensions.x, 2.0) and is_equal_approx(circular_dimensions.y, 2.0):
 			circular_full_size_square_window_found = true
 	var circular_door_widths: Array = circular_details.get_meta("door_opening_widths_metres", []) if circular_details != null else []
-	var circular_full_width_door_found := false
+	var circular_full_width_portal_count := 0
 	for circular_door_width_value in circular_door_widths:
 		if is_equal_approx(float(circular_door_width_value), 1.5):
-			circular_full_width_door_found = true
+			circular_full_width_portal_count += 1
+	var circular_portals_valid := circular_full_width_portal_count == 2 and str(shell.get_meta("entrance_side", "")) == "SOUTH" and str(shell.get_meta("exit_side", "")) == "NORTH" and int(shell.get_meta("entrance_exit_openings_count", 0)) == 2
+	var circular_openings_centered := _opening_centres_are_wall_centred(circular_details, "door") and _opening_centres_are_wall_centred(circular_details, "window") and _opening_centres_are_wall_centred(circular_partitions_one, "door") and _opening_centres_are_wall_centred(circular_partitions_one, "window")
 	if not circular_window_counts_valid or not circular_room_doors_valid or not circular_room_door_geometry_valid or circular_generated_windows < 6:
 		_fail("BUILDING_ROOM_WINDOWS_SMOKE_TEST: Every circular room on both floors must have a real access door and exterior window opening.")
 		shell.queue_free()
@@ -1365,8 +1369,8 @@ func _run_room_window_geometry_test() -> bool:
 		_fail("BUILDING_ROOM_WINDOWS_SMOKE_TEST: Circular-building windows must remain square and reach 2.00 m by 2.00 m where the wall span permits.")
 		shell.queue_free()
 		return false
-	if not circular_full_width_door_found:
-		_fail("BUILDING_ROOM_WINDOWS_SMOKE_TEST: The circular building entrance must retain its full 1.50 m door opening.")
+	if not circular_portals_valid or not circular_openings_centered:
+		_fail("BUILDING_ROOM_WINDOWS_SMOKE_TEST: Circular buildings must have centered 1.50 m entrance and exit openings plus centered room doors and windows.")
 		shell.queue_free()
 		return false
 
@@ -1435,8 +1439,21 @@ func _run_room_window_geometry_test() -> bool:
 			return false
 
 	shell.queue_free()
-	print("BUILDING_ROOM_WINDOWS_SMOKE_TEST: PASS - square and circular Corridor and No Corridor rooms retain real access doorways and one-to-two window openings.")
+	print("BUILDING_ROOM_WINDOWS_SMOKE_TEST: PASS - square and circular Corridor and No Corridor rooms retain real access doorways and one window opening.")
 	return true
+
+func _opening_centres_are_wall_centred(container: Node3D, opening_kind: String) -> bool:
+	if container == null:
+		return false
+	var centres: Array = container.get_meta(opening_kind + "_opening_center_offsets_metres", [])
+	var spans: Array = container.get_meta(opening_kind + "_opening_wall_spans_metres", [])
+	if centres.size() != spans.size():
+		return false
+	for index in range(centres.size()):
+		if not is_equal_approx(float(centres[index]), float(spans[index]) * 0.5):
+			return false
+	return true
+
 
 func _run_exterior_shell_integrity_matrix_test(shell: Node3D) -> bool:
 	# Exercise both footprints in both axis orientations, with three storeys.
@@ -1520,11 +1537,13 @@ func _circular_shell_storey_has_no_unreplaced_gaps(walls: Node3D) -> bool:
 	if generated_window_count > 0 and replaced_window_segments.size() < generated_window_count:
 		return false
 	var entrance_replacement_piece_count := int(walls.get_meta("circular_entrance_replacement_piece_count", 0))
+	var exit_replacement_piece_count := int(walls.get_meta("circular_exit_replacement_piece_count", 0))
 	for segment_index in range(64):
 		var segment := walls.get_child(segment_index) as Node3D
 		if segment == null:
 			return false
 		var is_entrance_segment := segment_index >= 11 and segment_index <= 20
+		var is_exit_segment := segment_index >= 43 and segment_index <= 52
 		var replaced_for_window := replaced_window_segments.has(segment_index)
 		if replaced_for_window and segment.visible:
 			return false
@@ -1532,6 +1551,12 @@ func _circular_shell_storey_has_no_unreplaced_gaps(walls: Node3D) -> bool:
 			if entrance_replacement_piece_count > 0 and segment.visible:
 				return false
 			if entrance_replacement_piece_count <= 0 and not segment.visible:
+				return false
+			continue
+		if is_exit_segment:
+			if exit_replacement_piece_count > 0 and segment.visible:
+				return false
+			if exit_replacement_piece_count <= 0 and not segment.visible:
 				return false
 			continue
 		if not segment.visible and not replaced_for_window:
