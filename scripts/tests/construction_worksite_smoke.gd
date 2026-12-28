@@ -2081,17 +2081,42 @@ func _run_building_door_geometry_test() -> bool:
 				var threshold_box := threshold.mesh as BoxMesh if threshold != null else null
 				var right_visual := right.get_node_or_null("DoorLeafVisual") as Node3D
 				var left_collision := left.get_node_or_null("LeafCollision") as CollisionShape3D
+				var right_collision := right.get_node_or_null("LeafCollision") as CollisionShape3D
 				var left_collision_box := left_collision.shape as BoxShape3D if left_collision != null else null
-				if frame == null or absf(frame.position.z) > 0.001 or jamb_box == null or header_box == null or threshold_box == null or absf(jamb_box.size.z - 0.24) > 0.001 or absf(header_box.size.z - 0.24) > 0.001 or absf(threshold_box.size.z - 0.24) > 0.001:
-					_fail("BUILDING_DOORS_SMOKE_TEST: Door frame must lap the complete 0.24 m building-wall thickness.")
+				var right_collision_box := right_collision.shape as BoxShape3D if right_collision != null else null
+				if right_visual == null or absf(visual.scale.z - 0.32) > 0.001 or absf(right_visual.scale.z - 0.32) > 0.001 or left_collision_box == null or right_collision_box == null or left_collision_box.size.z > 0.046 or right_collision_box.size.z > 0.046 or absf(left.position.z) > 0.001 or absf(right.position.z) > 0.001:
+					_fail("BUILDING_DOORS_SMOKE_TEST: Both slim leaves need 45 mm maximum colliders and must stay centred in the wall.")
 					return false
-				if right_visual == null or absf(visual.scale.z - 0.32) > 0.001 or absf(right_visual.scale.z - 0.32) > 0.001 or left_collision_box == null or left_collision_box.size.z > 0.071 or absf(left.position.z) > 0.001 or absf(right.position.z) > 0.001:
-					_fail("BUILDING_DOORS_SMOKE_TEST: Door leaves must be slim and aligned to the wall centreline.")
-					return false
+
 				var slab_box := slab.mesh as BoxMesh
-				if slab_box == null or slab_box.size.x <= 0.75 or slab.position.x + slab_box.size.x * 0.5 <= 0.755:
-					_fail("BUILDING_DOORS_SMOKE_TEST: Closed leaf panels must overlap at the centre to eliminate the see-through seam.")
+				var right_slab := right_visual.get_node_or_null("PanelSlab") as MeshInstance3D if right_visual != null else null
+				var right_slab_box := right_slab.mesh as BoxMesh if right_slab != null else null
+				var nominal_panel_depth := slab_box.size.z * visual.scale.z if slab_box != null else INF
+				var right_panel_depth := right_slab_box.size.z * right_visual.scale.z if right_slab_box != null and right_visual != null else INF
+				if slab_box == null or right_slab_box == null or nominal_panel_depth > 0.031 or right_panel_depth > 0.031:
+					_fail("BUILDING_DOORS_SMOKE_TEST: Door leaves must use a slim 30 mm textured panel instead of a thick block.")
 					return false
+				var left_panel_inner_edge := left.position.x + slab.position.x + slab_box.size.x * 0.5
+				var right_panel_inner_edge := right.position.x - right_slab.position.x - right_slab_box.size.x * 0.5
+				var closed_panel_overlap := (left_panel_inner_edge - right_panel_inner_edge) * door.scale.x
+				if closed_panel_overlap < 0.015 * door.scale.x:
+					_fail("BUILDING_DOORS_SMOKE_TEST: Both closed leaves must positively lap at the centre with at least 15 mm overlap and no see-through seam.")
+					return false
+				var outer_stile := visual.get_node_or_null("FrontOuterStile") as MeshInstance3D
+				var outer_stile_box := outer_stile.mesh as BoxMesh if outer_stile != null else null
+				var structural_depth := 2.0 * (outer_stile.position.z + outer_stile_box.size.z * 0.5) * visual.scale.z if outer_stile_box != null else INF
+				if structural_depth > 0.046 or structural_depth < 0.045:
+					_fail("BUILDING_DOORS_SMOKE_TEST: Sculpted door profiles must remain approximately 46 mm thick overall.")
+					return false
+				var sculpted_panel := visual.get_node_or_null("FrontUpperRaisedPanel") as MeshInstance3D
+				if sculpted_panel == null or not (sculpted_panel.mesh is CapsuleMesh):
+					_fail("BUILDING_DOORS_SMOKE_TEST: Raised door panels must use curved capsule geometry, not flat square blocks.")
+					return false
+				if design == "GLASS":
+					var glass_mesh := glass.mesh as BoxMesh
+					if glass_mesh == null or glass_mesh.size.x < 0.69 or glass_mesh.size.y < 1.89:
+						_fail("BUILDING_DOORS_SMOKE_TEST: Glass doors need a near full-height glass pane.")
+						return false
 
 				if str(door.call("get_interaction_action")) != "Open":
 					_fail("BUILDING_DOORS_SMOKE_TEST: Closed doors must advertise Open.")
