@@ -1241,7 +1241,7 @@ func _run_room_window_geometry_test() -> bool:
 		3,
 		"SQUARED"
 	)
-	if int(room_plan.get("room_count", 0)) != 3 or not _room_plan_respects_minimum(room_plan) or not bool(shell.call("configure_dimensions", 12.0, 10.0, "SQUARED", room_plan, 2)):
+	if int(room_plan.get("room_count", 0)) != 3 or not _room_plan_respects_minimum(room_plan) or not _no_corridor_centre_spine_is_complete(room_plan) or not bool(shell.call("configure_dimensions", 12.0, 10.0, "SQUARED", room_plan, 2)):
 		_fail("BUILDING_ROOM_WINDOWS_SMOKE_TEST: Three-room, two-storey squared shell configuration must build.")
 		shell.queue_free()
 		return false
@@ -1321,7 +1321,7 @@ func _run_room_window_geometry_test() -> bool:
 		3,
 		"CIRCULAR"
 	)
-	if int(circular_plan.get("room_count", 0)) != 3 or not _room_plan_respects_minimum(circular_plan) or not bool(shell.call("configure_dimensions", 16.0, 12.0, "CIRCULAR", circular_plan, 2)):
+	if int(circular_plan.get("room_count", 0)) != 3 or not _room_plan_respects_minimum(circular_plan) or not _no_corridor_centre_spine_is_complete(circular_plan) or not bool(shell.call("configure_dimensions", 16.0, 12.0, "CIRCULAR", circular_plan, 2)):
 		_fail("BUILDING_ROOM_WINDOWS_SMOKE_TEST: Three-room, two-storey circular shell configuration must build.")
 		shell.queue_free()
 		return false
@@ -1441,6 +1441,22 @@ func _run_room_window_geometry_test() -> bool:
 	shell.queue_free()
 	print("BUILDING_ROOM_WINDOWS_SMOKE_TEST: PASS - square and circular Corridor and No Corridor rooms retain real access doorways and one window opening.")
 	return true
+
+func _no_corridor_centre_spine_is_complete(room_plan: Dictionary) -> bool:
+	if str(room_plan.get("layout_type", "")) != "NO CORRIDOR" or not (room_plan.get("corridors", []) as Array).is_empty():
+		return false
+	var rooms: Array = room_plan.get("rooms", [])
+	var grid_rows: Array = room_plan.get("room_grid_rows", [])
+	if rooms.is_empty() or grid_rows.is_empty():
+		return false
+	var expected_rows := int(grid_rows[0])
+	var centre_row_keys: Dictionary = {}
+	for room_value in rooms:
+		var room: Rect2 = room_value
+		if room.position.x <= 0.001 and room.end.x >= -0.001:
+			centre_row_keys[snappedf(room.position.y, 0.01)] = true
+	return expected_rows > 0 and centre_row_keys.size() == expected_rows
+
 
 func _opening_centres_are_wall_centred(container: Node3D, opening_kind: String) -> bool:
 	if container == null:
