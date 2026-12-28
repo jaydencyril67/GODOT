@@ -1015,7 +1015,7 @@ func _exterior_window_openings(
 		var edge_centre := (float(edge["start"]) + float(edge["end"])) * 0.5
 		var edge_length := float(edge["end"]) - float(edge["start"])
 		var offset := edge_centre + building_width * 0.5 if side == "NORTH" or side == "SOUTH" else edge_centre + building_depth * 0.5 - WALL_THICKNESS_METRES
-		var opening_size := _square_window_dimension(edge_length)
+		var opening_size := _window_opening_width(edge_length)
 		if opening_size < 0.2:
 			continue
 		openings.append({
@@ -1233,7 +1233,7 @@ func _build_circular_exterior_windows(
 			var candidate_start_point := Vector2(radius_x * cos(candidate_start_angle), radius_z * sin(candidate_start_angle))
 			var candidate_end_point := Vector2(radius_x * cos(candidate_end_angle), radius_z * sin(candidate_end_angle))
 			var candidate_wall_length := candidate_start_point.distance_to(candidate_end_point)
-			if _square_window_dimension(candidate_wall_length) < 0.2:
+			if _window_opening_width(candidate_wall_length) < 0.2:
 				continue
 			var candidate_centre_angle := TAU * (float(candidate_start) + float(segment_span) * 0.5) / float(CIRCULAR_WALL_SEGMENT_COUNT)
 			var angle_delta := absf(wrapf(candidate_centre_angle - target_angle, -PI, PI))
@@ -1260,7 +1260,7 @@ func _build_circular_exterior_windows(
 		var start_point := Vector2(radius_x * cos(start_angle), radius_z * sin(start_angle))
 		var end_point := Vector2(radius_x * cos(end_angle), radius_z * sin(end_angle))
 		var wall_length := start_point.distance_to(end_point)
-		var opening_size := _square_window_dimension(wall_length)
+		var opening_size := _window_opening_width(wall_length)
 		if opening_size < 0.2:
 			continue
 		var openings: Array[Dictionary] = [{
