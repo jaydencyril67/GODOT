@@ -8,7 +8,13 @@ const FLOOR_RAISE_HEIGHT_METRES := 0.12
 const FLOOR_ACCESS_RAMP_LENGTH_METRES := 1.2
 const FLOOR_ACCESS_RAMP_THICKNESS_METRES := 0.06
 const FLOOR_ACCESS_RAMP_WIDTH_EXTRA_METRES := 0.2
-const FLOOR_TILE_REPEAT_SIZE_METRES := 1.0
+# Each source map is authored as a multi-tile layout. These repeat extents
+# keep each visible tile close to a real-world architectural tile size.
+const FLOOR_TILE_REPEAT_SIZES_METRES: Array[Vector2] = [
+	Vector2(1.5, 1.5), # Tile 1: three-across hex pattern, about 0.5 m per hex.
+	Vector2(1.8, 1.8), # Tile 2: 3 x 3 square pattern, about 0.6 m per tile.
+	Vector2(1.8, 1.4)  # Tile 3: staggered brick pattern, about 0.6 x 0.2 m.
+]
 const FLOOR_DESIGN_NAMES: Array[String] = ["Floor 1", "Floor 2", "Floor 3"]
 const FLOOR_TILE_MATERIALS: Array[StandardMaterial3D] = [
 	preload("res://scenes/world/building_floor_tile_1_material.tres"),
@@ -465,6 +471,9 @@ func _get_additional_exterior_door_room_indices(floor_index: int) -> Array[int]:
 func _build_floor_plans(width_metres: float, depth_metres: float, selected_shape: String, room_plan: Dictionary, floor_count: int, floor_design_index: int) -> void:
 	var interior_width := width_metres - WALL_THICKNESS_METRES * 2.0
 	var interior_depth := depth_metres - WALL_THICKNESS_METRES * 2.0
+	var selected_tile_repeat_size: Vector2 = FLOOR_TILE_REPEAT_SIZES_METRES[
+		clampi(floor_design_index, 0, FLOOR_TILE_REPEAT_SIZES_METRES.size() - 1)
+	]
 	for floor_index in range(floor_count):
 		var floor_root := _floor_template.duplicate() as Node3D
 		floor_root.name = "FloorPlan_%02d" % (floor_index + 1)
@@ -479,8 +488,8 @@ func _build_floor_plans(width_metres: float, depth_metres: float, selected_shape
 		var floor_size := Vector3(interior_width, 1.0, interior_depth)
 		var floor_material := _get_floor_design_material(floor_design_index).duplicate() as StandardMaterial3D
 		floor_material.uv1_scale = Vector3(
-			interior_width / FLOOR_TILE_REPEAT_SIZE_METRES,
-			interior_depth / FLOOR_TILE_REPEAT_SIZE_METRES,
+			interior_width / selected_tile_repeat_size.x,
+			interior_depth / selected_tile_repeat_size.y,
 			1.0
 		)
 		square_base.visible = selected_shape == "SQUARED"
@@ -495,6 +504,7 @@ func _build_floor_plans(width_metres: float, depth_metres: float, selected_shape
 		circular_surface.material_override = floor_material
 		floor_root.set_meta("floor_design_index", floor_design_index)
 		floor_root.set_meta("floor_design", FLOOR_DESIGN_NAMES[clampi(floor_design_index, 0, FLOOR_DESIGN_NAMES.size() - 1)])
+		floor_root.set_meta("tile_repeat_size_metres", selected_tile_repeat_size)
 		floor_root.set_meta("floor_raise_height_metres", FLOOR_RAISE_HEIGHT_METRES)
 
 		# Match the active collision footprint to the selected floor surface.
@@ -522,8 +532,8 @@ func _build_floor_plans(width_metres: float, depth_metres: float, selected_shape
 			corridor_surface.scale = Vector3(corridor.size.x, 1.0, corridor.size.y)
 			var corridor_material := floor_material.duplicate() as StandardMaterial3D
 			corridor_material.uv1_scale = Vector3(
-				corridor.size.x / FLOOR_TILE_REPEAT_SIZE_METRES,
-				corridor.size.y / FLOOR_TILE_REPEAT_SIZE_METRES,
+				corridor.size.x / selected_tile_repeat_size.x,
+				corridor.size.y / selected_tile_repeat_size.y,
 				1.0
 			)
 			corridor_surface.material_override = corridor_material
