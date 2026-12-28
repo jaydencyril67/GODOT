@@ -1457,7 +1457,7 @@ func _run_room_window_geometry_test() -> bool:
 	var single_floor := generated_floors.get_node_or_null("FloorPlan_01") as Node3D
 	var single_partitions := single_floor.get_node_or_null("RoomPartitions") as Node3D if single_floor != null else null
 	var single_room_doors: Array = single_partitions.get_meta("room_access_doors_per_room", []) if single_partitions != null else []
-	if single_room_doors.size() != 1 or int(single_room_doors[0]) < 1 or not bool(single_partitions.get_meta("room_access_doors_complete", false)):
+	if single_room_doors.size() != 1 or int(single_room_doors[0]) < 2 or not bool(single_partitions.get_meta("room_access_doors_complete", false)):
 		_fail("BUILDING_ROOM_WINDOWS_SMOKE_TEST: The single room must retain its two real outer entrance/exit doorways.")
 		shell.queue_free()
 		return false
