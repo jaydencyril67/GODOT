@@ -1193,8 +1193,21 @@ func _run_test() -> void:
 			if upper_partition_piece is Node3D and absf((upper_partition_piece as Node3D).position.y) < 0.01:
 				second_floor_has_floor_local_partition = true
 				break
+	var first_floor_portal_room_indices: Array[int] = []
+	if first_floor_partitions != null:
+		var entrance_room_index := int(first_floor_partitions.get_meta("entrance_room_index", -1))
+		var exit_room_index := int(first_floor_partitions.get_meta("exit_room_index", -1))
+		if entrance_room_index >= 0:
+			first_floor_portal_room_indices.append(entrance_room_index)
+		if exit_room_index >= 0 and not first_floor_portal_room_indices.has(exit_room_index):
+			first_floor_portal_room_indices.append(exit_room_index)
+	var expected_first_floor_window_count := first_floor_window_counts.size() - first_floor_portal_room_indices.size()
+	var expected_second_floor_window_count := second_floor_window_counts.size()
 	var windows_valid := first_floor_window_counts.size() == 3 and second_floor_window_counts.size() == 3
-	for window_count_value in first_floor_window_counts + second_floor_window_counts:
+	for room_index in range(first_floor_window_counts.size()):
+		var should_have_ground_floor_window := not first_floor_portal_room_indices.has(room_index)
+		windows_valid = windows_valid and int(first_floor_window_counts[room_index]) == (1 if should_have_ground_floor_window else 0)
+	for window_count_value in second_floor_window_counts:
 		windows_valid = windows_valid and int(window_count_value) == 1
 	var first_tile_material: StandardMaterial3D = first_tile_surface.material_override as StandardMaterial3D if first_tile_surface != null else null
 	var second_tile_material: StandardMaterial3D = second_tile_surface.material_override as StandardMaterial3D if second_tile_surface != null else null
@@ -1210,8 +1223,8 @@ func _run_test() -> void:
 	var exit_ramp_high_y := exit_access_ramp.position.y + sin(exit_ramp_angle) * exit_access_ramp.scale.z * 0.5 + cos(exit_ramp_angle) * exit_access_ramp.scale.y * 0.5 if exit_access_ramp != null else -1.0
 	var exit_ramp_low_y := exit_access_ramp.position.y - sin(exit_ramp_angle) * exit_access_ramp.scale.z * 0.5 + cos(exit_ramp_angle) * exit_access_ramp.scale.y * 0.5 if exit_access_ramp != null else -1.0
 	var access_ramp_transition_valid := is_equal_approx(entrance_ramp_angle, expected_ramp_angle) and is_equal_approx(exit_ramp_angle, expected_ramp_angle) and is_equal_approx(entrance_ramp_high_y, 0.12) and is_equal_approx(exit_ramp_high_y, 0.12) and is_equal_approx(entrance_ramp_low_y, 0.0) and is_equal_approx(exit_ramp_low_y, 0.0)
-	if first_floor_plan == null or second_floor_plan == null or first_floor_partitions == null or second_floor_partitions == null or first_floor_partitions.get_child_count() <= 0 or second_floor_partitions.get_child_count() <= 0 or first_partition == null or first_partition.get_node_or_null("WallGeometry") == null or first_partition.get_node_or_null("WallCollisionBody/WallCollisionShape") == null or first_floor_collision == null or first_floor_collision.disabled or second_floor_collision == null or second_floor_collision.disabled or not windows_valid or not second_floor_has_floor_local_partition or int(first_floor_partitions.get_meta("window_opening_count", 0)) != 3 or int(second_floor_partitions.get_meta("window_opening_count", 0)) != 3 or not tile_2_material_valid or not raised_floor_valid or not access_ramps_valid or not access_ramp_transition_valid:
-		_fail("Every room on every approved floor must have one or two actual window openings, with solid wall and collision around each opening.")
+	if first_floor_plan == null or second_floor_plan == null or first_floor_partitions == null or second_floor_partitions == null or first_floor_partitions.get_child_count() <= 0 or second_floor_partitions.get_child_count() <= 0 or first_partition == null or first_partition.get_node_or_null("WallGeometry") == null or first_partition.get_node_or_null("WallCollisionBody/WallCollisionShape") == null or first_floor_collision == null or first_floor_collision.disabled or second_floor_collision == null or second_floor_collision.disabled or not windows_valid or not second_floor_has_floor_local_partition or int(first_floor_partitions.get_meta("window_opening_count", 0)) != expected_first_floor_window_count or int(second_floor_partitions.get_meta("window_opening_count", 0)) != expected_second_floor_window_count or not tile_2_material_valid or not raised_floor_valid or not access_ramps_valid or not access_ramp_transition_valid:
+		_fail("The No Corridor ground-floor entrance/exit rooms must be windowless; all other exterior rooms on both approved floors must retain one actual window opening with solid wall and collision around it.")
 		return
 	if configured_world_building.get_node("GeneratedExteriorWalls").get_child_count() != 1:
 		_fail("A two-storey building must have its upper perimeter walls instantiated from the authored wall scene.")
