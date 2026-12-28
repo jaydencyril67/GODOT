@@ -183,10 +183,10 @@ func set_door_open(should_open: bool, animate: bool = true, swing_side_sign: int
 	if not animate or not is_inside_tree():
 		_left_leaf.position = left_target_position
 		_right_leaf.position = right_target_position
+		# Match the proven gate path: assign the leaf transforms directly.
+		# AnimatableBody3D with sync_to_physics propagates this pose to physics.
 		_left_leaf.quaternion = left_target_rotation
 		_right_leaf.quaternion = right_target_rotation
-		_left_leaf.force_update_transform()
-		_right_leaf.force_update_transform()
 		return
 	_door_tween = create_tween()
 	_door_tween.set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
