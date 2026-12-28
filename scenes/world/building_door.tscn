@@ -1,4 +1,4 @@
-[gd_scene load_steps=13 format=3]
+[gd_scene load_steps=14 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/building_door.gd" id="1_door_script"]
 [ext_resource type="PackedScene" path="res://scenes/world/building_door_leaf.tscn" id="2_leaf_scene"]
@@ -7,17 +7,19 @@
 [ext_resource type="Material" path="res://scenes/world/world_glass_fence_material.tres" id="5_glass_material"]
 
 [sub_resource type="BoxMesh" id="DoorFrameJambMesh"]
-size = Vector3(0.085, 2.12, 0.22)
+size = Vector3(0.085, 2.12, 0.24)
 [sub_resource type="BoxMesh" id="DoorFrameHeaderMesh"]
-size = Vector3(1.62, 0.09, 0.22)
+size = Vector3(1.62, 0.09, 0.24)
 [sub_resource type="BoxMesh" id="DoorThresholdMesh"]
-size = Vector3(1.5, 0.045, 0.25)
+size = Vector3(1.5, 0.045, 0.24)
 [sub_resource type="BoxMesh" id="DoorCasingMesh"]
-size = Vector3(0.035, 2.12, 0.025)
+size = Vector3(0.035, 2.12, 0.018)
+[sub_resource type="BoxMesh" id="DoorHeadCasingMesh"]
+size = Vector3(1.62, 0.035, 0.018)
 [sub_resource type="BoxMesh" id="DoorGuideTrackMesh"]
 size = Vector3(1.62, 0.035, 0.12)
 [sub_resource type="BoxShape3D" id="DoorLeafCollision"]
-size = Vector3(0.75, 2.05, 0.16)
+size = Vector3(0.75, 2.05, 0.07)
 [sub_resource type="BoxShape3D" id="DoorInteractionShape"]
 size = Vector3(1.5, 2.1, 0.18)
 
@@ -28,9 +30,12 @@ metadata/door_default_design = "WOOD"
 metadata/door_default_type = "SWING"
 metadata/door_leaf_count = 2
 metadata/door_geometry_has_baked_texture = false
+metadata/door_frame_wall_thickness_metres = 0.24
+metadata/door_leaf_max_visual_thickness_metres = 0.07
+metadata/door_leaf_centre_overlap_metres = 0.02
 
 [node name="Frame" type="Node3D" parent="."]
-position = Vector3(0, 0, 0.15)
+position = Vector3(0, 0, 0)
 
 [node name="LeftJamb" type="MeshInstance3D" parent="Frame"]
 position = Vector3(-0.75, 1.05, 0)
@@ -68,21 +73,49 @@ gi_mode = 0
 metadata/door_material_role = "FRAME"
 
 [node name="LeftCasing" type="MeshInstance3D" parent="Frame"]
-position = Vector3(-0.80, 1.05, -0.12)
+position = Vector3(-0.80, 1.05, -0.129)
 mesh = SubResource("DoorCasingMesh")
 cast_shadow = 0
 gi_mode = 0
 metadata/door_material_role = "FRAME"
 
 [node name="RightCasing" type="MeshInstance3D" parent="Frame"]
-position = Vector3(0.80, 1.05, -0.12)
+position = Vector3(0.80, 1.05, -0.129)
 mesh = SubResource("DoorCasingMesh")
 cast_shadow = 0
 gi_mode = 0
 metadata/door_material_role = "FRAME"
 
+[node name="LeftCasingBack" type="MeshInstance3D" parent="Frame"]
+position = Vector3(-0.80, 1.05, 0.129)
+mesh = SubResource("DoorCasingMesh")
+cast_shadow = 0
+gi_mode = 0
+metadata/door_material_role = "FRAME"
+
+[node name="RightCasingBack" type="MeshInstance3D" parent="Frame"]
+position = Vector3(0.80, 1.05, 0.129)
+mesh = SubResource("DoorCasingMesh")
+cast_shadow = 0
+gi_mode = 0
+metadata/door_material_role = "FRAME"
+
+[node name="HeadCasingFront" type="MeshInstance3D" parent="Frame"]
+position = Vector3(0, 2.08, -0.129)
+mesh = SubResource("DoorHeadCasingMesh")
+cast_shadow = 0
+gi_mode = 0
+metadata/door_material_role = "FRAME"
+
+[node name="HeadCasingBack" type="MeshInstance3D" parent="Frame"]
+position = Vector3(0, 2.08, 0.129)
+mesh = SubResource("DoorHeadCasingMesh")
+cast_shadow = 0
+gi_mode = 0
+metadata/door_material_role = "FRAME"
+
 [node name="LeftLeaf" type="AnimatableBody3D" parent="."]
-position = Vector3(-0.75, 0, 0.15)
+position = Vector3(-0.75, 0, 0)
 sync_to_physics = true
 collision_layer = 1
 collision_mask = 1
@@ -96,7 +129,7 @@ position = Vector3(0.375, 1.05, 0)
 shape = SubResource("DoorLeafCollision")
 
 [node name="RightLeaf" type="AnimatableBody3D" parent="."]
-position = Vector3(0.75, 0, 0.15)
+position = Vector3(0.75, 0, 0)
 rotation = Vector3(0, 3.14159265358979, 0)
 sync_to_physics = true
 collision_layer = 1
