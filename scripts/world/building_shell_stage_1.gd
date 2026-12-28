@@ -464,6 +464,7 @@ func _build_room_partitions(
 
 	var doorway_pairs: Dictionary = {}
 	var window_pairs: Dictionary = {}
+	var door_window_pairs: Dictionary = {}
 	var doorway_edges: Dictionary = {}
 	var reached_rooms: Dictionary = {}
 	var queue: Array[int] = []
@@ -563,8 +564,43 @@ func _build_room_partitions(
 				var room_b := int(window_pair["room_b"])
 				room_has_window[room_a] = true
 				room_has_window[room_b] = true
-				room_window_counts[room_a] = 1
-				room_window_counts[room_b] = 1
+				if room_window_counts[room_a] == 0:
+					room_window_counts[room_a] = 1
+				elif room_window_counts[room_a] < 2:
+					room_window_counts[room_a] += 1
+				if room_window_counts[room_b] == 0:
+					room_window_counts[room_b] = 1
+				elif room_window_counts[room_b] < 2:
+					room_window_counts[room_b] += 1
+			else:
+				# If every adjacent partition is an access door (common in small
+				# room grids), add a centered transom above that door. Both openings
+				# share the wall centre but occupy separate vertical bands.
+				var best_door_pair_index := -1
+				var best_door_pair_length := -INF
+				for pair_index_value in room_adjacencies[room_index]:
+					var pair_index := int(pair_index_value)
+					if not doorway_pairs.has(pair_index):
+						continue
+					var pair: Dictionary = shared_pairs[pair_index]
+					if float(pair["length"]) > best_door_pair_length:
+						best_door_pair_length = float(pair["length"])
+						best_door_pair_index = pair_index
+				if best_door_pair_index >= 0:
+					door_window_pairs[best_door_pair_index] = true
+					var door_window_pair: Dictionary = shared_pairs[best_door_pair_index]
+					var door_room_a := int(door_window_pair["room_a"])
+					var door_room_b := int(door_window_pair["room_b"])
+					room_has_window[door_room_a] = true
+					room_has_window[door_room_b] = true
+					if room_window_counts[door_room_a] == 0:
+						room_window_counts[door_room_a] = 1
+					elif room_window_counts[door_room_a] < 2:
+						room_window_counts[door_room_a] += 1
+					if room_window_counts[door_room_b] == 0:
+						room_window_counts[door_room_b] = 1
+					elif room_window_counts[door_room_b] < 2:
+						room_window_counts[door_room_b] += 1
 
 	# Emit each paired partition once with exactly one function: door, window,
 	# or solid wall. No opening shares a span with another opening.
@@ -573,7 +609,10 @@ func _build_room_partitions(
 		var point_a: Vector2 = pair["point_a"]
 		var point_b: Vector2 = pair["point_b"]
 		if doorway_pairs.has(pair_index):
-			_add_partition_wall_openings(parent, point_a, point_b, floor_y, PARTITION_THICKNESS_METRES, true, false)
+			if door_window_pairs.has(pair_index):
+				_add_partition_wall_door_transom_window(parent, point_a, point_b, floor_y, PARTITION_THICKNESS_METRES)
+			else:
+				_add_partition_wall_openings(parent, point_a, point_b, floor_y, PARTITION_THICKNESS_METRES, true, false)
 		elif building_shape != "CIRCULAR" and window_pairs.has(pair_index):
 			_add_partition_wall_openings(parent, point_a, point_b, floor_y, PARTITION_THICKNESS_METRES, false, true)
 		else:
@@ -614,7 +653,7 @@ func _build_room_partitions(
 	var association_count := 0
 	for room_index in range(room_count):
 		doors_complete = doors_complete and room_access_doors_per_room[room_index] > 0
-		windows_complete = windows_complete and room_window_counts[room_index] == 1
+		windows_complete = windows_complete and room_window_counts[room_index] >= 1 and room_window_counts[room_index] <= 2
 		association_count += room_access_doors_per_room[room_index]
 	parent.set_meta("room_access_doors_per_room", room_access_doors_per_room)
 	parent.set_meta("room_access_doors_complete", doors_complete)
@@ -1056,6 +1095,38 @@ func _add_partition_wall_openings(
 				"bottom": WINDOW_SILL_HEIGHT_METRES,
 				"height": window_size
 			})
+	_add_wall_with_openings(parent, start_point, end_point, floor_y, thickness, openings)
+
+
+
+func _add_partition_wall_door_transom_window(
+	parent: Node3D,
+	start_point: Vector2,
+	end_point: Vector2,
+	floor_y: float,
+	thickness: float
+) -> void:
+	var total_length := start_point.distance_to(end_point)
+	if total_length <= 0.08:
+		return
+	var door_width := minf(DOOR_WIDTH_METRES, maxf(0.8, total_length - DOOR_EDGE_CLEARANCE_METRES * 2.0))
+	var transom_size := minf(
+		_square_window_dimension(total_length),
+		WALL_HEIGHT_METRES - DOOR_HEIGHT_METRES - 0.12
+	)
+	var openings: Array[Dictionary] = [{
+		"offset": total_length * 0.5,
+		"width": door_width,
+		"bottom": 0.0,
+		"height": DOOR_HEIGHT_METRES
+	}]
+	if transom_size >= 0.2:
+		openings.append({
+			"offset": total_length * 0.5,
+			"width": transom_size,
+			"bottom": DOOR_HEIGHT_METRES + 0.06,
+			"height": transom_size
+		})
 	_add_wall_with_openings(parent, start_point, end_point, floor_y, thickness, openings)
 
 
