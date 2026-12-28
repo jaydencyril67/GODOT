@@ -105,7 +105,7 @@ static func build_plan(
 		var left_count := int(ceil(float(selected_count) * 0.5))
 		var right_count := selected_count - left_count
 		if left_count > left_capacity:
-			right_count += left_count - right_capacity
+			right_count += left_count - left_capacity
 			left_count = left_capacity
 		if right_count > right_capacity:
 			left_count += right_count - right_capacity
