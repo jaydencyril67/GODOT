@@ -845,7 +845,7 @@ func _run_test() -> void:
 		_fail("Approval must be section 13 with a responsive two-column configuration grid and an Approve button.")
 		return
 	await process_frame
-	if approval_grid.get_node("FloorsValue").text != "Floors: 3" or approval_grid.get_node("WidthValue").text != "Width: 5 m" or approval_grid.get_node("DepthValue").text != "Depth: 5 m" or approval_grid.get_node("TypeValue").text != "Type: CONVENTIONAL":
+	if approval_grid.get_node("FloorsValue").text != "Floors: 3" or approval_grid.get_node("WidthValue").text != "Width: 6 m" or approval_grid.get_node("DepthValue").text != "Depth: 6 m" or approval_grid.get_node("TypeValue").text != "Type: CONVENTIONAL":
 		_fail("Approval must show the current live floor, type, width and depth settings.")
 		return
 	var primary_swatch := approval_grid.get_node("PrimaryColorEntry/PrimaryColorSwatch") as ColorRect
