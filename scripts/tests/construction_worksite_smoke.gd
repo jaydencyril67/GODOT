@@ -940,10 +940,10 @@ func _run_test() -> void:
 	building_page.call("_set_building_width", 9)
 	building_page.call("_set_building_depth", 7)
 	approval_action_button.pressed.emit()
-	if approved_dimensions[0] != 9 or approved_dimensions[1] != 7 or approved_shape[0] != "CIRCULAR":
-		_fail("Approval must send the selected Circular shape together with the exact configured width and depth.")
+	if approved_dimensions[0] != 10 or approved_dimensions[1] != 8 or approved_shape[0] != "CIRCULAR":
+		_fail("Approval must normalize odd Circular dimensions to the selected even metre steps and send the resulting width and depth.")
 		return
-	if approved_configurations.size() != 1 or int(approved_configurations[0].get("rooms_per_floor", 0)) != 1 or approved_configurations[0].get("internal_layout", {}).get("layout_type") != "NO CORRIDOR" or float(approved_configurations[0].get("minimum_room_width_metres", 0.0)) != 3.5 or float(approved_configurations[0].get("minimum_room_depth_metres", 0.0)) != 3.5:
+	if approved_configurations.size() != 1 or int(approved_configurations[0].get("rooms_per_floor", 0)) != 2 or approved_configurations[0].get("internal_layout", {}).get("layout_type") != "NO CORRIDOR" or float(approved_configurations[0].get("minimum_room_width_metres", 0.0)) != 3.5 or float(approved_configurations[0].get("minimum_room_depth_metres", 0.0)) != 3.5:
 		_fail("Approval must transmit the selected room count, layout and 3.5 m minimum room constraints to World.")
 		return
 	building_layer.free()
