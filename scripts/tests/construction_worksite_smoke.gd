@@ -972,8 +972,6 @@ func _run_test() -> void:
 		'_on_next_building_color_mode_pressed"',
 		'_on_previous_internal_layout_pressed"',
 		'_on_next_internal_layout_pressed"',
-		'_on_previous_corridor_layout_pressed"',
-		'_on_next_corridor_layout_pressed"',
 		'_on_primary_building_color_changed"',
 		'_on_gradient_building_color_changed"',
 		'_on_approve_pressed"'
