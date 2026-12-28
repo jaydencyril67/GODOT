@@ -482,7 +482,8 @@ func _build_floor_plans(width_metres: float, depth_metres: float, selected_shape
 			0.0,
 			str(room_plan.get("layout_type", "NO CORRIDOR")),
 			room_plan.get("corridors", []),
-			selected_shape
+			selected_shape,
+			floor_index == 0
 		)
 
 
@@ -494,7 +495,8 @@ func _build_room_partitions(
 	floor_y: float,
 	layout_type: String,
 	corridor_rectangles: Array,
-	building_shape: String
+	building_shape: String,
+	is_ground_floor: bool = true
 ) -> void:
 	var half_width := interior_width * 0.5
 	var half_depth := interior_depth * 0.5
@@ -611,10 +613,11 @@ func _build_room_partitions(
 		entrance_room_index = _find_portal_room(room_rectangles, true)
 		exit_room_index = _find_portal_room(room_rectangles, false)
 		if entrance_room_index >= 0:
-			room_access_doors_per_room[entrance_room_index] += 1
+			if is_ground_floor:
+				room_access_doors_per_room[entrance_room_index] += 1
 			reached_rooms[entrance_room_index] = true
 			queue.append(entrance_room_index)
-		if exit_room_index >= 0:
+		if exit_room_index >= 0 and is_ground_floor:
 			room_access_doors_per_room[exit_room_index] += 1
 		if queue.is_empty() and room_count > 0:
 			var fallback_root := _find_centre_room(room_rectangles)
@@ -688,6 +691,8 @@ func _build_room_partitions(
 			if not doorway_pairs.has(pair_index) or additional_doorway_pairs.has(pair_index):
 				continue
 			var pair: Dictionary = shared_pairs[pair_index]
+			if float(pair.get("length", 0.0)) <= 1.8:
+				continue
 			var partner_room := int(pair["room_b"]) if int(pair["room_a"]) == room_index else int(pair["room_a"])
 			var partner_count := room_access_doors_per_room[partner_room]
 			if partner_count < selected_partner_count:
