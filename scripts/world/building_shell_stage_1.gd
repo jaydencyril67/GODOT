@@ -61,7 +61,6 @@ func configure_dimensions(
 			width_metres,
 			depth_metres,
 			"NO CORRIDOR",
-			"",
 			1,
 			selected_shape
 		)
