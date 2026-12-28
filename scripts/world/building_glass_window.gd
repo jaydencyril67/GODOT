@@ -149,18 +149,23 @@ func _move_active_panel_to_home(animate: bool) -> void:
 func _animate_panel_to_x(panel: AnimatableBody3D, target_x: float, animate: bool) -> void:
 	if is_instance_valid(_window_tween) and _window_tween.is_running():
 		_window_tween.kill()
-	if not animate or not is_inside_tree():
+	if not is_inside_tree():
 		var immediate_position := panel.position
 		immediate_position.x = target_x
 		panel.position = immediate_position
-		# AnimatableBody3D syncs its physics transform on the physics tick.
-		# Force the scene transform update as well so an immediate open/close
-		# (including a freshly generated window) is not left at its cached pose.
 		panel.force_update_transform()
 		return
 
+	# AnimatableBody3D with sync_to_physics enabled can have an out-of-band
+	# transform write replaced by its last physics-server pose. Even an
+	# immediate move must therefore be applied from the physics callback.
+	# A 1 ms physics tween keeps the no-animation path effectively instant
+	# without detaching the visual panel from its synchronized collider.
 	_window_tween = create_tween()
 	_window_tween.set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
-	_window_tween.set_trans(Tween.TRANS_SINE)
-	_window_tween.set_ease(Tween.EASE_IN_OUT)
-	_window_tween.tween_property(panel, "position:x", target_x, WINDOW_ANIMATION_SECONDS)
+	if animate:
+		_window_tween.set_trans(Tween.TRANS_SINE)
+		_window_tween.set_ease(Tween.EASE_IN_OUT)
+		_window_tween.tween_property(panel, "position:x", target_x, WINDOW_ANIMATION_SECONDS)
+	else:
+		_window_tween.tween_property(panel, "position:x", target_x, 0.001)
