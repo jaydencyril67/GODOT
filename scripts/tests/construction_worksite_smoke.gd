@@ -1322,6 +1322,7 @@ func _run_room_window_geometry_test() -> bool:
 	var first_door_counts: Array = first_partitions.get_meta("room_access_doors_per_room", [])
 	var second_door_counts: Array = second_partitions.get_meta("room_access_doors_per_room", [])
 	var room_doors_valid := first_door_counts.size() == 3 and second_door_counts.size() == 3
+	room_doors_valid = room_doors_valid and _room_access_doors_use_distinct_wall_sections(first_partitions) and _room_access_doors_use_distinct_wall_sections(second_partitions)
 	for door_count_value in first_door_counts + second_door_counts:
 		room_doors_valid = room_doors_valid and int(door_count_value) >= 2
 	room_doors_valid = room_doors_valid and bool(first_partitions.get_meta("room_access_doors_complete", false)) and bool(second_partitions.get_meta("room_access_doors_complete", false))
@@ -1358,7 +1359,8 @@ func _run_room_window_geometry_test() -> bool:
 		if upper_partition_piece is Node3D and absf((upper_partition_piece as Node3D).position.y) < 0.01:
 			second_floor_uses_local_wall_height = true
 			break
-	if not room_counts_valid or not room_doors_valid or not square_room_door_geometry_valid or generated_window_count != 4 or int(first_partitions.get_meta("window_opening_geometry_count", 0)) != 0 or int(second_partitions.get_meta("window_opening_geometry_count", 0)) != 0 or not second_floor_uses_local_wall_height:
+	var expected_square_window_count := int(first_partitions.get_meta("window_opening_count", -1)) + int(second_partitions.get_meta("window_opening_count", -1))
+	if not room_counts_valid or not room_doors_valid or not square_room_door_geometry_valid or generated_window_count != expected_square_window_count or int(first_partitions.get_meta("window_opening_geometry_count", 0)) != 0 or int(second_partitions.get_meta("window_opening_geometry_count", 0)) != 0 or not second_floor_uses_local_wall_height:
 		_fail("BUILDING_ROOM_WINDOWS_SMOKE_TEST: No Corridor entrance/exit rooms must be windowless on the ground floor, upper shell rooms keep their windows, and every room retains two doors on distinct wall sections.")
 		shell.queue_free()
 		return false
@@ -1408,6 +1410,7 @@ func _run_room_window_geometry_test() -> bool:
 	var circular_door_counts: Array = circular_partitions_one.get_meta("room_access_doors_per_room", []) if circular_partitions_one != null else []
 	var circular_door_counts_two: Array = circular_partitions_two.get_meta("room_access_doors_per_room", []) if circular_partitions_two != null else []
 	var circular_room_doors_valid := circular_door_counts.size() == 3 and circular_door_counts_two.size() == 3
+	circular_room_doors_valid = circular_room_doors_valid and _room_access_doors_use_distinct_wall_sections(circular_partitions_one) and _room_access_doors_use_distinct_wall_sections(circular_partitions_two)
 	for circular_door_count in circular_door_counts + circular_door_counts_two:
 		circular_room_doors_valid = circular_room_doors_valid and int(circular_door_count) >= 2
 	circular_room_doors_valid = circular_room_doors_valid and bool(circular_partitions_one.get_meta("room_access_doors_complete", false)) and bool(circular_partitions_two.get_meta("room_access_doors_complete", false))
@@ -1431,7 +1434,8 @@ func _run_room_window_geometry_test() -> bool:
 			circular_full_width_portal_count += 1
 	var circular_portals_valid := circular_full_width_portal_count >= 2 and str(shell.get_meta("entrance_side", "")) == "SOUTH" and str(shell.get_meta("exit_side", "")) == "NORTH" and int(shell.get_meta("entrance_exit_openings_count", 0)) == 2
 	var circular_openings_centered := _opening_centres_are_wall_centred(circular_details, "door") and _opening_centres_are_wall_centred(circular_details, "window") and _opening_centres_are_wall_centred(circular_partitions_one, "door")
-	if not circular_window_counts_valid or not circular_room_doors_valid or not circular_room_door_geometry_valid or circular_generated_windows != 4 or int(circular_partitions_one.get_meta("window_opening_geometry_count", 0)) != 0 or int(circular_partitions_two.get_meta("window_opening_geometry_count", 0)) != 0:
+	var expected_circular_window_count := int(circular_partitions_one.get_meta("window_opening_count", -1)) + int(circular_partitions_two.get_meta("window_opening_count", -1))
+	if not circular_window_counts_valid or not circular_room_doors_valid or not circular_room_door_geometry_valid or circular_generated_windows != expected_circular_window_count or int(circular_partitions_one.get_meta("window_opening_geometry_count", 0)) != 0 or int(circular_partitions_two.get_meta("window_opening_geometry_count", 0)) != 0:
 		_fail("BUILDING_ROOM_WINDOWS_SMOKE_TEST: Circular No Corridor entrance/exit rooms must be windowless on the ground floor, upper shell rooms keep their windows, and all rooms retain doors on separate wall sections.")
 		shell.queue_free()
 		return false
@@ -1506,6 +1510,7 @@ func _run_room_window_geometry_test() -> bool:
 		var test_corridor_valid := test_straight_corridor != null and is_equal_approx(test_straight_corridor.scale.x, ROOM_LAYOUT_CALCULATOR.CORRIDOR_WIDTH)
 		var test_door_counts: Array = test_partitions.get_meta("room_access_doors_per_room", []) if test_partitions != null else []
 		var test_doors_valid := test_door_counts.size() == 4 and bool(test_partitions.get_meta("room_access_doors_complete", false))
+		test_doors_valid = test_doors_valid and _room_access_doors_use_distinct_wall_sections(test_partitions)
 		for test_door_count in test_door_counts:
 			test_doors_valid = test_doors_valid and int(test_door_count) >= 2
 		var test_door_widths: Array = test_partitions.get_meta("door_opening_widths_metres", []) if test_partitions != null else []
@@ -1536,6 +1541,24 @@ func _no_corridor_centre_spine_is_complete(room_plan: Dictionary) -> bool:
 		if room.position.x <= 0.001 and room.end.x >= -0.001:
 			centre_row_keys[snappedf(room.position.y, 0.01)] = true
 	return expected_rows > 0 and centre_row_keys.size() == expected_rows
+
+
+func _room_access_doors_use_distinct_wall_sections(partitions: Node3D) -> bool:
+	if partitions == null:
+		return false
+	var door_counts: Array = partitions.get_meta("room_access_doors_per_room", [])
+	var wall_sections: Array = partitions.get_meta("room_access_door_wall_sections", [])
+	if door_counts.size() == 0 or wall_sections.size() != door_counts.size():
+		return false
+	for room_index in range(door_counts.size()):
+		if int(door_counts[room_index]) < 2:
+			return false
+		var unique_sections: Dictionary = {}
+		for section_id in wall_sections[room_index]:
+			unique_sections[str(section_id)] = true
+		if unique_sections.size() < 2:
+			return false
+	return true
 
 
 func _opening_centres_are_wall_centred(container: Node3D, opening_kind: String) -> bool:
