@@ -270,9 +270,10 @@ func _run_test() -> void:
 	if not building_previous.get_script() is Script or not building_next.get_script() is Script or building_previous.get("points_right") != false or building_next.get("points_right") != true:
 		_fail("Building Worksite footer buttons must use the shared circular glass-arrow design with correct left/right directions.")
 		return
-	var default_room_capacity := ROOM_LAYOUT_CALCULATOR.calculate_max_rooms(5.0, 5.0, "CORRIDOR", "SQUARED")
-	var expected_initial_rooms: int = 0 if default_room_capacity <= 0 else 1
-	var expected_rooms_slider_min: float = 0.0 if default_room_capacity <= 0 else 1.0
+	var default_room_capacity := ROOM_LAYOUT_CALCULATOR.calculate_max_rooms(6.0, 6.0, "CORRIDOR", "SQUARED")
+	var expected_even_room_capacity: int = default_room_capacity - posmod(default_room_capacity, 2)
+	var expected_initial_rooms: int = 0 if expected_even_room_capacity < 2 else 2
+	var expected_rooms_slider_min: float = 0.0 if expected_even_room_capacity < 2 else 2.0
 	var navigation_color_checks := {
 		"navigation_host_missing": navigation_host == null,
 		"navigation_host_visible": navigation_host != null and navigation_host.visible,
@@ -333,8 +334,8 @@ func _run_test() -> void:
 	if floor_slider.get_script() == null or floor_slider.get_script().resource_path != "res://scripts/world/building_floor_custom_slider.gd" or floor_slider.get_node_or_null("Track") is not Panel or floor_slider.get_node_or_null("Fill") is not Panel or floor_slider.get_node_or_null("Thumb") is not Panel:
 		_fail("Floor selector must use its custom authored metal track, fill and thumb instead of a Godot default slider.")
 		return
-	if width_slider.min_value != 5.0 or width_slider.max_value != 80.0 or width_slider.step != 1.0 or width_slider.value != 5.0 or width_slider.horizontal:
-		_fail("Building Width custom slider must use vertical integer values from 5 through 80 metres.")
+	if width_slider.min_value != 6.0 or width_slider.max_value != 80.0 or width_slider.step != 2.0 or width_slider.value != 6.0 or width_slider.horizontal:
+		_fail("Building Width custom slider must use vertical even values from 6 through 80 metres in steps of two.")
 		return
 	if floor_slider.custom_minimum_size.y != 320.0 or width_slider.custom_minimum_size.y != 320.0 or depth_slider.custom_minimum_size.y != 320.0 or rooms_slider.custom_minimum_size.y != 320.0:
 		_fail("All Building Worksite vertical sliders, including Rooms per Floor, must use the same 320 px length.")
@@ -342,8 +343,8 @@ func _run_test() -> void:
 	if width_slider.get_script() == null or width_slider.get_script().resource_path != "res://scripts/world/building_floor_custom_slider.gd" or width_slider.get_node_or_null("Track") is not Panel or width_slider.get_node_or_null("Fill") is not Panel or width_slider.get_node_or_null("Thumb") is not Panel:
 		_fail("Building Width must use the same custom authored metal slider parts as Number of Floors.")
 		return
-	if depth_slider.min_value != 5.0 or depth_slider.max_value != 100.0 or depth_slider.step != 1.0 or depth_slider.value != 5.0 or depth_slider.horizontal:
-		_fail("Building Depth custom slider must use vertical integer values from 5 through 100 metres.")
+	if depth_slider.min_value != 6.0 or depth_slider.max_value != 100.0 or depth_slider.step != 2.0 or depth_slider.value != 6.0 or depth_slider.horizontal:
+		_fail("Building Depth custom slider must use vertical even values from 6 through 100 metres in steps of two.")
 		return
 	if depth_slider.get_script() == null or depth_slider.get_script().resource_path != "res://scripts/world/building_floor_custom_slider.gd" or depth_slider.get_node_or_null("Track") is not Panel or depth_slider.get_node_or_null("Fill") is not Panel or depth_slider.get_node_or_null("Thumb") is not Panel:
 		_fail("Building Depth must use the same custom authored metal slider parts as Floors and Width.")
@@ -363,8 +364,8 @@ func _run_test() -> void:
 	if floor_track.get_theme_stylebox("panel") == null or floor_fill.get_theme_stylebox("panel") == null or floor_thumb.get_theme_stylebox("panel") == null or floor_track.get_theme_stylebox("panel") != width_track.get_theme_stylebox("panel") or floor_fill.get_theme_stylebox("panel") != width_fill.get_theme_stylebox("panel") or floor_thumb.get_theme_stylebox("panel") != width_thumb.get_theme_stylebox("panel") or floor_track.get_theme_stylebox("panel") != depth_track.get_theme_stylebox("panel") or floor_fill.get_theme_stylebox("panel") != depth_fill.get_theme_stylebox("panel") or floor_thumb.get_theme_stylebox("panel") != depth_thumb.get_theme_stylebox("panel") or floor_track.get_theme_stylebox("panel") != rooms_track.get_theme_stylebox("panel") or floor_fill.get_theme_stylebox("panel") != rooms_fill.get_theme_stylebox("panel") or floor_thumb.get_theme_stylebox("panel") != rooms_thumb.get_theme_stylebox("panel"):
 		_fail("Every Building Worksite slider must share the same authored button-matched metal and gold styling.")
 		return
-	if rooms_slider.min_value != expected_rooms_slider_min or rooms_slider.max_value != float(default_room_capacity) or rooms_slider.step != 1.0 or rooms_slider.value != float(expected_initial_rooms) or rooms_slider.horizontal:
-		_fail("Rooms per Floor must match the calculated capacity for the 5 m x 5 m Straight Corridor footprint, including zero when no room can fit.")
+	if rooms_slider.min_value != expected_rooms_slider_min or rooms_slider.max_value != float(expected_even_room_capacity) or rooms_slider.step != 2.0 or rooms_slider.value != float(expected_initial_rooms) or rooms_slider.horizontal:
+		_fail("Rooms per Floor must expose only even selections up to the calculated even capacity for the 6 m x 6 m Straight Corridor footprint, including zero when fewer than two rooms fit.")
 		return
 	if default_room_capacity <= 0 and (not rooms_previous.disabled or not rooms_next.disabled):
 		_fail("Rooms per Floor step controls must be disabled when the selected building footprint cannot fit a valid room.")
@@ -482,64 +483,64 @@ func _run_test() -> void:
 		_fail("Body Type previous arrow must switch Skyscraper to Conventional.")
 		return
 	building_next.pressed.emit()
-	if section_heading.text != "BUILDING WIDTH" or not width_host.visible or body_type_host.visible or width_value.text != "5 m":
+	if section_heading.text != "BUILDING WIDTH" or not width_host.visible or body_type_host.visible or width_value.text != "6 m":
 		_fail("Bottom-right navigation must reveal Building Width as section 04 after Body Type.")
 		return
 	width_next.pressed.emit()
-	if width_slider.value != 6.0 or width_value.text != "6 m":
-		_fail("Right width arrow must increment the selected building width by one metre.")
+	if width_slider.value != 8.0 or width_value.text != "8 m":
+		_fail("Right width arrow must increment the selected building width by two metres.")
 		return
 	width_slider.set_value_and_emit(21.0)
-	if width_value.text != "21 m":
-		_fail("Horizontal Building Width slider must update the displayed metre value.")
+	if width_value.text != "22 m" or width_slider.value != 22.0:
+		_fail("Building Width slider must quantize dragged values to the next valid even metre.")
 		return
 	width_next.pressed.emit()
-	if width_slider.value != 22.0 or width_value.text != "22 m":
-		_fail("Right width arrow must increment 21 metres to 22 metres.")
+	if width_slider.value != 24.0 or width_value.text != "24 m":
+		_fail("Right width arrow must increment 22 metres to 24 metres.")
 		return
 	width_previous.pressed.emit()
-	if width_slider.value != 21.0 or width_value.text != "21 m":
-		_fail("Left width arrow must decrement 22 metres to 21 metres.")
+	if width_slider.value != 22.0 or width_value.text != "22 m":
+		_fail("Left width arrow must decrement 24 metres to 22 metres.")
 		return
 	width_slider.set_value_and_emit(80.0)
 	width_next.pressed.emit()
 	if width_slider.value != 80.0 or width_value.text != "80 m":
 		_fail("Building Width must not exceed 80 metres.")
 		return
-	width_slider.set_value_and_emit(5.0)
+	width_slider.set_value_and_emit(6.0)
 	width_previous.pressed.emit()
-	if width_slider.value != 5.0 or width_value.text != "5 m":
-		_fail("Building Width must not go below 5 metres.")
+	if width_slider.value != 6.0 or width_value.text != "6 m":
+		_fail("Building Width must not go below its 6 metre even minimum.")
 		return
 	building_next.pressed.emit()
-	if section_heading.text != "BUILDING DEPTH" or not depth_host.visible or width_host.visible or depth_value.text != "5 m":
+	if section_heading.text != "BUILDING DEPTH" or not depth_host.visible or width_host.visible or depth_value.text != "6 m":
 		_fail("Bottom-right navigation must reveal Building Depth as section 05 after Building Width.")
 		return
 	depth_next.pressed.emit()
-	if depth_slider.value != 6.0 or depth_value.text != "6 m":
-		_fail("Right depth arrow must increment the selected building depth by one metre.")
+	if depth_slider.value != 8.0 or depth_value.text != "8 m":
+		_fail("Right depth arrow must increment the selected building depth by two metres.")
 		return
 	depth_slider.set_value_and_emit(21.0)
-	if depth_value.text != "21 m":
-		_fail("Horizontal Building Depth slider must update the displayed metre value.")
+	if depth_value.text != "22 m" or depth_slider.value != 22.0:
+		_fail("Building Depth slider must quantize dragged values to the next valid even metre.")
 		return
 	depth_next.pressed.emit()
-	if depth_slider.value != 22.0 or depth_value.text != "22 m":
-		_fail("Right depth arrow must increment 21 metres to 22 metres.")
+	if depth_slider.value != 24.0 or depth_value.text != "24 m":
+		_fail("Right depth arrow must increment 22 metres to 24 metres.")
 		return
 	depth_previous.pressed.emit()
-	if depth_slider.value != 21.0 or depth_value.text != "21 m":
-		_fail("Left depth arrow must decrement 22 metres to 21 metres.")
+	if depth_slider.value != 22.0 or depth_value.text != "22 m":
+		_fail("Left depth arrow must decrement 24 metres to 22 metres.")
 		return
 	depth_slider.set_value_and_emit(100.0)
 	depth_next.pressed.emit()
 	if depth_slider.value != 100.0 or depth_value.text != "100 m":
 		_fail("Building Depth must not exceed 100 metres.")
 		return
-	depth_slider.set_value_and_emit(5.0)
+	depth_slider.set_value_and_emit(6.0)
 	depth_previous.pressed.emit()
-	if depth_slider.value != 5.0 or depth_value.text != "5 m":
-		_fail("Building Depth must not go below 5 metres.")
+	if depth_slider.value != 6.0 or depth_value.text != "6 m":
+		_fail("Building Depth must not go below its 6 metre even minimum.")
 		return
 	building_next.pressed.emit()
 	if section_heading.text != "NAVIGATION" or not navigation_host.visible or depth_host.visible:
@@ -600,12 +601,12 @@ func _run_test() -> void:
 	building_page.call("_set_building_width", 20)
 	building_page.call("_set_building_depth", 15)
 	var straight_capacity := int(building_page.get("maximum_rooms_per_floor"))
-	if straight_capacity != ROOM_LAYOUT_CALCULATOR.calculate_max_rooms(20.0, 15.0, "CORRIDOR", "SQUARED"):
+	if int(building_page.get("building_depth_meters")) != 16 or straight_capacity != ROOM_LAYOUT_CALCULATOR.calculate_max_rooms(20.0, 16.0, "CORRIDOR", "SQUARED"):
 		_fail("The live room capacity must match the selected Straight Corridor geometry.")
 		return
 	layout_type_next.pressed.emit()
 	var no_corridor_capacity := int(building_page.get("maximum_rooms_per_floor"))
-	if layout_type_value.text != "NO CORRIDOR" or no_corridor_capacity != ROOM_LAYOUT_CALCULATOR.calculate_max_rooms(20.0, 15.0, "NO CORRIDOR", "SQUARED"):
+	if layout_type_value.text != "NO CORRIDOR" or no_corridor_capacity != ROOM_LAYOUT_CALCULATOR.calculate_max_rooms(20.0, 16.0, "NO CORRIDOR", "SQUARED"):
 		_fail("No Corridor must recalculate rooms using the complete footprint.")
 		return
 	layout_type_next.pressed.emit()
@@ -623,40 +624,51 @@ func _run_test() -> void:
 	building_page.call("_set_building_width", 80)
 	building_page.call("_set_building_depth", 100)
 	var dynamic_room_max := int(building_page.get("maximum_rooms_per_floor"))
-	if dynamic_room_max < 22 or rooms_slider.max_value != float(dynamic_room_max):
+	var dynamic_even_room_max: int = dynamic_room_max - posmod(dynamic_room_max, 2)
+	if dynamic_even_room_max < 22 or rooms_slider.max_value != float(dynamic_even_room_max) or rooms_slider.step != 2.0:
 		_fail("Rooms per Floor slider maximum must expand to the actual capacity of the configured 80 m x 100 m building.")
 		return
 	rooms_next.pressed.emit()
-	if rooms_slider.value != 2.0 or rooms_value.text != "2":
-		_fail("Right Rooms per Floor arrow must increment within the calculated valid range.")
+	if rooms_slider.value != 4.0 or rooms_value.text != "4":
+		_fail("Right Rooms per Floor arrow must increment the automatically selected 2-room minimum to 4.")
 		return
 	rooms_slider.set_value_and_emit(21.0)
-	if rooms_value.text != "21":
-		_fail("Rooms per Floor slider must allow a valid selected count within the dynamic maximum.")
+	if rooms_slider.value != 22.0 or rooms_value.text != "22":
+		_fail("Rooms per Floor slider must quantize dragged values to even room counts.")
 		return
 	rooms_next.pressed.emit()
-	if rooms_slider.value != 22.0 or rooms_value.text != "22":
-		_fail("Right Rooms per Floor arrow must increment 21 to 22.")
+	if rooms_slider.value != 24.0 or rooms_value.text != "24":
+		_fail("Right Rooms per Floor arrow must increment 22 to 24.")
 		return
 	rooms_previous.pressed.emit()
-	if rooms_slider.value != 21.0 or rooms_value.text != "21":
-		_fail("Left Rooms per Floor arrow must decrement 22 to 21.")
+	if rooms_slider.value != 22.0 or rooms_value.text != "22":
+		_fail("Left Rooms per Floor arrow must decrement 24 to 22.")
 		return
-	rooms_slider.set_value_and_emit(float(dynamic_room_max))
+	rooms_slider.set_value_and_emit(float(dynamic_even_room_max))
 	rooms_next.pressed.emit()
-	if rooms_slider.value != float(dynamic_room_max) or rooms_value.text != str(dynamic_room_max) or not rooms_next.disabled:
+	if rooms_slider.value != float(dynamic_even_room_max) or rooms_value.text != str(dynamic_even_room_max) or not rooms_next.disabled:
 		_fail("Rooms per Floor must stop exactly at its calculated maximum.")
 		return
 	rooms_slider.set_value_and_emit(1.0)
 	rooms_previous.pressed.emit()
-	if rooms_slider.value != 1.0 or rooms_value.text != "1" or not rooms_previous.disabled:
-		_fail("Rooms per Floor must not go below one.")
+	if rooms_slider.value != 2.0 or rooms_value.text != "2" or not rooms_previous.disabled:
+		_fail("Rooms per Floor must not go below its minimum even selection of two.")
 		return
-	building_page.call("_set_building_width", 5)
-	building_page.call("_set_building_depth", 5)
-	if int(building_page.get("maximum_rooms_per_floor")) != default_room_capacity or rooms_value.text != str(expected_initial_rooms) or rooms_slider.value != float(expected_initial_rooms) or rooms_slider.min_value != expected_rooms_slider_min or rooms_slider.max_value != float(default_room_capacity) or not rooms_previous.disabled or not rooms_next.disabled:
-		_fail("Changing the footprint back to 5 m x 5 m must shrink the room slider, clamp the selection to the valid count and disable unavailable room controls.")
+	building_page.call("_set_building_width", 6)
+	building_page.call("_set_building_depth", 6)
+	if int(building_page.get("maximum_rooms_per_floor")) != default_room_capacity or rooms_value.text != str(expected_initial_rooms) or rooms_slider.value != float(expected_initial_rooms) or rooms_slider.min_value != expected_rooms_slider_min or rooms_slider.max_value != float(expected_even_room_capacity) or rooms_slider.step != 2.0 or not rooms_previous.disabled or not rooms_next.disabled:
+		_fail("Changing the footprint back to 6 m x 6 m must shrink the room slider, keep its even step, clamp the selection and disable unavailable room controls.")
 		return
+	building_page.call("_set_building_width", 6)
+	building_page.call("_set_building_depth", 14)
+	layout_type_next.pressed.emit()
+	var odd_room_capacity := int(building_page.get("maximum_rooms_per_floor"))
+	if odd_room_capacity != 3 or rooms_slider.min_value != 2.0 or rooms_slider.max_value != 2.0 or rooms_slider.step != 2.0 or rooms_slider.value != 2.0 or rooms_value.text != "2":
+		_fail("Automatic No Corridor capacity changes must clamp an odd capacity of three to an even selectable maximum of two.")
+		return
+	layout_type_next.pressed.emit()
+	building_page.call("_set_building_width", 6)
+	building_page.call("_set_building_depth", 6)
 	building_next.pressed.emit()
 	if section_heading.text != "FLOOR DESIGN" or not floor_design_host.visible or rooms_host.visible or floor_design_value.text != "Floor 1":
 		_fail("Bottom-right navigation must reveal Floor Design as section 08 after Rooms per Floor.")
