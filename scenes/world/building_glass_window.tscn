@@ -1,44 +1,35 @@
 [gd_scene load_steps=13 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/building_glass_window.gd" id="1_window_script"]
-
-[sub_resource type="StandardMaterial3D" id="WindowFrameMaterial"]
-albedo_color = Color(0.105, 0.12, 0.14, 1)
-metallic = 0.86
-roughness = 0.27
-
-[sub_resource type="StandardMaterial3D" id="WindowGlassMaterial"]
-albedo_color = Color(0.72, 0.84, 0.91, 0.28)
-metallic = 0.08
-roughness = 0.08
-transparency = 1
+[ext_resource type="Material" path="res://scenes/world/world_metal_fence_material.tres" id="2_window_frame_material"]
+[ext_resource type="Material" path="res://scenes/world/world_glass_fence_material.tres" id="3_window_glass_material"]
 
 [sub_resource type="BoxMesh" id="OuterHorizontalMesh"]
-material = SubResource("WindowFrameMaterial")
+material = ExtResource("2_window_frame_material")
 size = Vector3(2, 0.055, 0.13)
 
 [sub_resource type="BoxMesh" id="OuterVerticalMesh"]
-material = SubResource("WindowFrameMaterial")
+material = ExtResource("2_window_frame_material")
 size = Vector3(0.06, 1.7, 0.13)
 
 [sub_resource type="BoxMesh" id="OuterSillMesh"]
-material = SubResource("WindowFrameMaterial")
+material = ExtResource("2_window_frame_material")
 size = Vector3(2, 0.07, 0.18)
 
 [sub_resource type="BoxMesh" id="GlassPaneMesh"]
-material = SubResource("WindowGlassMaterial")
+material = ExtResource("3_window_glass_material")
 size = Vector3(0.93, 1.55, 0.018)
 
 [sub_resource type="BoxMesh" id="PanelHorizontalRailMesh"]
-material = SubResource("WindowFrameMaterial")
+material = ExtResource("2_window_frame_material")
 size = Vector3(1.01, 0.04, 0.075)
 
 [sub_resource type="BoxMesh" id="PanelVerticalRailMesh"]
-material = SubResource("WindowFrameMaterial")
+material = ExtResource("2_window_frame_material")
 size = Vector3(0.04, 1.59, 0.075)
 
 [sub_resource type="BoxMesh" id="WindowHandleMesh"]
-material = SubResource("WindowFrameMaterial")
+material = ExtResource("2_window_frame_material")
 size = Vector3(0.022, 0.16, 0.035)
 
 [sub_resource type="BoxShape3D" id="PanelCollisionShape"]
@@ -51,6 +42,10 @@ size = Vector3(1.72, 1.48, 0.08)
 script = ExtResource("1_window_script")
 metadata/scene_authored_assembly = true
 metadata/window_model = "two_panel_sliding_dark_charcoal_aluminium_tinted_glass"
+metadata/frame_material = "res://scenes/world/world_metal_fence_material.tres"
+metadata/glass_material = "res://scenes/world/world_glass_fence_material.tres"
+metadata/frame_texture_collection = "res://Textures/Metal"
+metadata/glass_texture_collection = "res://Textures/Glass"
 
 [node name="OuterTopRail" type="MeshInstance3D" parent="."]
 mesh = SubResource("OuterHorizontalMesh")
