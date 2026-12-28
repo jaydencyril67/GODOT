@@ -1028,10 +1028,10 @@ func _run_test() -> void:
 		_fail("Stage-one wall mesh must use the dedicated Wall Concrete material resource.")
 		return
 	var wall_texture_paths := [
-		"res://Textures/Wall Concrete/27_basecolor.jpg",
-		"res://Textures/Wall Concrete/7_normal.jpg",
-		"res://Textures/Wall Concrete/ec_27_roughness.jpg",
-		"res://Textures/Wall Concrete/ec_27_ao.jpg"
+		"res://Textures/Wall Concrete/plaster_dec_28_basecolor.jpg",
+		"res://Textures/Wall Concrete/plaster_dec_28_normal.jpg",
+		"res://Textures/Wall Concrete/plaster_dec_28_roughness.jpg",
+		"res://Textures/Wall Concrete/plaster_dec_28_ao.jpg"
 	]
 	if wall_material.albedo_texture == null or wall_material.albedo_texture.resource_path != wall_texture_paths[0] or not wall_material.normal_enabled or wall_material.normal_texture == null or wall_material.normal_texture.resource_path != wall_texture_paths[1] or wall_material.roughness_texture == null or wall_material.roughness_texture.resource_path != wall_texture_paths[2] or not wall_material.ao_enabled or wall_material.ao_texture == null or wall_material.ao_texture.resource_path != wall_texture_paths[3]:
 		_fail("The wall material must use the uploaded Basecolor, Normal, Roughness and AO maps.")
@@ -1042,8 +1042,8 @@ func _run_test() -> void:
 	# The additional depth/height maps stay available and import-validated. Godot's
 	# built-in height mapping is ignored while this wall uses world-space triplanar mapping.
 	var wall_additional_texture_paths := [
-		"res://Textures/Wall Concrete/c_27_depth.jpg",
-		"res://Textures/Wall Concrete/c_27_height.jpg"
+		"res://Textures/Wall Concrete/plaster_dec_28_depth.jpg",
+		"res://Textures/Wall Concrete/plaster_dec_28_height.jpg"
 	]
 	for wall_texture_path in wall_texture_paths + wall_additional_texture_paths:
 		if not FileAccess.file_exists(wall_texture_path) or load(wall_texture_path) == null:
