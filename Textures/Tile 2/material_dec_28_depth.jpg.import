@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://che223rvcmyw1"
-path="res://.godot/imported/digital_world_mobiles_splash.png-e57216fb8c8aeb7ffd9b28c660234bc5.ctex"
+uid="uid://byqgat8qedvfx"
+path="res://.godot/imported/material_dec_28_depth.jpg-9fb326ba14bfec6f2f346752c0faaa3f.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/splash/digital_world_mobiles_splash.png"
-dest_files=["res://.godot/imported/digital_world_mobiles_splash.png-e57216fb8c8aeb7ffd9b28c660234bc5.ctex"]
+source_file="res://Textures/Tile 2/material_dec_28_depth.jpg"
+dest_files=["res://.godot/imported/material_dec_28_depth.jpg-9fb326ba14bfec6f2f346752c0faaa3f.ctex"]
 
 [params]
 
