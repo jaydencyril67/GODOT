@@ -1717,9 +1717,11 @@ func _circular_shell_storey_has_no_unreplaced_gaps(walls: Node3D) -> bool:
 
 func _sliding_window_interaction_contract_is_valid(window: Node3D) -> bool:
 	if window == null:
+		push_error("SLIDING_WINDOW_CONTRACT_REJECT_1")
 		return false
 	for method_name in ["configure_dimensions", "get_interaction_action", "toggle_window", "is_window_open", "get_active_sliding_panel_side"]:
 		if not window.has_method(method_name):
+			push_error("SLIDING_WINDOW_CONTRACT_REJECT_2")
 			return false
 	# All authored aluminium members must use the shared Metal PBR material,
 	# and both sliding panes must use the shared Glass PBR material.
@@ -1740,6 +1742,7 @@ func _sliding_window_interaction_contract_is_valid(window: Node3D) -> bool:
 	var frame_resource := load(FRAME_MATERIAL_PATH) as StandardMaterial3D
 	var glass_resource := load(GLASS_MATERIAL_PATH) as StandardMaterial3D
 	if frame_resource == null or glass_resource == null:
+		push_error("SLIDING_WINDOW_CONTRACT_REJECT_3")
 		return false
 	var frame_textures := [
 		frame_resource.albedo_texture,
@@ -1756,10 +1759,12 @@ func _sliding_window_interaction_contract_is_valid(window: Node3D) -> bool:
 	for texture_index in range(FRAME_TEXTURE_PATHS.size()):
 		var frame_texture := frame_textures[texture_index] as Texture2D
 		if frame_texture == null or frame_texture.resource_path != FRAME_TEXTURE_PATHS[texture_index]:
+			push_error("SLIDING_WINDOW_CONTRACT_REJECT_4")
 			return false
 	for texture_index in range(GLASS_TEXTURE_PATHS.size()):
 		var glass_texture := glass_textures[texture_index] as Texture2D
 		if glass_texture == null or glass_texture.resource_path != GLASS_TEXTURE_PATHS[texture_index]:
+			push_error("SLIDING_WINDOW_CONTRACT_REJECT_5")
 			return false
 	var frame_mesh_paths := [
 		"OuterTopRail", "OuterBottomRail", "OuterLeftJamb", "OuterRightJamb", "WindowSill",
@@ -1771,60 +1776,81 @@ func _sliding_window_interaction_contract_is_valid(window: Node3D) -> bool:
 	for mesh_path in frame_mesh_paths:
 		var frame_mesh_instance := window.get_node_or_null(mesh_path) as MeshInstance3D
 		if frame_mesh_instance == null or frame_mesh_instance.get_active_material(0) == null:
+			push_error("SLIDING_WINDOW_CONTRACT_REJECT_6")
 			return false
 		if frame_mesh_instance.get_active_material(0).resource_path != FRAME_MATERIAL_PATH:
+			push_error("SLIDING_WINDOW_CONTRACT_REJECT_7")
 			return false
 	for glass_path in ["LeftPanel/Glass", "RightPanel/Glass"]:
 		var glass_mesh_instance := window.get_node_or_null(glass_path) as MeshInstance3D
 		if glass_mesh_instance == null or glass_mesh_instance.get_active_material(0) == null:
+			push_error("SLIDING_WINDOW_CONTRACT_REJECT_8")
 			return false
 		if glass_mesh_instance.get_active_material(0).resource_path != GLASS_MATERIAL_PATH:
+			push_error("SLIDING_WINDOW_CONTRACT_REJECT_9")
 			return false
 	if str(window.get_meta("frame_material", "")) != FRAME_MATERIAL_PATH or str(window.get_meta("glass_material", "")) != GLASS_MATERIAL_PATH:
+		push_error("SLIDING_WINDOW_CONTRACT_REJECT_10")
 		return false
 	var left_panel := window.get_node_or_null("LeftPanel") as AnimatableBody3D
 	var right_panel := window.get_node_or_null("RightPanel") as AnimatableBody3D
 	var outside_target := window.get_node_or_null("OutsideInteractionTarget") as Area3D
 	var inside_target := window.get_node_or_null("InsideInteractionTarget") as Area3D
 	if left_panel == null or right_panel == null or outside_target == null or inside_target == null:
+		push_error("SLIDING_WINDOW_CONTRACT_REJECT_11")
 		return false
 	if not left_panel.sync_to_physics or not right_panel.sync_to_physics:
+		push_error("SLIDING_WINDOW_CONTRACT_REJECT_12")
 		return false
 	if outside_target.collision_layer != 8 or inside_target.collision_layer != 8:
+		push_error("SLIDING_WINDOW_CONTRACT_REJECT_13")
 		return false
 	if str(outside_target.get_meta("interaction_type", "")) != "building_glass_window" or str(inside_target.get_meta("interaction_type", "")) != "building_glass_window":
+		push_error("SLIDING_WINDOW_CONTRACT_REJECT_14")
 		return false
 	var dimensions: Vector2 = window.get_meta("window_opening_dimensions_metres", Vector2.ZERO)
 	if dimensions.x <= 0.0 or dimensions.y <= 0.0 or dimensions.y > 1.7 + 0.001:
+		push_error("SLIDING_WINDOW_CONTRACT_REJECT_15")
 		return false
 	if str(window.call("get_interaction_action")) != "Open":
+		push_error("SLIDING_WINDOW_CONTRACT_REJECT_16")
 		return false
 	var left_home_x := left_panel.position.x
 	var right_home_x := right_panel.position.x
 	var left_player_position := window.to_global(Vector3(-0.8, 0.0, 1.2))
 	if not bool(window.call("toggle_window", left_player_position, false)):
+		push_error("SLIDING_WINDOW_CONTRACT_REJECT_17")
 		return false
 	await physics_frame
 	if not bool(window.call("is_window_open")) or str(window.call("get_active_sliding_panel_side")) != "LEFT":
+		push_error("SLIDING_WINDOW_CONTRACT_REJECT_18")
 		return false
 	if left_panel.position.x <= left_home_x or not is_equal_approx(right_panel.position.x, right_home_x):
+		push_error("SLIDING_WINDOW_CONTRACT_REJECT_19")
 		return false
 	if str(window.call("get_interaction_action")) != "Close":
+		push_error("SLIDING_WINDOW_CONTRACT_REJECT_20")
 		return false
 	if not bool(window.call("toggle_window", left_player_position, false)):
+		push_error("SLIDING_WINDOW_CONTRACT_REJECT_21")
 		return false
 	await physics_frame
 	if bool(window.call("is_window_open")) or not is_equal_approx(left_panel.position.x, left_home_x):
+		push_error("SLIDING_WINDOW_CONTRACT_REJECT_22")
 		return false
 	var right_player_position := window.to_global(Vector3(0.8, 0.0, -1.2))
 	if not bool(window.call("toggle_window", right_player_position, false)):
+		push_error("SLIDING_WINDOW_CONTRACT_REJECT_23")
 		return false
 	await physics_frame
 	if str(window.call("get_active_sliding_panel_side")) != "RIGHT":
+		push_error("SLIDING_WINDOW_CONTRACT_REJECT_24")
 		return false
 	if right_panel.position.x >= right_home_x or not is_equal_approx(left_panel.position.x, left_home_x):
+		push_error("SLIDING_WINDOW_CONTRACT_REJECT_25")
 		return false
 	if not bool(window.call("toggle_window", right_player_position, false)):
+		push_error("SLIDING_WINDOW_CONTRACT_REJECT_26")
 		return false
 	await physics_frame
 	return not bool(window.call("is_window_open")) and is_equal_approx(right_panel.position.x, right_home_x)
