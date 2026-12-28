@@ -133,8 +133,6 @@ func _clear_generated_geometry() -> void:
 	_generated_exterior_details.set_meta("door_opening_wall_spans_metres", [])
 	_generated_exterior_details.set_meta("window_opening_center_offsets_metres", [])
 	_generated_exterior_details.set_meta("window_opening_wall_spans_metres", [])
-	_generated_exterior_details.set_meta("door_opening_center_offsets_metres", [])
-	_generated_exterior_details.set_meta("door_opening_wall_spans_metres", [])
 	_generated_exterior_details.set_meta("window_opening_center_offsets_metres", [])
 	_generated_exterior_details.set_meta("window_opening_wall_spans_metres", [])
 	for wall in _squared_walls.get_children():
@@ -269,6 +267,7 @@ func _build_circular_exterior_portal(
 		WALL_THICKNESS_METRES
 	)
 	var replacement_piece_count := _generated_exterior_details.get_child_count() - replacement_start_count
+	source_walls.set_meta("circular_" + portal_name + "_replacement_piece_count", replacement_piece_count)
 	source_walls.set_meta(portal_name + "_replacement_piece_count", replacement_piece_count)
 	if replacement_piece_count <= 0:
 		return
