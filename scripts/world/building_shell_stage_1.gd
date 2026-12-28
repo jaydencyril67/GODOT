@@ -512,10 +512,15 @@ func _build_room_partitions(
 	var room_edges: Array[Dictionary] = _build_room_edges(room_rectangles)
 	var room_window_counts: Array[int] = []
 	var room_access_doors_per_room: Array[int] = []
+	var room_access_door_wall_sections: Array = []
 	var room_requires_exterior_window: Array[bool] = []
+	var room_additional_exterior_door_edges: Array[Dictionary] = []
+	var entrance_room_index := _find_portal_room(room_rectangles, true) if normalized_layout == "NO CORRIDOR" else -1
+	var exit_room_index := _find_portal_room(room_rectangles, false) if normalized_layout == "NO CORRIDOR" else -1
 	for _room_index in range(room_count):
 		room_window_counts.append(0)
 		room_access_doors_per_room.append(0)
+		room_access_door_wall_sections.append([])
 		room_requires_exterior_window.append(false)
 
 	parent.set_meta("window_opening_count", 0)
@@ -591,7 +596,12 @@ func _build_room_partitions(
 			if building_shape == "CIRCULAR"
 			else _room_touches_squared_shell(room, half_width, half_depth)
 		)
-		if touches_exterior:
+		var is_ground_floor_portal_room := (
+			normalized_layout == "NO CORRIDOR"
+			and is_ground_floor
+			and (room_index == entrance_room_index or room_index == exit_room_index)
+		)
+		if touches_exterior and not is_ground_floor_portal_room:
 			room_requires_exterior_window[room_index] = true
 			room_window_counts[room_index] = 1
 
@@ -599,8 +609,6 @@ func _build_room_partitions(
 	var doorway_edges: Dictionary = {}
 	var reached_rooms: Dictionary = {}
 	var queue: Array[int] = []
-	var entrance_room_index := -1
-	var exit_room_index := -1
 
 	if normalized_layout == "CORRIDOR":
 		# Seed the accessibility search with every room directly opening to
@@ -617,15 +625,15 @@ func _build_room_partitions(
 					reached_rooms[room_index] = true
 					queue.append(room_index)
 	else:
-		entrance_room_index = _find_portal_room(room_rectangles, true)
-		exit_room_index = _find_portal_room(room_rectangles, false)
 		if entrance_room_index >= 0:
 			if is_ground_floor:
 				room_access_doors_per_room[entrance_room_index] += 1
+				room_access_door_wall_sections[entrance_room_index].append("EXTERIOR_SOUTH")
 			reached_rooms[entrance_room_index] = true
 			queue.append(entrance_room_index)
 		if exit_room_index >= 0 and is_ground_floor:
 			room_access_doors_per_room[exit_room_index] += 1
+			room_access_door_wall_sections[exit_room_index].append("EXTERIOR_NORTH")
 		if queue.is_empty() and room_count > 0:
 			var fallback_root := _find_centre_room(room_rectangles)
 			if fallback_root >= 0:
@@ -645,6 +653,9 @@ func _build_room_partitions(
 			doorway_pairs[pair_index] = true
 			room_access_doors_per_room[current_room] += 1
 			room_access_doors_per_room[neighbor_room] += 1
+			var shared_section_id := "PAIR_%d" % pair_index
+			room_access_door_wall_sections[current_room].append(shared_section_id)
+			room_access_door_wall_sections[neighbor_room].append(shared_section_id)
 			reached_rooms[neighbor_room] = true
 			queue.append(neighbor_room)
 
@@ -663,54 +674,119 @@ func _build_room_partitions(
 				continue
 			doorway_pairs[pair_index] = true
 			var newly_reached := room_b if a_reached else room_a
+			var shared_section_id := "PAIR_%d" % pair_index
 			reached_rooms[newly_reached] = true
 			room_access_doors_per_room[newly_reached] += 1
-			room_access_doors_per_room[room_a] += 1 if a_reached else 0
-			room_access_doors_per_room[room_b] += 1 if b_reached else 0
+			room_access_door_wall_sections[newly_reached].append(shared_section_id)
+			if a_reached:
+				room_access_doors_per_room[room_a] += 1
+				room_access_door_wall_sections[room_a].append(shared_section_id)
+			elif b_reached:
+				room_access_doors_per_room[room_b] += 1
+				room_access_door_wall_sections[room_b].append(shared_section_id)
 			made_progress = true
 
 	for edge_index in doorway_edges:
 		var room_index := int(room_edges[int(edge_index)]["room"])
 		room_access_doors_per_room[room_index] += 1
+		room_access_door_wall_sections[room_index].append("CORRIDOR_EDGE_%d" % int(edge_index))
 
-	# Rooms that currently have only one access opening receive one additional
-	# opening in an existing access wall. Prefer a corridor-facing wall so the
-	# extra door does not increase a neighbouring room's doorway count.
-	var additional_doorway_pairs: Dictionary = {}
-	var additional_doorway_edges: Dictionary = {}
+	# Every room's two access doors must occupy separate wall sections. Prefer
+	# another unused room-to-room partition; only use the exterior shell when
+	# the room has no second shared wall available.
+	var selected_window_edge_by_room: Dictionary = {}
+	if building_shape == "SQUARED":
+		var selected_window_edges := _select_room_window_edges(
+			room_edges,
+			half_width,
+			half_depth,
+			is_ground_floor
+		)
+		for selected_edge_index in selected_window_edges:
+			var selected_edge: Dictionary = room_edges[int(selected_edge_index)]
+			selected_window_edge_by_room[int(selected_edge["room"])] = int(selected_edge_index)
+
 	for room_index in range(room_count):
-		if room_access_doors_per_room[room_index] >= 2:
-			continue
-		var additional_corridor_edge := -1
-		for edge_index in doorway_edges:
-			if int(room_edges[int(edge_index)]["room"]) == room_index and not additional_doorway_edges.has(edge_index):
-				additional_corridor_edge = int(edge_index)
-				break
-		if additional_corridor_edge >= 0:
-			additional_doorway_edges[additional_corridor_edge] = true
-			room_access_doors_per_room[room_index] += 1
-			continue
+		var fallback_guard := 0
+		while room_access_doors_per_room[room_index] < 2 and fallback_guard < room_edges.size() + shared_pairs.size() + 2:
+			fallback_guard += 1
+			var selected_pair_index := -1
+			var selected_partner_score := 2147483647
+			for pair_index_value in room_adjacencies[room_index]:
+				var pair_index := int(pair_index_value)
+				if doorway_pairs.has(pair_index):
+					continue
+				var pair: Dictionary = shared_pairs[pair_index]
+				if float(pair.get("length", 0.0)) <= 1.8:
+					continue
+				var partner_room := int(pair["room_b"]) if int(pair["room_a"]) == room_index else int(pair["room_a"])
+				var partner_count := room_access_doors_per_room[partner_room]
+				var partner_score := partner_count + (1000 if partner_count >= 2 else 0)
+				if partner_score < selected_partner_score:
+					selected_pair_index = pair_index
+					selected_partner_score = partner_score
 
-		var selected_pair_index := -1
-		var selected_partner_count := 2147483647
-		for pair_index_value in room_adjacencies[room_index]:
-			var pair_index := int(pair_index_value)
-			if not doorway_pairs.has(pair_index) or additional_doorway_pairs.has(pair_index):
+			if selected_pair_index >= 0:
+				doorway_pairs[selected_pair_index] = true
+				var selected_pair: Dictionary = shared_pairs[selected_pair_index]
+				var selected_partner := int(selected_pair["room_b"]) if int(selected_pair["room_a"]) == room_index else int(selected_pair["room_a"])
+				var shared_section_id := "PAIR_%d" % selected_pair_index
+				room_access_doors_per_room[room_index] += 1
+				room_access_doors_per_room[selected_partner] += 1
+				room_access_door_wall_sections[room_index].append(shared_section_id)
+				room_access_door_wall_sections[selected_partner].append(shared_section_id)
 				continue
-			var pair: Dictionary = shared_pairs[pair_index]
-			if float(pair.get("length", 0.0)) <= 1.8:
+
+			if building_shape == "SQUARED":
+				var used_exterior_sides: Dictionary = {}
+				if is_ground_floor and normalized_layout == "NO CORRIDOR":
+					if room_index == entrance_room_index:
+						used_exterior_sides["SOUTH"] = true
+					if room_index == exit_room_index:
+						used_exterior_sides["NORTH"] = true
+				for existing_edge in room_additional_exterior_door_edges:
+					if int(existing_edge.get("room_index", -1)) == room_index:
+						used_exterior_sides[str(existing_edge.get("side", ""))] = true
+
+				var best_exterior_edge := -1
+				var best_exterior_length := -INF
+				for edge_index in range(room_edges.size()):
+					var edge: Dictionary = room_edges[edge_index]
+					if int(edge["room"]) != room_index:
+						continue
+					var side := _exterior_side_for_edge(edge, half_width, half_depth)
+					if side.is_empty() or used_exterior_sides.has(side):
+						continue
+					if int(selected_window_edge_by_room.get(room_index, -1)) == edge_index:
+						continue
+					var edge_length := float(edge["end"]) - float(edge["start"])
+					if edge_length < DOOR_WIDTH_METRES + DOOR_EDGE_CLEARANCE_METRES:
+						continue
+					if edge_length > best_exterior_length:
+						best_exterior_edge = edge_index
+						best_exterior_length = edge_length
+				if best_exterior_edge >= 0:
+					var chosen_edge: Dictionary = room_edges[best_exterior_edge]
+					var chosen_side := _exterior_side_for_edge(chosen_edge, half_width, half_depth)
+					room_additional_exterior_door_edges.append({
+						"room_index": room_index,
+						"side": chosen_side
+					})
+					room_access_doors_per_room[room_index] += 1
+					room_access_door_wall_sections[room_index].append("EXTERIOR_%s" % chosen_side)
+					continue
+
+			elif building_shape == "CIRCULAR" and _room_touches_circular_shell(room_rectangles[room_index], half_width, half_depth):
+				var curved_door_index := room_additional_exterior_door_edges.size()
+				room_additional_exterior_door_edges.append({
+					"room_index": room_index,
+					"side": ""
+				})
+				room_access_doors_per_room[room_index] += 1
+				room_access_door_wall_sections[room_index].append("CURVED_EXTERIOR_%d" % curved_door_index)
 				continue
-			var partner_room := int(pair["room_b"]) if int(pair["room_a"]) == room_index else int(pair["room_a"])
-			var partner_count := room_access_doors_per_room[partner_room]
-			if partner_count < selected_partner_count:
-				selected_pair_index = pair_index
-				selected_partner_count = partner_count
-		if selected_pair_index >= 0:
-			additional_doorway_pairs[selected_pair_index] = true
-			var selected_pair: Dictionary = shared_pairs[selected_pair_index]
-			var selected_partner := int(selected_pair["room_b"]) if int(selected_pair["room_a"]) == room_index else int(selected_pair["room_a"])
-			room_access_doors_per_room[room_index] += 1
-			room_access_doors_per_room[selected_partner] += 1
+
+			break
 
 
 	# Shared interior partitions are reserved for access doors or solid walls.
@@ -722,10 +798,7 @@ func _build_room_partitions(
 		var point_a: Vector2 = pair["point_a"]
 		var point_b: Vector2 = pair["point_b"]
 		if doorway_pairs.has(pair_index):
-			if additional_doorway_pairs.has(pair_index):
-				_add_partition_wall_two_openings(parent, point_a, point_b, floor_y, PARTITION_THICKNESS_METRES)
-			else:
-				_add_partition_wall_openings(parent, point_a, point_b, floor_y, PARTITION_THICKNESS_METRES, true)
+			_add_partition_wall_openings(parent, point_a, point_b, floor_y, PARTITION_THICKNESS_METRES, true)
 		else:
 			_add_full_wall(parent, point_a, point_b, floor_y, PARTITION_THICKNESS_METRES)
 
@@ -752,10 +825,7 @@ func _build_room_partitions(
 			point_b = clipped_points[1]
 		var needs_corridor_door := doorway_edges.has(edge_index)
 		if needs_corridor_door:
-			if additional_doorway_edges.has(edge_index):
-				_add_partition_wall_two_openings(parent, point_a, point_b, floor_y, PARTITION_THICKNESS_METRES)
-			else:
-				_add_partition_wall_openings(parent, point_a, point_b, floor_y, PARTITION_THICKNESS_METRES, true)
+			_add_partition_wall_openings(parent, point_a, point_b, floor_y, PARTITION_THICKNESS_METRES, true)
 		else:
 			_add_full_wall(parent, point_a, point_b, floor_y, PARTITION_THICKNESS_METRES)
 
@@ -764,7 +834,14 @@ func _build_room_partitions(
 	var exterior_window_room_count := 0
 	var association_count := 0
 	for room_index in range(room_count):
-		doors_complete = doors_complete and room_access_doors_per_room[room_index] >= 2
+		var unique_wall_sections: Dictionary = {}
+		for wall_section_id in room_access_door_wall_sections[room_index]:
+			unique_wall_sections[str(wall_section_id)] = true
+		doors_complete = (
+			doors_complete
+			and room_access_doors_per_room[room_index] >= 2
+			and unique_wall_sections.size() >= 2
+		)
 		if room_requires_exterior_window[room_index]:
 			exterior_window_room_count += 1
 			windows_complete = windows_complete and room_window_counts[room_index] == 1
@@ -774,6 +851,8 @@ func _build_room_partitions(
 	parent.set_meta("window_opening_count", exterior_window_room_count)
 	parent.set_meta("room_exterior_window_required_per_room", room_requires_exterior_window)
 	parent.set_meta("room_access_doors_per_room", room_access_doors_per_room)
+	parent.set_meta("room_access_door_wall_sections", room_access_door_wall_sections)
+	parent.set_meta("room_additional_exterior_door_edges", room_additional_exterior_door_edges)
 	parent.set_meta("room_access_doors_complete", doors_complete)
 	parent.set_meta("room_access_door_minimum_per_room", 2)
 	parent.set_meta("room_access_door_association_count", association_count)
