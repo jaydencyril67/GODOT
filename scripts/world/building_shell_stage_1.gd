@@ -19,7 +19,7 @@ const DOOR_WIDTH_METRES := 1.5
 const DOOR_HEIGHT_METRES := 2.1
 const DOOR_EDGE_CLEARANCE_METRES := 0.4
 const WINDOW_OPENING_WIDTH_METRES := 2.0
-const WINDOW_OPENING_HEIGHT_METRES := 2.0
+const WINDOW_OPENING_HEIGHT_METRES := 1.7
 const WINDOW_SILL_HEIGHT_METRES := 1.0
 const WINDOW_EDGE_CLEARANCE_METRES := 0.4
 const WINDOW_DOOR_CLEARANCE_METRES := 0.24
@@ -930,12 +930,11 @@ func _exterior_side_for_edge(edge: Dictionary, half_width: float, half_depth: fl
 
 
 func _square_window_dimension(wall_length: float, reserved_width: float = 0.0, clearance: float = WINDOW_EDGE_CLEARANCE_METRES) -> float:
+	# Window openings are rectangular: retain the full 2.0 m width where the
+	# wall span allows it. Height is controlled independently by the 1.7 m
+	# WINDOW_OPENING_HEIGHT_METRES constant at each opening definition.
 	var available_width := maxf(0.0, wall_length - reserved_width - clearance)
-	var available_height := maxf(0.0, WALL_HEIGHT_METRES - WINDOW_SILL_HEIGHT_METRES)
-	return minf(
-		minf(WINDOW_OPENING_WIDTH_METRES, WINDOW_OPENING_HEIGHT_METRES),
-		minf(available_width, available_height)
-	)
+	return minf(WINDOW_OPENING_WIDTH_METRES, available_width)
 
 
 func _exterior_window_openings(
@@ -971,7 +970,7 @@ func _exterior_window_openings(
 			"reference_span": edge_length,
 			"width": opening_size,
 			"bottom": WINDOW_SILL_HEIGHT_METRES,
-			"height": opening_size
+			"height": WINDOW_OPENING_HEIGHT_METRES
 		})
 
 	# A portal room still gets exactly one window, but only on its exterior
@@ -1212,7 +1211,7 @@ func _build_circular_exterior_windows(
 			"offset": wall_length * 0.5,
 			"width": opening_size,
 			"bottom": WINDOW_SILL_HEIGHT_METRES,
-			"height": opening_size
+			"height": WINDOW_OPENING_HEIGHT_METRES
 		}]
 		var replacement_start_count := _generated_exterior_details.get_child_count()
 		_add_wall_with_openings(_generated_exterior_details, start_point, end_point, floor_y, WALL_THICKNESS_METRES, openings)
