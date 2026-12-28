@@ -770,10 +770,13 @@ func _build_room_partitions(
 					continue
 				var partner_room := int(pair["room_b"]) if int(pair["room_a"]) == room_index else int(pair["room_a"])
 				var partner_count := room_access_doors_per_room[partner_room]
-				var partner_score := partner_count + (1000 if partner_count >= 2 else 0)
-				if partner_score < selected_partner_score:
+				# Do not create a third door for a neighbour that already has
+				# two sections; use an exterior edge for this room instead.
+				if partner_count >= 2:
+					continue
+				if partner_count < selected_partner_score:
 					selected_pair_index = pair_index
-					selected_partner_score = partner_score
+					selected_partner_score = partner_count
 
 			if selected_pair_index >= 0:
 				doorway_pairs[selected_pair_index] = true
