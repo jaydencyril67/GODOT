@@ -1,17 +1,23 @@
 [gd_scene load_steps=15 format=3]
 
 [sub_resource type="BoxMesh" id="PanelSlabMesh"]
-size = Vector3(0.72, 1.98, 0.075)
+size = Vector3(0.76, 1.98, 0.075)
 [sub_resource type="BoxMesh" id="DoorStileMesh"]
 size = Vector3(0.075, 1.96, 0.105)
 [sub_resource type="BoxMesh" id="DoorRailMesh"]
-size = Vector3(0.72, 0.075, 0.105)
+size = Vector3(0.75, 0.075, 0.105)
 [sub_resource type="BoxMesh" id="PanelRecessMesh"]
 size = Vector3(0.53, 0.63, 0.018)
-[sub_resource type="BoxMesh" id="PanelTrimHorizontalMesh"]
-size = Vector3(0.56, 0.025, 0.024)
-[sub_resource type="BoxMesh" id="PanelTrimVerticalMesh"]
-size = Vector3(0.025, 0.62, 0.024)
+[sub_resource type="CapsuleMesh" id="PanelTrimHorizontalMesh"]
+radius = 0.012
+height = 0.56
+radial_segments = 16
+rings = 4
+[sub_resource type="CapsuleMesh" id="PanelTrimVerticalMesh"]
+radius = 0.012
+height = 0.62
+radial_segments = 16
+rings = 4
 [sub_resource type="BoxMesh" id="GlassInsertMesh"]
 size = Vector3(0.54, 1.38, 0.022)
 [sub_resource type="BoxMesh" id="HardwarePlateMesh"]
@@ -33,10 +39,16 @@ height = 0.095
 radial_segments = 16
 [sub_resource type="BoxMesh" id="HingeLeafMesh"]
 size = Vector3(0.052, 0.12, 0.014)
-[sub_resource type="BoxMesh" id="FluteMesh"]
-size = Vector3(0.012, 0.54, 0.012)
-[sub_resource type="BoxMesh" id="AccentMesh"]
-size = Vector3(0.58, 0.018, 0.018)
+[sub_resource type="CapsuleMesh" id="FluteMesh"]
+radius = 0.006
+height = 0.54
+radial_segments = 16
+rings = 4
+[sub_resource type="CapsuleMesh" id="AccentMesh"]
+radius = 0.009
+height = 0.58
+radial_segments = 16
+rings = 4
 
 [node name="BuildingDoorLeaf" type="Node3D"]
 metadata/scene_authored_geometry = true
