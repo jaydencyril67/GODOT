@@ -2051,6 +2051,43 @@ func _run_building_door_geometry_test() -> bool:
 					if glass_material == null or glass_material.albedo_texture == null or glass_material.albedo_texture.resource_path != "res://Textures/Glass/1Albedo.jpg" or slab.visible or not glass.visible:
 						_fail("BUILDING_DOORS_SMOKE_TEST: Glass finish must use existing translucent Glass PBR textures.")
 						return false
+				# Every part of the frame and both leaves must use only the
+				# selected material family; no stray black/metal trim is permitted.
+				var expected_finish_texture := "res://Textures/Wood/1Albedo4.jpg"
+				if design == "METAL":
+					expected_finish_texture = "res://Textures/Metal/1Albedo.jpg"
+				elif design == "GLASS":
+					expected_finish_texture = "res://Textures/Glass/1Albedo.jpg"
+				for mesh_node in door.find_children("*", "MeshInstance3D", true, false):
+					var finish_mesh := mesh_node as MeshInstance3D
+					var finish_material := finish_mesh.material_override as StandardMaterial3D if finish_mesh != null else null
+					if finish_material == null or finish_material.albedo_texture == null or finish_material.albedo_texture.resource_path != expected_finish_texture:
+						_fail("BUILDING_DOORS_SMOKE_TEST: %s door contains a mesh outside its selected finish texture family (%s)." % [design, str(mesh_node.name)])
+						return false
+
+				# Frame members must occupy the complete 0.24 m wall section,
+				# while the leaf remains a slim panel centred in that wall.
+				var frame := door.get_node_or_null("Frame") as Node3D
+				var jamb := frame.get_node_or_null("LeftJamb") as MeshInstance3D if frame != null else null
+				var header := frame.get_node_or_null("Header") as MeshInstance3D if frame != null else null
+				var threshold := frame.get_node_or_null("Threshold") as MeshInstance3D if frame != null else null
+				var jamb_box := jamb.mesh as BoxMesh if jamb != null else null
+				var header_box := header.mesh as BoxMesh if header != null else null
+				var threshold_box := threshold.mesh as BoxMesh if threshold != null else null
+				var right_visual := right.get_node_or_null("DoorLeafVisual") as Node3D
+				var left_collision := left.get_node_or_null("LeafCollision") as CollisionShape3D
+				var left_collision_box := left_collision.shape as BoxShape3D if left_collision != null else null
+				if frame == null or absf(frame.position.z) > 0.001 or jamb_box == null or header_box == null or threshold_box == null or absf(jamb_box.size.z - 0.24) > 0.001 or absf(header_box.size.z - 0.24) > 0.001 or absf(threshold_box.size.z - 0.24) > 0.001:
+					_fail("BUILDING_DOORS_SMOKE_TEST: Door frame must lap the complete 0.24 m building-wall thickness.")
+					return false
+				if right_visual == null or absf(visual.scale.z - 0.32) > 0.001 or absf(right_visual.scale.z - 0.32) > 0.001 or left_collision_box == null or left_collision_box.size.z > 0.071 or absf(left.position.z) > 0.001 or absf(right.position.z) > 0.001:
+					_fail("BUILDING_DOORS_SMOKE_TEST: Door leaves must be slim and aligned to the wall centreline.")
+					return false
+				var slab_box := slab.mesh as BoxMesh
+				if slab_box == null or slab_box.size.x <= 0.75 or slab.position.x + slab_box.size.x * 0.5 <= 0.755:
+					_fail("BUILDING_DOORS_SMOKE_TEST: Closed leaf panels must overlap at the centre to eliminate the see-through seam.")
+					return false
+
 				if str(door.call("get_interaction_action")) != "Open":
 					_fail("BUILDING_DOORS_SMOKE_TEST: Closed doors must advertise Open.")
 					return false
