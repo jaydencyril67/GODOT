@@ -1373,8 +1373,18 @@ func _run_room_window_geometry_test() -> bool:
 		shell.queue_free()
 		return false
 	var generated_windows := shell.get_node_or_null("GeneratedWindows") as Node3D
-	if generated_windows == null or generated_windows.get_child_count() != generated_window_count or generated_windows.get_child_count() <= 0 or not _sliding_window_interaction_contract_is_valid(generated_windows.get_child(0) as Node3D):
-		_fail("BUILDING_ROOM_WINDOWS_SMOKE_TEST: Exterior openings must use the Metal and Glass PBR texture sets and retain authored two-panel nearest-side sliding with two-sided Open/Close interaction.")
+	var generated_window_child_count := generated_windows.get_child_count() if generated_windows != null else -1
+	var sliding_window_contract_valid := (
+		generated_windows != null
+		and generated_window_child_count > 0
+		and _sliding_window_interaction_contract_is_valid(generated_windows.get_child(0) as Node3D)
+	)
+	if generated_windows == null or generated_window_child_count != generated_window_count or not sliding_window_contract_valid:
+		_fail(
+			"BUILDING_ROOM_WINDOWS_SMOKE_TEST: Exterior window assembly check failed "
+			+ "(opening_count=%d, generated_nodes=%d, sliding_contract=%s)."
+			% [generated_window_count, generated_window_child_count, str(sliding_window_contract_valid)]
+		)
 		shell.queue_free()
 		return false
 
