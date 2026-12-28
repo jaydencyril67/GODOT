@@ -1463,6 +1463,10 @@ func _run_room_window_geometry_test() -> bool:
 		return false
 
 
+	if not await _run_exterior_shell_integrity_matrix_test(shell):
+		shell.queue_free()
+		return false
+
 	var single_room_plan: Dictionary = ROOM_LAYOUT_CALCULATOR.build_plan(
 		5.0,
 		5.0,
@@ -1523,6 +1527,108 @@ func _run_room_window_geometry_test() -> bool:
 	shell.queue_free()
 	print("BUILDING_ROOM_WINDOWS_SMOKE_TEST: PASS - every square, circular, Corridor and Mixed room has a real access doorway, with one-to-two window openings on both main building shapes.")
 	return true
+
+func _run_exterior_shell_integrity_matrix_test(shell: Node3D) -> bool:
+	# Exercise both footprints in both axis orientations, with three storeys.
+	# The thin/elongated circular cases used to hide too-short window spans
+	# before any replacement wall could be generated.
+	var cases: Array[Dictionary] = [
+		{"width": 80.0, "depth": 5.0, "shape": "SQUARED"},
+		{"width": 5.0, "depth": 80.0, "shape": "SQUARED"},
+		{"width": 80.0, "depth": 5.0, "shape": "CIRCULAR"},
+		{"width": 5.0, "depth": 80.0, "shape": "CIRCULAR"},
+		{"width": 24.0, "depth": 8.0, "shape": "SQUARED"},
+		{"width": 8.0, "depth": 24.0, "shape": "SQUARED"},
+		{"width": 24.0, "depth": 8.0, "shape": "CIRCULAR"},
+		{"width": 8.0, "depth": 24.0, "shape": "CIRCULAR"},
+		{"width": 30.0, "depth": 30.0, "shape": "CIRCULAR"}
+	]
+	for test_case in cases:
+		var width := float(test_case.get("width", 0.0))
+		var depth := float(test_case.get("depth", 0.0))
+		var shape := str(test_case.get("shape", "SQUARED"))
+		var plan: Dictionary = ROOM_LAYOUT_CALCULATOR.build_plan(
+			width,
+			depth,
+			"NO CORRIDOR",
+			"",
+			-1,
+			shape
+		)
+		if int(plan.get("room_count", 0)) <= 0 or not _room_plan_respects_minimum(plan):
+			_fail("BUILDING_PERIMETER_INTEGRITY_SMOKE_TEST: Could not produce a valid %s room plan for %.1f m x %.1f m." % [shape, width, depth])
+			return false
+		if not bool(shell.call("configure_dimensions", width, depth, shape, plan, 3)):
+			_fail("BUILDING_PERIMETER_INTEGRITY_SMOKE_TEST: %s shell failed to configure at %.1f m x %.1f m." % [shape, width, depth])
+			return false
+
+		var generated_exterior := shell.get_node_or_null("GeneratedExteriorWalls") as Node3D
+		if generated_exterior == null or generated_exterior.get_child_count() != 2:
+			_fail("BUILDING_PERIMETER_INTEGRITY_SMOKE_TEST: %s shell at %.1f m x %.1f m must create both upper-storey shells." % [shape, width, depth])
+			return false
+
+		if shape == "SQUARED":
+			var base_walls := shell.get_node_or_null("SquaredWalls") as Node3D
+			if not _squared_shell_storey_has_no_unreplaced_gaps(base_walls):
+				_fail("BUILDING_PERIMETER_INTEGRITY_SMOKE_TEST: Squared ground-floor perimeter has an unreplaced wall gap at %.1f m x %.1f m." % [width, depth])
+				return false
+			for storey in generated_exterior.get_children():
+				if not _squared_shell_storey_has_no_unreplaced_gaps(storey as Node3D):
+					_fail("BUILDING_PERIMETER_INTEGRITY_SMOKE_TEST: Squared upper-storey perimeter has an unreplaced wall gap at %.1f m x %.1f m." % [width, depth])
+					return false
+		else:
+			var base_walls := shell.get_node_or_null("CircularWallSegments") as Node3D
+			if not _circular_shell_storey_has_no_unreplaced_gaps(base_walls):
+				_fail("BUILDING_PERIMETER_INTEGRITY_SMOKE_TEST: Circular ground-floor perimeter has an unreplaced wall gap at %.1f m x %.1f m." % [width, depth])
+				return false
+			for storey in generated_exterior.get_children():
+				if not _circular_shell_storey_has_no_unreplaced_gaps(storey as Node3D):
+					_fail("BUILDING_PERIMETER_INTEGRITY_SMOKE_TEST: Circular upper-storey perimeter has an unreplaced wall gap at %.1f m x %.1f m." % [width, depth])
+					return false
+		await process_frame
+
+	print("BUILDING_PERIMETER_INTEGRITY_SMOKE_TEST: PASS - square and circular shells remain complete across wide, deep, shallow and balanced three-storey configurations.")
+	return true
+
+
+func _squared_shell_storey_has_no_unreplaced_gaps(walls: Node3D) -> bool:
+	if walls == null or walls.get_child_count() != 4:
+		return false
+	for wall_value in walls.get_children():
+		var wall := wall_value as Node3D
+		if wall == null:
+			return false
+		if not wall.visible and int(wall.get_meta("opening_replacement_piece_count", 0)) <= 0:
+			return false
+	return true
+
+
+func _circular_shell_storey_has_no_unreplaced_gaps(walls: Node3D) -> bool:
+	if walls == null or walls.get_child_count() != 64:
+		return false
+	var replaced_window_segments: Array = walls.get_meta("circular_window_segment_indices", [])
+	var generated_window_count := int(walls.get_meta("circular_exterior_windows_generated", 0))
+	if generated_window_count > 0 and replaced_window_segments.size() < generated_window_count:
+		return false
+	var entrance_replacement_piece_count := int(walls.get_meta("circular_entrance_replacement_piece_count", 0))
+	for segment_index in range(64):
+		var segment := walls.get_child(segment_index) as Node3D
+		if segment == null:
+			return false
+		var is_entrance_segment := segment_index >= 11 and segment_index <= 20
+		var replaced_for_window := replaced_window_segments.has(segment_index)
+		if replaced_for_window and segment.visible:
+			return false
+		if is_entrance_segment:
+			if entrance_replacement_piece_count > 0 and segment.visible:
+				return false
+			if entrance_replacement_piece_count <= 0 and not segment.visible:
+				return false
+			continue
+		if not segment.visible and not replaced_for_window:
+			return false
+	return true
+
 
 func _room_plan_respects_minimum(room_plan: Dictionary) -> bool:
 	var minimum_size: Vector2 = ROOM_LAYOUT_CALCULATOR.MINIMUM_ROOM_SIZE
