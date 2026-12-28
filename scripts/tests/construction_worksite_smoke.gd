@@ -1637,6 +1637,9 @@ func _circular_shell_storey_has_no_unreplaced_gaps(walls: Node3D) -> bool:
 	if generated_segment_window_count > 0 and replaced_window_segments.size() < generated_segment_window_count:
 		return false
 	var generated_door_count := int(walls.get_meta("circular_exterior_doors_generated", 0))
+	var generated_door_room_indices: Array = walls.get_meta("circular_exterior_door_room_indices", [])
+	if generated_door_count != generated_door_room_indices.size():
+		return false
 	if generated_door_count > 0 and replaced_door_segments.is_empty():
 		return false
 	var entrance_replacement_piece_count := int(walls.get_meta("circular_entrance_replacement_piece_count", 0))
