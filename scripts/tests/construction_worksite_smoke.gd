@@ -1824,6 +1824,7 @@ func _sliding_window_interaction_contract_is_valid(window: Node3D) -> bool:
 	await process_frame
 	var right_panel_restored := not bool(window.call("is_window_open")) and is_equal_approx(right_panel.position.x, right_home_x)
 	if not right_panel_restored:
+		return false
 	return right_panel_restored
 
 func _run_internal_room_window_exclusion_test(shell: Node3D) -> bool:
