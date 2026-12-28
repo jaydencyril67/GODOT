@@ -189,6 +189,8 @@ var _confirm_modal_script = null
 
 
 func _ready() -> void:
+	var main_scene_ready_after_ms := Time.get_ticks_msec()
+	print("[StartupTiming] main_scene_ready_after_ms=%d (engine startup + built-in splash interval)" % main_scene_ready_after_ms)
 	print("[DigitalWorld] Main scene _ready reached")
 	set_process(true)
 	if OS.has_feature("android"):
@@ -203,6 +205,20 @@ func _ready() -> void:
 	# makes connection and saved-session detection visible instead of leaving
 	# the landing controls silently disabled.
 	_show_menu()
+	# Keep SmartCache completely out of the pre-main-scene startup path.
+	# Initialize it only after the landing experience has been constructed.
+	var smart_cache_started_ms := Time.get_ticks_msec()
+	var smart_cache_script := load("res://scripts/core/digital_world_cache.gd") as Script
+	if smart_cache_script != null:
+		var smart_cache := smart_cache_script.new() as Node
+		if smart_cache != null:
+			smart_cache.name = "SmartCache"
+			get_tree().root.add_child(smart_cache)
+			print("[StartupTiming] smart_cache_init_after_landing_ms=%d" % (Time.get_ticks_msec() - smart_cache_started_ms))
+		else:
+			push_error("[DigitalWorld] SmartCache could not be instantiated after landing startup.")
+	else:
+		push_error("[DigitalWorld] SmartCache script could not be loaded after landing startup.")
 	account_connection_timer = Timer.new()
 	account_connection_timer.name = "AccountConnectionMonitor"
 	account_connection_timer.wait_time = ACCOUNT_CONNECTION_CHECK_INTERVAL_SECONDS
