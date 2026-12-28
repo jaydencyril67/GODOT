@@ -217,10 +217,7 @@ func _run_test() -> void:
 	var layout_type_value := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/InternalLayoutContent/InternalLayoutOptions/LayoutTypeSelector/LayoutTypeSwitchRow/LayoutTypeValue") as Label
 	var layout_type_previous := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/InternalLayoutContent/InternalLayoutOptions/LayoutTypeSelector/LayoutTypeSwitchRow/PreviousInternalLayoutButton") as Button
 	var layout_type_next := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/InternalLayoutContent/InternalLayoutOptions/LayoutTypeSelector/LayoutTypeSwitchRow/NextInternalLayoutButton") as Button
-	var corridor_layout_selector := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/InternalLayoutContent/InternalLayoutOptions/CorridorLayoutSelector") as VBoxContainer
-	var corridor_layout_value := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/InternalLayoutContent/InternalLayoutOptions/CorridorLayoutSelector/CorridorLayoutSwitchRow/CorridorLayoutValue") as Label
-	var corridor_layout_previous := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/InternalLayoutContent/InternalLayoutOptions/CorridorLayoutSelector/CorridorLayoutSwitchRow/PreviousCorridorLayoutButton") as Button
-	var corridor_layout_next := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/InternalLayoutContent/InternalLayoutOptions/CorridorLayoutSelector/CorridorLayoutSwitchRow/NextCorridorLayoutButton") as Button
+	var corridor_layout_selector := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/InternalLayoutContent/InternalLayoutOptions/CorridorLayoutSelector") as Control
 	var building_color_mode_value := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BuildingColorContent/BuildingColorLayout/BuildingColorSelector/BuildingColorModeValue") as Label
 	var building_color_previous := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BuildingColorContent/BuildingColorLayout/BuildingColorSelector/PreviousBuildingColorModeButton") as Button
 	var building_color_next := building_page.get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BuildingColorContent/BuildingColorLayout/BuildingColorSelector/NextBuildingColorModeButton") as Button
@@ -272,7 +269,7 @@ func _run_test() -> void:
 	if not building_previous.get_script() is Script or not building_next.get_script() is Script or building_previous.get("points_right") != false or building_next.get("points_right") != true:
 		_fail("Building Worksite footer buttons must use the shared circular glass-arrow design with correct left/right directions.")
 		return
-	var default_room_capacity := ROOM_LAYOUT_CALCULATOR.calculate_max_rooms(5.0, 5.0, "CORRIDOR", "STRAIGHT", "SQUARED")
+	var default_room_capacity := ROOM_LAYOUT_CALCULATOR.calculate_max_rooms(5.0, 5.0, "CORRIDOR", "SQUARED")
 	var expected_initial_rooms: int = 0 if default_room_capacity <= 0 else 1
 	var expected_rooms_slider_min: float = 0.0 if default_room_capacity <= 0 else 1.0
 	var navigation_color_checks := {
@@ -326,8 +323,8 @@ func _run_test() -> void:
 	if not failed_navigation_color_checks.is_empty():
 		_fail("Navigation and Building Color initial-state checks failed: " + ", ".join(PackedStringArray(failed_navigation_color_checks)) + ".")
 		return
-	if internal_layout_host == null or internal_layout_host.visible or layout_type_value == null or layout_type_value.text != "CORRIDOR" or layout_type_previous == null or layout_type_next == null or corridor_layout_selector == null or corridor_layout_value == null or corridor_layout_value.text != "STRAIGHT" or corridor_layout_previous == null or corridor_layout_next == null:
-		_fail("Internal Layout must be authored as a hidden no-slider section with Corridor and Straight as its default selections.")
+	if internal_layout_host == null or internal_layout_host.visible or layout_type_value == null or layout_type_value.text != "CORRIDOR" or layout_type_previous == null or layout_type_next == null or corridor_layout_selector != null:
+		_fail("Internal Layout must contain only the Corridor / No Corridor / Mixed selector; the corridor-shape selector must be removed.")
 		return
 	if floor_slider.min_value != 1.0 or floor_slider.max_value != 30.0 or floor_slider.step != 1.0 or floor_slider.value != 1.0:
 		_fail("Custom floor slider must span integer values 1 through 30.")
@@ -375,7 +372,7 @@ func _run_test() -> void:
 	if rooms_capacity_value == null or not rooms_capacity_value.text.contains("Maximum supported: " + str(default_room_capacity) + " room"):
 		_fail("Rooms per Floor must display the capacity calculated for the selected width, depth and layout.")
 		return
-	var circular_corridor_plan: Dictionary = ROOM_LAYOUT_CALCULATOR.build_plan(20.0, 15.0, "CORRIDOR", "STRAIGHT", 1, "CIRCULAR")
+	var circular_corridor_plan: Dictionary = ROOM_LAYOUT_CALCULATOR.build_plan(20.0, 15.0, "CORRIDOR", 1, "CIRCULAR")
 	var circular_corridor_radii := Vector2(9.76, 7.26)
 	if int(circular_corridor_plan.get("room_count", 0)) != 1 or circular_corridor_plan.get("corridors", []).is_empty():
 		_fail("Circular buildings must retain a valid room and corridor plan after accounting for the elliptical perimeter.")
@@ -596,43 +593,27 @@ func _run_test() -> void:
 	if section_heading.text != "INTERNAL LAYOUT" or not internal_layout_host.visible or navigation_host.visible:
 		_fail("The Internal Layout section must now follow Navigation and precede Rooms per Floor.")
 		return
-	if layout_type_value.text != "CORRIDOR" or corridor_layout_value.text != "STRAIGHT" or not corridor_layout_selector.visible:
-		_fail("Corridor and Straight must be the default internal layout with its corridor selector visible.")
+	if layout_type_value.text != "CORRIDOR" or corridor_layout_selector != null or str(building_page.call("get_internal_layout_settings").get("layout_type", "")) != "CORRIDOR":
+		_fail("Corridor must be the default internal layout without a separate corridor selector.")
 		return
 	building_page.call("_set_building_width", 20)
 	building_page.call("_set_building_depth", 15)
 	var straight_capacity := int(building_page.get("maximum_rooms_per_floor"))
-	if straight_capacity != ROOM_LAYOUT_CALCULATOR.calculate_max_rooms(20.0, 15.0, "CORRIDOR", "STRAIGHT", "SQUARED"):
+	if straight_capacity != ROOM_LAYOUT_CALCULATOR.calculate_max_rooms(20.0, 15.0, "CORRIDOR", "SQUARED"):
 		_fail("The live room capacity must match the selected Straight Corridor geometry.")
-		return
-	corridor_layout_next.pressed.emit()
-	if corridor_layout_value.text != "CROSS" or int(building_page.get("maximum_rooms_per_floor")) != ROOM_LAYOUT_CALCULATOR.calculate_max_rooms(20.0, 15.0, "CORRIDOR", "CROSS", "SQUARED"):
-		_fail("Changing corridor layout to Cross must recalculate the accepted room count.")
-		return
-	corridor_layout_next.pressed.emit()
-	if corridor_layout_value.text != "L-SHAPE" or int(building_page.get("maximum_rooms_per_floor")) != ROOM_LAYOUT_CALCULATOR.calculate_max_rooms(20.0, 15.0, "CORRIDOR", "L-SHAPE", "SQUARED"):
-		_fail("Changing corridor layout to L-Shape must recalculate the accepted room count.")
-		return
-	corridor_layout_next.pressed.emit()
-	if corridor_layout_value.text != "T-SHAPE" or int(building_page.get("maximum_rooms_per_floor")) != ROOM_LAYOUT_CALCULATOR.calculate_max_rooms(20.0, 15.0, "CORRIDOR", "T-SHAPE", "SQUARED"):
-		_fail("Changing corridor layout to T-Shape must recalculate the accepted room count.")
-		return
-	corridor_layout_next.pressed.emit()
-	if corridor_layout_value.text != "STRAIGHT":
-		_fail("Corridor Layout selection must wrap from T-Shape back to Straight.")
 		return
 	layout_type_next.pressed.emit()
 	var no_corridor_capacity := int(building_page.get("maximum_rooms_per_floor"))
-	if layout_type_value.text != "NO CORRIDOR" or corridor_layout_selector.visible or no_corridor_capacity != ROOM_LAYOUT_CALCULATOR.calculate_max_rooms(20.0, 15.0, "NO CORRIDOR", "", "SQUARED"):
-		_fail("No Corridor must hide corridor controls and recalculate rooms using the complete footprint.")
+	if layout_type_value.text != "NO CORRIDOR" or no_corridor_capacity != ROOM_LAYOUT_CALCULATOR.calculate_max_rooms(20.0, 15.0, "NO CORRIDOR", "SQUARED"):
+		_fail("No Corridor must recalculate rooms using the complete footprint.")
 		return
 	layout_type_next.pressed.emit()
-	if layout_type_value.text != "MIXED" or not corridor_layout_selector.visible or str(building_page.call("get_internal_layout_settings").get("corridor_layout", "")) != "STRAIGHT" or int(building_page.get("maximum_rooms_per_floor")) != ROOM_LAYOUT_CALCULATOR.calculate_max_rooms(20.0, 15.0, "MIXED", "STRAIGHT", "SQUARED"):
-		_fail("Mixed layout must retain its selected corridor geometry and recalculate the room capacity.")
+	if layout_type_value.text != "MIXED" or int(building_page.get("maximum_rooms_per_floor")) != ROOM_LAYOUT_CALCULATOR.calculate_max_rooms(20.0, 15.0, "MIXED", "SQUARED"):
+		_fail("Mixed layout must use the fixed straight corridor and recalculate the room capacity.")
 		return
 	layout_type_next.pressed.emit()
-	if layout_type_value.text != "CORRIDOR" or not corridor_layout_selector.visible or int(building_page.get("maximum_rooms_per_floor")) != straight_capacity:
-		_fail("Internal Layout next must wrap to the selected Straight Corridor configuration.")
+	if layout_type_value.text != "CORRIDOR" or int(building_page.get("maximum_rooms_per_floor")) != straight_capacity:
+		_fail("Internal Layout next must wrap to the fixed Straight Corridor configuration.")
 		return
 	building_next.pressed.emit()
 	if section_heading.text != "ROOMS PER FLOOR" or not rooms_host.visible or internal_layout_host.visible:
@@ -1140,7 +1121,7 @@ func _run_test() -> void:
 		"shape": "SQUARED",
 		"floor_count": 2,
 		"rooms_per_floor": 3,
-		"internal_layout": {"layout_type": "NO CORRIDOR", "corridor_layout": ""},
+		"internal_layout": {"layout_type": "NO CORRIDOR"},
 		"minimum_room_width_metres": 3.5,
 		"minimum_room_depth_metres": 3.5,
 		"corridor_width_metres": 0.0
@@ -1188,7 +1169,7 @@ func _run_test() -> void:
 		"shape": "SQUARED",
 		"floor_count": 1,
 		"rooms_per_floor": 3,
-		"internal_layout": {"layout_type": "MIXED", "corridor_layout": "STRAIGHT"},
+		"internal_layout": {"layout_type": "MIXED"},
 		"minimum_room_width_metres": 3.5,
 		"minimum_room_depth_metres": 3.5,
 		"corridor_width_metres": ROOM_LAYOUT_CALCULATOR.CORRIDOR_WIDTH
@@ -1205,11 +1186,10 @@ func _run_test() -> void:
 	var mixed_floor := mixed_world_building.get_node_or_null("GeneratedFloors/FloorPlan_01") as Node3D if mixed_world_building != null else null
 	var mixed_corridors := mixed_floor.get_node_or_null("CorridorSurfaces") as Node3D if mixed_floor != null else null
 	var mixed_partitions := mixed_floor.get_node_or_null("RoomPartitions") as Node3D if mixed_floor != null else null
-	var mixed_main_corridor := mixed_corridors.get_child(0) as MeshInstance3D if mixed_corridors != null and mixed_corridors.get_child_count() >= 2 else null
-	var mixed_entry_connector := mixed_corridors.get_child(1) as MeshInstance3D if mixed_corridors != null and mixed_corridors.get_child_count() >= 2 else null
-	var mixed_widths_valid := mixed_main_corridor != null and mixed_entry_connector != null and is_equal_approx(mixed_main_corridor.scale.z, ROOM_LAYOUT_CALCULATOR.CORRIDOR_WIDTH) and is_equal_approx(mixed_entry_connector.scale.x, ROOM_LAYOUT_CALCULATOR.CORRIDOR_WIDTH)
-	if mixed_world_building == null or str(mixed_world_building.get_meta("internal_layout", "")) != "MIXED" or str(mixed_world_building.get_meta("corridor_layout", "")) != "STRAIGHT" or mixed_corridors == null or mixed_corridors.get_child_count() != 2 or mixed_partitions == null or mixed_partitions.get_child_count() <= 0 or not mixed_widths_valid:
-		_fail("Mixed approval must create its corridor surface and real partition geometry in the World building.")
+	var mixed_straight_corridor := mixed_corridors.get_child(0) as MeshInstance3D if mixed_corridors != null and mixed_corridors.get_child_count() == 1 else null
+	var mixed_width_valid := mixed_straight_corridor != null and is_equal_approx(mixed_straight_corridor.scale.x, ROOM_LAYOUT_CALCULATOR.CORRIDOR_WIDTH)
+	if mixed_world_building == null or str(mixed_world_building.get_meta("internal_layout", "")) != "MIXED" or str(mixed_world_building.get_meta("corridor_layout", "")) != "STRAIGHT" or mixed_corridors == null or mixed_corridors.get_child_count() != 1 or mixed_partitions == null or mixed_partitions.get_child_count() <= 0 or not mixed_width_valid:
+		_fail("Mixed approval must create the same single straight corridor and real partition geometry in the World building.")
 		return
 
 	var corridor_configuration := {
@@ -1218,13 +1198,13 @@ func _run_test() -> void:
 		"shape": "SQUARED",
 		"floor_count": 1,
 		"rooms_per_floor": 3,
-		"internal_layout": {"layout_type": "CORRIDOR", "corridor_layout": "CROSS"},
+		"internal_layout": {"layout_type": "CORRIDOR"},
 		"minimum_room_width_metres": 3.5,
 		"minimum_room_depth_metres": 3.5,
 		"corridor_width_metres": ROOM_LAYOUT_CALCULATOR.CORRIDOR_WIDTH
 	}
 	if not bool(world.call("construct_building_with_configuration", corridor_configuration)):
-		_fail("Cross Corridor approval must build its two connected circulation runs in World.")
+		_fail("Straight Corridor approval must build one front-to-back hallway in World.")
 		return
 	await physics_frame
 	var corridor_world_building: Node3D = null
@@ -1235,41 +1215,10 @@ func _run_test() -> void:
 	var corridor_floor := corridor_world_building.get_node_or_null("GeneratedFloors/FloorPlan_01") as Node3D if corridor_world_building != null else null
 	var corridor_surfaces := corridor_floor.get_node_or_null("CorridorSurfaces") as Node3D if corridor_floor != null else null
 	var corridor_partitions := corridor_floor.get_node_or_null("RoomPartitions") as Node3D if corridor_floor != null else null
-	var cross_vertical_lane := corridor_surfaces.get_child(0) as MeshInstance3D if corridor_surfaces != null and corridor_surfaces.get_child_count() == 2 else null
-	var cross_horizontal_lane := corridor_surfaces.get_child(1) as MeshInstance3D if corridor_surfaces != null and corridor_surfaces.get_child_count() == 2 else null
-	var cross_widths_valid := cross_vertical_lane != null and cross_horizontal_lane != null and is_equal_approx(cross_vertical_lane.scale.x, ROOM_LAYOUT_CALCULATOR.CORRIDOR_WIDTH) and is_equal_approx(cross_horizontal_lane.scale.z, ROOM_LAYOUT_CALCULATOR.CORRIDOR_WIDTH)
-	if corridor_world_building == null or str(corridor_world_building.get_meta("internal_layout", "")) != "CORRIDOR" or str(corridor_world_building.get_meta("corridor_layout", "")) != "CROSS" or corridor_surfaces == null or corridor_surfaces.get_child_count() != 2 or corridor_partitions == null or corridor_partitions.get_child_count() <= 0 or not cross_widths_valid:
-		_fail("Cross Corridor approval must create both corridor surfaces and actual room partitions in the World building.")
-		return
-
-	var t_corridor_configuration := {
-		"width_metres": 15.0,
-		"depth_metres": 15.0,
-		"shape": "SQUARED",
-		"floor_count": 1,
-		"rooms_per_floor": 3,
-		"internal_layout": {"layout_type": "CORRIDOR", "corridor_layout": "T-SHAPE"},
-		"minimum_room_width_metres": 3.5,
-		"minimum_room_depth_metres": 3.5,
-		"corridor_width_metres": ROOM_LAYOUT_CALCULATOR.CORRIDOR_WIDTH
-	}
-	if not bool(world.call("construct_building_with_configuration", t_corridor_configuration)):
-		_fail("T-shaped Corridor approval must build its head and stem circulation runs in World.")
-		return
-	await physics_frame
-	var t_corridor_building: Node3D = null
-	for engine_child in construction_engine.get_children():
-		if str(engine_child.get_meta("building_plot_id", "")) == str(active_plot.get_meta("plot_id", active_plot.name)):
-			t_corridor_building = engine_child as Node3D
-			break
-	var t_floor := t_corridor_building.get_node_or_null("GeneratedFloors/FloorPlan_01") as Node3D if t_corridor_building != null else null
-	var t_corridors := t_floor.get_node_or_null("CorridorSurfaces") as Node3D if t_floor != null else null
-	var t_partitions := t_floor.get_node_or_null("RoomPartitions") as Node3D if t_floor != null else null
-	var t_head_lane := t_corridors.get_child(0) as MeshInstance3D if t_corridors != null and t_corridors.get_child_count() == 2 else null
-	var t_stem_lane := t_corridors.get_child(1) as MeshInstance3D if t_corridors != null and t_corridors.get_child_count() == 2 else null
-	var t_widths_valid := t_head_lane != null and t_stem_lane != null and is_equal_approx(t_head_lane.scale.z, ROOM_LAYOUT_CALCULATOR.CORRIDOR_WIDTH) and is_equal_approx(t_stem_lane.scale.x, ROOM_LAYOUT_CALCULATOR.CORRIDOR_WIDTH)
-	if t_corridor_building == null or str(t_corridor_building.get_meta("corridor_layout", "")) != "T-SHAPE" or t_corridors == null or t_corridors.get_child_count() != 2 or t_partitions == null or t_partitions.get_child_count() <= 0 or not t_widths_valid:
-		_fail("T-shaped Corridor approval must create both corridor surfaces and real room partitions in World.")
+	var straight_corridor := corridor_surfaces.get_child(0) as MeshInstance3D if corridor_surfaces != null and corridor_surfaces.get_child_count() == 1 else null
+	var straight_width_valid := straight_corridor != null and is_equal_approx(straight_corridor.scale.x, ROOM_LAYOUT_CALCULATOR.CORRIDOR_WIDTH)
+	if corridor_world_building == null or str(corridor_world_building.get_meta("internal_layout", "")) != "CORRIDOR" or str(corridor_world_building.get_meta("corridor_layout", "")) != "STRAIGHT" or corridor_surfaces == null or corridor_surfaces.get_child_count() != 1 or corridor_partitions == null or corridor_partitions.get_child_count() <= 0 or not straight_width_valid:
+		_fail("Corridor approval must create exactly one straight hallway and real room partitions in the World building.")
 		return
 
 	var game_script := FileAccess.get_file_as_string("res://scripts/digitalworld_game.gd")
@@ -1319,7 +1268,6 @@ func _run_room_window_geometry_test() -> bool:
 		12.0,
 		10.0,
 		"NO CORRIDOR",
-		"",
 		3,
 		"SQUARED"
 	)
@@ -1398,7 +1346,6 @@ func _run_room_window_geometry_test() -> bool:
 		16.0,
 		12.0,
 		"NO CORRIDOR",
-		"",
 		3,
 		"CIRCULAR"
 	)
@@ -1471,7 +1418,6 @@ func _run_room_window_geometry_test() -> bool:
 		5.0,
 		5.0,
 		"NO CORRIDOR",
-		"",
 		1,
 		"SQUARED"
 	)
@@ -1487,30 +1433,24 @@ func _run_room_window_geometry_test() -> bool:
 		shell.queue_free()
 		return false
 
-	var corridor_layout_cases: Array[Dictionary] = [
-		{"layout_type": "CORRIDOR", "corridor_layout": "STRAIGHT"},
-		{"layout_type": "CORRIDOR", "corridor_layout": "L-SHAPE"},
-		{"layout_type": "CORRIDOR", "corridor_layout": "T-SHAPE"},
-		{"layout_type": "CORRIDOR", "corridor_layout": "CROSS"},
-		{"layout_type": "MIXED", "corridor_layout": "L-SHAPE"}
-	]
-	for layout_case in corridor_layout_cases:
-		var test_layout_type := str(layout_case.get("layout_type", "CORRIDOR"))
-		var test_corridor_layout := str(layout_case.get("corridor_layout", "STRAIGHT"))
+	var corridor_layout_cases: Array[String] = ["CORRIDOR", "MIXED"]
+	for test_layout_type in corridor_layout_cases:
 		var test_plan: Dictionary = ROOM_LAYOUT_CALCULATOR.build_plan(
 			20.0,
 			20.0,
 			test_layout_type,
-			test_corridor_layout,
 			4,
 			"SQUARED"
 		)
-		if int(test_plan.get("room_count", 0)) != 4 or not bool(shell.call("configure_dimensions", 20.0, 20.0, "SQUARED", test_plan, 1)):
-			_fail("BUILDING_ROOM_WINDOWS_SMOKE_TEST: %s / %s must generate its four-room plan." % [test_layout_type, test_corridor_layout])
+		if int(test_plan.get("room_count", 0)) != 4 or str(test_plan.get("corridor_layout", "")) != "STRAIGHT" or not bool(shell.call("configure_dimensions", 20.0, 20.0, "SQUARED", test_plan, 1)):
+			_fail("BUILDING_ROOM_WINDOWS_SMOKE_TEST: %s must generate a four-room plan using the single straight corridor." % test_layout_type)
 			shell.queue_free()
 			return false
 		var test_floor := generated_floors.get_node_or_null("FloorPlan_01") as Node3D
 		var test_partitions := test_floor.get_node_or_null("RoomPartitions") as Node3D if test_floor != null else null
+		var test_corridors := test_floor.get_node_or_null("CorridorSurfaces") as Node3D if test_floor != null else null
+		var test_straight_corridor := test_corridors.get_child(0) as MeshInstance3D if test_corridors != null and test_corridors.get_child_count() == 1 else null
+		var test_corridor_valid := test_straight_corridor != null and is_equal_approx(test_straight_corridor.scale.x, ROOM_LAYOUT_CALCULATOR.CORRIDOR_WIDTH)
 		var test_door_counts: Array = test_partitions.get_meta("room_access_doors_per_room", []) if test_partitions != null else []
 		var test_doors_valid := test_door_counts.size() == 4 and bool(test_partitions.get_meta("room_access_doors_complete", false))
 		for test_door_count in test_door_counts:
@@ -1519,8 +1459,8 @@ func _run_room_window_geometry_test() -> bool:
 		var test_door_geometry_valid := not test_door_widths.is_empty()
 		for test_door_width in test_door_widths:
 			test_door_geometry_valid = test_door_geometry_valid and float(test_door_width) >= 0.8
-		if not test_doors_valid or not test_door_geometry_valid:
-			_fail("BUILDING_ROOM_WINDOWS_SMOKE_TEST: Every room must have a real access doorway in %s / %s. Counts: %s." % [test_layout_type, test_corridor_layout, str(test_door_counts)])
+		if not test_corridor_valid or not test_doors_valid or not test_door_geometry_valid:
+			_fail("BUILDING_ROOM_WINDOWS_SMOKE_TEST: %s must keep one straight corridor and every room must retain a real access doorway. Counts: %s." % [test_layout_type, str(test_door_counts)])
 			shell.queue_free()
 			return false
 
@@ -1551,7 +1491,6 @@ func _run_exterior_shell_integrity_matrix_test(shell: Node3D) -> bool:
 			width,
 			depth,
 			"NO CORRIDOR",
-			"",
 			-1,
 			shape
 		)
