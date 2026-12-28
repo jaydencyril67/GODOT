@@ -1223,29 +1223,7 @@ func _run_test() -> void:
 	var exit_ramp_high_y := exit_access_ramp.position.y + sin(exit_ramp_angle) * exit_access_ramp.scale.z * 0.5 + cos(exit_ramp_angle) * exit_access_ramp.scale.y * 0.5 if exit_access_ramp != null else -1.0
 	var exit_ramp_low_y := exit_access_ramp.position.y - sin(exit_ramp_angle) * exit_access_ramp.scale.z * 0.5 + cos(exit_ramp_angle) * exit_access_ramp.scale.y * 0.5 if exit_access_ramp != null else -1.0
 	var access_ramp_transition_valid := is_equal_approx(entrance_ramp_angle, expected_ramp_angle) and is_equal_approx(exit_ramp_angle, expected_ramp_angle) and is_equal_approx(entrance_ramp_high_y, 0.12) and is_equal_approx(exit_ramp_high_y, 0.12) and is_equal_approx(entrance_ramp_low_y, 0.0) and is_equal_approx(exit_ramp_low_y, 0.0)
-	var window_diagnostics := {
-		"windows_valid": windows_valid,
-		"first_counts": first_floor_window_counts,
-		"second_counts": second_floor_window_counts,
-		"portal_indices": first_floor_portal_room_indices,
-		"expected_first": expected_first_floor_window_count,
-		"expected_second": expected_second_floor_window_count,
-		"first_meta_count": first_floor_partitions.get_meta("window_opening_count", -1) if first_floor_partitions != null else -1,
-		"second_meta_count": second_floor_partitions.get_meta("window_opening_count", -1) if second_floor_partitions != null else -1,
-		"first_geometry_count": first_floor_partitions.get_meta("window_opening_geometry_count", -1) if first_floor_partitions != null else -1,
-		"second_geometry_count": second_floor_partitions.get_meta("window_opening_geometry_count", -1) if second_floor_partitions != null else -1,
-		"first_requires": first_floor_partitions.get_meta("room_exterior_window_required_per_room", []) if first_floor_partitions != null else [],
-		"second_requires": second_floor_partitions.get_meta("room_exterior_window_required_per_room", []) if second_floor_partitions != null else [],
-		"first_windows_complete": first_floor_partitions.get_meta("room_windows_complete", false) if first_floor_partitions != null else false,
-		"second_windows_complete": second_floor_partitions.get_meta("room_windows_complete", false) if second_floor_partitions != null else false,
-		"tile_valid": tile_2_material_valid,
-		"floor_valid": raised_floor_valid,
-		"ramps_valid": access_ramps_valid,
-		"ramp_transition_valid": access_ramp_transition_valid,
-		"second_floor_local_partition": second_floor_has_floor_local_partition
-	}
 	if first_floor_plan == null or second_floor_plan == null or first_floor_partitions == null or second_floor_partitions == null or first_floor_partitions.get_child_count() <= 0 or second_floor_partitions.get_child_count() <= 0 or first_partition == null or first_partition.get_node_or_null("WallGeometry") == null or first_partition.get_node_or_null("WallCollisionBody/WallCollisionShape") == null or first_floor_collision == null or first_floor_collision.disabled or second_floor_collision == null or second_floor_collision.disabled or not windows_valid or not second_floor_has_floor_local_partition or int(first_floor_partitions.get_meta("window_opening_count", 0)) != expected_first_floor_window_count or int(second_floor_partitions.get_meta("window_opening_count", 0)) != expected_second_floor_window_count or not tile_2_material_valid or not raised_floor_valid or not access_ramps_valid or not access_ramp_transition_valid:
-		push_error("MULTI_FLOOR_WINDOW_DEBUG " + str(window_diagnostics))
 		_fail("The No Corridor ground-floor entrance/exit rooms must be windowless; all other exterior rooms on both approved floors must retain one actual window opening with solid wall and collision around it.")
 		return
 	if configured_world_building.get_node("GeneratedExteriorWalls").get_child_count() != 1:
