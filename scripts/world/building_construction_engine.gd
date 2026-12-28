@@ -58,19 +58,16 @@ func place_building_on_plot(
 		build_configuration = {
 			"rooms_per_floor": 1,
 			"floor_count": 1,
-			"internal_layout": {"layout_type": "NO CORRIDOR", "corridor_layout": ""},
 			"corridor_width_metres": ROOM_LAYOUT_CALCULATOR.CORRIDOR_WIDTH
 		}
 	var layout_settings: Dictionary = build_configuration.get("internal_layout", {})
 	var layout_type := str(layout_settings.get("layout_type", "NO CORRIDOR"))
-	var corridor_layout := str(layout_settings.get("corridor_layout", ""))
 	var requested_rooms := int(build_configuration.get("rooms_per_floor", 1))
 	var requested_floors := clampi(int(build_configuration.get("floor_count", 1)), 1, 30)
 	var room_plan: Dictionary = ROOM_LAYOUT_CALCULATOR.build_plan(
 		width_metres,
 		depth_metres,
 		layout_type,
-		corridor_layout,
 		requested_rooms,
 		building_shape
 	)
@@ -111,7 +108,7 @@ func place_building_on_plot(
 	building.set_meta("building_shape", building_shape.strip_edges().to_upper())
 	building.set_meta("building_placement", "dynamic_plot_anchored_world_space")
 	building.set_meta("building_internal_layout", layout_type)
-	building.set_meta("building_corridor_layout", corridor_layout)
+	building.set_meta("building_corridor_layout", str(room_plan.get("corridor_layout", "")))
 	building.set_meta("rooms_per_floor", requested_rooms)
 	building.set_meta("maximum_rooms_per_floor", maximum_rooms)
 	building.set_meta("floor_count", requested_floors)
