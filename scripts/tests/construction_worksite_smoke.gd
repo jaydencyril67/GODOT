@@ -1202,6 +1202,26 @@ func _run_test() -> void:
 	var exit_ramp_high_y := exit_access_ramp.position.y + sin(exit_ramp_angle) * exit_access_ramp.scale.z * 0.5 + cos(exit_ramp_angle) * exit_access_ramp.scale.y * 0.5 if exit_access_ramp != null else -1.0
 	var exit_ramp_low_y := exit_access_ramp.position.y - sin(exit_ramp_angle) * exit_access_ramp.scale.z * 0.5 + cos(exit_ramp_angle) * exit_access_ramp.scale.y * 0.5 if exit_access_ramp != null else -1.0
 	var access_ramp_transition_valid := is_equal_approx(entrance_ramp_angle, expected_ramp_angle) and is_equal_approx(exit_ramp_angle, expected_ramp_angle) and is_equal_approx(entrance_ramp_high_y, 0.12) and is_equal_approx(exit_ramp_high_y, 0.12) and is_equal_approx(entrance_ramp_low_y, 0.0) and is_equal_approx(exit_ramp_low_y, 0.0)
+	print("[BUILDING_FLOOR_DIAGNOSTIC] ", {
+		"windows_valid": windows_valid,
+		"second_floor_has_floor_local_partition": second_floor_has_floor_local_partition,
+		"first_window_count": first_floor_window_counts,
+		"second_window_count": second_floor_window_counts,
+		"first_partition_count": first_floor_partitions.get_child_count() if first_floor_partitions != null else -1,
+		"second_partition_count": second_floor_partitions.get_child_count() if second_floor_partitions != null else -1,
+		"tile_2_material_valid": tile_2_material_valid,
+		"tile_2_first_texture": (first_tile_surface.material_override as StandardMaterial3D).albedo_texture.resource_path if first_tile_surface != null and first_tile_surface.material_override is StandardMaterial3D and (first_tile_surface.material_override as StandardMaterial3D).albedo_texture != null else "missing",
+		"tile_2_second_texture": (second_tile_surface.material_override as StandardMaterial3D).albedo_texture.resource_path if second_tile_surface != null and second_tile_surface.material_override is StandardMaterial3D and (second_tile_surface.material_override as StandardMaterial3D).albedo_texture != null else "missing",
+		"raised_floor_valid": raised_floor_valid,
+		"base_position": first_floor_base.position if first_floor_base != null else Vector3(-1, -1, -1),
+		"collision_body_position": floor_collision_body.position if floor_collision_body != null else Vector3(-1, -1, -1),
+		"floor_collision_size": (first_floor_collision.shape as BoxShape3D).size if first_floor_collision != null and first_floor_collision.shape is BoxShape3D else Vector3(-1, -1, -1),
+		"access_ramps_valid": access_ramps_valid,
+		"ramp_angles": [entrance_ramp_angle, exit_ramp_angle],
+		"expected_ramp_angle": expected_ramp_angle,
+		"ramp_edges_y": [entrance_ramp_low_y, entrance_ramp_high_y, exit_ramp_low_y, exit_ramp_high_y],
+		"access_ramp_transition_valid": access_ramp_transition_valid
+	})
 	if first_floor_plan == null or second_floor_plan == null or first_floor_partitions == null or second_floor_partitions == null or first_floor_partitions.get_child_count() <= 0 or second_floor_partitions.get_child_count() <= 0 or first_partition == null or first_partition.get_node_or_null("WallGeometry") == null or first_partition.get_node_or_null("WallCollisionBody/WallCollisionShape") == null or first_floor_collision == null or first_floor_collision.disabled or second_floor_collision == null or second_floor_collision.disabled or not windows_valid or not second_floor_has_floor_local_partition or int(first_floor_partitions.get_meta("window_opening_count", 0)) != 3 or int(second_floor_partitions.get_meta("window_opening_count", 0)) != 3 or not tile_2_material_valid or not raised_floor_valid or not access_ramps_valid or not access_ramp_transition_valid:
 		_fail("Every room on every approved floor must have one or two actual window openings, with solid wall and collision around each opening.")
 		return
