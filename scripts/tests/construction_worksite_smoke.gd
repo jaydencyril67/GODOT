@@ -1154,7 +1154,7 @@ func _run_test() -> void:
 				break
 	var windows_valid := first_floor_window_counts.size() == 3 and second_floor_window_counts.size() == 3
 	for window_count_value in first_floor_window_counts + second_floor_window_counts:
-		windows_valid = windows_valid and int(window_count_value) >= 1 and int(window_count_value) <= 2
+		windows_valid = windows_valid and int(window_count_value) == 1
 	if first_floor_plan == null or second_floor_plan == null or first_floor_partitions == null or second_floor_partitions == null or first_floor_partitions.get_child_count() <= 0 or second_floor_partitions.get_child_count() <= 0 or first_partition == null or first_partition.get_node_or_null("WallGeometry") == null or first_partition.get_node_or_null("WallCollisionBody/WallCollisionShape") == null or first_floor_collision == null or first_floor_collision.disabled or second_floor_collision == null or second_floor_collision.disabled or not windows_valid or not second_floor_has_floor_local_partition or int(first_floor_partitions.get_meta("window_opening_count", 0)) != 3 or int(second_floor_partitions.get_meta("window_opening_count", 0)) != 3:
 		_fail("Every room on every approved floor must have one or two actual window openings, with solid wall and collision around each opening.")
 		return
@@ -1261,7 +1261,7 @@ func _run_room_window_geometry_test() -> bool:
 	var second_counts: Array = second_partitions.get_meta("room_window_openings_per_room", [])
 	var room_counts_valid := first_counts.size() == 3 and second_counts.size() == 3
 	for window_count_value in first_counts + second_counts:
-		room_counts_valid = room_counts_valid and int(window_count_value) >= 1 and int(window_count_value) <= 2
+		room_counts_valid = room_counts_valid and int(window_count_value) == 1
 	var first_door_counts: Array = first_partitions.get_meta("room_access_doors_per_room", [])
 	var second_door_counts: Array = second_partitions.get_meta("room_access_doors_per_room", [])
 	var room_doors_valid := first_door_counts.size() == 3 and second_door_counts.size() == 3
@@ -1332,7 +1332,7 @@ func _run_room_window_geometry_test() -> bool:
 	var circular_room_counts_two: Array = circular_partitions_two.get_meta("room_window_openings_per_room", []) if circular_partitions_two != null else []
 	var circular_window_counts_valid := circular_room_counts.size() == 3 and circular_room_counts_two.size() == 3
 	for circular_window_count in circular_room_counts + circular_room_counts_two:
-		circular_window_counts_valid = circular_window_counts_valid and int(circular_window_count) >= 1 and int(circular_window_count) <= 2
+		circular_window_counts_valid = circular_window_counts_valid and int(circular_window_count) == 1
 	var circular_door_counts: Array = circular_partitions_one.get_meta("room_access_doors_per_room", []) if circular_partitions_one != null else []
 	var circular_door_counts_two: Array = circular_partitions_two.get_meta("room_access_doors_per_room", []) if circular_partitions_two != null else []
 	var circular_room_doors_valid := circular_door_counts.size() == 3 and circular_door_counts_two.size() == 3
