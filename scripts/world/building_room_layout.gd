@@ -8,6 +8,11 @@ const EXTERIOR_WALL_THICKNESS := 0.24
 const CORRIDOR_WIDTH := 2.76
 
 
+static func normalize_layout_type(layout_type: String) -> String:
+	var normalized := layout_type.strip_edges().to_upper().replace("_", " ")
+	return "NO CORRIDOR" if normalized == "NO CORRIDOR" else "CORRIDOR"
+
+
 static func calculate_max_rooms(
 	width_metres: float,
 	depth_metres: float,
@@ -30,26 +35,24 @@ static func build_plan(
 	requested_rooms: int = -1,
 	building_shape: String = "SQUARED"
 ) -> Dictionary:
+	var normalized_layout := normalize_layout_type(layout_type)
 	var inner_width := width_metres - EXTERIOR_WALL_THICKNESS * 2.0
 	var inner_depth := depth_metres - EXTERIOR_WALL_THICKNESS * 2.0
 	if inner_width < MINIMUM_ROOM_SIZE.x or inner_depth < MINIMUM_ROOM_SIZE.y:
-		return _empty_plan(layout_type, Vector2(maxf(0.0, inner_width), maxf(0.0, inner_depth)))
+		return _empty_plan(normalized_layout, Vector2(maxf(0.0, inner_width), maxf(0.0, inner_depth)))
 
 	var full_region := Rect2(
 		Vector2(-inner_width * 0.5, -inner_depth * 0.5),
 		Vector2(inner_width, inner_depth)
 	)
-	var normalized_layout := layout_type.strip_edges().to_upper()
 	var normalized_shape := building_shape.strip_edges().to_upper()
 	var regions: Array[Rect2] = []
 	var corridors: Array[Rect2] = []
 
 	match normalized_layout:
-		"NO CORRIDOR", "NO_CORRIDOR":
+		"NO CORRIDOR":
 			regions.append(full_region)
-		"MIXED":
-			_add_mixed_regions(full_region, regions, corridors)
-		_:
+		"CORRIDOR":
 			_add_straight_regions(full_region, regions, corridors)
 
 	var region_max_cells: Array = []
@@ -108,7 +111,7 @@ static func build_plan(
 
 	return {
 		"layout_type": normalized_layout,
-		"corridor_layout": "STRAIGHT" if normalized_layout != "NO CORRIDOR" and normalized_layout != "NO_CORRIDOR" else "",
+		"corridor_layout": "STRAIGHT" if normalized_layout == "CORRIDOR" else "",
 		"minimum_room_size": MINIMUM_ROOM_SIZE,
 		"partition_thickness": PARTITION_THICKNESS,
 		"corridor_width": CORRIDOR_WIDTH if not corridors.is_empty() else 0.0,
@@ -123,9 +126,10 @@ static func build_plan(
 
 
 static func _empty_plan(layout_type: String, interior_size: Vector2) -> Dictionary:
+	var normalized_layout := normalize_layout_type(layout_type)
 	return {
-		"layout_type": layout_type.strip_edges().to_upper(),
-		"corridor_layout": "STRAIGHT" if layout_type.strip_edges().to_upper() != "NO CORRIDOR" and layout_type.strip_edges().to_upper() != "NO_CORRIDOR" else "",
+		"layout_type": normalized_layout,
+		"corridor_layout": "STRAIGHT" if normalized_layout == "CORRIDOR" else "",
 		"minimum_room_size": MINIMUM_ROOM_SIZE,
 		"partition_thickness": PARTITION_THICKNESS,
 		"corridor_width": 0.0,
@@ -152,12 +156,6 @@ static func _add_straight_regions(full: Rect2, regions: Array[Rect2], corridors:
 	elif width - corridor - PARTITION_THICKNESS >= MINIMUM_ROOM_SIZE.x:
 		corridors.append(Rect2(Vector2(full.position.x, full.position.y), Vector2(corridor, depth)))
 		regions.append(Rect2(Vector2(full.position.x + corridor + PARTITION_THICKNESS, full.position.y), Vector2(width - corridor - PARTITION_THICKNESS, depth)))
-
-
-static func _add_mixed_regions(full: Rect2, regions: Array[Rect2], corridors: Array[Rect2]) -> void:
-	# Mixed keeps the same straight corridor; extra room-to-room connections
-	# are handled by the room partition and door-generation stage.
-	_add_straight_regions(full, regions, corridors)
 
 
 static func _make_circular_region_cells(region: Rect2, requested_count: int) -> Array[Rect2]:

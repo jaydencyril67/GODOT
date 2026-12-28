@@ -15,7 +15,7 @@ const FLOOR_DESIGNS: Array[String] = ["Floor 1", "Floor 2", "Floor 3"]
 const DOOR_DESIGNS: Array[String] = ["WOOD", "STEEL", "GLASS"]
 const DOOR_TYPES: Array[String] = ["SWING", "SLIDE"]
 const BUILDING_COLOR_MODES: Array[String] = ["PLAIN", "GRADIENT"]
-const INTERNAL_LAYOUT_TYPES: Array[String] = ["CORRIDOR", "NO CORRIDOR", "MIXED"]
+const INTERNAL_LAYOUT_TYPES: Array[String] = ["CORRIDOR", "NO CORRIDOR"]
 const ROOM_LAYOUT_CALCULATOR := preload("res://scripts/world/building_room_layout.gd")
 
 var building_shape_index: int = 0
