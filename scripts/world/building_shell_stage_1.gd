@@ -9,7 +9,6 @@ const FLOOR_ACCESS_RAMP_LENGTH_METRES := 1.2
 const FLOOR_ACCESS_RAMP_THICKNESS_METRES := 0.06
 const FLOOR_ACCESS_RAMP_WIDTH_EXTRA_METRES := 0.2
 const BUILDING_FLOOR_VISIBILITY_RANGE_END_METRES := 180.0
-const BUILDING_WINDOW_VISIBILITY_RANGE_END_METRES := 180.0
 # Each source map is authored as a multi-tile layout. These repeat extents
 # keep each visible tile close to a real-world architectural tile size.
 const FLOOR_TILE_REPEAT_SIZES_METRES: Array[Vector2] = [
