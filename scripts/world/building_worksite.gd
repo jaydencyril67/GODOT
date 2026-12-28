@@ -22,12 +22,12 @@ var building_shape_index: int = 0
 var body_type_index: int = 0
 var current_section_index: int = 0
 var floor_count: int = 1
-var building_width_meters: int = 5
-var building_depth_meters: int = 5
+var building_width_meters: int = 6
+var building_depth_meters: int = 6
 var stairs_count: int = 0
 var elevator_count: int = 0
-var rooms_per_floor: int = 1
-var maximum_rooms_per_floor: int = 1
+var rooms_per_floor: int = 2
+var maximum_rooms_per_floor: int = 0
 var floor_design_index: int = 0
 var door_design_index: int = 0
 var door_type_index: int = 0
@@ -197,12 +197,19 @@ func _set_floor_count(value: int, update_slider: bool = true) -> void:
 	_update_navigation_availability()
 
 
+func _normalize_even_dimension(value: int, minimum_value: int, maximum_value: int) -> int:
+	var normalized_value := clampi(value, minimum_value, maximum_value)
+	if normalized_value % 2 != 0:
+		normalized_value = mini(maximum_value, normalized_value + 1)
+	return normalized_value
+
+
 func _on_previous_building_width_pressed() -> void:
-	_set_building_width(building_width_meters - 1)
+	_set_building_width(building_width_meters - 2)
 
 
 func _on_next_building_width_pressed() -> void:
-	_set_building_width(building_width_meters + 1)
+	_set_building_width(building_width_meters + 2)
 
 
 func _on_building_width_slider_value_changed(value: float) -> void:
@@ -210,7 +217,7 @@ func _on_building_width_slider_value_changed(value: float) -> void:
 
 
 func _set_building_width(value: int, update_slider: bool = true) -> void:
-	building_width_meters = clampi(value, 5, 80)
+	building_width_meters = _normalize_even_dimension(value, 6, 80)
 	var slider: BuildingFloorCustomSlider = $ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BuildingWidthContent/BuildingWidthLayout/BuildingWidthSelector/BuildingWidthSlider
 	if update_slider:
 		slider.set_value_no_signal(building_width_meters)
@@ -218,11 +225,11 @@ func _set_building_width(value: int, update_slider: bool = true) -> void:
 	_recalculate_room_capacity()
 
 func _on_previous_building_depth_pressed() -> void:
-	_set_building_depth(building_depth_meters - 1)
+	_set_building_depth(building_depth_meters - 2)
 
 
 func _on_next_building_depth_pressed() -> void:
-	_set_building_depth(building_depth_meters + 1)
+	_set_building_depth(building_depth_meters + 2)
 
 
 func _on_building_depth_slider_value_changed(value: float) -> void:
@@ -230,7 +237,7 @@ func _on_building_depth_slider_value_changed(value: float) -> void:
 
 
 func _set_building_depth(value: int, update_slider: bool = true) -> void:
-	building_depth_meters = clampi(value, 5, 100)
+	building_depth_meters = _normalize_even_dimension(value, 6, 100)
 	var slider: BuildingFloorCustomSlider = $ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BuildingDepthContent/BuildingDepthLayout/BuildingDepthSelector/BuildingDepthSlider
 	if update_slider:
 		slider.set_value_no_signal(building_depth_meters)
@@ -238,11 +245,11 @@ func _set_building_depth(value: int, update_slider: bool = true) -> void:
 	_recalculate_room_capacity()
 
 func _on_previous_rooms_per_floor_pressed() -> void:
-	_set_rooms_per_floor(rooms_per_floor - 1)
+	_set_rooms_per_floor(rooms_per_floor - 2)
 
 
 func _on_next_rooms_per_floor_pressed() -> void:
-	_set_rooms_per_floor(rooms_per_floor + 1)
+	_set_rooms_per_floor(rooms_per_floor + 2)
 
 
 func _on_rooms_per_floor_slider_value_changed(value: float) -> void:
@@ -255,25 +262,28 @@ func _set_rooms_per_floor(value: int, _update_slider: bool = true) -> void:
 	# one edit; never leave the custom slider holding a value outside its new
 	# capacity, even when this method is reached from the slider callback.
 	var slider: BuildingFloorCustomSlider = $ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/RoomsPerFloorContent/RoomsPerFloorLayout/RoomsPerFloorSelector/RoomsPerFloorSlider
-	var has_room_capacity := maximum_rooms_per_floor > 0
-	slider.min_value = 1.0 if has_room_capacity else 0.0
-	slider.max_value = float(maximum_rooms_per_floor) if has_room_capacity else 0.0
-	rooms_per_floor = clampi(value, 1, maximum_rooms_per_floor) if has_room_capacity else 0
+	var maximum_even_rooms := maximum_rooms_per_floor - posmod(maximum_rooms_per_floor, 2)
+	var has_room_capacity := maximum_even_rooms >= 2
+	slider.step = 2.0
+	slider.min_value = 2.0 if has_room_capacity else 0.0
+	slider.max_value = float(maximum_even_rooms) if has_room_capacity else 0.0
+	var snapped_value := 2 + int(roundf(float(value - 2) / 2.0)) * 2
+	rooms_per_floor = clampi(snapped_value, 2, maximum_even_rooms) if has_room_capacity else 0
 	# Always synchronize after changing bounds. update_slider is retained for
 	# call-site compatibility; the no-signal setter cannot recurse.
 	slider.set_value_no_signal(float(rooms_per_floor))
 	$ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/RoomsPerFloorContent/RoomsPerFloorLayout/RoomsPerFloorValue.text = str(rooms_per_floor)
 	var previous_button := $ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/RoomsPerFloorContent/RoomsPerFloorLayout/RoomsPerFloorSelector/PreviousRoomsPerFloorButton as Button
 	var next_button := $ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/RoomsPerFloorContent/RoomsPerFloorLayout/RoomsPerFloorSelector/NextRoomsPerFloorButton as Button
-	previous_button.disabled = not has_room_capacity or rooms_per_floor <= 1
-	next_button.disabled = not has_room_capacity or rooms_per_floor >= maximum_rooms_per_floor
+	previous_button.disabled = not has_room_capacity or rooms_per_floor <= 2
+	next_button.disabled = not has_room_capacity or rooms_per_floor >= maximum_even_rooms
 	var capacity_label := get_node_or_null("ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/RoomsPerFloorContent/RoomsPerFloorLayout/RoomsCapacityValue") as Label
 	if is_instance_valid(capacity_label):
 		var layout_settings := get_internal_layout_settings()
 		var circulation_label := "No corridor"
 		if str(layout_settings["layout_type"]) != "NO CORRIDOR":
 			circulation_label = "Corridor: %.2f m" % ROOM_LAYOUT_CALCULATOR.CORRIDOR_WIDTH
-		capacity_label.text = "Maximum supported: %d rooms · Minimum clear room: %.1f × %.1f m · %s" % [maximum_rooms_per_floor, ROOM_LAYOUT_CALCULATOR.MINIMUM_ROOM_SIZE.x, ROOM_LAYOUT_CALCULATOR.MINIMUM_ROOM_SIZE.y, circulation_label]
+		capacity_label.text = "Maximum supported: %d rooms · Selectable in steps of 2 up to %d · Minimum clear room: %.1f × %.1f m · %s" % [maximum_rooms_per_floor, maximum_even_rooms, ROOM_LAYOUT_CALCULATOR.MINIMUM_ROOM_SIZE.x, ROOM_LAYOUT_CALCULATOR.MINIMUM_ROOM_SIZE.y, circulation_label]
 
 
 func _recalculate_room_capacity() -> void:
