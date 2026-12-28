@@ -472,12 +472,12 @@ layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 0
 script = ExtResource("4_custom_floor_slider")
-min_value = 5.0
+min_value = 6.0
 max_value = 80.0
-step = 1.0
-value = 5.0
+step = 2.0
+value = 6.0
 horizontal = false
-metadata/selection_range = "5_to_80_meters"
+metadata/selection_range = "6_to_80_meters_step_2"
 metadata/slider_style = "custom_authored_metal_track_fill_thumb"
 
 [node name="Track" type="Panel" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BuildingWidthContent/BuildingWidthLayout/BuildingWidthSelector/BuildingWidthSlider"]
@@ -553,12 +553,12 @@ layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 0
 script = ExtResource("4_custom_floor_slider")
-min_value = 5.0
+min_value = 6.0
 max_value = 100.0
-step = 1.0
-value = 5.0
+step = 2.0
+value = 6.0
 horizontal = false
-metadata/selection_range = "5_to_100_meters"
+metadata/selection_range = "6_to_100_meters_step_2"
 metadata/slider_style = "custom_authored_metal_track_fill_thumb"
 
 [node name="Track" type="Panel" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/BuildingDepthContent/BuildingDepthLayout/BuildingDepthSelector/BuildingDepthSlider"]
@@ -762,12 +762,12 @@ layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 0
 script = ExtResource("4_custom_floor_slider")
-min_value = 1.0
+min_value = 2.0
 max_value = 50.0
-step = 1.0
-value = 1.0
+step = 2.0
+value = 2.0
 horizontal = false
-metadata/selection_range = "1_to_50"
+metadata/selection_range = "2_to_50_step_2"
 metadata/slider_style = "custom_authored_metal_track_fill_thumb"
 
 [node name="Track" type="Panel" parent="BuildingWorksite/ContentMargin/PageLayout/BuildingWorksiteWorkspace/BuildingControlsRegion/RoomsPerFloorContent/RoomsPerFloorLayout/RoomsPerFloorSelector/RoomsPerFloorSlider"]
