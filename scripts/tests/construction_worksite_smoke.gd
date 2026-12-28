@@ -1819,7 +1819,13 @@ func _sliding_window_interaction_contract_is_valid(window: Node3D) -> bool:
 		push_error("SLIDING_WINDOW_CONTRACT_REJECT_18")
 		return false
 	if left_panel.position.x <= left_home_x or not is_equal_approx(right_panel.position.x, right_home_x):
-		push_error("SLIDING_WINDOW_CONTRACT_REJECT_19")
+		push_error(
+			"SLIDING_WINDOW_MOVE_STATE left_local=%f left_home=%f right_local=%f right_home=%f left_global=%s right_global=%s window_scale=%s cached_left=%s cached_right=%s active=%s"
+			% [left_panel.position.x, left_home_x, right_panel.position.x, right_home_x,
+				str(left_panel.global_position), str(right_panel.global_position), str(window.scale),
+				str(window.get("_left_closed_x")), str(window.get("_right_closed_x")),
+				str(window.call("get_active_sliding_panel_side"))]
+		)
 		return false
 	if str(window.call("get_interaction_action")) != "Close":
 		push_error("SLIDING_WINDOW_CONTRACT_REJECT_20")
