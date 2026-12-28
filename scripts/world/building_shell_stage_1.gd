@@ -4,6 +4,17 @@ const MINIMUM_FOOTPRINT_METRES := 5.0
 const WALL_HEIGHT_METRES := 3.6
 const WALL_THICKNESS_METRES := 0.24
 const PARTITION_THICKNESS_METRES := 0.12
+const FLOOR_RAISE_HEIGHT_METRES := 0.12
+const FLOOR_ACCESS_RAMP_LENGTH_METRES := 1.2
+const FLOOR_ACCESS_RAMP_THICKNESS_METRES := 0.06
+const FLOOR_ACCESS_RAMP_WIDTH_EXTRA_METRES := 0.2
+const FLOOR_TILE_REPEAT_SIZE_METRES := 1.0
+const FLOOR_DESIGN_NAMES: Array[String] = ["Floor 1", "Floor 2", "Floor 3"]
+const FLOOR_TILE_MATERIALS: Array[StandardMaterial3D] = [
+	preload("res://scenes/world/building_floor_tile_1_material.tres"),
+	preload("res://scenes/world/building_floor_tile_2_material.tres"),
+	preload("res://scenes/world/building_floor_tile_3_material.tres")
+]
 const DOOR_WIDTH_METRES := 1.5
 const DOOR_HEIGHT_METRES := 2.1
 const DOOR_EDGE_CLEARANCE_METRES := 0.4
@@ -30,7 +41,9 @@ const ROOM_LAYOUT_CALCULATOR := preload("res://scripts/world/building_room_layou
 @onready var _generated_floors: Node3D = $GeneratedFloors
 @onready var _generated_exterior_walls: Node3D = $GeneratedExteriorWalls
 @onready var _generated_exterior_details: Node3D = $GeneratedExteriorDetails
+@onready var _generated_floor_access: Node3D = $GeneratedFloorAccess
 @onready var _floor_template: Node3D = $FloorTemplates/FloorTemplate
+@onready var _floor_access_ramp_template: Node3D = $FloorTemplates/FloorAccessRampTemplate
 
 
 func configure_dimensions(
@@ -38,12 +51,14 @@ func configure_dimensions(
 	depth_metres: float,
 	building_shape: String = "SQUARED",
 	room_plan: Dictionary = {},
-	floor_count: int = 1
+	floor_count: int = 1,
+	floor_design_index: int = 0
 ) -> bool:
 	if width_metres < MINIMUM_FOOTPRINT_METRES or depth_metres < MINIMUM_FOOTPRINT_METRES:
 		return false
 
 	var selected_shape := building_shape.strip_edges().to_upper()
+	var selected_floor_design_index := clampi(floor_design_index, 0, FLOOR_TILE_MATERIALS.size() - 1)
 	if not BUILDING_SHAPES.has(selected_shape):
 		push_warning("[BuildingShell] Unsupported building shape: " + building_shape)
 		return false
@@ -89,7 +104,7 @@ func configure_dimensions(
 			room_plan
 		)
 	upper_storey_wall_template.free()
-	_build_floor_plans(width_metres, depth_metres, selected_shape, room_plan, clampi(floor_count, 1, 30))
+	_build_floor_plans(width_metres, depth_metres, selected_shape, room_plan, clampi(floor_count, 1, 30), selected_floor_design_index)
 
 	# Apply collision state only after doorway and window cuts have hidden their
 	# source wall segments. This final deferred sync must win over no earlier
@@ -107,6 +122,9 @@ func configure_dimensions(
 	set_meta("window_opening_height_metres", WINDOW_OPENING_HEIGHT_METRES)
 	set_meta("wall_segment_count", 4 if selected_shape == "SQUARED" else _circular_wall_segments.get_child_count())
 	set_meta("floor_count", clampi(floor_count, 1, 30))
+	set_meta("floor_design_index", selected_floor_design_index)
+	set_meta("floor_design", FLOOR_DESIGN_NAMES[selected_floor_design_index])
+	set_meta("floor_raise_height_metres", FLOOR_RAISE_HEIGHT_METRES)
 	set_meta("rooms_per_floor", int(room_plan.get("room_count", 0)))
 	set_meta("maximum_rooms_per_floor", int(room_plan.get("max_rooms", 0)))
 	set_meta("minimum_room_dimensions_metres", ROOM_LAYOUT_CALCULATOR.MINIMUM_ROOM_SIZE)
@@ -122,7 +140,7 @@ func configure_dimensions(
 
 
 func _clear_generated_geometry() -> void:
-	for container in [_generated_floors, _generated_exterior_walls, _generated_exterior_details]:
+	for container in [_generated_floors, _generated_exterior_walls, _generated_exterior_details, _generated_floor_access]:
 		for child in container.get_children():
 			container.remove_child(child)
 			child.free()
@@ -205,6 +223,7 @@ func _build_ground_floor_entrance(width_metres: float, depth_metres: float, sele
 		set_meta("entrance_side", "SOUTH")
 		set_meta("exit_side", "NORTH")
 		set_meta("entrance_exit_openings_count", 2)
+		_build_floor_access_ramps(depth_metres)
 		return
 
 	_build_circular_exterior_portal(
@@ -226,9 +245,52 @@ func _build_ground_floor_entrance(width_metres: float, depth_metres: float, sele
 		"exit"
 	)
 	_build_circular_exterior_windows(_circular_wall_segments, width_metres, depth_metres, 0.0, room_plan)
+	_build_floor_access_ramps(depth_metres)
 	set_meta("entrance_side", "SOUTH")
 	set_meta("exit_side", "NORTH")
 	set_meta("entrance_exit_openings_count", 2)
+
+
+func _build_floor_access_ramps(depth_metres: float) -> void:
+	var ramp_angle := atan(FLOOR_RAISE_HEIGHT_METRES / FLOOR_ACCESS_RAMP_LENGTH_METRES)
+	_add_floor_access_ramp("EntranceAccessRamp", "SOUTH", depth_metres, ramp_angle)
+	_add_floor_access_ramp("ExitAccessRamp", "NORTH", depth_metres, ramp_angle)
+
+
+func _add_floor_access_ramp(ramp_name: String, access_side: String, depth_metres: float, ramp_angle: float) -> void:
+	var ramp := _floor_access_ramp_template.duplicate() as Node3D
+	if ramp == null:
+		push_error("[BuildingShell] The authored floor-access ramp template could not be duplicated.")
+		return
+	ramp.name = ramp_name
+	ramp.visible = true
+	ramp.scale = Vector3(
+		DOOR_WIDTH_METRES + FLOOR_ACCESS_RAMP_WIDTH_EXTRA_METRES,
+		FLOOR_ACCESS_RAMP_THICKNESS_METRES,
+		FLOOR_ACCESS_RAMP_LENGTH_METRES
+	)
+	var outward_direction := 1.0 if access_side == "SOUTH" else -1.0
+	var inner_face_z := outward_direction * (depth_metres * 0.5 - WALL_THICKNESS_METRES)
+	ramp.position = Vector3(
+		0.0,
+		FLOOR_RAISE_HEIGHT_METRES * 0.5 - FLOOR_ACCESS_RAMP_THICKNESS_METRES * 0.5 * cos(ramp_angle),
+		inner_face_z + outward_direction * FLOOR_ACCESS_RAMP_LENGTH_METRES * 0.5
+	)
+	ramp.rotation.x = ramp_angle if access_side == "SOUTH" else -ramp_angle
+	var ramp_collision := ramp.get_node_or_null("AccessRampCollisionBody/AccessRampCollisionShape") as CollisionShape3D
+	if ramp_collision == null:
+		ramp.free()
+		push_error("[BuildingShell] The authored floor-access ramp has no collision shape.")
+		return
+	ramp_collision.disabled = false
+	ramp.set_meta("access_side", access_side)
+	ramp.set_meta("rise_metres", FLOOR_RAISE_HEIGHT_METRES)
+	ramp.set_meta("ramp_length_metres", FLOOR_ACCESS_RAMP_LENGTH_METRES)
+	_generated_floor_access.add_child(ramp)
+
+
+func _get_floor_design_material(floor_design_index: int) -> StandardMaterial3D:
+	return FLOOR_TILE_MATERIALS[clampi(floor_design_index, 0, FLOOR_TILE_MATERIALS.size() - 1)]
 
 
 func _build_circular_exterior_portal(
@@ -303,7 +365,7 @@ func _build_upper_storey_exterior(
 		_build_circular_exterior_windows(upper_walls, width_metres, depth_metres, floor_y, room_plan)
 
 
-func _build_floor_plans(width_metres: float, depth_metres: float, selected_shape: String, room_plan: Dictionary, floor_count: int) -> void:
+func _build_floor_plans(width_metres: float, depth_metres: float, selected_shape: String, room_plan: Dictionary, floor_count: int, floor_design_index: int) -> void:
 	var interior_width := width_metres - WALL_THICKNESS_METRES * 2.0
 	var interior_depth := depth_metres - WALL_THICKNESS_METRES * 2.0
 	for floor_index in range(floor_count):
@@ -313,17 +375,36 @@ func _build_floor_plans(width_metres: float, depth_metres: float, selected_shape
 		floor_root.position.y = float(floor_index) * WALL_HEIGHT_METRES
 		_generated_floors.add_child(floor_root)
 
+		var square_base := floor_root.get_node("FloorBaseSquare") as MeshInstance3D
+		var circular_base := floor_root.get_node("FloorBaseCircular") as MeshInstance3D
 		var square_surface := floor_root.get_node("FloorSurfaceSquare") as MeshInstance3D
 		var circular_surface := floor_root.get_node("FloorSurfaceCircular") as MeshInstance3D
+		var floor_size := Vector3(interior_width, 1.0, interior_depth)
+		var floor_material := _get_floor_design_material(floor_design_index).duplicate() as StandardMaterial3D
+		floor_material.uv1_scale = Vector3(
+			interior_width / FLOOR_TILE_REPEAT_SIZE_METRES,
+			interior_depth / FLOOR_TILE_REPEAT_SIZE_METRES,
+			1.0
+		)
+		square_base.visible = selected_shape == "SQUARED"
+		circular_base.visible = selected_shape == "CIRCULAR"
 		square_surface.visible = selected_shape == "SQUARED"
 		circular_surface.visible = selected_shape == "CIRCULAR"
-		var floor_size := Vector3(interior_width, 1.0, interior_depth)
+		square_base.scale = floor_size
+		circular_base.scale = floor_size
 		square_surface.scale = floor_size
 		circular_surface.scale = floor_size
+		square_surface.material_override = floor_material
+		circular_surface.material_override = floor_material
+		floor_root.set_meta("floor_design_index", floor_design_index)
+		floor_root.set_meta("floor_design", FLOOR_DESIGN_NAMES[clampi(floor_design_index, 0, FLOOR_DESIGN_NAMES.size() - 1)])
+		floor_root.set_meta("floor_raise_height_metres", FLOOR_RAISE_HEIGHT_METRES)
 
 		# Match the active collision footprint to the selected floor surface.
 		# Both collision shapes stay disabled on the hidden authored template,
 		# so no stray 1 m collider exists at the world origin.
+		var floor_collision_body := floor_root.get_node("FloorCollisionBody") as StaticBody3D
+		floor_collision_body.position.y = FLOOR_RAISE_HEIGHT_METRES * 0.5
 		var square_floor_collision := floor_root.get_node("FloorCollisionBody/SquareFloorCollision") as CollisionShape3D
 		var circular_floor_collision := floor_root.get_node("FloorCollisionBody/CircularFloorCollision") as CollisionShape3D
 		square_floor_collision.scale = floor_size
@@ -342,6 +423,13 @@ func _build_floor_plans(width_metres: float, depth_metres: float, selected_shape
 			corridor_surface.visible = true
 			corridor_surface.position = Vector3(corridor.position.x + corridor.size.x * 0.5, corridor_template.position.y, corridor.position.y + corridor.size.y * 0.5)
 			corridor_surface.scale = Vector3(corridor.size.x, 1.0, corridor.size.y)
+			var corridor_material := floor_material.duplicate() as StandardMaterial3D
+			corridor_material.uv1_scale = Vector3(
+				corridor.size.x / FLOOR_TILE_REPEAT_SIZE_METRES,
+				corridor.size.y / FLOOR_TILE_REPEAT_SIZE_METRES,
+				1.0
+			)
+			corridor_surface.material_override = corridor_material
 			corridor_container.add_child(corridor_surface)
 			corridor_index += 1
 
