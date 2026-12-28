@@ -501,7 +501,15 @@ func _make_worksite_glass_button(
 
 
 func _get_world_interaction_action(target: Node, _shape_index: int) -> String:
-	if not is_instance_valid(target) or str(target.get_meta("interaction_type", "")) not in ["plot_wood_gate", "plot_gate"]:
+	if not is_instance_valid(target):
+		return ""
+	var interaction_type := str(target.get_meta("interaction_type", ""))
+	if interaction_type == "building_glass_window":
+		var window := target.get_parent() as Node3D
+		if not is_instance_valid(window) or not window.has_method("get_interaction_action"):
+			return ""
+		return str(window.call("get_interaction_action"))
+	if interaction_type not in ["plot_wood_gate", "plot_gate"]:
 		return ""
 	var gate := target.get_parent() as Node3D
 	if not is_instance_valid(gate) or not gate.has_method("get_interaction_action"):
@@ -510,7 +518,16 @@ func _get_world_interaction_action(target: Node, _shape_index: int) -> String:
 
 
 func _handle_world_component_interaction(target: Node, _shape_index: int) -> bool:
-	if not is_instance_valid(target) or str(target.get_meta("interaction_type", "")) not in ["plot_wood_gate", "plot_gate"]:
+	if not is_instance_valid(target):
+		return false
+	var interaction_type := str(target.get_meta("interaction_type", ""))
+	if interaction_type == "building_glass_window":
+		var window := target.get_parent() as Node3D
+		if not is_instance_valid(window) or not window.has_method("toggle_window"):
+			return false
+		var player_position := player.global_position if is_instance_valid(player) else window.global_position
+		return bool(window.call("toggle_window", player_position))
+	if interaction_type not in ["plot_wood_gate", "plot_gate"]:
 		return false
 	var gate := target.get_parent() as Node3D
 	if not is_instance_valid(gate) or not gate.has_method("toggle_gate"):

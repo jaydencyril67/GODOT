@@ -30,6 +30,7 @@ const CIRCULAR_ENTRANCE_LAST_SEGMENT := 20
 const CIRCULAR_EXIT_FIRST_SEGMENT := 43
 const CIRCULAR_EXIT_LAST_SEGMENT := 52
 const WALL_SEGMENT_SCENE: PackedScene = preload("res://scenes/world/building_wall_segment_step_1.tscn")
+const GLASS_WINDOW_SCENE: PackedScene = preload("res://scenes/world/building_glass_window.tscn")
 const ROOM_LAYOUT_CALCULATOR := preload("res://scripts/world/building_room_layout.gd")
 
 @onready var _squared_walls: Node3D = $SquaredWalls
@@ -41,6 +42,7 @@ const ROOM_LAYOUT_CALCULATOR := preload("res://scripts/world/building_room_layou
 @onready var _generated_floors: Node3D = $GeneratedFloors
 @onready var _generated_exterior_walls: Node3D = $GeneratedExteriorWalls
 @onready var _generated_exterior_details: Node3D = $GeneratedExteriorDetails
+@onready var _generated_windows: Node3D = $GeneratedWindows
 @onready var _generated_floor_access: Node3D = $GeneratedFloorAccess
 @onready var _floor_template: Node3D = $FloorTemplates/FloorTemplate
 @onready var _floor_access_ramp_template: Node3D = $FloorTemplates/FloorAccessRampTemplate
@@ -120,6 +122,8 @@ func configure_dimensions(
 	set_meta("door_opening_width_metres", DOOR_WIDTH_METRES)
 	set_meta("window_opening_width_metres", WINDOW_OPENING_WIDTH_METRES)
 	set_meta("window_opening_height_metres", WINDOW_OPENING_HEIGHT_METRES)
+	set_meta("window_design", "dark_charcoal_aluminium_two_panel_sliding_tinted_glass")
+	set_meta("window_interaction", "camera_aimed_open_close_with_nearest_side_panel_selection")
 	set_meta("wall_segment_count", 4 if selected_shape == "SQUARED" else _circular_wall_segments.get_child_count())
 	set_meta("floor_count", clampi(floor_count, 1, 30))
 	set_meta("floor_design_index", selected_floor_design_index)
@@ -140,7 +144,7 @@ func configure_dimensions(
 
 
 func _clear_generated_geometry() -> void:
-	for container in [_generated_floors, _generated_exterior_walls, _generated_exterior_details, _generated_floor_access]:
+	for container in [_generated_floors, _generated_exterior_walls, _generated_exterior_details, _generated_windows, _generated_floor_access]:
 		for child in container.get_children():
 			container.remove_child(child)
 			child.free()
@@ -979,7 +983,7 @@ func _exterior_side_for_edge(edge: Dictionary, half_width: float, half_depth: fl
 	return ""
 
 
-func _square_window_dimension(wall_length: float, reserved_width: float = 0.0, clearance: float = WINDOW_EDGE_CLEARANCE_METRES) -> float:
+func _window_opening_width(wall_length: float, reserved_width: float = 0.0, clearance: float = WINDOW_EDGE_CLEARANCE_METRES) -> float:
 	# Window openings are rectangular: retain the full 2.0 m width where the
 	# wall span allows it. Height is controlled independently by the 1.7 m
 	# WINDOW_OPENING_HEIGHT_METRES constant at each opening definition.
@@ -1020,7 +1024,8 @@ func _exterior_window_openings(
 			"reference_span": edge_length,
 			"width": opening_size,
 			"bottom": WINDOW_SILL_HEIGHT_METRES,
-			"height": WINDOW_OPENING_HEIGHT_METRES
+			"height": WINDOW_OPENING_HEIGHT_METRES,
+			"is_glass_window": true
 		})
 
 	# A portal room still gets exactly one window, but only on its exterior
@@ -1058,7 +1063,8 @@ func _exterior_window_openings(
 						"reference_span": portal_edge_length,
 						"width": transom_size,
 						"bottom": DOOR_HEIGHT_METRES + 0.06,
-						"height": transom_size
+						"height": transom_size,
+						"is_glass_window": true
 					})
 				break
 	return openings
@@ -1261,7 +1267,8 @@ func _build_circular_exterior_windows(
 			"offset": wall_length * 0.5,
 			"width": opening_size,
 			"bottom": WINDOW_SILL_HEIGHT_METRES,
-			"height": WINDOW_OPENING_HEIGHT_METRES
+			"height": WINDOW_OPENING_HEIGHT_METRES,
+			"is_glass_window": true
 		}]
 		var replacement_start_count := _generated_exterior_details.get_child_count()
 		_add_wall_with_openings(_generated_exterior_details, start_point, end_point, floor_y, WALL_THICKNESS_METRES, openings)
@@ -1389,7 +1396,8 @@ func _add_wall_with_openings(
 			"start": opening_start,
 			"end": opening_end,
 			"bottom": opening_bottom,
-			"top": opening_top
+			"top": opening_top,
+			"is_glass_window": bool(opening.get("is_glass_window", false))
 		})
 		var actual_opening_width := opening_end - opening_start
 		var actual_opening_height := opening_top - opening_bottom
@@ -1450,6 +1458,55 @@ func _add_wall_with_openings(
 				WALL_HEIGHT_METRES - solid_start,
 				thickness
 			)
+
+	for opening in valid_openings:
+		if not bool(opening.get("is_glass_window", false)):
+			continue
+		_add_glass_window_assembly(
+			start_point,
+			direction,
+			floor_y,
+			float(opening["start"]),
+			float(opening["end"]),
+			float(opening["bottom"]),
+			float(opening["top"])
+		)
+
+
+func _add_glass_window_assembly(
+	start_point: Vector2,
+	direction: Vector2,
+	floor_y: float,
+	opening_start: float,
+	opening_end: float,
+	opening_bottom: float,
+	opening_top: float
+) -> void:
+	var opening_width := opening_end - opening_start
+	var opening_height := opening_top - opening_bottom
+	if opening_width < 0.2 or opening_height < 0.2:
+		return
+
+	var window := GLASS_WINDOW_SCENE.instantiate() as Node3D
+	if window == null:
+		push_error("[BuildingShell] Could not instance the authored sliding glass window scene.")
+		return
+	if not bool(window.call("configure_dimensions", opening_width, opening_height)):
+		window.free()
+		push_warning("[BuildingShell] Skipped a window whose generated opening dimensions were invalid.")
+		return
+
+	var opening_centre := (opening_start + opening_end) * 0.5
+	var centre_point := start_point + direction * opening_centre
+	window.name = "SlidingGlassWindow_%02d" % (_generated_windows.get_child_count() + 1)
+	window.position = Vector3(
+		centre_point.x,
+		floor_y + opening_bottom + opening_height * 0.5,
+		centre_point.y
+	)
+	window.rotation.y = atan2(-direction.y, direction.x)
+	window.set_meta("window_floor_elevation_metres", floor_y)
+	_generated_windows.add_child(window)
 
 
 func _edge_touches_corridor(edge: Dictionary, corridor_rectangles: Array) -> bool:

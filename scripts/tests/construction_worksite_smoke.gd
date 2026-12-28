@@ -1333,12 +1333,12 @@ func _run_room_window_geometry_test() -> bool:
 		+ second_partitions.get_meta("window_opening_dimensions_metres", [])
 	)
 	var square_windows_valid := not squared_window_dimensions.is_empty()
-	var full_size_square_window_found := false
+	var full_size_rectangular_window_found := false
 	for dimension_value in squared_window_dimensions:
 		var dimensions: Vector2 = dimension_value
-		square_windows_valid = square_windows_valid and dimensions.x > 0.0 and is_equal_approx(dimensions.x, dimensions.y)
-		if is_equal_approx(dimensions.x, 2.0) and is_equal_approx(dimensions.y, 2.0):
-			full_size_square_window_found = true
+		square_windows_valid = square_windows_valid and dimensions.x > 0.0 and dimensions.y > 0.0
+		if is_equal_approx(dimensions.x, 2.0) and is_equal_approx(dimensions.y, 1.7):
+			full_size_rectangular_window_found = true
 	var square_door_widths: Array = exterior_details.get_meta("door_opening_widths_metres", [])
 	var square_full_width_portal_count := 0
 	for door_width_value in square_door_widths:
@@ -1359,8 +1359,13 @@ func _run_room_window_geometry_test() -> bool:
 		_fail("BUILDING_ROOM_WINDOWS_SMOKE_TEST: Squared buildings must have centered 1.50 m entrance and exit openings plus centered room doors and windows.")
 		shell.queue_free()
 		return false
-	if not square_windows_valid or not full_size_square_window_found:
-		_fail("BUILDING_ROOM_WINDOWS_SMOKE_TEST: Generated square-building windows must stay square and reach 2.00 m by 2.00 m where the wall span permits.")
+	if not square_windows_valid or not full_size_rectangular_window_found:
+		_fail("BUILDING_ROOM_WINDOWS_SMOKE_TEST: Generated square-building windows must retain rectangular 2.00 m by 1.70 m proportions where the wall span permits.")
+		shell.queue_free()
+		return false
+	var generated_windows := shell.get_node_or_null("GeneratedWindows") as Node3D
+	if generated_windows == null or generated_windows.get_child_count() != generated_window_count or generated_windows.get_child_count() <= 0 or not _sliding_window_interaction_contract_is_valid(generated_windows.get_child(0) as Node3D):
+		_fail("BUILDING_ROOM_WINDOWS_SMOKE_TEST: Exterior openings must receive authored two-panel glass assemblies with nearest-side sliding and two-sided Open/Close interaction.")
 		shell.queue_free()
 		return false
 
@@ -1399,12 +1404,12 @@ func _run_room_window_geometry_test() -> bool:
 	var circular_generated_windows := int(circular_details.get_meta("window_opening_geometry_count", 0)) if circular_details != null else 0
 	var circular_window_dimensions: Array = circular_details.get_meta("window_opening_dimensions_metres", []) if circular_details != null else []
 	var circular_windows_valid := not circular_window_dimensions.is_empty()
-	var circular_full_size_square_window_found := false
+	var circular_full_size_rectangular_window_found := false
 	for circular_dimension_value in circular_window_dimensions:
 		var circular_dimensions: Vector2 = circular_dimension_value
-		circular_windows_valid = circular_windows_valid and circular_dimensions.x > 0.0 and is_equal_approx(circular_dimensions.x, circular_dimensions.y)
-		if is_equal_approx(circular_dimensions.x, 2.0) and is_equal_approx(circular_dimensions.y, 2.0):
-			circular_full_size_square_window_found = true
+		circular_windows_valid = circular_windows_valid and circular_dimensions.x > 0.0 and circular_dimensions.y > 0.0
+		if is_equal_approx(circular_dimensions.x, 2.0) and is_equal_approx(circular_dimensions.y, 1.7):
+			circular_full_size_rectangular_window_found = true
 	var circular_door_widths: Array = circular_details.get_meta("door_opening_widths_metres", []) if circular_details != null else []
 	var circular_full_width_portal_count := 0
 	for circular_door_width_value in circular_door_widths:
@@ -1416,8 +1421,13 @@ func _run_room_window_geometry_test() -> bool:
 		_fail("BUILDING_ROOM_WINDOWS_SMOKE_TEST: Each circular shell room on both floors must have exactly one exterior window, internal partitions must have none, and every room must retain at least two access doors.")
 		shell.queue_free()
 		return false
-	if not circular_windows_valid or not circular_full_size_square_window_found:
-		_fail("BUILDING_ROOM_WINDOWS_SMOKE_TEST: Circular-building windows must remain square and reach 2.00 m by 2.00 m where the wall span permits.")
+	if not circular_windows_valid or not circular_full_size_rectangular_window_found:
+		_fail("BUILDING_ROOM_WINDOWS_SMOKE_TEST: Circular-building windows must retain rectangular 2.00 m by 1.70 m proportions where the wall span permits.")
+		shell.queue_free()
+		return false
+	var circular_windows_root := shell.get_node_or_null("GeneratedWindows") as Node3D
+	if circular_windows_root == null or circular_windows_root.get_child_count() != circular_generated_windows or circular_windows_root.get_child_count() <= 0 or not _sliding_window_interaction_contract_is_valid(circular_windows_root.get_child(0) as Node3D):
+		_fail("BUILDING_ROOM_WINDOWS_SMOKE_TEST: Circular exterior openings must use the same authored sliding glass-window assembly and side-aware interaction.")
 		shell.queue_free()
 		return false
 	if not circular_portals_valid or not circular_openings_centered:
@@ -1637,6 +1647,59 @@ func _circular_shell_storey_has_no_unreplaced_gaps(walls: Node3D) -> bool:
 		if not segment.visible and not replaced_for_window:
 			return false
 	return true
+
+
+
+func _sliding_window_interaction_contract_is_valid(window: Node3D) -> bool:
+	if window == null:
+		return false
+	for method_name in ["configure_dimensions", "get_interaction_action", "toggle_window", "is_window_open", "get_active_sliding_panel_side"]:
+		if not window.has_method(method_name):
+			return false
+	var left_panel := window.get_node_or_null("LeftPanel") as AnimatableBody3D
+	var right_panel := window.get_node_or_null("RightPanel") as AnimatableBody3D
+	var outside_target := window.get_node_or_null("OutsideInteractionTarget") as Area3D
+	var inside_target := window.get_node_or_null("InsideInteractionTarget") as Area3D
+	if left_panel == null or right_panel == null or outside_target == null or inside_target == null:
+		return false
+	if not left_panel.sync_to_physics or not right_panel.sync_to_physics:
+		return false
+	if outside_target.collision_layer != 8 or inside_target.collision_layer != 8:
+		return false
+	if str(outside_target.get_meta("interaction_type", "")) != "building_glass_window" or str(inside_target.get_meta("interaction_type", "")) != "building_glass_window":
+		return false
+	var dimensions: Vector2 = window.get_meta("window_opening_dimensions_metres", Vector2.ZERO)
+	if dimensions.x <= 0.0 or dimensions.y <= 0.0 or dimensions.y > 1.7:
+		return false
+	if str(window.call("get_interaction_action")) != "Open":
+		return false
+
+	var left_home_x := left_panel.position.x
+	var right_home_x := right_panel.position.x
+	var left_player_position := window.to_global(Vector3(-0.8, 0.0, 1.2))
+	if not bool(window.call("toggle_window", left_player_position, false)):
+		return false
+	if not bool(window.call("is_window_open")) or str(window.call("get_active_sliding_panel_side")) != "LEFT":
+		return false
+	if left_panel.position.x <= left_home_x or not is_equal_approx(right_panel.position.x, right_home_x):
+		return false
+	if str(window.call("get_interaction_action")) != "Close":
+		return false
+	if not bool(window.call("toggle_window", left_player_position, false)):
+		return false
+	if bool(window.call("is_window_open")) or not is_equal_approx(left_panel.position.x, left_home_x):
+		return false
+
+	var right_player_position := window.to_global(Vector3(0.8, 0.0, -1.2))
+	if not bool(window.call("toggle_window", right_player_position, false)):
+		return false
+	if str(window.call("get_active_sliding_panel_side")) != "RIGHT":
+		return false
+	if right_panel.position.x >= right_home_x or not is_equal_approx(left_panel.position.x, left_home_x):
+		return false
+	if not bool(window.call("toggle_window", right_player_position, false)):
+		return false
+	return not bool(window.call("is_window_open")) and is_equal_approx(right_panel.position.x, right_home_x)
 
 
 func _run_internal_room_window_exclusion_test(shell: Node3D) -> bool:
