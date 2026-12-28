@@ -1721,7 +1721,6 @@ func _sliding_window_interaction_contract_is_valid(window: Node3D) -> bool:
 		return false
 	for method_name in ["configure_dimensions", "get_interaction_action", "toggle_window", "is_window_open", "get_active_sliding_panel_side"]:
 		if not window.has_method(method_name):
-			push_error("SLIDING_WINDOW_CONTRACT_REJECT_2")
 			return false
 	# All authored aluminium members must use the shared Metal PBR material,
 	# and both sliding panes must use the shared Glass PBR material.
@@ -1759,12 +1758,10 @@ func _sliding_window_interaction_contract_is_valid(window: Node3D) -> bool:
 	for texture_index in range(FRAME_TEXTURE_PATHS.size()):
 		var frame_texture := frame_textures[texture_index] as Texture2D
 		if frame_texture == null or frame_texture.resource_path != FRAME_TEXTURE_PATHS[texture_index]:
-			push_error("SLIDING_WINDOW_CONTRACT_REJECT_4")
 			return false
 	for texture_index in range(GLASS_TEXTURE_PATHS.size()):
 		var glass_texture := glass_textures[texture_index] as Texture2D
 		if glass_texture == null or glass_texture.resource_path != GLASS_TEXTURE_PATHS[texture_index]:
-			push_error("SLIDING_WINDOW_CONTRACT_REJECT_5")
 			return false
 	var frame_mesh_paths := [
 		"OuterTopRail", "OuterBottomRail", "OuterLeftJamb", "OuterRightJamb", "WindowSill",
@@ -1776,18 +1773,14 @@ func _sliding_window_interaction_contract_is_valid(window: Node3D) -> bool:
 	for mesh_path in frame_mesh_paths:
 		var frame_mesh_instance := window.get_node_or_null(mesh_path) as MeshInstance3D
 		if frame_mesh_instance == null or frame_mesh_instance.get_active_material(0) == null:
-			push_error("SLIDING_WINDOW_CONTRACT_REJECT_6")
 			return false
 		if frame_mesh_instance.get_active_material(0).resource_path != FRAME_MATERIAL_PATH:
-			push_error("SLIDING_WINDOW_CONTRACT_REJECT_7")
 			return false
 	for glass_path in ["LeftPanel/Glass", "RightPanel/Glass"]:
 		var glass_mesh_instance := window.get_node_or_null(glass_path) as MeshInstance3D
 		if glass_mesh_instance == null or glass_mesh_instance.get_active_material(0) == null:
-			push_error("SLIDING_WINDOW_CONTRACT_REJECT_8")
 			return false
 		if glass_mesh_instance.get_active_material(0).resource_path != GLASS_MATERIAL_PATH:
-			push_error("SLIDING_WINDOW_CONTRACT_REJECT_9")
 			return false
 	if str(window.get_meta("frame_material", "")) != FRAME_MATERIAL_PATH or str(window.get_meta("glass_material", "")) != GLASS_MATERIAL_PATH:
 		push_error("SLIDING_WINDOW_CONTRACT_REJECT_10")
