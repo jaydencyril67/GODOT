@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://wdktmdh1t4fk"
-path="res://.godot/imported/Hex_depth.jpg-ca9d74a2ac02b4b618ed114d6ea046fc.ctex"
+uid="uid://8bydyhrqa8fe"
+path="res://.godot/imported/plaster_dec_28_height.jpg-177f8f575f98040eced9337da5185c39.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://Textures/Tile 3/Hex_depth.jpg"
-dest_files=["res://.godot/imported/Hex_depth.jpg-ca9d74a2ac02b4b618ed114d6ea046fc.ctex"]
+source_file="res://Textures/Wall Concrete/plaster_dec_28_height.jpg"
+dest_files=["res://.godot/imported/plaster_dec_28_height.jpg-177f8f575f98040eced9337da5185c39.ctex"]
 
 [params]
 
