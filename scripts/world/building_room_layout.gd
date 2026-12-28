@@ -96,7 +96,7 @@ static func build_plan(
 		var cells := _make_grid_cells(full_region, selected_count, true)
 		for cell in cells:
 			rooms.append(cell)
-		var dimensions := _grid_dimensions(full_region, selected_count)
+		var dimensions := _grid_dimensions(full_region, selected_count, true)
 		grid_columns.append(dimensions.x)
 		grid_rows.append(dimensions.y)
 	else:
