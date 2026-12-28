@@ -8,6 +8,7 @@ const BASE_OPENING_WIDTH_METRES := 2.0
 const BASE_OPENING_HEIGHT_METRES := 1.7
 const PANEL_TRAVEL_BASE_METRES := 1.0
 const WINDOW_ANIMATION_SECONDS := 0.58
+const WINDOW_VISIBILITY_RANGE_END_METRES := 180.0
 
 @onready var _left_panel: AnimatableBody3D = $LeftPanel
 @onready var _right_panel: AnimatableBody3D = $RightPanel
@@ -32,10 +33,31 @@ func _ready() -> void:
 	set_meta("window_model", "two_panel_sliding_dark_charcoal_aluminium_tinted_glass")
 	set_meta("window_panel_motion", "nearest_side_panel_slides_across_the_other_panel")
 	set_meta("window_physics_mode", "one_physics_synced_animatable_body_per_glass_panel")
+	_configure_window_rendering()
 	set_meta("window_open", false)
 	set_meta("window_enabled", true)
 	set_meta("window_active_sliding_panel_side", "")
 	set_window_enabled(visible)
+
+
+func _configure_window_rendering() -> void:
+	var optimized_mesh_count := 0
+	for visual_node in find_children("*", "MeshInstance3D", true, false):
+		var visual := visual_node as MeshInstance3D
+		if visual == null or visual.mesh == null:
+			continue
+		# Every frame/glass/handle mesh keeps its own bounds for view-frustum
+		# culling and is dropped from rendering beyond the interaction skyline.
+		visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		visual.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+		visual.visibility_range_begin = 0.0
+		visual.visibility_range_end = WINDOW_VISIBILITY_RANGE_END_METRES
+		visual.set_meta("building_window_visual", true)
+		visual.set_meta("distance_cull_metres", WINDOW_VISIBILITY_RANGE_END_METRES)
+		optimized_mesh_count += 1
+	set_meta("window_render_mesh_count", optimized_mesh_count)
+	set_meta("window_render_distance_cull_metres", WINDOW_VISIBILITY_RANGE_END_METRES)
+	set_meta("window_render_culling", "individual_mesh_frustum_plus_distance_culling")
 
 
 func configure_dimensions(opening_width_metres: float, opening_height_metres: float) -> bool:

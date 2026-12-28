@@ -8,6 +8,8 @@ const FLOOR_RAISE_HEIGHT_METRES := 0.12
 const FLOOR_ACCESS_RAMP_LENGTH_METRES := 1.2
 const FLOOR_ACCESS_RAMP_THICKNESS_METRES := 0.06
 const FLOOR_ACCESS_RAMP_WIDTH_EXTRA_METRES := 0.2
+const BUILDING_FLOOR_VISIBILITY_RANGE_END_METRES := 180.0
+const BUILDING_WINDOW_VISIBILITY_RANGE_END_METRES := 180.0
 # Each source map is authored as a multi-tile layout. These repeat extents
 # keep each visible tile close to a real-world architectural tile size.
 const FLOOR_TILE_REPEAT_SIZES_METRES: Array[Vector2] = [
@@ -335,7 +337,22 @@ func _add_floor_access_ramp(ramp_name: String, access_side: String, depth_metres
 	ramp.set_meta("access_side", access_side)
 	ramp.set_meta("rise_metres", FLOOR_RAISE_HEIGHT_METRES)
 	ramp.set_meta("ramp_length_metres", FLOOR_ACCESS_RAMP_LENGTH_METRES)
+	var ramp_visual := ramp.get_node_or_null("RampGeometry") as MeshInstance3D
+	_configure_floor_visual_rendering(ramp_visual)
 	_generated_floor_access.add_child(ramp)
+
+
+func _configure_floor_visual_rendering(mesh_instance: MeshInstance3D) -> void:
+	if not is_instance_valid(mesh_instance) or mesh_instance.mesh == null:
+		return
+	# Keep each authored floor piece independently frustum-cullable, then stop
+	# sending distant tile/base/corridor/ramp geometry to the renderer.
+	mesh_instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mesh_instance.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	mesh_instance.visibility_range_begin = 0.0
+	mesh_instance.visibility_range_end = BUILDING_FLOOR_VISIBILITY_RANGE_END_METRES
+	mesh_instance.set_meta("building_floor_visual", true)
+	mesh_instance.set_meta("distance_cull_metres", BUILDING_FLOOR_VISIBILITY_RANGE_END_METRES)
 
 
 func _get_floor_design_material(floor_design_index: int) -> StandardMaterial3D:
@@ -485,6 +502,8 @@ func _build_floor_plans(width_metres: float, depth_metres: float, selected_shape
 		var circular_base := floor_root.get_node("FloorBaseCircular") as MeshInstance3D
 		var square_surface := floor_root.get_node("FloorSurfaceSquare") as MeshInstance3D
 		var circular_surface := floor_root.get_node("FloorSurfaceCircular") as MeshInstance3D
+		for floor_visual in [square_base, circular_base, square_surface, circular_surface]:
+			_configure_floor_visual_rendering(floor_visual)
 		var floor_size := Vector3(interior_width, 1.0, interior_depth)
 		var floor_material := _get_floor_design_material(floor_design_index).duplicate() as StandardMaterial3D
 		floor_material.uv1_scale = Vector3(
@@ -506,6 +525,8 @@ func _build_floor_plans(width_metres: float, depth_metres: float, selected_shape
 		floor_root.set_meta("floor_design", FLOOR_DESIGN_NAMES[clampi(floor_design_index, 0, FLOOR_DESIGN_NAMES.size() - 1)])
 		floor_root.set_meta("tile_repeat_size_metres", selected_tile_repeat_size)
 		floor_root.set_meta("floor_raise_height_metres", FLOOR_RAISE_HEIGHT_METRES)
+		floor_root.set_meta("floor_visual_distance_cull_metres", BUILDING_FLOOR_VISIBILITY_RANGE_END_METRES)
+		floor_root.set_meta("floor_visual_culling", "automatic_mesh_frustum_plus_distance_culling")
 
 		# Match the active collision footprint to the selected floor surface.
 		# Both collision shapes stay disabled on the hidden authored template,
@@ -537,6 +558,7 @@ func _build_floor_plans(width_metres: float, depth_metres: float, selected_shape
 				1.0
 			)
 			corridor_surface.material_override = corridor_material
+			_configure_floor_visual_rendering(corridor_surface)
 			corridor_container.add_child(corridor_surface)
 			corridor_index += 1
 

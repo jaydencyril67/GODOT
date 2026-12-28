@@ -87,6 +87,12 @@ const REMOVED := [
 	"res://assets/world/ground/asphalt/asphalt_normal.svg"
 ]
 
+const BUILDING_WINDOW_SCENE := "res://scenes/world/building_glass_window.tscn"
+const BUILDING_SHELL_SCENE := "res://scenes/world/building_shell_stage_1.tscn"
+const BUILDING_ROOM_LAYOUT_CALCULATOR := preload("res://scripts/world/building_room_layout.gd")
+const BUILDING_WINDOW_DISTANCE_CULL_METRES := 180.0
+const BUILDING_FLOOR_DISTANCE_CULL_METRES := 180.0
+
 var _world: Node3D
 
 
@@ -836,8 +842,108 @@ func _run() -> void:
 			_fail("An unrequested World ground or fence node remains: " + node_name)
 			return
 
-	print("WORLD_RENDERING_OPTIMIZATION_SMOKE_TEST: PASS (30 authored grass plots, 30 optimized fence perimeters, two clear gate openings per plot, six static collision segments per plot, side-level frustum culling, near/far LOD, asphalt road grid)")
+	var building_rendering_is_optimized: bool = await _validate_building_visual_culling()
+	if not building_rendering_is_optimized:
+		return
+	print("WORLD_RENDERING_OPTIMIZATION_SMOKE_TEST: PASS (30 authored grass plots, 30 optimized fence perimeters, two clear gate openings per plot, six static collision segments per plot, side-level frustum culling, near/far LOD, asphalt road grid, building window/floor distance culling)")
 	_finish(0)
+
+
+func _validate_building_visual_culling() -> bool:
+	# Validate the actual authored sliding-window scene after _ready has applied
+	# render settings; interaction Areas and moving-panel physics must survive.
+	var window_packed := load(BUILDING_WINDOW_SCENE) as PackedScene
+	var window := window_packed.instantiate() as Node3D if window_packed != null else null
+	if window == null:
+		_fail("The authored building sliding-window scene failed to instantiate for render-culling validation.")
+		return false
+	get_root().add_child(window)
+	await process_frame
+	var window_meshes := window.find_children("*", "MeshInstance3D", true, false)
+	var window_targets := window.find_children("*", "Area3D", true, false)
+	if window_meshes.size() != 19 or window_targets.size() != 2 or int(window.get_meta("window_render_mesh_count", 0)) != 19:
+		window.queue_free()
+		_fail("The optimized sliding window must retain all 19 authored visual meshes and both interaction targets.")
+		return false
+	for visual_value in window_meshes:
+		var visual := visual_value as MeshInstance3D
+		if visual == null or visual.mesh == null or visual.get_aabb().size == Vector3.ZERO:
+			window.queue_free()
+			_fail("A sliding-window visual mesh has no valid independent frustum-culling bounds.")
+			return false
+		if visual.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or visual.gi_mode != GeometryInstance3D.GI_MODE_DISABLED or not is_equal_approx(visual.visibility_range_begin, 0.0) or not is_equal_approx(visual.visibility_range_end, BUILDING_WINDOW_DISTANCE_CULL_METRES):
+			window.queue_free()
+			_fail("Every sliding-window frame/glass/handle mesh must disable shadow/GI cost and use the 180 m distance cull.")
+			return false
+	var left_panel := window.get_node_or_null("LeftPanel") as AnimatableBody3D
+	var right_panel := window.get_node_or_null("RightPanel") as AnimatableBody3D
+	if left_panel == null or right_panel == null or left_panel.collision_layer != 1 or right_panel.collision_layer != 1 or not bool(window.call("is_window_enabled")):
+		window.queue_free()
+		_fail("Window render culling must not disable either sliding panel's collision or interaction state.")
+		return false
+	window.queue_free()
+	await process_frame
+
+	# Build a real two-storey corridor layout so both room tiles and corridor
+	# tile surfaces are checked, including their still-active floor collision.
+	var shell_packed := load(BUILDING_SHELL_SCENE) as PackedScene
+	var shell := shell_packed.instantiate() as Node3D if shell_packed != null else null
+	if shell == null:
+		_fail("The authored building shell failed to instantiate for floor render-culling validation.")
+		return false
+	get_root().add_child(shell)
+	await process_frame
+	var room_plan: Dictionary = BUILDING_ROOM_LAYOUT_CALCULATOR.build_plan(24.0, 20.0, "CORRIDOR", 2, "SQUARED")
+	if not bool(shell.call("configure_dimensions", 24.0, 20.0, "SQUARED", room_plan, 2, 0)):
+		shell.queue_free()
+		_fail("The two-storey corridor building could not generate its authored floor/tile surfaces for validation.")
+		return false
+	var generated_floors := shell.get_node_or_null("GeneratedFloors") as Node3D
+	if generated_floors == null or generated_floors.get_child_count() != 2:
+		shell.queue_free()
+		_fail("The building floor generator did not preserve both authored storey floor plans.")
+		return false
+	await physics_frame
+	for floor_value in generated_floors.get_children():
+		var floor_root := floor_value as Node3D
+		if floor_root == null:
+			shell.queue_free()
+			_fail("A generated building floor plan is not a valid Node3D.")
+			return false
+		for visual_name in ["FloorBaseSquare", "FloorBaseCircular", "FloorSurfaceSquare", "FloorSurfaceCircular"]:
+			var visual := floor_root.get_node_or_null(visual_name) as MeshInstance3D
+			if visual == null or visual.mesh == null or visual.get_aabb().size == Vector3.ZERO:
+				shell.queue_free()
+				_fail("A room-floor/base visual is missing its independently cullable authored mesh: " + visual_name)
+				return false
+			if visual.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or visual.gi_mode != GeometryInstance3D.GI_MODE_DISABLED or not is_equal_approx(visual.visibility_range_begin, 0.0) or not is_equal_approx(visual.visibility_range_end, BUILDING_FLOOR_DISTANCE_CULL_METRES):
+				shell.queue_free()
+				_fail("Every building room tile/base visual must skip shadow/GI cost and use the 180 m distance cull: " + visual_name)
+				return false
+			if not bool(visual.get_meta("building_floor_visual", false)):
+				shell.queue_free()
+				_fail("A generated building floor visual is missing its render-optimization marker: " + visual_name)
+				return false
+		var corridor_surfaces := floor_root.get_node_or_null("CorridorSurfaces") as Node3D
+		if corridor_surfaces == null or corridor_surfaces.get_child_count() <= 0:
+			shell.queue_free()
+			_fail("The corridor building did not generate its separate tile-covered corridor surfaces.")
+			return false
+		for corridor_value in corridor_surfaces.get_children():
+			var corridor_visual := corridor_value as MeshInstance3D
+			if corridor_visual == null or corridor_visual.mesh == null or corridor_visual.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or corridor_visual.gi_mode != GeometryInstance3D.GI_MODE_DISABLED or not is_equal_approx(corridor_visual.visibility_range_end, BUILDING_FLOOR_DISTANCE_CULL_METRES):
+				shell.queue_free()
+				_fail("A corridor tile surface is missing its per-mesh frustum/distance culling settings.")
+				return false
+		var square_collision := floor_root.get_node_or_null("FloorCollisionBody/SquareFloorCollision") as CollisionShape3D
+		var circular_collision := floor_root.get_node_or_null("FloorCollisionBody/CircularFloorCollision") as CollisionShape3D
+		if square_collision == null or circular_collision == null or square_collision.disabled or not circular_collision.disabled:
+			shell.queue_free()
+			_fail("Building floor render culling must preserve the active square collision and inactive circular collision.")
+			return false
+	shell.queue_free()
+	await process_frame
+	return true
 
 
 func _fail(reason: String) -> void:
