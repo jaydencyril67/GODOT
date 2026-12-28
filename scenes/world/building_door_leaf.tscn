@@ -40,11 +40,14 @@ size = Vector3(0.58, 0.018, 0.018)
 
 [node name="BuildingDoorLeaf" type="Node3D"]
 metadata/scene_authored_geometry = true
-metadata/geometry_style = "panelled_stiles_rails_recessed_panels_mouldings_dual_side_hardware_three_hinges"
+scale = Vector3(1, 1, 0.32)
+metadata/geometry_style = "slim_double_sided_panelled_leaf_with_rounded_sculpted_mouldings_reeded_flutes_and_integrated_hardware"
 metadata/geometry_has_baked_texture = false
+metadata/door_leaf_visual_thickness_metres = 0.061
+metadata/door_leaf_finish_uses_single_texture_set = true
 
 [node name="PanelSlab" type="MeshInstance3D" parent="."]
-position = Vector3(0.375, 1.05, 0)
+position = Vector3(0.38, 1.05, 0)
 mesh = SubResource("PanelSlabMesh")
 cast_shadow = 0
 gi_mode = 0
@@ -58,7 +61,7 @@ gi_mode = 0
 metadata/door_material_role = "PRIMARY"
 
 [node name="FrontInnerStile" type="MeshInstance3D" parent="."]
-position = Vector3(0.695, 1.05, 0.047)
+position = Vector3(0.715, 1.05, 0.047)
 mesh = SubResource("DoorStileMesh")
 cast_shadow = 0
 gi_mode = 0
@@ -94,6 +97,7 @@ metadata/door_material_role = "PRIMARY"
 
 [node name="FrontUpperTopMoulding" type="MeshInstance3D" parent="."]
 position = Vector3(0.375, 1.805, 0.06345)
+rotation = Vector3(0, 0, 1.5707963267948966)
 mesh = SubResource("PanelTrimHorizontalMesh")
 cast_shadow = 0
 gi_mode = 0
@@ -101,6 +105,7 @@ metadata/door_material_role = "METAL"
 
 [node name="FrontUpperBottomMoulding" type="MeshInstance3D" parent="."]
 position = Vector3(0.375, 1.175, 0.06345)
+rotation = Vector3(0, 0, 1.5707963267948966)
 mesh = SubResource("PanelTrimHorizontalMesh")
 cast_shadow = 0
 gi_mode = 0
@@ -129,6 +134,7 @@ metadata/door_material_role = "PRIMARY"
 
 [node name="FrontLowerTopMoulding" type="MeshInstance3D" parent="."]
 position = Vector3(0.375, 0.825, 0.06345)
+rotation = Vector3(0, 0, 1.5707963267948966)
 mesh = SubResource("PanelTrimHorizontalMesh")
 cast_shadow = 0
 gi_mode = 0
@@ -136,6 +142,7 @@ metadata/door_material_role = "METAL"
 
 [node name="FrontLowerBottomMoulding" type="MeshInstance3D" parent="."]
 position = Vector3(0.375, 0.195, 0.06345)
+rotation = Vector3(0, 0, 1.5707963267948966)
 mesh = SubResource("PanelTrimHorizontalMesh")
 cast_shadow = 0
 gi_mode = 0
@@ -250,6 +257,7 @@ metadata/door_material_role = "METAL"
 
 [node name="FrontCentreAccent" type="MeshInstance3D" parent="."]
 position = Vector3(0.375, 1.05, 0.0752)
+rotation = Vector3(0, 0, 1.5707963267948966)
 mesh = SubResource("AccentMesh")
 cast_shadow = 0
 gi_mode = 0
@@ -263,7 +271,7 @@ gi_mode = 0
 metadata/door_material_role = "PRIMARY"
 
 [node name="BackInnerStile" type="MeshInstance3D" parent="."]
-position = Vector3(0.695, 1.05, -0.047)
+position = Vector3(0.715, 1.05, -0.047)
 mesh = SubResource("DoorStileMesh")
 cast_shadow = 0
 gi_mode = 0
@@ -299,6 +307,7 @@ metadata/door_material_role = "PRIMARY"
 
 [node name="BackUpperTopMoulding" type="MeshInstance3D" parent="."]
 position = Vector3(0.375, 1.805, -0.06345)
+rotation = Vector3(0, 0, 1.5707963267948966)
 mesh = SubResource("PanelTrimHorizontalMesh")
 cast_shadow = 0
 gi_mode = 0
@@ -306,6 +315,7 @@ metadata/door_material_role = "METAL"
 
 [node name="BackUpperBottomMoulding" type="MeshInstance3D" parent="."]
 position = Vector3(0.375, 1.175, -0.06345)
+rotation = Vector3(0, 0, 1.5707963267948966)
 mesh = SubResource("PanelTrimHorizontalMesh")
 cast_shadow = 0
 gi_mode = 0
@@ -334,6 +344,7 @@ metadata/door_material_role = "PRIMARY"
 
 [node name="BackLowerTopMoulding" type="MeshInstance3D" parent="."]
 position = Vector3(0.375, 0.825, -0.06345)
+rotation = Vector3(0, 0, 1.5707963267948966)
 mesh = SubResource("PanelTrimHorizontalMesh")
 cast_shadow = 0
 gi_mode = 0
@@ -341,6 +352,7 @@ metadata/door_material_role = "METAL"
 
 [node name="BackLowerBottomMoulding" type="MeshInstance3D" parent="."]
 position = Vector3(0.375, 0.195, -0.06345)
+rotation = Vector3(0, 0, 1.5707963267948966)
 mesh = SubResource("PanelTrimHorizontalMesh")
 cast_shadow = 0
 gi_mode = 0
@@ -455,6 +467,7 @@ metadata/door_material_role = "METAL"
 
 [node name="BackCentreAccent" type="MeshInstance3D" parent="."]
 position = Vector3(0.375, 1.05, -0.0752)
+rotation = Vector3(0, 0, 1.5707963267948966)
 mesh = SubResource("AccentMesh")
 cast_shadow = 0
 gi_mode = 0
