@@ -1586,45 +1586,6 @@ func _build_circular_exterior_windows(
 	return generated_windows
 
 
-func _add_partition_wall_two_openings(
-	parent: Node3D,
-	start_point: Vector2,
-	end_point: Vector2,
-	floor_y: float,
-	thickness: float
-) -> void:
-	var total_length := start_point.distance_to(end_point)
-	if total_length <= 1.8:
-		_add_partition_wall_openings(parent, start_point, end_point, floor_y, thickness, true)
-		return
-	var door_width := minf(DOOR_WIDTH_METRES, maxf(0.8, (total_length - 0.2) * 0.5))
-	var centre_gap := 0.2
-	var edge_margin := (total_length - door_width * 2.0 - centre_gap) * 0.5
-	if edge_margin < 0.0:
-		door_width = maxf(0.8, (total_length - centre_gap) * 0.5)
-		edge_margin = maxf(0.0, (total_length - door_width * 2.0 - centre_gap) * 0.5)
-	var wall_centre := total_length * 0.5
-	var openings: Array[Dictionary] = [
-		{
-			"offset": edge_margin + door_width * 0.5,
-			"width": door_width,
-			"bottom": 0.0,
-			"height": DOOR_HEIGHT_METRES,
-			"reference_offset": wall_centre,
-			"reference_span": total_length
-		},
-		{
-			"offset": total_length - edge_margin - door_width * 0.5,
-			"width": door_width,
-			"bottom": 0.0,
-			"height": DOOR_HEIGHT_METRES,
-			"reference_offset": wall_centre,
-			"reference_span": total_length
-		}
-	]
-	_add_wall_with_openings(parent, start_point, end_point, floor_y, thickness, openings)
-
-
 func _add_partition_wall_openings(
 	parent: Node3D,
 	start_point: Vector2,
