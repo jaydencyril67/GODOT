@@ -67,7 +67,7 @@ func place_building_on_plot(
 	var requested_rooms := int(build_configuration.get("rooms_per_floor", 1))
 	var requested_floors := clampi(int(build_configuration.get("floor_count", 1)), 1, 30)
 	var requested_floor_design_index := clampi(int(build_configuration.get("floor_design_index", 0)), 0, 2)
-	var requested_floor_design := ["Floor 1", "Floor 2", "Floor 3"][requested_floor_design_index]
+	var requested_floor_design: String = ["Floor 1", "Floor 2", "Floor 3"][requested_floor_design_index]
 	var room_plan: Dictionary = ROOM_LAYOUT_CALCULATOR.build_plan(
 		width_metres,
 		depth_metres,
