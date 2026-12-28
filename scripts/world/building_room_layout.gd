@@ -264,8 +264,14 @@ static func _circular_window_capacity(width_metres: float, depth_metres: float) 
 		1,
 		int(ceil(required_angle / TAU * float(CIRCULAR_WALL_SEGMENT_COUNT)))
 	)
-	var available_segments := CIRCULAR_WALL_SEGMENT_COUNT - CIRCULAR_PORTAL_SEGMENTS * 2
-	return maxi(0, int(floor(float(available_segments) / float(required_segments))))
+	# The two opposite portals split the remaining perimeter into three
+	# continuous arcs (11, 22 and 11 segments). Count windows per arc rather
+	# than treating all 44 free segments as one continuous strip.
+	var free_arc_segment_counts: Array[int] = [11, 22, 11]
+	var window_capacity := 0
+	for arc_segment_count in free_arc_segment_counts:
+		window_capacity += int(floor(float(arc_segment_count) / float(required_segments)))
+	return window_capacity
 
 
 static func _clip_corridors_to_ellipse(corridors: Array[Rect2], radii: Vector2) -> Array[Rect2]:

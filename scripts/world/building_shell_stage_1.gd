@@ -969,6 +969,15 @@ func _build_circular_exterior_windows(
 	var required_window_angle := 2.0 * asin(target_ratio)
 	var required_segment_span := maxi(1, ceili(required_window_angle / TAU * float(CIRCULAR_WALL_SEGMENT_COUNT)))
 	var segment_span := mini(maximum_segments_per_room, required_segment_span)
+	var free_arc_ranges: Array[Vector2i] = [
+		Vector2i(0, CIRCULAR_ENTRANCE_FIRST_SEGMENT - 1),
+		Vector2i(CIRCULAR_ENTRANCE_LAST_SEGMENT + 1, CIRCULAR_EXIT_FIRST_SEGMENT - 1),
+		Vector2i(CIRCULAR_EXIT_LAST_SEGMENT + 1, CIRCULAR_WALL_SEGMENT_COUNT - 1)
+	]
+	var candidate_starts: Array[int] = []
+	for arc_range in free_arc_ranges:
+		for candidate_start in range(arc_range.x, arc_range.y - segment_span + 2, segment_span):
+			candidate_starts.append(candidate_start)
 	var generated_windows := 0
 
 	for room_value in rooms:
@@ -977,7 +986,7 @@ func _build_circular_exterior_windows(
 		var target_angle := atan2(room_centre.y / radius_z, room_centre.x / radius_x)
 		var best_start_index := -1
 		var best_angle_delta := INF
-		for candidate_start in range(CIRCULAR_WALL_SEGMENT_COUNT):
+		for candidate_start in candidate_starts:
 			var candidate_valid := true
 			for segment_offset in range(segment_span):
 				var candidate_segment := (candidate_start + segment_offset) % CIRCULAR_WALL_SEGMENT_COUNT

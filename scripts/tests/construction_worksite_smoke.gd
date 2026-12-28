@@ -1372,7 +1372,7 @@ func _run_room_window_geometry_test() -> bool:
 			circular_full_width_portal_count += 1
 	var circular_portals_valid := circular_full_width_portal_count == 2 and str(shell.get_meta("entrance_side", "")) == "SOUTH" and str(shell.get_meta("exit_side", "")) == "NORTH" and int(shell.get_meta("entrance_exit_openings_count", 0)) == 2
 	var circular_openings_centered := _opening_centres_are_wall_centred(circular_details, "door") and _opening_centres_are_wall_centred(circular_details, "window") and _opening_centres_are_wall_centred(circular_partitions_one, "door") and _opening_centres_are_wall_centred(circular_partitions_one, "window")
-	if not circular_window_counts_valid or not circular_room_doors_valid or not circular_room_door_geometry_valid or circular_generated_windows < 6:
+	if not circular_window_counts_valid or not circular_room_doors_valid or not circular_room_door_geometry_valid or circular_generated_windows != 6:
 		_fail("BUILDING_ROOM_WINDOWS_SMOKE_TEST: Every circular room on both floors must have a real access door and exterior window opening.")
 		shell.queue_free()
 		return false
