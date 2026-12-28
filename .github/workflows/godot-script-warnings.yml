@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: gdscript-warning-scan-${{ github.ref }}
@@ -32,6 +32,9 @@ jobs:
 
       - name: Report Godot version
         run: godot --version
+
+      - name: Prepare PNG boot splash
+        run: bash scripts/ci/prepare_boot_splash.sh
 
       - name: Import project resources (fail fast)
         shell: bash
@@ -191,3 +194,19 @@ jobs:
 
           print("GDScript warning scan passed: zero warnings detected.")
           PY
+
+      - name: Publish generated PNG boot splash to main
+        if: success() && github.event_name == 'push' && github.ref == 'refs/heads/main'
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s assets/splash/Splash.png
+          git add assets/splash/Splash.png
+          if git diff --cached --quiet; then
+            echo "The PNG boot splash is already committed."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Add PNG boot splash generated from Splash.jpg [skip ci]"
+          git push origin HEAD:main
