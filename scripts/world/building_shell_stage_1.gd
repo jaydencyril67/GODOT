@@ -362,7 +362,8 @@ func _build_circular_exterior_portal(
 			"offset": portal_length * 0.5,
 			"width": transom_size,
 			"bottom": DOOR_HEIGHT_METRES + 0.06,
-			"height": transom_size
+			"height": transom_size,
+			"is_glass_window": true
 		})
 	var replacement_start_count := _generated_exterior_details.get_child_count()
 	_add_wall_with_openings(
