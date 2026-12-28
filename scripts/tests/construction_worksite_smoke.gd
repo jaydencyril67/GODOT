@@ -1814,6 +1814,9 @@ func _sliding_window_interaction_contract_is_valid(window: Node3D) -> bool:
 	if not bool(window.call("toggle_window", left_player_position, false)):
 		push_error("SLIDING_WINDOW_CONTRACT_REJECT_17")
 		return false
+	var left_open_tween := window.get("_window_tween") as Tween
+	if left_open_tween != null and left_open_tween.is_running():
+		await left_open_tween.finished
 	await physics_frame
 	if not bool(window.call("is_window_open")) or str(window.call("get_active_sliding_panel_side")) != "LEFT":
 		push_error("SLIDING_WINDOW_CONTRACT_REJECT_18")
@@ -1833,6 +1836,9 @@ func _sliding_window_interaction_contract_is_valid(window: Node3D) -> bool:
 	if not bool(window.call("toggle_window", left_player_position, false)):
 		push_error("SLIDING_WINDOW_CONTRACT_REJECT_21")
 		return false
+	var left_close_tween := window.get("_window_tween") as Tween
+	if left_close_tween != null and left_close_tween.is_running():
+		await left_close_tween.finished
 	await physics_frame
 	if bool(window.call("is_window_open")) or not is_equal_approx(left_panel.position.x, left_home_x):
 		push_error("SLIDING_WINDOW_CONTRACT_REJECT_22")
@@ -1841,6 +1847,9 @@ func _sliding_window_interaction_contract_is_valid(window: Node3D) -> bool:
 	if not bool(window.call("toggle_window", right_player_position, false)):
 		push_error("SLIDING_WINDOW_CONTRACT_REJECT_23")
 		return false
+	var right_open_tween := window.get("_window_tween") as Tween
+	if right_open_tween != null and right_open_tween.is_running():
+		await right_open_tween.finished
 	await physics_frame
 	if str(window.call("get_active_sliding_panel_side")) != "RIGHT":
 		push_error("SLIDING_WINDOW_CONTRACT_REJECT_24")
@@ -1851,6 +1860,9 @@ func _sliding_window_interaction_contract_is_valid(window: Node3D) -> bool:
 	if not bool(window.call("toggle_window", right_player_position, false)):
 		push_error("SLIDING_WINDOW_CONTRACT_REJECT_26")
 		return false
+	var right_close_tween := window.get("_window_tween") as Tween
+	if right_close_tween != null and right_close_tween.is_running():
+		await right_close_tween.finished
 	await physics_frame
 	return not bool(window.call("is_window_open")) and is_equal_approx(right_panel.position.x, right_home_x)
 
