@@ -12,14 +12,12 @@ static func calculate_max_rooms(
 	width_metres: float,
 	depth_metres: float,
 	layout_type: String,
-	corridor_layout: String,
 	building_shape: String = "SQUARED"
 ) -> int:
 	return int(build_plan(
 		width_metres,
 		depth_metres,
 		layout_type,
-		corridor_layout,
 		-1,
 		building_shape
 	).get("max_rooms", 0))
@@ -29,24 +27,20 @@ static func build_plan(
 	width_metres: float,
 	depth_metres: float,
 	layout_type: String,
-	corridor_layout: String,
 	requested_rooms: int = -1,
 	building_shape: String = "SQUARED"
 ) -> Dictionary:
 	var inner_width := width_metres - EXTERIOR_WALL_THICKNESS * 2.0
 	var inner_depth := depth_metres - EXTERIOR_WALL_THICKNESS * 2.0
 	if inner_width < MINIMUM_ROOM_SIZE.x or inner_depth < MINIMUM_ROOM_SIZE.y:
-		return _empty_plan(layout_type, corridor_layout, Vector2(maxf(0.0, inner_width), maxf(0.0, inner_depth)))
+		return _empty_plan(layout_type, Vector2(maxf(0.0, inner_width), maxf(0.0, inner_depth)))
 
 	var full_region := Rect2(
 		Vector2(-inner_width * 0.5, -inner_depth * 0.5),
 		Vector2(inner_width, inner_depth)
 	)
 	var normalized_layout := layout_type.strip_edges().to_upper()
-	var normalized_corridor := corridor_layout.strip_edges().to_upper().replace("-", "_")
 	var normalized_shape := building_shape.strip_edges().to_upper()
-	if normalized_corridor.is_empty() and normalized_layout != "NO CORRIDOR" and normalized_layout != "NO_CORRIDOR":
-		normalized_corridor = "STRAIGHT"
 	var regions: Array[Rect2] = []
 	var corridors: Array[Rect2] = []
 
@@ -54,17 +48,9 @@ static func build_plan(
 		"NO CORRIDOR", "NO_CORRIDOR":
 			regions.append(full_region)
 		"MIXED":
-			_add_mixed_regions(full_region, regions, corridors, normalized_corridor)
+			_add_mixed_regions(full_region, regions, corridors)
 		_:
-			match normalized_corridor:
-				"CROSS":
-					_add_cross_regions(full_region, regions, corridors)
-				"L_SHAPE", "L":
-					_add_l_regions(full_region, regions, corridors)
-				"T_SHAPE", "T":
-					_add_t_regions(full_region, regions, corridors)
-				_:
-					_add_straight_regions(full_region, regions, corridors)
+			_add_straight_regions(full_region, regions, corridors)
 
 	var region_max_cells: Array = []
 	var room_regions: Array[Rect2] = []
@@ -122,7 +108,7 @@ static func build_plan(
 
 	return {
 		"layout_type": normalized_layout,
-		"corridor_layout": normalized_corridor.replace("_", "-") if normalized_layout != "NO CORRIDOR" and normalized_layout != "NO_CORRIDOR" else "",
+		"corridor_layout": "STRAIGHT" if normalized_layout != "NO CORRIDOR" and normalized_layout != "NO_CORRIDOR" else "",
 		"minimum_room_size": MINIMUM_ROOM_SIZE,
 		"partition_thickness": PARTITION_THICKNESS,
 		"corridor_width": CORRIDOR_WIDTH if not corridors.is_empty() else 0.0,
@@ -136,10 +122,10 @@ static func build_plan(
 	}
 
 
-static func _empty_plan(layout_type: String, corridor_layout: String, interior_size: Vector2) -> Dictionary:
+static func _empty_plan(layout_type: String, interior_size: Vector2) -> Dictionary:
 	return {
 		"layout_type": layout_type.strip_edges().to_upper(),
-		"corridor_layout": corridor_layout.strip_edges().to_upper(),
+		"corridor_layout": "STRAIGHT" if layout_type.strip_edges().to_upper() != "NO CORRIDOR" and layout_type.strip_edges().to_upper() != "NO_CORRIDOR" else "",
 		"minimum_room_size": MINIMUM_ROOM_SIZE,
 		"partition_thickness": PARTITION_THICKNESS,
 		"corridor_width": 0.0,
@@ -153,121 +139,25 @@ static func _empty_plan(layout_type: String, corridor_layout: String, interior_s
 
 
 static func _add_straight_regions(full: Rect2, regions: Array[Rect2], corridors: Array[Rect2]) -> void:
+	# One straight hallway runs from the front entrance to the rear wall.
+	# Rooms sit on both sides; no side branches, cross lanes or turns exist.
 	var width := full.size.x
 	var depth := full.size.y
 	var corridor := minf(CORRIDOR_WIDTH, minf(width, depth) - PARTITION_THICKNESS)
-	if width >= depth:
-		if depth - corridor - PARTITION_THICKNESS >= MINIMUM_ROOM_SIZE.y * 2.0:
-			corridors.append(Rect2(Vector2(full.position.x, -corridor * 0.5), Vector2(width, corridor)))
-			var band_depth := (depth - corridor - PARTITION_THICKNESS) * 0.5
-			regions.append(Rect2(Vector2(full.position.x, -depth * 0.5), Vector2(width, band_depth)))
-			regions.append(Rect2(Vector2(full.position.x, corridor * 0.5 + PARTITION_THICKNESS), Vector2(width, band_depth)))
-		elif depth - corridor - PARTITION_THICKNESS >= MINIMUM_ROOM_SIZE.y:
-			corridors.append(Rect2(Vector2(full.position.x, depth * 0.5 - corridor), Vector2(width, corridor)))
-			regions.append(Rect2(full.position, Vector2(width, depth - corridor - PARTITION_THICKNESS)))
-	else:
-		if width - corridor - PARTITION_THICKNESS >= MINIMUM_ROOM_SIZE.x * 2.0:
-			corridors.append(Rect2(Vector2(-corridor * 0.5, full.position.y), Vector2(corridor, depth)))
-			var band_width := (width - corridor - PARTITION_THICKNESS) * 0.5
-			regions.append(Rect2(Vector2(full.position.x, full.position.y), Vector2(band_width, depth)))
-			regions.append(Rect2(Vector2(corridor * 0.5 + PARTITION_THICKNESS, full.position.y), Vector2(band_width, depth)))
-		elif width - corridor - PARTITION_THICKNESS >= MINIMUM_ROOM_SIZE.x:
-			corridors.append(Rect2(Vector2(full.position.x, full.position.y), Vector2(corridor, depth)))
-			regions.append(Rect2(Vector2(full.position.x + corridor + PARTITION_THICKNESS, full.position.y), Vector2(width - corridor - PARTITION_THICKNESS, depth)))
-
-	# A short authored-plan connector takes the entrance to a crosswise main hall.
-	if width >= depth and not corridors.is_empty():
-		var main_lane := corridors[0]
-		if main_lane.position.y < 0.0 and main_lane.position.y + main_lane.size.y < depth * 0.5 - 0.01:
-			corridors.append(Rect2(Vector2(-CORRIDOR_WIDTH * 0.5, main_lane.end.y), Vector2(CORRIDOR_WIDTH, depth * 0.5 - main_lane.end.y)))
+	if width - corridor - PARTITION_THICKNESS >= MINIMUM_ROOM_SIZE.x * 2.0:
+		corridors.append(Rect2(Vector2(-corridor * 0.5, full.position.y), Vector2(corridor, depth)))
+		var band_width := (width - corridor - PARTITION_THICKNESS) * 0.5
+		regions.append(Rect2(Vector2(full.position.x, full.position.y), Vector2(band_width, depth)))
+		regions.append(Rect2(Vector2(corridor * 0.5 + PARTITION_THICKNESS * 0.5, full.position.y), Vector2(band_width, depth)))
+	elif width - corridor - PARTITION_THICKNESS >= MINIMUM_ROOM_SIZE.x:
+		corridors.append(Rect2(Vector2(full.position.x, full.position.y), Vector2(corridor, depth)))
+		regions.append(Rect2(Vector2(full.position.x + corridor + PARTITION_THICKNESS, full.position.y), Vector2(width - corridor - PARTITION_THICKNESS, depth)))
 
 
-static func _add_cross_regions(full: Rect2, regions: Array[Rect2], corridors: Array[Rect2]) -> void:
-	var width := full.size.x
-	var depth := full.size.y
-	var lane_width := CORRIDOR_WIDTH
-	corridors.append(Rect2(Vector2(-lane_width * 0.5, full.position.y), Vector2(lane_width, depth)))
-	corridors.append(Rect2(Vector2(full.position.x, -lane_width * 0.5), Vector2(width, lane_width)))
-	var region_width := (width - lane_width - PARTITION_THICKNESS) * 0.5
-	var region_depth := (depth - lane_width - PARTITION_THICKNESS) * 0.5
-	if region_width < MINIMUM_ROOM_SIZE.x or region_depth < MINIMUM_ROOM_SIZE.y:
-		return
-	regions.append(Rect2(Vector2(full.position.x, full.position.y), Vector2(region_width, region_depth)))
-	regions.append(Rect2(Vector2(lane_width * 0.5 + PARTITION_THICKNESS, full.position.y), Vector2(region_width, region_depth)))
-	regions.append(Rect2(Vector2(full.position.x, lane_width * 0.5 + PARTITION_THICKNESS), Vector2(region_width, region_depth)))
-	regions.append(Rect2(Vector2(lane_width * 0.5 + PARTITION_THICKNESS, lane_width * 0.5 + PARTITION_THICKNESS), Vector2(region_width, region_depth)))
-
-
-static func _add_l_regions(full: Rect2, regions: Array[Rect2], corridors: Array[Rect2]) -> void:
-	var width := full.size.x
-	var depth := full.size.y
-	var lane_width := minf(CORRIDOR_WIDTH, minf(width, depth) - PARTITION_THICKNESS)
-	# An L-shaped perimeter route runs along the south and east sides. The
-	# remaining north-west room block can be subdivided without invading the
-	# 2.76 m circulation path.
-	corridors.append(Rect2(
-		Vector2(full.position.x, full.end.y - lane_width),
-		Vector2(width, lane_width)
-	))
-	corridors.append(Rect2(
-		Vector2(full.end.x - lane_width, full.position.y),
-		Vector2(lane_width, depth - lane_width)
-	))
-	var room_width := width - lane_width - PARTITION_THICKNESS
-	var room_depth := depth - lane_width - PARTITION_THICKNESS
-	if room_width >= MINIMUM_ROOM_SIZE.x and room_depth >= MINIMUM_ROOM_SIZE.y:
-		regions.append(Rect2(full.position, Vector2(room_width, room_depth)))
-
-
-static func _add_t_regions(full: Rect2, regions: Array[Rect2], corridors: Array[Rect2]) -> void:
-	var width := full.size.x
-	var depth := full.size.y
-	var lane_width := minf(CORRIDOR_WIDTH, minf(width, depth) - PARTITION_THICKNESS)
-	var half_depth := depth * 0.5
-	var top_region_depth := half_depth - lane_width * 0.5 - PARTITION_THICKNESS
-	var lower_region_depth := half_depth - lane_width * 0.5 - PARTITION_THICKNESS
-	var lower_region_width := (width - lane_width) * 0.5 - PARTITION_THICKNESS
-	if top_region_depth >= MINIMUM_ROOM_SIZE.y:
-		regions.append(Rect2(full.position, Vector2(width, top_region_depth)))
-	if lower_region_width >= MINIMUM_ROOM_SIZE.x and lower_region_depth >= MINIMUM_ROOM_SIZE.y:
-		regions.append(Rect2(
-			Vector2(full.position.x, lane_width * 0.5 + PARTITION_THICKNESS),
-			Vector2(lower_region_width, lower_region_depth)
-		))
-		regions.append(Rect2(
-			Vector2(lane_width * 0.5 + PARTITION_THICKNESS, lane_width * 0.5 + PARTITION_THICKNESS),
-			Vector2(lower_region_width, lower_region_depth)
-		))
-	# The T head spans the building width; its stem joins the head and runs
-	# to the southern edge. The three remaining room regions all open onto
-	# one of those corridor faces.
-	corridors.append(Rect2(
-		Vector2(full.position.x, -lane_width * 0.5),
-		Vector2(width, lane_width)
-	))
-	corridors.append(Rect2(
-		Vector2(-lane_width * 0.5, lane_width * 0.5),
-		Vector2(lane_width, depth * 0.5 - lane_width * 0.5)
-	))
-
-
-static func _add_mixed_regions(
-	full: Rect2,
-	regions: Array[Rect2],
-	corridors: Array[Rect2],
-	corridor_layout: String
-) -> void:
-	# Mixed keeps the selected corridor geometry and also allows doors
-	# between neighbouring rooms, while corridor floor area is reserved.
-	match corridor_layout:
-		"CROSS":
-			_add_cross_regions(full, regions, corridors)
-		"L_SHAPE", "L":
-			_add_l_regions(full, regions, corridors)
-		"T_SHAPE", "T":
-			_add_t_regions(full, regions, corridors)
-		_:
-			_add_straight_regions(full, regions, corridors)
+static func _add_mixed_regions(full: Rect2, regions: Array[Rect2], corridors: Array[Rect2]) -> void:
+	# Mixed keeps the same straight corridor; extra room-to-room connections
+	# are handled by the room partition and door-generation stage.
+	_add_straight_regions(full, regions, corridors)
 
 
 static func _make_circular_region_cells(region: Rect2, requested_count: int) -> Array[Rect2]:
