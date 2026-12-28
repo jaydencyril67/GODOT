@@ -86,27 +86,31 @@ func _configure_door_rendering() -> void:
 
 
 func _apply_door_materials() -> void:
-	var selected_body_material: StandardMaterial3D = DOOR_WOOD_MATERIAL
-	if _door_design in ["METAL", "GLASS"]:
-		selected_body_material = DOOR_METAL_MATERIAL
+	# A selected door finish owns every visible part of the assembly. This keeps
+	# wood doors entirely wood-textured, metal doors entirely metal-textured,
+	# and glass doors entirely glass-textured, including the frame and details.
+	var selected_finish: StandardMaterial3D = DOOR_WOOD_MATERIAL
+	match _door_design:
+		"METAL":
+			selected_finish = DOOR_METAL_MATERIAL
+		"GLASS":
+			selected_finish = DOOR_GLASS_MATERIAL
+
+	var assigned_mesh_count := 0
 	for visual_node in find_children("*", "MeshInstance3D", true, false):
 		var visual := visual_node as MeshInstance3D
-		if visual == null:
+		if visual == null or visual.mesh == null:
 			continue
-		var material_role := str(visual.get_meta("door_material_role", ""))
-		match material_role:
-			"PRIMARY":
-				visual.material_override = DOOR_WOOD_MATERIAL if _door_design == "WOOD" else DOOR_METAL_MATERIAL
-			"FRAME":
-				visual.material_override = selected_body_material
-			"METAL":
-				visual.material_override = DOOR_METAL_MATERIAL
-			"GLASS":
-				visual.material_override = DOOR_GLASS_MATERIAL
+		visual.material_override = selected_finish
+		visual.set_meta("door_finish_material", _door_design)
+		assigned_mesh_count += 1
 		if visual.name == "PanelSlab":
 			visual.visible = _door_design != "GLASS"
 		elif visual.name == "GlassInsert":
 			visual.visible = _door_design == "GLASS"
+
+	set_meta("door_material_policy", "single_selected_finish_texture_set")
+	set_meta("door_material_mesh_count", assigned_mesh_count)
 
 
 func get_interaction_action() -> String:
