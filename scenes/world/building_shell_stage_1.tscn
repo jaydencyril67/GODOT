@@ -1,4 +1,4 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene load_steps=15 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/building_shell_stage_1.gd" id="1_shell_script"]
 [ext_resource type="PackedScene" path="res://scenes/world/building_wall_segment_step_1.tscn" id="2_wall_segment"]
@@ -20,12 +20,37 @@ roughness = 0.92
 material = SubResource("BuildingCorridorFloorMaterial")
 size = Vector2(1, 1)
 
+[sub_resource type="BoxMesh" id="BuildingFloorBaseBox"]
+size = Vector3(1, 0.12, 1)
+
+[sub_resource type="CylinderMesh" id="BuildingFloorBaseCylinder"]
+top_radius = 0.5
+bottom_radius = 0.5
+height = 0.12
+radial_segments = 64
+
+[sub_resource type="StandardMaterial3D" id="BuildingFloorBaseMaterial"]
+albedo_color = Color(0.16, 0.17, 0.18, 1)
+metallic = 0.0
+roughness = 0.92
+
+[sub_resource type="BoxMesh" id="FloorAccessRampMesh"]
+size = Vector3(1, 1, 1)
+
+[sub_resource type="BoxShape3D" id="FloorAccessRampCollision"]
+size = Vector3(1, 1, 1)
+
+[sub_resource type="StandardMaterial3D" id="FloorAccessRampMaterial"]
+albedo_color = Color(0.24, 0.26, 0.28, 1)
+metallic = 0.0
+roughness = 0.88
+
 [sub_resource type="BoxShape3D" id="BuildingFloorBoxCollision"]
-size = Vector3(1, 0.04, 1)
+size = Vector3(1, 0.12, 1)
 
 [sub_resource type="CylinderShape3D" id="BuildingFloorCylinderCollision"]
 radius = 0.5
-height = 0.04
+height = 0.12
 
 [node name="BuildingShellStage1" type="Node3D"]
 script = ExtResource("1_shell_script")
@@ -49,24 +74,37 @@ metadata/geometry_scope = "switchable_squared_or_circular_elliptical_shell_with_
 
 [node name="GeneratedExteriorDetails" type="Node3D" parent="."]
 
+[node name="GeneratedFloorAccess" type="Node3D" parent="."]
+
 [node name="FloorTemplates" type="Node3D" parent="."]
 
 [node name="FloorTemplate" type="Node3D" parent="FloorTemplates"]
 visible = false
 metadata/template_role = "authored_floor_plan_with_room_partitions_and_corridor_surfaces"
 
+[node name="FloorBaseSquare" type="MeshInstance3D" parent="FloorTemplates/FloorTemplate"]
+position = Vector3(0, 0.06, 0)
+mesh = SubResource("BuildingFloorBaseBox")
+material_override = SubResource("BuildingFloorBaseMaterial")
+
+[node name="FloorBaseCircular" type="MeshInstance3D" parent="FloorTemplates/FloorTemplate"]
+visible = false
+position = Vector3(0, 0.06, 0)
+mesh = SubResource("BuildingFloorBaseCylinder")
+material_override = SubResource("BuildingFloorBaseMaterial")
+
 [node name="FloorSurfaceSquare" type="MeshInstance3D" parent="FloorTemplates/FloorTemplate"]
-position = Vector3(0, 0.02, 0)
+position = Vector3(0, 0.122, 0)
 mesh = SubResource("BuildingRoomFloorPlane")
 
 [node name="FloorSurfaceCircular" type="MeshInstance3D" parent="FloorTemplates/FloorTemplate"]
 visible = false
-position = Vector3(0, 0.02, 0)
+position = Vector3(0, 0.12, 0)
 mesh = SubResource("BuildingRoomFloorCylinder")
 
 [node name="CorridorSurfaceTemplate" type="MeshInstance3D" parent="FloorTemplates/FloorTemplate"]
 visible = false
-position = Vector3(0, 0.045, 0)
+position = Vector3(0, 0.124, 0)
 mesh = SubResource("BuildingCorridorFloorPlane")
 metadata/template_role = "authored_tinted_corridor_floor"
 
@@ -75,6 +113,7 @@ metadata/template_role = "authored_tinted_corridor_floor"
 [node name="RoomPartitions" type="Node3D" parent="FloorTemplates/FloorTemplate"]
 
 [node name="FloorCollisionBody" type="StaticBody3D" parent="FloorTemplates/FloorTemplate"]
+position = Vector3(0, 0.06, 0)
 collision_layer = 1
 collision_mask = 1
 
@@ -84,8 +123,24 @@ shape = SubResource("BuildingFloorBoxCollision")
 
 [node name="CircularFloorCollision" type="CollisionShape3D" parent="FloorTemplates/FloorTemplate/FloorCollisionBody"]
 disabled = true
-position = Vector3(0, 0.02, 0)
 shape = SubResource("BuildingFloorCylinderCollision")
+
+[node name="FloorAccessRampTemplate" type="Node3D" parent="FloorTemplates"]
+visible = false
+metadata/template_role = "raised_building_floor_access_ramp"
+
+[node name="RampGeometry" type="MeshInstance3D" parent="FloorTemplates/FloorAccessRampTemplate"]
+mesh = SubResource("FloorAccessRampMesh")
+material_override = SubResource("FloorAccessRampMaterial")
+cast_shadow = 1
+
+[node name="AccessRampCollisionBody" type="StaticBody3D" parent="FloorTemplates/FloorAccessRampTemplate"]
+collision_layer = 1
+collision_mask = 1
+
+[node name="AccessRampCollisionShape" type="CollisionShape3D" parent="FloorTemplates/FloorAccessRampTemplate/AccessRampCollisionBody"]
+disabled = true
+shape = SubResource("FloorAccessRampCollision")
 
 [node name="CircularWallSegments" type="Node3D" parent="."]
 visible = false
