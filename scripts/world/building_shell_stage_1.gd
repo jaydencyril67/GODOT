@@ -502,7 +502,7 @@ func _build_room_partitions(
 	# Select a spanning set of room-to-room doors. Every newly reached room
 	# is connected once; extra shared walls remain solid or can host windows.
 	while not queue.is_empty():
-		var current_room := queue.pop_front()
+		var current_room: int = queue.pop_front()
 		for pair_index_value in room_adjacencies[current_room]:
 			var pair_index := int(pair_index_value)
 			var pair: Dictionary = shared_pairs[pair_index]
