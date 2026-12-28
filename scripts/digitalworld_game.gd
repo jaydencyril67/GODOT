@@ -698,12 +698,12 @@ func _show_menu() -> void:
 	background.name = "Landing_Splash_Background"
 	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	background.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	background.stretch_mode = TextureRect.STRETCH_SCALE
-	background.texture = load("res://assets/splash/Splash.jpg") as Texture2D
+	background.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVER
+	background.texture = load("res://assets/splash/Splash.png") as Texture2D
 	background.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(background)
 	if background.texture == null:
-		push_error("[DigitalWorld] Landing background could not load res://assets/splash/Splash.jpg.")
+		push_error("[DigitalWorld] Landing background could not load res://assets/splash/Splash.png.")
 		return
 
 	var veil := ColorRect.new()
