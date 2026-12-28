@@ -20,7 +20,7 @@ try:
     data = path.read_bytes()
 except OSError:
     raise SystemExit(1)
-if len(data) < 24 or data[:8] != b"\\x89PNG\\r\\n\\x1a\\n":
+if len(data) < 24 or data[:8] != bytes((137, 80, 78, 71, 13, 10, 26, 10)):
     raise SystemExit(1)
 width, height = struct.unpack(">II", data[16:24])
 raise SystemExit(0 if width > 0 and height > 0 else 1)
