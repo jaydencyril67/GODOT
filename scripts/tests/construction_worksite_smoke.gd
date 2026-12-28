@@ -1554,9 +1554,14 @@ func _room_access_doors_use_distinct_wall_sections(partitions: Node3D) -> bool:
 		if int(door_counts[room_index]) < 2:
 			return false
 		var unique_sections: Dictionary = {}
-		for section_id in wall_sections[room_index]:
-			unique_sections[str(section_id)] = true
-		if unique_sections.size() < 2:
+		for section_id_value in wall_sections[room_index]:
+			var section_id := str(section_id_value)
+			var is_planar_wall := ["WALL_NORTH", "WALL_SOUTH", "WALL_EAST", "WALL_WEST"].has(section_id)
+			var is_curved_wall := section_id.begins_with("CURVED_EXTERIOR_")
+			if not is_planar_wall and not is_curved_wall:
+				return false
+			unique_sections[section_id] = true
+		if unique_sections.size() < 2 or unique_sections.size() != wall_sections[room_index].size():
 			return false
 	return true
 
@@ -1833,7 +1838,8 @@ func _run_internal_room_window_exclusion_test(shell: Node3D) -> bool:
 	var square_window_counts: Array = square_partitions.get_meta("room_window_openings_per_room", [])
 	var square_exterior_requirements: Array = square_partitions.get_meta("room_exterior_window_required_per_room", [])
 	var square_door_counts: Array = square_partitions.get_meta("room_access_doors_per_room", [])
-	var square_rooms_valid := square_window_counts.size() == 9 and square_exterior_requirements.size() == 9 and square_door_counts.size() == 9
+	var square_door_wall_sections: Array = square_partitions.get_meta("room_access_door_wall_sections", [])
+	var square_rooms_valid := square_window_counts.size() == 9 and square_exterior_requirements.size() == 9 and square_door_counts.size() == 9 and square_door_wall_sections.size() == 9
 	var square_portal_room_indices: Array[int] = [
 		int(square_partitions.get_meta("entrance_room_index", -1)),
 		int(square_partitions.get_meta("exit_room_index", -1))
@@ -1844,6 +1850,11 @@ func _run_internal_room_window_exclusion_test(shell: Node3D) -> bool:
 		square_rooms_valid = square_rooms_valid and bool(square_exterior_requirements[room_index]) == should_have_exterior_window
 		square_rooms_valid = square_rooms_valid and int(square_window_counts[room_index]) == (1 if should_have_exterior_window else 0)
 		square_rooms_valid = square_rooms_valid and int(square_door_counts[room_index]) >= 2
+		var square_wall_sections: Array = square_door_wall_sections[room_index]
+		var square_unique_wall_sections: Dictionary = {}
+		for wall_section in square_wall_sections:
+			square_unique_wall_sections[str(wall_section)] = true
+		square_rooms_valid = square_rooms_valid and square_wall_sections.size() >= 2 and square_unique_wall_sections.size() == square_wall_sections.size()
 		if not should_have_exterior_window:
 			square_internal_room_count += 1
 	square_rooms_valid = square_rooms_valid and square_internal_room_count == 3
@@ -1879,7 +1890,8 @@ func _run_internal_room_window_exclusion_test(shell: Node3D) -> bool:
 	var circular_window_counts: Array = circular_partitions.get_meta("room_window_openings_per_room", [])
 	var circular_exterior_requirements: Array = circular_partitions.get_meta("room_exterior_window_required_per_room", [])
 	var circular_door_counts: Array = circular_partitions.get_meta("room_access_doors_per_room", [])
-	var circular_rooms_valid := circular_window_counts.size() == 9 and circular_exterior_requirements.size() == 9 and circular_door_counts.size() == 9
+	var circular_door_wall_sections: Array = circular_partitions.get_meta("room_access_door_wall_sections", [])
+	var circular_rooms_valid := circular_window_counts.size() == 9 and circular_exterior_requirements.size() == 9 and circular_door_counts.size() == 9 and circular_door_wall_sections.size() == 9
 	var circular_portal_room_indices: Array[int] = [
 		int(circular_partitions.get_meta("entrance_room_index", -1)),
 		int(circular_partitions.get_meta("exit_room_index", -1))
@@ -1891,6 +1903,11 @@ func _run_internal_room_window_exclusion_test(shell: Node3D) -> bool:
 		var should_have_exterior_window := has_exterior_window and not circular_portal_room_indices.has(room_index)
 		circular_rooms_valid = circular_rooms_valid and int(circular_window_counts[room_index]) == (1 if should_have_exterior_window else 0)
 		circular_rooms_valid = circular_rooms_valid and int(circular_door_counts[room_index]) >= 2
+		var circular_wall_sections: Array = circular_door_wall_sections[room_index]
+		var circular_unique_wall_sections: Dictionary = {}
+		for wall_section in circular_wall_sections:
+			circular_unique_wall_sections[str(wall_section)] = true
+		circular_rooms_valid = circular_rooms_valid and circular_wall_sections.size() >= 2 and circular_unique_wall_sections.size() == circular_wall_sections.size()
 		if should_have_exterior_window:
 			circular_exterior_room_count += 1
 		else:
