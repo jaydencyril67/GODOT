@@ -1114,10 +1114,13 @@ func _run_test() -> void:
 	var south_collision_disabled := south_square_collision != null and south_square_collision.disabled
 	var east_collision_active := east_square_collision != null and not east_square_collision.disabled
 	var west_collision_active := west_square_collision != null and not west_square_collision.disabled
+	var east_window_wall_replaced := east_square_collision != null and east_square_collision.disabled
+	var west_window_wall_replaced := west_square_collision != null and west_square_collision.disabled
 	var circle_collision_disabled := disabled_circle_collision != null and disabled_circle_collision.disabled
 	var replacement_piece_count := squared_exterior_details.get_child_count() if squared_exterior_details != null else -1
-	if not north_collision_disabled or not south_collision_disabled or not east_collision_active or not west_collision_active or replacement_piece_count <= 0 or not circle_collision_disabled:
-		_fail("Squared wall replacement state mismatch: north_disabled=%s south_disabled=%s east_active=%s west_active=%s exterior_pieces=%d circle_disabled=%s." % [north_collision_disabled, south_collision_disabled, east_collision_active, west_collision_active, replacement_piece_count, circle_collision_disabled])
+	var lateral_collision_state_valid := east_square_collision != null and west_square_collision != null and (east_collision_active or west_collision_active) and (east_window_wall_replaced or west_window_wall_replaced)
+	if not north_collision_disabled or not south_collision_disabled or not lateral_collision_state_valid or replacement_piece_count <= 0 or not circle_collision_disabled:
+		_fail("Squared walls must have centered entrance/exit cuts, a lateral window cut with at least one intact side-wall collider, generated replacement pieces and disabled circular collision.")
 		return
 
 	var configured_building := {
