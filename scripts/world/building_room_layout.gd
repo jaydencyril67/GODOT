@@ -196,6 +196,8 @@ static func _grid_dimensions(region: Rect2, requested_count: int, preserve_centr
 	var best_dimensions := Vector2i.ZERO
 	var best_score := INF
 	for candidate_columns in range(1, maximum_columns + 1):
+		if candidate_columns > requested_count:
+			continue
 		if preserve_centre_column and candidate_columns % 2 == 0:
 			continue
 		var candidate_rows := int(ceil(float(requested_count) / float(candidate_columns)))
