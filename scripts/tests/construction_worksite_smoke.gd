@@ -1629,11 +1629,15 @@ func _circular_shell_storey_has_no_unreplaced_gaps(walls: Node3D) -> bool:
 	if walls == null or walls.get_child_count() != 64:
 		return false
 	var replaced_window_segments: Array = walls.get_meta("circular_window_segment_indices", [])
+	var replaced_door_segments: Array = walls.get_meta("circular_exterior_door_segment_indices", [])
 	var generated_window_count := int(walls.get_meta("circular_exterior_windows_generated", 0))
 	var generated_segment_window_count := int(
 		walls.get_meta("circular_exterior_segment_windows_generated", generated_window_count)
 	)
 	if generated_segment_window_count > 0 and replaced_window_segments.size() < generated_segment_window_count:
+		return false
+	var generated_door_count := int(walls.get_meta("circular_exterior_doors_generated", 0))
+	if generated_door_count > 0 and replaced_door_segments.is_empty():
 		return false
 	var entrance_replacement_piece_count := int(walls.get_meta("circular_entrance_replacement_piece_count", 0))
 	var exit_replacement_piece_count := int(walls.get_meta("circular_exit_replacement_piece_count", 0))
@@ -1644,7 +1648,8 @@ func _circular_shell_storey_has_no_unreplaced_gaps(walls: Node3D) -> bool:
 		var is_entrance_segment := segment_index >= 11 and segment_index <= 20
 		var is_exit_segment := segment_index >= 43 and segment_index <= 52
 		var replaced_for_window := replaced_window_segments.has(segment_index)
-		if replaced_for_window and segment.visible:
+		var replaced_for_door := replaced_door_segments.has(segment_index)
+		if (replaced_for_window or replaced_for_door) and segment.visible:
 			return false
 		if is_entrance_segment:
 			if entrance_replacement_piece_count > 0 and segment.visible:
@@ -1658,7 +1663,7 @@ func _circular_shell_storey_has_no_unreplaced_gaps(walls: Node3D) -> bool:
 			if exit_replacement_piece_count <= 0 and not segment.visible:
 				return false
 			continue
-		if not segment.visible and not replaced_for_window:
+		if not segment.visible and not replaced_for_window and not replaced_for_door:
 			return false
 	return true
 
