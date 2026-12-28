@@ -1833,7 +1833,7 @@ func _add_building_door_assembly(start_point: Vector2, direction: Vector2, floor
 	var opening_centre := (opening_start + opening_end) * 0.5
 	var centre_point := start_point + direction * opening_centre
 	door.name = "BuildingDoor_%03d" % (_generated_doors.get_child_count() + 1)
-	door.position = Vector3(centre_point.x, floor_y + opening_bottom + opening_height * 0.5, centre_point.y)
+	door.position = Vector3(centre_point.x, floor_y + opening_bottom, centre_point.y)
 	door.rotation.y = atan2(-direction.y, direction.x)
 	_generated_doors.add_child(door)
 	if not bool(door.call("configure_dimensions", opening_width, opening_height, _selected_door_design, _selected_door_type)):

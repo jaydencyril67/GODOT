@@ -2016,6 +2016,10 @@ func _run_building_door_geometry_test() -> bool:
 				if door == null or str(door.get_meta("door_design", "")) != design or str(door.get_meta("door_type", "")) != door_type:
 					_fail("BUILDING_DOORS_SMOKE_TEST: Every opening must receive the selected finish and motion type.")
 					return false
+				var opening_floor_y := float(door.get_meta("door_floor_elevation_metres", -999.0))
+				if absf(door.position.y - opening_floor_y) > 0.01:
+					_fail("BUILDING_DOORS_SMOKE_TEST: Door frame bottom must align to the doorway floor, not its vertical centre.")
+					return false
 				var left := door.get_node_or_null("LeftLeaf") as AnimatableBody3D
 				var right := door.get_node_or_null("RightLeaf") as AnimatableBody3D
 				var outside := door.get_node_or_null("OutsideInteractionTarget") as Area3D
