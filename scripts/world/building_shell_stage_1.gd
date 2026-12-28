@@ -586,7 +586,6 @@ func _build_room_partitions(
 		if paired_edges.has(edge_index):
 			continue
 		var edge: Dictionary = room_edges[edge_index]
-		var room_index := int(edge["room"])
 		var horizontal := bool(edge["horizontal"])
 		var boundary := float(edge["boundary"])
 		if _exterior_side_for_edge(edge, half_width, half_depth) != "":
@@ -633,13 +632,6 @@ func _find_portal_room(room_rectangles: Array, entrance: bool) -> int:
 	for room_index in range(room_rectangles.size()):
 		var room: Rect2 = room_rectangles[room_index]
 		var boundary := room.end.y if entrance else room.position.y
-		var candidate_edge := {
-			"room": room_index,
-			"horizontal": true,
-			"boundary": boundary,
-			"start": room.position.x,
-			"end": room.end.x
-		}
 		var candidate_is_more_extreme := boundary > selected_boundary + 0.02 if entrance else boundary < selected_boundary - 0.02
 		var candidate_is_tied := absf(boundary - selected_boundary) <= 0.02
 		var centre_distance := absf(room.get_center().x)
