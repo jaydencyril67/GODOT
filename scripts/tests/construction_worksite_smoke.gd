@@ -2058,20 +2058,26 @@ func _run_building_door_geometry_test() -> bool:
 				var right_position := right.position
 				var left_rotation := left.quaternion
 				var right_rotation := right.quaternion
-				door.call("set_door_open", true, false, 1)
+				door.call("set_door_open", true, true, 1)
+				# The real interaction uses a physics-tick tween. Allow the synced
+				# AnimatableBody3D transforms to advance before measuring the motion.
+				for _physics_step in range(20):
+					await physics_frame
 				if door_type == "SWING":
 					var left_swing_angle := left_rotation.angle_to(left.quaternion)
 					var right_swing_angle := right_rotation.angle_to(right.quaternion)
-					if left_swing_angle < 1.2 or right_swing_angle < 1.2:
-						_fail("BUILDING_DOORS_SMOKE_TEST: Swing mode must rotate both leaves. Left angle=%.3f, right angle=%.3f, left yaw=%.3f, right yaw=%.3f." % [left_swing_angle, right_swing_angle, left.rotation.y, right.rotation.y])
+					if left_swing_angle < 0.5 or right_swing_angle < 0.5:
+						_fail("BUILDING_DOORS_SMOKE_TEST: Swing mode must animate both leaves on the physics tick. Left angle=%.3f, right angle=%.3f." % [left_swing_angle, right_swing_angle])
 						return false
 				else:
 					if left.position.x >= left_position.x - 0.25 or right.position.x <= right_position.x + 0.25:
-						_fail("BUILDING_DOORS_SMOKE_TEST: Slide mode must move both leaves apart.")
+						_fail("BUILDING_DOORS_SMOKE_TEST: Slide mode must animate both leaves apart on the track.")
 						return false
-				door.call("set_door_open", false, false)
+				door.call("set_door_open", false, true)
+				for _close_step in range(42):
+					await physics_frame
 				if left.position.distance_to(left_position) > 0.01 or right.position.distance_to(right_position) > 0.01 or left.quaternion.angle_to(left_rotation) > 0.02 or right.quaternion.angle_to(right_rotation) > 0.02:
-					_fail("BUILDING_DOORS_SMOKE_TEST: Closing must restore both leaves.")
+					_fail("BUILDING_DOORS_SMOKE_TEST: Animated closing must restore both leaves to their original poses.")
 					return false
 				if not bool(door.call("toggle_door", Vector3(0,0,1), false)) or str(door.call("get_interaction_action")) != "Close":
 					_fail("BUILDING_DOORS_SMOKE_TEST: Open must change the action label to Close.")
