@@ -252,7 +252,7 @@ func _build_ground_floor_entrance(width_metres: float, depth_metres: float, sele
 
 
 func _build_floor_access_ramps(depth_metres: float) -> void:
-	var ramp_angle := atan(FLOOR_RAISE_HEIGHT_METRES / FLOOR_ACCESS_RAMP_LENGTH_METRES)
+	var ramp_angle := asin(FLOOR_RAISE_HEIGHT_METRES / FLOOR_ACCESS_RAMP_LENGTH_METRES)
 	_add_floor_access_ramp("EntranceAccessRamp", "SOUTH", depth_metres, ramp_angle)
 	_add_floor_access_ramp("ExitAccessRamp", "NORTH", depth_metres, ramp_angle)
 
@@ -274,7 +274,7 @@ func _add_floor_access_ramp(ramp_name: String, access_side: String, depth_metres
 	ramp.position = Vector3(
 		0.0,
 		FLOOR_RAISE_HEIGHT_METRES * 0.5 - FLOOR_ACCESS_RAMP_THICKNESS_METRES * 0.5 * cos(ramp_angle),
-		inner_face_z + outward_direction * FLOOR_ACCESS_RAMP_LENGTH_METRES * 0.5
+		inner_face_z + outward_direction * FLOOR_ACCESS_RAMP_LENGTH_METRES * cos(ramp_angle) * 0.5
 	)
 	ramp.rotation.x = ramp_angle if access_side == "SOUTH" else -ramp_angle
 	var ramp_collision := ramp.get_node_or_null("AccessRampCollisionBody/AccessRampCollisionShape") as CollisionShape3D
