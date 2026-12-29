@@ -37,7 +37,10 @@ func _ready() -> void:
 	_left_leaf.quaternion = _left_closed_rotation
 	_right_leaf.quaternion = _right_closed_rotation
 	_door_open = false
-	set_meta("door_model", "architectural_double_leaf_panelled_geometry")
+	set_meta("door_model", "shared_imported_glb_double_leaf_geometry")
+	set_meta("door_geometry_source", "res://Accessories/Doors-v1.glb")
+	set_meta("door_uv_mapping", "dominant_axis_box_projection_metre_scaled")
+	set_meta("door_geometry_dimensions_metres", Vector3(0.77, 2.10, 0.0458))
 	set_meta("door_physics_mode", "one_physics_synced_animatable_body_and_collision_shape_per_leaf")
 	set_meta("door_leaf_count", 2)
 	set_meta("door_open", false)
