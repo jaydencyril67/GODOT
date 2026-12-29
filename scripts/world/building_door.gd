@@ -121,6 +121,10 @@ func _configure_imported_door_rig() -> bool:
 	_right_leaf.global_transform = right_hinge.global_transform
 	left_hinge.reparent(_left_leaf, true)
 	right_hinge.reparent(_right_leaf, true)
+	# The bodies now own the exact source hinge world transforms; remove any
+	# importer-wrapper residual from the child pivot so its origin is exact.
+	left_hinge.transform = Transform3D.IDENTITY
+	right_hinge.transform = Transform3D.IDENTITY
 	_left_hinge = left_hinge
 	_right_hinge = right_hinge
 	_left_hinge.set_meta("door_hinge_side", "LEFT")
