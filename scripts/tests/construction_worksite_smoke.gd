@@ -2193,10 +2193,15 @@ func _run_building_door_geometry_test() -> bool:
 				if left_collision_box == null or right_collision_box == null or absf(left_collision_box.size.z - 0.08) > 0.001 or absf(right_collision_box.size.z - 0.08) > 0.001 or absf(left.position.z) > 0.001 or absf(right.position.z) > 0.001:
 					_fail("BUILDING_DOORS_SMOKE_TEST: Both imported leaves need centred 80 mm colliders to match the selected leaf thickness.")
 					return false
-				var nominal_panel_depth := geometry_bounds.size.z * visual.scale.z
-				var right_panel_depth := geometry_bounds.size.z * right_visual.scale.z
+				# Measure the imported mesh's effective transform inside each leaf prefab.
+				# The GLB scale is authored on its SharedDoorModel child, not on the
+				# outer DoorLeafVisual instance root.
+				var mesh_to_prefab_transform: Transform3D = visual.global_transform.affine_inverse() * shared_mesh_instance.global_transform
+				var right_mesh_to_prefab_transform: Transform3D = right_visual.global_transform.affine_inverse() * right_mesh_instance.global_transform
+				var nominal_panel_depth := geometry_bounds.size.z * mesh_to_prefab_transform.basis.get_scale().z
+				var right_panel_depth := geometry_bounds.size.z * right_mesh_to_prefab_transform.basis.get_scale().z
 				if absf(nominal_panel_depth - 0.08) > 0.001 or absf(right_panel_depth - 0.08) > 0.001:
-					_fail("BUILDING_DOORS_SMOKE_TEST: Shared imported door geometry must remain approximately 80 mm thick after prefab scaling.")
+					_fail("BUILDING_DOORS_SMOKE_TEST: Shared imported door geometry must remain approximately 80 mm thick after prefab scaling (left=%.4f m, right=%.4f m)." % [nominal_panel_depth, right_panel_depth])
 					return false
 				var left_panel_inner_edge := left.position.x + visual.position.x + geometry_bounds.position.x + geometry_bounds.size.x
 				var right_panel_inner_edge := right.position.x + right_visual.position.x - geometry_bounds.position.x - geometry_bounds.size.x
