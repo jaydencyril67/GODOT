@@ -102,14 +102,11 @@ func _apply_door_materials() -> void:
 		if visual == null or visual.mesh == null:
 			continue
 		visual.material_override = selected_finish
+		visual.visible = true
 		visual.set_meta("door_finish_material", _door_design)
 		assigned_mesh_count += 1
-		if visual.name == "PanelSlab":
-			visual.visible = _door_design != "GLASS"
-		elif visual.name == "GlassInsert":
-			visual.visible = _door_design == "GLASS"
 
-	set_meta("door_material_policy", "single_selected_finish_texture_set")
+	set_meta("door_material_policy", "shared_glb_geometry_with_selected_finish_texture_set")
 	set_meta("door_material_mesh_count", assigned_mesh_count)
 
 
