@@ -835,6 +835,11 @@ func _run_test() -> void:
 	if color_settings.get("mode") != "GRADIENT" or not color_settings.get("primary_color").is_equal_approx(primary_color_after) or not color_settings.get("secondary_color").is_equal_approx(gradient_color_after):
 		_fail("Building Color settings must expose both selected colors and the active Gradient mode.")
 		return
+	var gradient_approval_configuration: Dictionary = building_page.call("get_building_configuration")
+	var gradient_approval_colors: Dictionary = gradient_approval_configuration.get("building_color", {})
+	if gradient_approval_colors.get("mode") != "GRADIENT" or not gradient_approval_colors.get("primary_color").is_equal_approx(primary_color_after) or not gradient_approval_colors.get("secondary_color").is_equal_approx(gradient_color_after):
+		_fail("The approved Building Worksite configuration must carry both selected gradient colors and the active mode.")
+		return
 	building_color_previous.pressed.emit()
 	if building_color_mode_value.text != "PLAIN" or gradient_color_panel.visible or not primary_color_panel.visible:
 		_fail("Returning to Plain mode must hide Color 2 without discarding either selected color.")
@@ -1159,7 +1164,12 @@ func _run_test() -> void:
 		"internal_layout": {"layout_type": "NO CORRIDOR"},
 		"minimum_room_width_metres": 3.5,
 		"minimum_room_depth_metres": 3.5,
-		"corridor_width_metres": 0.0
+		"corridor_width_metres": 0.0,
+		"building_color": {
+			"mode": "GRADIENT",
+			"primary_color": Color("#A5AAAE"),
+			"secondary_color": Color("#C65B8E")
+		}
 	}
 	if not bool(world.call("construct_building_with_configuration", configured_building)):
 		_fail("The full approval configuration must reach the World engine and build the selected room layout.")
@@ -1172,6 +1182,40 @@ func _run_test() -> void:
 			break
 	if not is_instance_valid(configured_world_building) or int(configured_world_building.get_meta("floor_count", 0)) != 2 or int(configured_world_building.get_meta("rooms_per_floor", 0)) != 3 or str(configured_world_building.get_meta("building_internal_layout", "")) != "NO CORRIDOR" or int(configured_world_building.get_meta("building_floor_design_index", -1)) != 1 or str(configured_world_building.get_meta("building_floor_design", "")) != "Floor 2" or not is_equal_approx(float(configured_world_building.get_meta("floor_raise_height_metres", 0.0)), 0.12):
 		_fail("World must retain the approved floor count, rooms-per-floor and internal-layout values.")
+		return
+	var building_color_wall_nodes := configured_world_building.find_children("WallGeometry", "MeshInstance3D", true, false)
+	var gradient_wall_mesh := building_color_wall_nodes[0] as MeshInstance3D if not building_color_wall_nodes.is_empty() else null
+	var gradient_wall_material := gradient_wall_mesh.material_override as ShaderMaterial if gradient_wall_mesh != null else null
+	var expected_building_primary := Color("#A5AAAE")
+	var expected_building_secondary := Color("#C65B8E")
+	if gradient_wall_material == null or str(configured_world_building.get_meta("building_color_mode", "")) != "GRADIENT" or str(configured_world_building.get_meta("building_color_gradient_direction", "")) != "HORIZONTAL_LEFT_TO_RIGHT" or int(configured_world_building.get_meta("building_color_wall_mesh_count", 0)) != building_color_wall_nodes.size() or not gradient_wall_material.get_shader_parameter("primary_color").is_equal_approx(expected_building_primary) or not gradient_wall_material.get_shader_parameter("secondary_color").is_equal_approx(expected_building_secondary):
+		_fail("World building walls must receive both selected gradient colors through the shared gradient material.")
+		return
+	var gradient_axis: Vector3 = gradient_wall_material.get_shader_parameter("gradient_axis")
+	var gradient_origin: Vector3 = gradient_wall_material.get_shader_parameter("gradient_origin")
+	var gradient_extent := float(gradient_wall_material.get_shader_parameter("gradient_extent"))
+	if not gradient_axis.is_equal_approx(configured_world_building.global_basis.x.normalized()) or not gradient_origin.is_equal_approx(configured_world_building.global_position) or not is_equal_approx(gradient_extent, 12.0):
+		_fail("Building Gradient must run horizontally from the local left edge to the local right edge across the full building width.")
+		return
+	for wall_node in building_color_wall_nodes:
+		var wall_mesh := wall_node as MeshInstance3D
+		if wall_mesh == null or wall_mesh.material_override != gradient_wall_material:
+			_fail("Every generated wall segment, including upper-storey and doorway replacement pieces, must share the building gradient.")
+			return
+	var plain_building_primary := Color("#B08A62")
+	if not bool(configured_world_building.call("apply_building_color_settings", "PLAIN", plain_building_primary, expected_building_secondary)):
+		_fail("World building must also accept Plain wall-color mode.")
+		return
+	var plain_wall_material := gradient_wall_mesh.material_override as StandardMaterial3D
+	if plain_wall_material == null or not plain_wall_material.albedo_color.is_equal_approx(plain_building_primary) or str(configured_world_building.get_meta("building_color_mode", "")) != "PLAIN":
+		_fail("Plain building color must tint the existing PBR wall material while preserving its texture maps.")
+		return
+	if not bool(configured_world_building.call("apply_building_color_settings", "GRADIENT", expected_building_primary, expected_building_secondary)):
+		_fail("World building must be able to restore the horizontal two-color gradient after Plain mode.")
+		return
+	var restored_gradient_wall_material := gradient_wall_mesh.material_override as ShaderMaterial
+	if restored_gradient_wall_material == null or not restored_gradient_wall_material.get_shader_parameter("secondary_color").is_equal_approx(expected_building_secondary):
+		_fail("Gradient color 2 must remain independently applied after changing color modes.")
 		return
 	var first_floor_plan := configured_world_building.get_node_or_null("GeneratedFloors/FloorPlan_01") as Node3D
 	var second_floor_plan := configured_world_building.get_node_or_null("GeneratedFloors/FloorPlan_02") as Node3D
