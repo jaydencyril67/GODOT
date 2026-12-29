@@ -216,6 +216,9 @@ func get_interaction_action() -> String:
 func is_door_open() -> bool:
 	return _door_open
 
+func is_door_animating() -> bool:
+	return is_instance_valid(_door_tween) and _door_tween.is_running()
+
 
 func is_door_enabled() -> bool:
 	return _door_enabled

@@ -2222,8 +2222,13 @@ func _run_building_door_geometry_test() -> bool:
 				var frame_hardware_transform := frame_hardware.global_transform
 				var rear_frame_hardware_transform := rear_frame_hardware.global_transform
 				door.call("set_door_open", true, true, 1)
-				for _physics_step in range(20):
+				for _open_step in range(120):
+					if not bool(door.call("is_door_animating")):
+						break
 					await physics_frame
+				if bool(door.call("is_door_animating")):
+					_fail("BUILDING_DOORS_SMOKE_TEST: Opening animation must complete for both door leaves.")
+					return false
 				if surround.global_transform.origin.distance_to(surround_frame_transform.origin) > 0.001 or frame_hardware.global_transform.origin.distance_to(frame_hardware_transform.origin) > 0.001 or rear_frame_hardware.global_transform.origin.distance_to(rear_frame_hardware_transform.origin) > 0.001:
 					_fail("BUILDING_DOORS_SMOKE_TEST: Imported front and rear frame geometry must remain stationary while the leaves open.")
 					return false
@@ -2235,16 +2240,22 @@ func _run_building_door_geometry_test() -> bool:
 						_fail("BUILDING_DOORS_SMOKE_TEST: Both faces of both leaves must rotate together with their imported hinges.")
 						return false
 				else:
-					if left.position.x >= left_position.x - 0.25 or right.position.x <= right_position.x + 0.25:
-						_fail("BUILDING_DOORS_SMOKE_TEST: Slide mode must move both leaves apart. left_before=%s left_after=%s right_before=%s right_after=%s tween_running=%s." % [str(left_position), str(left.position), str(right_position), str(right.position), str(door.get("_door_tween") != null and door.get("_door_tween").is_running())])
+					if left.position.x >= left_position.x - 0.75 or right.position.x <= right_position.x + 0.75:
+						_fail("BUILDING_DOORS_SMOKE_TEST: Slide mode must move both leaves through their full opening travel.")
+						return false
 						return false
 					if left_front.global_transform.origin.distance_to(left_front_origin) < 0.25 or left_back.global_transform.origin.distance_to(left_back_origin) < 0.25 or right_front.global_transform.origin.distance_to(right_front_origin) < 0.25 or right_back.global_transform.origin.distance_to(right_back_origin) < 0.25:
 						_fail("BUILDING_DOORS_SMOKE_TEST: Front and rear geometry must follow each sliding leaf.")
 						return false
 
 				door.call("set_door_open", false, true)
-				for _close_step in range(42):
+				for _close_step in range(120):
+					if not bool(door.call("is_door_animating")):
+						break
 					await physics_frame
+				if bool(door.call("is_door_animating")):
+					_fail("BUILDING_DOORS_SMOKE_TEST: Closing animation must complete for both door leaves.")
+					return false
 				if left.position.distance_to(left_position) > 0.01 or right.position.distance_to(right_position) > 0.01 or left.quaternion.angle_to(left_rotation) > 0.02 or right.quaternion.angle_to(right_rotation) > 0.02:
 					_fail("BUILDING_DOORS_SMOKE_TEST: Animated closing must restore both imported leaves to their original poses.")
 					return false
