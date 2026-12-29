@@ -309,6 +309,14 @@ func set_door_enabled(should_enable: bool) -> void:
 func set_door_open(should_open: bool, animate: bool = true, swing_side_sign: int = -1) -> void:
 	if should_open and not _door_enabled:
 		return
+	# Capture the real closed pose only when a fully closed door starts opening.
+	# Worksite placement and the first physics sync can adjust prefab transforms;
+	# storing the live pose here guarantees close returns to the visible closed state.
+	if should_open and not _door_open and not _door_animating:
+		_left_closed_position = _left_leaf.position
+		_right_closed_position = _right_leaf.position
+		_left_closed_rotation = _left_leaf.quaternion
+		_right_closed_rotation = _right_leaf.quaternion
 	_door_open = should_open
 	if should_open:
 		_last_open_side_sign = 1 if swing_side_sign >= 0 else -1
