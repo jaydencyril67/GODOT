@@ -38,6 +38,8 @@ const RIGHT_REAR_GEOMETRY_NAMES: Array[String] = [
 
 var _left_hinge: Node3D
 var _right_hinge: Node3D
+var _left_source_transform := Transform3D.IDENTITY
+var _right_source_transform := Transform3D.IDENTITY
 var _door_design := "WOOD"
 var _door_type := "SWING"
 var _door_open := false
@@ -64,6 +66,14 @@ func _ready() -> void:
 		set_door_enabled(false)
 		return
 
+	# AnimatableBody3D synchronises its initial transform with physics on
+	# its first physics tick. Apply the imported pivot poses after that handoff
+	# so Godot cannot restore the prefab's placeholder body positions over them.
+	await get_tree().physics_frame
+	_left_leaf.transform = _left_source_transform
+	_right_leaf.transform = _right_source_transform
+	_left_hinge.transform = Transform3D.IDENTITY
+	_right_hinge.transform = Transform3D.IDENTITY
 	_left_closed_position = _left_leaf.position
 	_right_closed_position = _right_leaf.position
 	_left_closed_rotation = _left_leaf.quaternion
@@ -114,15 +124,16 @@ func _configure_imported_door_rig() -> bool:
 			return false
 		right_rear_geometry.reparent(right_hinge, true)
 
-	# Match each physics owner to the actual imported pivot transform. The GLB
-	# importer may add a wrapper node, so use the pivots' world transforms rather
-	# than assuming their offsets are relative to the outer scene root.
-	_left_leaf.global_transform = left_hinge.global_transform
-	_right_leaf.global_transform = right_hinge.global_transform
+	# Preserve the actual authored pivot poses relative to the door assembly.
+	# GLB import can introduce a wrapper node, so do not assume the pivot offset
+	# is identical to the placeholder physics-body position in the TSCN.
+	var door_world_inverse := global_transform.affine_inverse()
+	_left_source_transform = door_world_inverse * left_hinge.global_transform
+	_right_source_transform = door_world_inverse * right_hinge.global_transform
 	left_hinge.reparent(_left_leaf, true)
 	right_hinge.reparent(_right_leaf, true)
-	# The bodies now own the exact source hinge world transforms; remove any
-	# importer-wrapper residual from the child pivot so its origin is exact.
+	# Each physics owner receives the saved source transform after its first
+	# physics sync; the child hinge then sits exactly at the body rotation origin.
 	left_hinge.transform = Transform3D.IDENTITY
 	right_hinge.transform = Transform3D.IDENTITY
 	_left_hinge = left_hinge
