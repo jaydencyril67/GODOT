@@ -114,8 +114,11 @@ func _configure_imported_door_rig() -> bool:
 			return false
 		right_rear_geometry.reparent(right_hinge, true)
 
-	# Each physics owner is placed at the source hinge origin. Keeping the GLB's
-	# original global transform while reparenting leaves both faces aligned.
+	# Match each physics owner to the actual imported pivot transform. The GLB
+	# importer may add a wrapper node, so use the pivots' world transforms rather
+	# than assuming their offsets are relative to the outer scene root.
+	_left_leaf.global_transform = left_hinge.global_transform
+	_right_leaf.global_transform = right_hinge.global_transform
 	left_hinge.reparent(_left_leaf, true)
 	right_hinge.reparent(_right_leaf, true)
 	_left_hinge = left_hinge
