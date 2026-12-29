@@ -2177,8 +2177,8 @@ func _run_building_door_geometry_test() -> bool:
 						_fail("BUILDING_DOORS_SMOKE_TEST: %s door contains a mesh outside its selected finish texture family (%s)." % [design, str(mesh_node.name)])
 						return false
 
-				# Frame members remain fitted to the full 0.24 m wall, while the
-				# imported leaf geometry stays slim, centred, and overlaps at the seam.
+				# Frame members remain fitted to the full 0.24 m wall. The shared
+				# imported GLB is scaled to the chosen 80 mm visible leaf thickness.
 				var frame := door.get_node_or_null("Frame") as Node3D
 				var jamb := frame.get_node_or_null("LeftJamb") as MeshInstance3D if frame != null else null
 				var header := frame.get_node_or_null("Header") as MeshInstance3D if frame != null else null
@@ -2190,13 +2190,13 @@ func _run_building_door_geometry_test() -> bool:
 				var right_collision := right.get_node_or_null("LeafCollision") as CollisionShape3D
 				var left_collision_box := left_collision.shape as BoxShape3D if left_collision != null else null
 				var right_collision_box := right_collision.shape as BoxShape3D if right_collision != null else null
-				if left_collision_box == null or right_collision_box == null or left_collision_box.size.z > 0.046 or right_collision_box.size.z > 0.046 or absf(left.position.z) > 0.001 or absf(right.position.z) > 0.001:
-					_fail("BUILDING_DOORS_SMOKE_TEST: Both imported leaves need 45 mm maximum colliders and must stay centred in the wall.")
+				if left_collision_box == null or right_collision_box == null or absf(left_collision_box.size.z - 0.08) > 0.001 or absf(right_collision_box.size.z - 0.08) > 0.001 or absf(left.position.z) > 0.001 or absf(right.position.z) > 0.001:
+					_fail("BUILDING_DOORS_SMOKE_TEST: Both imported leaves need centred 80 mm colliders to match the selected leaf thickness.")
 					return false
 				var nominal_panel_depth := geometry_bounds.size.z * visual.scale.z
 				var right_panel_depth := geometry_bounds.size.z * right_visual.scale.z
-				if nominal_panel_depth > 0.046 or nominal_panel_depth < 0.045 or right_panel_depth > 0.046 or right_panel_depth < 0.045:
-					_fail("BUILDING_DOORS_SMOKE_TEST: Shared imported door geometry must remain approximately 46 mm thick.")
+				if absf(nominal_panel_depth - 0.08) > 0.001 or absf(right_panel_depth - 0.08) > 0.001:
+					_fail("BUILDING_DOORS_SMOKE_TEST: Shared imported door geometry must remain approximately 80 mm thick after prefab scaling.")
 					return false
 				var left_panel_inner_edge := left.position.x + visual.position.x + geometry_bounds.position.x + geometry_bounds.size.x
 				var right_panel_inner_edge := right.position.x + right_visual.position.x - geometry_bounds.position.x - geometry_bounds.size.x
