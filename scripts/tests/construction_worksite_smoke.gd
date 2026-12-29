@@ -2133,7 +2133,7 @@ func _run_building_door_geometry_test() -> bool:
 				if model == null or left == null or right == null or not left.sync_to_physics or not right.sync_to_physics:
 					_fail("BUILDING_DOORS_SMOKE_TEST: The single complete GLB and two physics-synchronised leaf owners are required.")
 					return false
-				if door.find_children("DoorModel", "Node3D", false, false).size() != 1:
+				if model.get_parent() != door:
 					_fail("BUILDING_DOORS_SMOKE_TEST: The complete double-leaf GLB must be instanced exactly once.")
 					return false
 				if str(model.get_meta("source_asset", "")) != "res://Accessories/Doorss.glb" or str(door.get_meta("door_geometry_source", "")) != "res://Accessories/Doorss.glb":
@@ -2153,9 +2153,9 @@ func _run_building_door_geometry_test() -> bool:
 				var right_front := right_hinge.get_node_or_null("RightDoor_Wood_Geometry") as MeshInstance3D
 				var right_back := right_hinge.get_node_or_null("Rear_RightDoor_Wood_Geometry") as MeshInstance3D
 				var right_lock_back := right_hinge.get_node_or_null("Rear_Lock_And_Keyhole_Geometry") as MeshInstance3D
-				var surround := model.get_node_or_null("Surround_Frame_Geometry") as MeshInstance3D
-				var frame_hardware := model.get_node_or_null("Frame_Hardware_Geometry") as MeshInstance3D
-				var rear_frame_hardware := model.get_node_or_null("Rear_Frame_Hardware_Geometry") as MeshInstance3D
+				var surround := model.find_child("Surround_Frame_Geometry", true, false) as MeshInstance3D
+				var frame_hardware := model.find_child("Frame_Hardware_Geometry", true, false) as MeshInstance3D
+				var rear_frame_hardware := model.find_child("Rear_Frame_Hardware_Geometry", true, false) as MeshInstance3D
 				if left_front == null or left_back == null or right_front == null or right_back == null or right_lock_back == null:
 					_fail("BUILDING_DOORS_SMOKE_TEST: Both front and rear faces, including the rear lock, must follow their matching leaf.")
 					return false

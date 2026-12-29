@@ -92,8 +92,8 @@ func _get_default_door_scale() -> Vector3:
 
 
 func _configure_imported_door_rig() -> bool:
-	var left_hinge := _door_model.get_node_or_null("LeftDoor_HingePivot") as Node3D
-	var right_hinge := _door_model.get_node_or_null("RightDoor_HingePivot") as Node3D
+	var left_hinge := _door_model.find_child("LeftDoor_HingePivot", true, false) as Node3D
+	var right_hinge := _door_model.find_child("RightDoor_HingePivot", true, false) as Node3D
 	if left_hinge == null or right_hinge == null:
 		push_error("[BuildingDoor] Doorss.glb is missing its authored left/right hinge pivots.")
 		return false
@@ -101,14 +101,14 @@ func _configure_imported_door_rig() -> bool:
 	# The asset contains both faces in the same assembly. Move each rear detail
 	# below its matching front hinge before handing the hinge to its physics body.
 	for geometry_name in LEFT_REAR_GEOMETRY_NAMES:
-		var left_rear_geometry := _door_model.get_node_or_null(geometry_name) as Node3D
+		var left_rear_geometry := _door_model.find_child(geometry_name, true, false) as Node3D
 		if left_rear_geometry == null:
 			push_error("[BuildingDoor] Doorss.glb is missing rear geometry: " + geometry_name)
 			return false
 		left_rear_geometry.reparent(left_hinge, true)
 
 	for geometry_name in RIGHT_REAR_GEOMETRY_NAMES:
-		var right_rear_geometry := _door_model.get_node_or_null(geometry_name) as Node3D
+		var right_rear_geometry := _door_model.find_child(geometry_name, true, false) as Node3D
 		if right_rear_geometry == null:
 			push_error("[BuildingDoor] Doorss.glb is missing rear geometry: " + geometry_name)
 			return false
