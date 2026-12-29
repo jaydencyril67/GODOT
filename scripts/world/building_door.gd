@@ -1,53 +1,131 @@
 extends Node3D
-## Double-leaf architectural door. Each panel owns a physics-synchronised collider.
+## One imported double-leaf assembly with independently animated, physics-synced pivots.
 
 const BASE_OPENING_WIDTH_METRES := 1.5
 const BASE_OPENING_HEIGHT_METRES := 2.1
-const BASE_LEAF_WIDTH_METRES := 0.75
+const DOOR_WALL_DEPTH_METRES := 0.24
+const SOURCE_FRAME_WIDTH_METRES := 2.435
+const SOURCE_FRAME_HEIGHT_METRES := 3.08
+const SOURCE_FRAME_DEPTH_METRES := 0.586
+const SOURCE_HINGE_OFFSET_X_METRES := 1.09
+const SOURCE_LEAF_WIDTH_METRES := 1.075
+const SOURCE_LEAF_HEIGHT_METRES := 2.78
 const DOOR_ANIMATION_SECONDS := 0.65
 const DOOR_VISIBILITY_RANGE_END_METRES := 180.0
 const DOOR_WOOD_MATERIAL: StandardMaterial3D = preload("res://scenes/world/world_wood_gate_material.tres")
 const DOOR_METAL_MATERIAL: StandardMaterial3D = preload("res://scenes/world/world_metal_fence_material.tres")
 const DOOR_GLASS_MATERIAL: StandardMaterial3D = preload("res://scenes/world/world_glass_fence_material.tres")
 
+const LEFT_REAR_GEOMETRY_NAMES: Array[String] = [
+	"Rear_LeftDoor_Hardware_Geometry",
+	"Rear_LeftDoor_Recessed_Panels_Geometry",
+	"Rear_LeftDoor_Raised_Moulding_Geometry",
+	"Rear_LeftDoor_Wood_Geometry",
+]
+const RIGHT_REAR_GEOMETRY_NAMES: Array[String] = [
+	"Rear_Lock_And_Keyhole_Geometry",
+	"Rear_RightDoor_Hardware_Geometry",
+	"Rear_RightDoor_Recessed_Panels_Geometry",
+	"Rear_RightDoor_Raised_Moulding_Geometry",
+	"Rear_RightDoor_Wood_Geometry",
+]
+
+@onready var _door_model: Node3D = $DoorModel
 @onready var _left_leaf: AnimatableBody3D = $LeftLeaf
 @onready var _right_leaf: AnimatableBody3D = $RightLeaf
 @onready var _outside_interaction_target: Area3D = $OutsideInteractionTarget
 @onready var _inside_interaction_target: Area3D = $InsideInteractionTarget
 
+var _left_hinge: Node3D
+var _right_hinge: Node3D
 var _door_design := "WOOD"
 var _door_type := "SWING"
 var _door_open := false
 var _door_enabled := true
 var _door_tween: Tween
-var _left_closed_position := Vector3(-BASE_LEAF_WIDTH_METRES, 0.0, 0.0)
-var _right_closed_position := Vector3(BASE_LEAF_WIDTH_METRES, 0.0, 0.0)
+var _left_closed_position := Vector3(-SOURCE_HINGE_OFFSET_X_METRES, 0.0, 0.0)
+var _right_closed_position := Vector3(SOURCE_HINGE_OFFSET_X_METRES, 0.0, 0.0)
 var _left_closed_rotation := Quaternion(Vector3.UP, 0.0)
-var _right_closed_rotation := Quaternion(Vector3.UP, PI)
+var _right_closed_rotation := Quaternion(Vector3.UP, 0.0)
 var _last_open_side_sign := -1
 
 
 func _ready() -> void:
+	# Size the imported frame to the generated wall opening before the GLB
+	# pivots are transferred to their physics owners.
+	scale = _get_default_door_scale()
 	_left_leaf.sync_to_physics = true
 	_right_leaf.sync_to_physics = true
+	_left_leaf.position = Vector3(-SOURCE_HINGE_OFFSET_X_METRES, 0.0, 0.0)
+	_right_leaf.position = Vector3(SOURCE_HINGE_OFFSET_X_METRES, 0.0, 0.0)
+	_left_leaf.quaternion = Quaternion(Vector3.UP, 0.0)
+	_right_leaf.quaternion = Quaternion(Vector3.UP, 0.0)
+	if not _configure_imported_door_rig():
+		set_door_enabled(false)
+		return
+
 	_left_closed_position = _left_leaf.position
 	_right_closed_position = _right_leaf.position
-	_left_closed_rotation = Quaternion(Vector3.UP, 0.0)
-	_right_closed_rotation = Quaternion(Vector3.UP, PI)
-	_left_leaf.quaternion = _left_closed_rotation
-	_right_leaf.quaternion = _right_closed_rotation
+	_left_closed_rotation = _left_leaf.quaternion
+	_right_closed_rotation = _right_leaf.quaternion
 	_door_open = false
-	set_meta("door_model", "shared_imported_glb_double_leaf_geometry")
-	set_meta("door_geometry_source", "res://Accessories/Doors-v1.glb")
-	set_meta("door_uv_mapping", "dominant_axis_box_projection_metre_scaled")
-	set_meta("door_geometry_dimensions_metres", Vector3(0.77, 2.10, 0.08))
-	set_meta("door_physics_mode", "one_physics_synced_animatable_body_and_collision_shape_per_leaf")
+	set_meta("door_model", "single_imported_double_leaf_glb_with_separate_hinged_physics_owners")
+	set_meta("door_geometry_source", "res://Accessories/Doorss.glb")
+	set_meta("door_geometry_has_baked_texture", false)
+	set_meta("door_geometry_uv_mapping", "authored_glb_texcoord_0")
+	set_meta("door_geometry_dimensions_metres", Vector3(SOURCE_FRAME_WIDTH_METRES, SOURCE_FRAME_HEIGHT_METRES, SOURCE_FRAME_DEPTH_METRES))
+	set_meta("door_physics_mode", "one_physics_synced_animatable_body_per_imported_glb_hinge_pivot")
 	set_meta("door_leaf_count", 2)
 	set_meta("door_open", false)
 	set_meta("door_enabled", true)
 	_configure_door_rendering()
 	_apply_door_materials()
 	set_door_enabled(visible)
+
+
+func _get_default_door_scale() -> Vector3:
+	return Vector3(
+		BASE_OPENING_WIDTH_METRES / SOURCE_FRAME_WIDTH_METRES,
+		BASE_OPENING_HEIGHT_METRES / SOURCE_FRAME_HEIGHT_METRES,
+		DOOR_WALL_DEPTH_METRES / SOURCE_FRAME_DEPTH_METRES
+	)
+
+
+func _configure_imported_door_rig() -> bool:
+	var left_hinge := _door_model.get_node_or_null("LeftDoor_HingePivot") as Node3D
+	var right_hinge := _door_model.get_node_or_null("RightDoor_HingePivot") as Node3D
+	if left_hinge == null or right_hinge == null:
+		push_error("[BuildingDoor] Doorss.glb is missing its authored left/right hinge pivots.")
+		return false
+
+	# The asset contains both faces in the same assembly. Move each rear detail
+	# below its matching front hinge before handing the hinge to its physics body.
+	for geometry_name in LEFT_REAR_GEOMETRY_NAMES:
+		var left_rear_geometry := _door_model.get_node_or_null(geometry_name) as Node3D
+		if left_rear_geometry == null:
+			push_error("[BuildingDoor] Doorss.glb is missing rear geometry: " + geometry_name)
+			return false
+		left_rear_geometry.reparent(left_hinge, true)
+
+	for geometry_name in RIGHT_REAR_GEOMETRY_NAMES:
+		var right_rear_geometry := _door_model.get_node_or_null(geometry_name) as Node3D
+		if right_rear_geometry == null:
+			push_error("[BuildingDoor] Doorss.glb is missing rear geometry: " + geometry_name)
+			return false
+		right_rear_geometry.reparent(right_hinge, true)
+
+	# Each physics owner is placed at the source hinge origin. Keeping the GLB's
+	# original global transform while reparenting leaves both faces aligned.
+	left_hinge.reparent(_left_leaf, true)
+	right_hinge.reparent(_right_leaf, true)
+	_left_hinge = left_hinge
+	_right_hinge = right_hinge
+	_left_hinge.set_meta("door_hinge_side", "LEFT")
+	_right_hinge.set_meta("door_hinge_side", "RIGHT")
+	_door_model.set_meta("source_asset", "res://Accessories/Doorss.glb")
+	_door_model.set_meta("door_assembly_instanced_once", true)
+	set_meta("door_imported_rig_configured", true)
+	return true
 
 
 func configure_dimensions(opening_width_metres: float, opening_height_metres: float, door_design: String = "WOOD", door_type: String = "SWING") -> bool:
@@ -57,7 +135,16 @@ func configure_dimensions(opening_width_metres: float, opening_height_metres: fl
 		return false
 	if normalized_design not in ["WOOD", "METAL", "GLASS"] or normalized_type not in ["SWING", "SLIDE"]:
 		return false
-	scale = Vector3(opening_width_metres / BASE_OPENING_WIDTH_METRES, opening_height_metres / BASE_OPENING_HEIGHT_METRES, 1.0)
+	if _left_hinge == null or _right_hinge == null:
+		return false
+
+	# The complete frame and both leaves are authored in the GLB's metres.
+	# Scale that single assembly to the actual wall opening and wall thickness.
+	scale = Vector3(
+		opening_width_metres / SOURCE_FRAME_WIDTH_METRES,
+		opening_height_metres / SOURCE_FRAME_HEIGHT_METRES,
+		DOOR_WALL_DEPTH_METRES / SOURCE_FRAME_DEPTH_METRES
+	)
 	_door_design = normalized_design
 	_door_type = normalized_type
 	set_meta("door_design", _door_design)
@@ -66,6 +153,7 @@ func configure_dimensions(opening_width_metres: float, opening_height_metres: fl
 	set_meta("door_opening_width_metres", opening_width_metres)
 	set_meta("door_opening_height_metres", opening_height_metres)
 	set_meta("door_motion", "opposing_two_leaf_slide" if _door_type == "SLIDE" else "opposing_double_leaf_swing")
+	set_meta("door_model_scale", scale)
 	_apply_door_materials()
 	return true
 
@@ -89,9 +177,8 @@ func _configure_door_rendering() -> void:
 
 
 func _apply_door_materials() -> void:
-	# A selected door finish owns every visible part of the assembly. This keeps
-	# wood doors entirely wood-textured, metal doors entirely metal-textured,
-	# and glass doors entirely glass-textured, including the frame and details.
+	# Keep the user's finish choice consistent across the complete assembly,
+	# including the detailed surround, both leaf faces, hardware and lockwork.
 	var selected_finish: StandardMaterial3D = DOOR_WOOD_MATERIAL
 	match _door_design:
 		"METAL":
@@ -109,7 +196,7 @@ func _apply_door_materials() -> void:
 		visual.set_meta("door_finish_material", _door_design)
 		assigned_mesh_count += 1
 
-	set_meta("door_material_policy", "shared_glb_geometry_with_selected_finish_texture_set")
+	set_meta("door_material_policy", "selected_worksite_finish_applied_to_single_full_double_leaf_glb")
 	set_meta("door_material_mesh_count", assigned_mesh_count)
 
 
@@ -173,25 +260,28 @@ func set_door_open(should_open: bool, animate: bool = true, swing_side_sign: int
 	set_meta("door_open", _door_open)
 	if is_instance_valid(_door_tween) and _door_tween.is_running():
 		_door_tween.kill()
+
 	var left_target_position := _left_closed_position
 	var right_target_position := _right_closed_position
 	var left_target_rotation := _left_closed_rotation
 	var right_target_rotation := _right_closed_rotation
 	if should_open and _door_type == "SLIDE":
-		left_target_position.x -= BASE_LEAF_WIDTH_METRES
-		right_target_position.x += BASE_LEAF_WIDTH_METRES
+		left_target_position.x -= SOURCE_LEAF_WIDTH_METRES
+		right_target_position.x += SOURCE_LEAF_WIDTH_METRES
 	elif should_open:
+		# The imported pivots face each other already. Opposing signed rotations
+		# swing the two leaves toward the same selected side of the doorway.
 		var opening_angle := PI * 0.5
 		left_target_rotation = Quaternion(Vector3.UP, -float(_last_open_side_sign) * opening_angle)
-		right_target_rotation = Quaternion(Vector3.UP, PI + float(_last_open_side_sign) * opening_angle)
+		right_target_rotation = Quaternion(Vector3.UP, float(_last_open_side_sign) * opening_angle)
+
 	if not animate or not is_inside_tree():
 		_left_leaf.position = left_target_position
 		_right_leaf.position = right_target_position
-		# Match the proven gate path: assign the leaf transforms directly.
-		# AnimatableBody3D with sync_to_physics propagates this pose to physics.
 		_left_leaf.quaternion = left_target_rotation
 		_right_leaf.quaternion = right_target_rotation
 		return
+
 	_door_tween = create_tween()
 	_door_tween.set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
 	_door_tween.set_parallel(true)

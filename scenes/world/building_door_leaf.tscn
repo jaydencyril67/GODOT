@@ -1,18 +1,6 @@
-[gd_scene load_steps=2 format=3]
-
-[ext_resource type="PackedScene" path="res://Accessories/Doors-v1.glb" id="1_shared_door_model"]
+[gd_scene format=3]
 
 [node name="BuildingDoorLeaf" type="Node3D"]
-metadata/scene_authored_geometry = true
-metadata/source_asset = "res://Accessories/Doors-v1.glb"
-metadata/geometry_style = "shared_imported_architectural_door_glb"
-metadata/geometry_has_baked_texture = false
-metadata/geometry_has_generated_uv0 = true
-metadata/geometry_has_generated_normals = true
-metadata/uv_mapping = "dominant_axis_box_projection_metre_scaled"
-metadata/door_leaf_visual_thickness_metres = 0.08
-metadata/door_leaf_nominal_panel_thickness_metres = 0.08
-metadata/door_leaf_structural_profile_thickness_metres = 0.08
-
-[node name="SharedDoorModel" parent="." instance=ExtResource("1_shared_door_model")]
-scale = Vector3(1, 1, 1.746724)
+metadata/legacy_scene = true
+metadata/replaced_by = "res://scenes/world/building_door.tscn"
+metadata/legacy_note = "The complete double-leaf GLB is instanced once by building_door.tscn. This compatibility scene intentionally contains no duplicated door model."

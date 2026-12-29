@@ -2103,6 +2103,7 @@ func _run_building_door_geometry_test() -> bool:
 		return false
 	root.add_child(shell)
 	await process_frame
+
 	for design in ["WOOD", "METAL", "GLASS"]:
 		for door_type in ["SWING", "SLIDE"]:
 			if not bool(shell.call("configure_dimensions", 12.0, 10.0, "SQUARED", room_plan, 2, 0, design, door_type)):
@@ -2113,6 +2114,7 @@ func _run_building_door_geometry_test() -> bool:
 			if doors == null or doors.get_child_count() < 4:
 				_fail("BUILDING_DOORS_SMOKE_TEST: Generated room/exterior openings need door assemblies.")
 				return false
+
 			for node in doors.get_children():
 				var door := node as Node3D
 				if door == null or str(door.get_meta("door_design", "")) != design or str(door.get_meta("door_type", "")) != door_type:
@@ -2120,97 +2122,85 @@ func _run_building_door_geometry_test() -> bool:
 					return false
 				var opening_floor_y := float(door.get_meta("door_floor_elevation_metres", -999.0))
 				if absf(door.position.y - opening_floor_y) > 0.01:
-					_fail("BUILDING_DOORS_SMOKE_TEST: Door frame bottom must align to the doorway floor, not its vertical centre.")
+					_fail("BUILDING_DOORS_SMOKE_TEST: Door assembly must align its imported frame bottom to the doorway floor.")
 					return false
+
+				var model := door.get_node_or_null("DoorModel") as Node3D
 				var left := door.get_node_or_null("LeftLeaf") as AnimatableBody3D
 				var right := door.get_node_or_null("RightLeaf") as AnimatableBody3D
 				var outside := door.get_node_or_null("OutsideInteractionTarget") as Area3D
 				var inside := door.get_node_or_null("InsideInteractionTarget") as Area3D
-				if left == null or right == null or not left.sync_to_physics or not right.sync_to_physics or left.get_node_or_null("LeafCollision") == null or right.get_node_or_null("LeafCollision") == null:
-					_fail("BUILDING_DOORS_SMOKE_TEST: Both leaves must own a physics-synchronised collider.")
+				if model == null or left == null or right == null or not left.sync_to_physics or not right.sync_to_physics:
+					_fail("BUILDING_DOORS_SMOKE_TEST: The single complete GLB and two physics-synchronised leaf owners are required.")
+					return false
+				if door.find_children("DoorModel", "Node3D", false, false).size() != 1:
+					_fail("BUILDING_DOORS_SMOKE_TEST: The complete double-leaf GLB must be instanced exactly once.")
+					return false
+				if str(model.get_meta("source_asset", "")) != "res://Accessories/Doorss.glb" or str(door.get_meta("door_geometry_source", "")) != "res://Accessories/Doorss.glb":
+					_fail("BUILDING_DOORS_SMOKE_TEST: Building doors must load the current Accessories/Doorss.glb asset.")
 					return false
 				if outside == null or inside == null or int(outside.collision_layer) != 8 or int(inside.collision_layer) != 8 or str(outside.get_meta("interaction_type", "")) != "building_door" or str(inside.get_meta("interaction_type", "")) != "building_door":
 					_fail("BUILDING_DOORS_SMOKE_TEST: Doors need inside and outside interaction targets.")
 					return false
-				var visual := left.get_node_or_null("DoorLeafVisual") as Node3D
-				var right_visual := right.get_node_or_null("DoorLeafVisual") as Node3D
-				var door_mesh_nodes := visual.find_children("*", "MeshInstance3D", true, false) if visual != null else []
-				var right_door_mesh_nodes := right_visual.find_children("*", "MeshInstance3D", true, false) if right_visual != null else []
-				if visual == null or right_visual == null or door_mesh_nodes.size() != 1 or right_door_mesh_nodes.size() != 1:
-					_fail("BUILDING_DOORS_SMOKE_TEST: Both leaves must instance the single shared Accessories door GLB mesh.")
+
+				var left_hinge := left.get_node_or_null("LeftDoor_HingePivot") as Node3D
+				var right_hinge := right.get_node_or_null("RightDoor_HingePivot") as Node3D
+				if left_hinge == null or right_hinge == null or left_hinge.get_parent() != left or right_hinge.get_parent() != right:
+					_fail("BUILDING_DOORS_SMOKE_TEST: Each physics owner must animate the matching imported GLB hinge pivot.")
 					return false
-				var shared_mesh_instance := door_mesh_nodes[0] as MeshInstance3D
-				var right_mesh_instance := right_door_mesh_nodes[0] as MeshInstance3D
-				var shared_mesh := shared_mesh_instance.mesh as ArrayMesh if shared_mesh_instance != null else null
-				if shared_mesh == null or right_mesh_instance == null or right_mesh_instance.mesh != shared_mesh or shared_mesh.get_surface_count() != 1:
-					_fail("BUILDING_DOORS_SMOKE_TEST: Both leaves must reuse the exact same imported door mesh resource.")
+				var left_front := left_hinge.get_node_or_null("LeftDoor_Wood_Geometry") as MeshInstance3D
+				var left_back := left_hinge.get_node_or_null("Rear_LeftDoor_Wood_Geometry") as MeshInstance3D
+				var right_front := right_hinge.get_node_or_null("RightDoor_Wood_Geometry") as MeshInstance3D
+				var right_back := right_hinge.get_node_or_null("Rear_RightDoor_Wood_Geometry") as MeshInstance3D
+				var right_lock_back := right_hinge.get_node_or_null("Rear_Lock_And_Keyhole_Geometry") as MeshInstance3D
+				var surround := model.get_node_or_null("Surround_Frame_Geometry") as MeshInstance3D
+				var frame_hardware := model.get_node_or_null("Frame_Hardware_Geometry") as MeshInstance3D
+				var rear_frame_hardware := model.get_node_or_null("Rear_Frame_Hardware_Geometry") as MeshInstance3D
+				if left_front == null or left_back == null or right_front == null or right_back == null or right_lock_back == null:
+					_fail("BUILDING_DOORS_SMOKE_TEST: Both front and rear faces, including the rear lock, must follow their matching leaf.")
 					return false
-				if str(visual.get_meta("source_asset", "")) != "res://Accessories/Doors-v1.glb" or str(visual.get_meta("uv_mapping", "")) != "dominant_axis_box_projection_metre_scaled":
-					_fail("BUILDING_DOORS_SMOKE_TEST: Door prefab must identify the shared GLB and its generated UV layout.")
-					return false
-				var mesh_arrays := shared_mesh.surface_get_arrays(0)
-				var uv_data: PackedVector2Array = mesh_arrays[Mesh.ARRAY_TEX_UV]
-				var normal_data: PackedVector3Array = mesh_arrays[Mesh.ARRAY_NORMAL]
-				if uv_data.is_empty() or normal_data.is_empty() or uv_data.size() != normal_data.size():
-					_fail("BUILDING_DOORS_SMOKE_TEST: Imported GLB must contain populated UV0 coordinates and vertex normals.")
-					return false
-				var geometry_bounds: AABB = shared_mesh.get_aabb()
-				if absf(geometry_bounds.size.x - 0.77) > 0.005 or absf(geometry_bounds.size.y - 2.10) > 0.005 or absf(geometry_bounds.size.z - 0.0458) > 0.001:
-					_fail("BUILDING_DOORS_SMOKE_TEST: Shared imported geometry must fit the 770 x 2100 x 45.8 mm door-leaf envelope.")
+				if surround == null or frame_hardware == null or rear_frame_hardware == null or surround.get_parent() != model or frame_hardware.get_parent() != model or rear_frame_hardware.get_parent() != model:
+					_fail("BUILDING_DOORS_SMOKE_TEST: The complete surround and front/rear frame hardware must remain stationary in the imported assembly.")
 					return false
 
+				var door_mesh_nodes := door.find_children("*", "MeshInstance3D", true, false)
+				if door_mesh_nodes.size() < 21:
+					_fail("BUILDING_DOORS_SMOKE_TEST: The detailed imported assembly must retain all of its source mesh components.")
+					return false
 				var expected_finish_texture := "res://Textures/Wood/1Albedo4.jpg"
 				if design == "METAL":
 					expected_finish_texture = "res://Textures/Metal/1Albedo.jpg"
 				elif design == "GLASS":
 					expected_finish_texture = "res://Textures/Glass/1Albedo.jpg"
-				var leaf_finish_material := shared_mesh_instance.material_override as StandardMaterial3D
-				if leaf_finish_material == null or leaf_finish_material.albedo_texture == null or leaf_finish_material.albedo_texture.resource_path != expected_finish_texture:
-					_fail("BUILDING_DOORS_SMOKE_TEST: %s door must apply its existing PBR finish to the shared imported geometry." % design)
-					return false
-				if design == "GLASS" and leaf_finish_material.transparency != BaseMaterial3D.TRANSPARENCY_ALPHA:
-					_fail("BUILDING_DOORS_SMOKE_TEST: Glass door must retain the existing translucent Glass material.")
-					return false
-
-				# Every frame and leaf mesh uses only the selected finish family.
-				for mesh_node in door.find_children("*", "MeshInstance3D", true, false):
+				for mesh_node in door_mesh_nodes:
 					var finish_mesh := mesh_node as MeshInstance3D
 					var finish_material := finish_mesh.material_override as StandardMaterial3D if finish_mesh != null else null
 					if finish_material == null or finish_material.albedo_texture == null or finish_material.albedo_texture.resource_path != expected_finish_texture:
-						_fail("BUILDING_DOORS_SMOKE_TEST: %s door contains a mesh outside its selected finish texture family (%s)." % [design, str(mesh_node.name)])
+						_fail("BUILDING_DOORS_SMOKE_TEST: %s door must texture every imported frame and leaf component using its configured finish (%s)." % [design, str(mesh_node.name)])
+						return false
+					if design == "GLASS" and finish_material.transparency != BaseMaterial3D.TRANSPARENCY_ALPHA:
+						_fail("BUILDING_DOORS_SMOKE_TEST: Glass doors must retain the translucent Glass PBR material.")
 						return false
 
-				# Frame members remain fitted to the full 0.24 m wall. The shared
-				# imported GLB is scaled to the chosen 80 mm visible leaf thickness.
-				var frame := door.get_node_or_null("Frame") as Node3D
-				var jamb := frame.get_node_or_null("LeftJamb") as MeshInstance3D if frame != null else null
-				var header := frame.get_node_or_null("Header") as MeshInstance3D if frame != null else null
-				var threshold := frame.get_node_or_null("Threshold") as MeshInstance3D if frame != null else null
-				var jamb_box := jamb.mesh as BoxMesh if jamb != null else null
-				var header_box := header.mesh as BoxMesh if header != null else null
-				var threshold_box := threshold.mesh as BoxMesh if threshold != null else null
+				var leaf_mesh := left_front.mesh as ArrayMesh
+				if leaf_mesh == null or leaf_mesh.get_surface_count() == 0:
+					_fail("BUILDING_DOORS_SMOKE_TEST: Imported front leaf must retain its mesh geometry.")
+					return false
+				var mesh_arrays: Array = leaf_mesh.surface_get_arrays(0)
+				var uv_data: PackedVector2Array = mesh_arrays[Mesh.ARRAY_TEX_UV]
+				if uv_data.is_empty():
+					_fail("BUILDING_DOORS_SMOKE_TEST: The new GLB's authored UV0 coordinates must be preserved for PBR texturing.")
+					return false
+
 				var left_collision := left.get_node_or_null("LeafCollision") as CollisionShape3D
 				var right_collision := right.get_node_or_null("LeafCollision") as CollisionShape3D
 				var left_collision_box := left_collision.shape as BoxShape3D if left_collision != null else null
 				var right_collision_box := right_collision.shape as BoxShape3D if right_collision != null else null
-				if left_collision_box == null or right_collision_box == null or absf(left_collision_box.size.z - 0.08) > 0.001 or absf(right_collision_box.size.z - 0.08) > 0.001 or absf(left.position.z) > 0.001 or absf(right.position.z) > 0.001:
-					_fail("BUILDING_DOORS_SMOKE_TEST: Both imported leaves need centred 80 mm colliders to match the selected leaf thickness.")
+				if left_collision_box == null or right_collision_box == null or left_collision_box.size != Vector3(1.075, 2.78, 0.586) or right_collision_box.size != Vector3(1.075, 2.78, 0.586):
+					_fail("BUILDING_DOORS_SMOKE_TEST: Each imported leaf needs a full-height collider matching the sculpted door geometry.")
 					return false
-				# Measure the imported mesh's effective transform inside each leaf prefab.
-				# The GLB scale is authored on its SharedDoorModel child, not on the
-				# outer DoorLeafVisual instance root.
-				var mesh_to_prefab_transform: Transform3D = visual.global_transform.affine_inverse() * shared_mesh_instance.global_transform
-				var right_mesh_to_prefab_transform: Transform3D = right_visual.global_transform.affine_inverse() * right_mesh_instance.global_transform
-				var nominal_panel_depth := geometry_bounds.size.z * mesh_to_prefab_transform.basis.get_scale().z
-				var right_panel_depth := geometry_bounds.size.z * right_mesh_to_prefab_transform.basis.get_scale().z
-				if absf(nominal_panel_depth - 0.08) > 0.001 or absf(right_panel_depth - 0.08) > 0.001:
-					_fail("BUILDING_DOORS_SMOKE_TEST: Shared imported door geometry must remain approximately 80 mm thick after prefab scaling (left=%.4f m, right=%.4f m)." % [nominal_panel_depth, right_panel_depth])
-					return false
-				var left_panel_inner_edge := left.position.x + visual.position.x + geometry_bounds.position.x + geometry_bounds.size.x
-				var right_panel_inner_edge := right.position.x + right_visual.position.x - geometry_bounds.position.x - geometry_bounds.size.x
-				var closed_panel_overlap := (left_panel_inner_edge - right_panel_inner_edge) * door.scale.x
-				if closed_panel_overlap < 0.015 * door.scale.x:
-					_fail("BUILDING_DOORS_SMOKE_TEST: Both shared-geometry leaves must overlap at the centre by at least 15 mm.")
+				if left_hinge.position.length() > 0.02 or right_hinge.position.length() > 0.02:
+					_fail("BUILDING_DOORS_SMOKE_TEST: Imported hinge pivots must sit at their physics body's rotation origin.")
 					return false
 
 				if str(door.call("get_interaction_action")) != "Open":
@@ -2220,45 +2210,55 @@ func _run_building_door_geometry_test() -> bool:
 				var right_position := right.position
 				var left_rotation := left.quaternion
 				var right_rotation := right.quaternion
+				var left_front_axis := left_front.global_transform.basis.x.normalized()
+				var left_back_axis := left_back.global_transform.basis.x.normalized()
+				var right_front_axis := right_front.global_transform.basis.x.normalized()
+				var right_back_axis := right_back.global_transform.basis.x.normalized()
+				var left_front_origin := left_front.global_transform.origin
+				var left_back_origin := left_back.global_transform.origin
+				var right_front_origin := right_front.global_transform.origin
+				var right_back_origin := right_back.global_transform.origin
 				door.call("set_door_open", true, true, 1)
-				# The real interaction uses a physics-tick tween. Allow the synced
-				# AnimatableBody3D transforms to advance before measuring the motion.
 				for _physics_step in range(20):
 					await physics_frame
 				if door_type == "SWING":
-					var left_swing_angle := left_rotation.angle_to(left.quaternion)
-					var right_swing_angle := right_rotation.angle_to(right.quaternion)
-					if left_swing_angle < 0.5 or right_swing_angle < 0.5:
-						_fail("BUILDING_DOORS_SMOKE_TEST: Swing mode must animate both leaves on the physics tick. Left angle=%.3f, right angle=%.3f." % [left_swing_angle, right_swing_angle])
+					if left_rotation.angle_to(left.quaternion) < 0.5 or right_rotation.angle_to(right.quaternion) < 0.5:
+						_fail("BUILDING_DOORS_SMOKE_TEST: Both authentic hinge pivots must swing on the physics tick.")
+						return false
+					if left_front_axis.dot(left_front.global_transform.basis.x.normalized()) > 0.9 or left_back_axis.dot(left_back.global_transform.basis.x.normalized()) > 0.9 or right_front_axis.dot(right_front.global_transform.basis.x.normalized()) > 0.9 or right_back_axis.dot(right_back.global_transform.basis.x.normalized()) > 0.9:
+						_fail("BUILDING_DOORS_SMOKE_TEST: Both faces of both leaves must rotate together with their imported hinges.")
 						return false
 				else:
 					if left.position.x >= left_position.x - 0.25 or right.position.x <= right_position.x + 0.25:
-						_fail("BUILDING_DOORS_SMOKE_TEST: Slide mode must animate both leaves apart on the track.")
+						_fail("BUILDING_DOORS_SMOKE_TEST: Slide mode must move both leaves apart along the doorway track.")
 						return false
+					if left_front.global_transform.origin.distance_to(left_front_origin) < 0.25 or left_back.global_transform.origin.distance_to(left_back_origin) < 0.25 or right_front.global_transform.origin.distance_to(right_front_origin) < 0.25 or right_back.global_transform.origin.distance_to(right_back_origin) < 0.25:
+						_fail("BUILDING_DOORS_SMOKE_TEST: Front and rear geometry must follow each sliding leaf.")
+						return false
+
 				door.call("set_door_open", false, true)
 				for _close_step in range(42):
 					await physics_frame
 				if left.position.distance_to(left_position) > 0.01 or right.position.distance_to(right_position) > 0.01 or left.quaternion.angle_to(left_rotation) > 0.02 or right.quaternion.angle_to(right_rotation) > 0.02:
-					_fail("BUILDING_DOORS_SMOKE_TEST: Animated closing must restore both leaves to their original poses.")
+					_fail("BUILDING_DOORS_SMOKE_TEST: Animated closing must restore both imported leaves to their original poses.")
 					return false
-				if not bool(door.call("toggle_door", Vector3(0,0,1), false)) or str(door.call("get_interaction_action")) != "Close":
-					_fail("BUILDING_DOORS_SMOKE_TEST: Open must change the action label to Close.")
+				if not bool(door.call("toggle_door", Vector3(0, 0, 1), false)) or str(door.call("get_interaction_action")) != "Close":
+					_fail("BUILDING_DOORS_SMOKE_TEST: Opening must change the contextual action label to Close.")
 					return false
-				if not bool(door.call("toggle_door", Vector3(0,0,-1), false)) or str(door.call("get_interaction_action")) != "Open":
-					_fail("BUILDING_DOORS_SMOKE_TEST: Close must restore the Open label.")
+				if not bool(door.call("toggle_door", Vector3(0, 0, -1), false)) or str(door.call("get_interaction_action")) != "Open":
+					_fail("BUILDING_DOORS_SMOKE_TEST: Closing must restore the contextual action label to Open.")
 					return false
 				door.call("set_door_enabled", false)
 				if str(door.call("get_interaction_action")) != "":
 					_fail("BUILDING_DOORS_SMOKE_TEST: Disabled doors must hide their contextual action.")
 					return false
 				door.call("set_door_enabled", true)
+
 	root.remove_child(shell)
 	shell.free()
 	await process_frame
-	print("BUILDING_DOORS_SMOKE_TEST: PASS (three finishes, swing/slide, detailed geometry, physics and interactions)")
+	print("BUILDING_DOORS_SMOKE_TEST: PASS (single double-leaf GLB, both faces, three finish textures, swing/slide, physics and interactions)")
 	return true
-
-
 func _fail(message: String) -> void:
 	push_error("CONSTRUCTION_WORKSITE_SMOKE_TEST: FAIL - " + message)
 	quit(1)
