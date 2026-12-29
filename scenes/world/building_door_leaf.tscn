@@ -10,9 +10,9 @@ metadata/geometry_has_baked_texture = false
 metadata/geometry_has_generated_uv0 = true
 metadata/geometry_has_generated_normals = true
 metadata/uv_mapping = "dominant_axis_box_projection_metre_scaled"
-metadata/door_leaf_visual_thickness_metres = 0.0458
-metadata/door_leaf_nominal_panel_thickness_metres = 0.0458
-metadata/door_leaf_structural_profile_thickness_metres = 0.0458
-metadata/door_leaf_finish_uses_single_texture_set = true
+metadata/door_leaf_visual_thickness_metres = 0.08
+metadata/door_leaf_nominal_panel_thickness_metres = 0.08
+metadata/door_leaf_structural_profile_thickness_metres = 0.08
 
 [node name="SharedDoorModel" parent="." instance=ExtResource("1_shared_door_model")]
+scale = Vector3(1, 1, 1.746724)
