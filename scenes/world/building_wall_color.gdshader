@@ -35,14 +35,14 @@ void fragment() {
 	vec3 base_z = texture(base_color_texture, projection_position.xy).rgb;
 	vec3 triplanar_albedo = base_x * blend_weights.x + base_y * blend_weights.y + base_z * blend_weights.z;
 
-	float rough_x = texture(roughness_texture, projection_position.zy).r;
-	float rough_y = texture(roughness_texture, projection_position.xz).r;
-	float rough_z = texture(roughness_texture, projection_position.xy).r;
+	float rough_x = texture(roughness_texture, projection_position.zy).a;
+	float rough_y = texture(roughness_texture, projection_position.xz).a;
+	float rough_z = texture(roughness_texture, projection_position.xy).a;
 	float triplanar_roughness = rough_x * blend_weights.x + rough_y * blend_weights.y + rough_z * blend_weights.z;
 
-	float ao_x = texture(ao_texture, projection_position.zy).r;
-	float ao_y = texture(ao_texture, projection_position.xz).r;
-	float ao_z = texture(ao_texture, projection_position.xy).r;
+	float ao_x = texture(ao_texture, projection_position.zy).a;
+	float ao_y = texture(ao_texture, projection_position.xz).a;
+	float ao_z = texture(ao_texture, projection_position.xy).a;
 	float triplanar_ao = ao_x * blend_weights.x + ao_y * blend_weights.y + ao_z * blend_weights.z;
 
 	vec3 normal_x = texture(normal_texture, projection_position.zy).rgb * 2.0 - 1.0;
