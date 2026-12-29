@@ -1027,8 +1027,11 @@ func _run_test() -> void:
 	var wall_box := wall_geometry.mesh as BoxMesh
 	var wall_material := wall_box.material as StandardMaterial3D if wall_box != null else null
 	var wall_collision_box := wall_collision_shape.shape as BoxShape3D if wall_collision_shape != null else null
-	if wall_box == null or wall_box.size != Vector3(1.0, 3.6, 0.24) or wall_collision_box == null or wall_collision_box.size != Vector3(1.0, 3.6, 0.24):
-		_fail("Stage-one wall must retain its 3.6 m solid geometry and matching collision.")
+	# The requested 1.07% storey-height reduction changes the original
+	# 3.6 m wall to 3.56148 m; geometry and collision must stay in sync.
+	var expected_wall_dimensions := Vector3(1.0, 3.6 * 0.9893, 0.24)
+	if wall_box == null or wall_box.size.distance_to(expected_wall_dimensions) > 0.001 or wall_collision_box == null or wall_collision_box.size.distance_to(expected_wall_dimensions) > 0.001 or absf(float(wall_segment.get_meta("wall_height_metres", -1.0)) - expected_wall_dimensions.y) > 0.001:
+		_fail("Stage-one wall must retain its 1.07%-reduced 3.56148 m solid geometry, matching collision and height metadata.")
 		return
 	if str(wall_segment.get_meta("geometry_role", "")) != "single_solid_textured_concrete_wall_segment" or not bool(wall_segment.get_meta("textures_applied", false)) or str(wall_segment.get_meta("material", "")) != "res://scenes/world/building_wall_concrete_material.tres":
 		_fail("Stage-one wall must identify its authored concrete material and textured geometry.")
