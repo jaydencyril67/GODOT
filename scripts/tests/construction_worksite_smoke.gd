@@ -2120,6 +2120,13 @@ func _run_building_door_geometry_test() -> bool:
 				if door == null or str(door.get_meta("door_design", "")) != design or str(door.get_meta("door_type", "")) != door_type:
 					_fail("BUILDING_DOORS_SMOKE_TEST: Every opening must receive the selected finish and motion type.")
 					return false
+				for _rig_ready_step in range(4):
+					if bool(door.call("is_door_rig_ready")):
+						break
+					await physics_frame
+				if not bool(door.call("is_door_rig_ready")):
+					_fail("BUILDING_DOORS_SMOKE_TEST: Imported double-leaf rig must finish its first-physics-frame alignment before interaction.")
+					return false
 				var opening_floor_y := float(door.get_meta("door_floor_elevation_metres", -999.0))
 				if absf(door.position.y - opening_floor_y) > 0.01:
 					_fail("BUILDING_DOORS_SMOKE_TEST: Door assembly must align its imported frame bottom to the doorway floor.")

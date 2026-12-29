@@ -45,6 +45,7 @@ var _door_type := "SWING"
 var _door_open := false
 var _door_enabled := true
 var _door_tween: Tween
+var _door_rig_ready := false
 var _left_closed_position := Vector3(-SOURCE_HINGE_OFFSET_X_METRES, 0.0, 0.0)
 var _right_closed_position := Vector3(SOURCE_HINGE_OFFSET_X_METRES, 0.0, 0.0)
 var _left_closed_rotation := Quaternion(Vector3.UP, 0.0)
@@ -91,6 +92,7 @@ func _ready() -> void:
 	_configure_door_rendering()
 	_apply_door_materials()
 	set_door_enabled(visible)
+	_door_rig_ready = true
 
 
 func _get_default_door_scale() -> Vector3:
@@ -229,6 +231,9 @@ func is_door_open() -> bool:
 
 func is_door_animating() -> bool:
 	return is_instance_valid(_door_tween) and _door_tween.is_running()
+
+func is_door_rig_ready() -> bool:
+	return _door_rig_ready
 
 
 func is_door_enabled() -> bool:
