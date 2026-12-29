@@ -1,7 +1,9 @@
 extends Node3D
 
 const MINIMUM_FOOTPRINT_METRES := 5.0
-const WALL_HEIGHT_METRES := 3.6
+const ORIGINAL_WALL_HEIGHT_METRES := 3.6
+const FLOOR_HEIGHT_REDUCTION_FACTOR := 0.9893 # 1.07% lower than the original storey height.
+const WALL_HEIGHT_METRES := ORIGINAL_WALL_HEIGHT_METRES * FLOOR_HEIGHT_REDUCTION_FACTOR
 const WALL_THICKNESS_METRES := 0.24
 const PARTITION_THICKNESS_METRES := 0.12
 const FLOOR_RAISE_HEIGHT_METRES := 0.12
@@ -150,6 +152,7 @@ func configure_dimensions(
 	set_meta("building_depth_metres", depth_metres)
 	set_meta("building_shape", selected_shape)
 	set_meta("wall_height_metres", WALL_HEIGHT_METRES)
+	set_meta("floor_height_reduction_percent", 1.07)
 	set_meta("wall_thickness_metres", WALL_THICKNESS_METRES)
 	set_meta("door_opening_width_metres", DOOR_WIDTH_METRES)
 	set_meta("building_door_design", _selected_door_design)
@@ -325,19 +328,13 @@ func _build_ground_floor_entrance(width_metres: float, depth_metres: float, sele
 		return
 
 	var rooms: Array = room_plan.get("rooms", [])
-	var normalized_layout := ROOM_LAYOUT_CALCULATOR.normalize_layout_type(str(room_plan.get("layout_type", "NO CORRIDOR")))
 	var entrance_room_index := _find_portal_room(rooms, true)
 	var exit_room_index := _find_portal_room(rooms, false)
-	var portal_window_room_indices: Array[int] = []
 	var excluded_portal_room_indices: Array[int] = []
-	if normalized_layout == "NO CORRIDOR":
-		if entrance_room_index >= 0:
-			excluded_portal_room_indices.append(entrance_room_index)
-		if exit_room_index >= 0 and not excluded_portal_room_indices.has(exit_room_index):
-			excluded_portal_room_indices.append(exit_room_index)
-	else:
-		if entrance_room_index >= 0:
-			portal_window_room_indices.append(entrance_room_index)
+	if entrance_room_index >= 0:
+		excluded_portal_room_indices.append(entrance_room_index)
+	if exit_room_index >= 0 and not excluded_portal_room_indices.has(exit_room_index):
+		excluded_portal_room_indices.append(exit_room_index)
 
 	_build_circular_exterior_portal(
 		_circular_wall_segments,
@@ -347,15 +344,8 @@ func _build_ground_floor_entrance(width_metres: float, depth_metres: float, sele
 		CIRCULAR_ENTRANCE_FIRST_SEGMENT,
 		CIRCULAR_ENTRANCE_LAST_SEGMENT,
 		"entrance",
-		normalized_layout == "CORRIDOR" and entrance_room_index >= 0
+		false
 	)
-	var exit_room_needs_its_own_window := (
-		normalized_layout == "CORRIDOR"
-		and exit_room_index >= 0
-		and exit_room_index != entrance_room_index
-	)
-	if exit_room_needs_its_own_window:
-		portal_window_room_indices.append(exit_room_index)
 	_build_circular_exterior_portal(
 		_circular_wall_segments,
 		width_metres,
@@ -364,7 +354,7 @@ func _build_ground_floor_entrance(width_metres: float, depth_metres: float, sele
 		CIRCULAR_EXIT_FIRST_SEGMENT,
 		CIRCULAR_EXIT_LAST_SEGMENT,
 		"exit",
-		exit_room_needs_its_own_window
+		false
 	)
 	_build_circular_exterior_windows(
 		_circular_wall_segments,
@@ -372,7 +362,7 @@ func _build_ground_floor_entrance(width_metres: float, depth_metres: float, sele
 		depth_metres,
 		0.0,
 		room_plan,
-		portal_window_room_indices,
+		[],
 		excluded_portal_room_indices,
 		_get_additional_exterior_door_room_indices(0)
 	)
@@ -676,8 +666,10 @@ func _build_room_partitions(
 	var room_access_door_wall_sections: Array = []
 	var room_requires_exterior_window: Array[bool] = []
 	var room_additional_exterior_door_edges: Array[Dictionary] = []
-	var entrance_room_index := _find_portal_room(room_rectangles, true) if normalized_layout == "NO CORRIDOR" else -1
-	var exit_room_index := _find_portal_room(room_rectangles, false) if normalized_layout == "NO CORRIDOR" else -1
+	# Resolve the two ground-floor portal rooms for both layout types. They
+	# remain windowless whether their access is direct or through a corridor.
+	var entrance_room_index := _find_portal_room(room_rectangles, true)
+	var exit_room_index := _find_portal_room(room_rectangles, false)
 	for _room_index in range(room_count):
 		room_window_counts.append(0)
 		room_access_doors_per_room.append(0)
@@ -772,8 +764,7 @@ func _build_room_partitions(
 			else _room_touches_squared_shell(room, half_width, half_depth)
 		)
 		var is_ground_floor_portal_room := (
-			normalized_layout == "NO CORRIDOR"
-			and is_ground_floor
+			is_ground_floor
 			and (room_index == entrance_room_index or room_index == exit_room_index)
 		)
 		if touches_exterior and not is_ground_floor_portal_room:
@@ -1416,7 +1407,9 @@ func _build_squared_exterior_storey(
 	var floor_index := int(round(floor_y / WALL_HEIGHT_METRES))
 	var additional_exterior_door_edges := _get_additional_exterior_door_edges(floor_index)
 	var excluded_portal_room_indices: Array[int] = []
-	if include_entry_door and ROOM_LAYOUT_CALCULATOR.normalize_layout_type(str(room_plan.get("layout_type", "NO CORRIDOR"))) == "NO CORRIDOR":
+	if include_entry_door:
+		# The two rooms aligned to the south/north portals never receive
+		# windows, including when the corridor layout connects them indirectly.
 		var entrance_room_index := _find_portal_room(room_plan.get("rooms", []), true)
 		var exit_room_index := _find_portal_room(room_plan.get("rooms", []), false)
 		if entrance_room_index >= 0:

@@ -1365,14 +1365,32 @@ func _run_room_window_geometry_test() -> bool:
 		shell.queue_free()
 		return false
 
+	var expected_floor_height_metres := 3.6 * 0.9893
+	var source_wall := shell.get_node_or_null("SquaredWalls/NorthWall") as Node3D
+	var source_wall_geometry := source_wall.get_node_or_null("WallGeometry") as MeshInstance3D if source_wall != null else null
+	var source_wall_mesh := source_wall_geometry.mesh as BoxMesh if source_wall_geometry != null else null
+	var source_wall_collision := source_wall.get_node_or_null("WallCollisionBody/WallCollisionShape") as CollisionShape3D if source_wall != null else null
+	var source_wall_collision_box := source_wall_collision.shape as BoxShape3D if source_wall_collision != null else null
+	var floor_height_geometry_valid := (
+		is_equal_approx(float(shell.get_meta("wall_height_metres", 0.0)), expected_floor_height_metres)
+		and is_equal_approx(float(shell.get_meta("floor_height_reduction_percent", 0.0)), 1.07)
+		and source_wall_mesh != null
+		and is_equal_approx(source_wall_mesh.size.y, expected_floor_height_metres)
+		and source_wall_geometry != null
+		and is_equal_approx(source_wall_geometry.position.y, expected_floor_height_metres * 0.5)
+		and source_wall_collision_box != null
+		and is_equal_approx(source_wall_collision_box.size.y, expected_floor_height_metres)
+		and source_wall_collision != null
+		and is_equal_approx(source_wall_collision.position.y, expected_floor_height_metres * 0.5)
+	)
 	var generated_floors := shell.get_node_or_null("GeneratedFloors") as Node3D
 	var exterior_details := shell.get_node_or_null("GeneratedExteriorDetails") as Node3D
 	var first_floor := generated_floors.get_node_or_null("FloorPlan_01") as Node3D if generated_floors != null else null
 	var second_floor := generated_floors.get_node_or_null("FloorPlan_02") as Node3D if generated_floors != null else null
 	var first_partitions := first_floor.get_node_or_null("RoomPartitions") as Node3D if first_floor != null else null
 	var second_partitions := second_floor.get_node_or_null("RoomPartitions") as Node3D if second_floor != null else null
-	if first_partitions == null or second_partitions == null or exterior_details == null:
-		_fail("BUILDING_ROOM_WINDOWS_SMOKE_TEST: Both floors must expose their real room partitions and exterior wall geometry.")
+	if first_partitions == null or second_partitions == null or exterior_details == null or not floor_height_geometry_valid or not is_equal_approx(second_floor.position.y, expected_floor_height_metres):
+		_fail("BUILDING_ROOM_WINDOWS_SMOKE_TEST: Both floors must expose their real room partitions and exterior wall geometry at the reduced 3.56148 m storey height.")
 		shell.queue_free()
 		return false
 
@@ -1571,39 +1589,76 @@ func _run_room_window_geometry_test() -> bool:
 		return false
 
 	var corridor_layout_cases: Array[String] = ["CORRIDOR"]
-	for test_layout_type in corridor_layout_cases:
-		var test_plan: Dictionary = ROOM_LAYOUT_CALCULATOR.build_plan(
-			20.0,
-			20.0,
-			test_layout_type,
-			4,
-			"SQUARED"
-		)
-		if int(test_plan.get("room_count", 0)) != 4 or str(test_plan.get("corridor_layout", "")) != "STRAIGHT" or not bool(shell.call("configure_dimensions", 20.0, 20.0, "SQUARED", test_plan, 1)):
-			_fail("BUILDING_ROOM_WINDOWS_SMOKE_TEST: %s must generate a four-room plan using the single straight corridor." % test_layout_type)
-			shell.queue_free()
-			return false
-		var test_floor := generated_floors.get_node_or_null("FloorPlan_01") as Node3D
-		var test_partitions := test_floor.get_node_or_null("RoomPartitions") as Node3D if test_floor != null else null
-		var test_corridors := test_floor.get_node_or_null("CorridorSurfaces") as Node3D if test_floor != null else null
-		var test_straight_corridor := test_corridors.get_child(0) as MeshInstance3D if test_corridors != null and test_corridors.get_child_count() == 1 else null
-		var test_corridor_valid := test_straight_corridor != null and is_equal_approx(test_straight_corridor.scale.x, ROOM_LAYOUT_CALCULATOR.CORRIDOR_WIDTH)
-		var test_door_counts: Array = test_partitions.get_meta("room_access_doors_per_room", []) if test_partitions != null else []
-		var test_doors_valid := test_door_counts.size() == 4 and bool(test_partitions.get_meta("room_access_doors_complete", false))
-		test_doors_valid = test_doors_valid and _room_access_doors_use_distinct_wall_sections(test_partitions)
-		for test_door_count in test_door_counts:
-			test_doors_valid = test_doors_valid and int(test_door_count) >= 2
-		var test_door_widths: Array = test_partitions.get_meta("door_opening_widths_metres", []) if test_partitions != null else []
-		var test_door_geometry_valid := not test_door_widths.is_empty()
-		for test_door_width in test_door_widths:
-			test_door_geometry_valid = test_door_geometry_valid and float(test_door_width) >= 0.8
-		if not test_corridor_valid or not test_doors_valid or not test_door_geometry_valid:
-			_fail("BUILDING_ROOM_WINDOWS_SMOKE_TEST: %s must keep one straight corridor and every room must retain at least two real access doorways. Counts: %s." % [test_layout_type, str(test_door_counts)])
-			shell.queue_free()
-			return false
+	var corridor_shape_cases: Array[String] = ["SQUARED", "CIRCULAR"]
+	for test_shape in corridor_shape_cases:
+		for test_layout_type in corridor_layout_cases:
+			var test_plan: Dictionary = ROOM_LAYOUT_CALCULATOR.build_plan(
+				20.0,
+				20.0,
+				test_layout_type,
+				4,
+				test_shape
+			)
+			if int(test_plan.get("room_count", 0)) != 4 or str(test_plan.get("corridor_layout", "")) != "STRAIGHT" or not bool(shell.call("configure_dimensions", 20.0, 20.0, test_shape, test_plan, 1)):
+				_fail("BUILDING_ROOM_WINDOWS_SMOKE_TEST: %s %s must generate a four-room plan using the corridor." % [test_shape, test_layout_type])
+				shell.queue_free()
+				return false
+			var test_floor := generated_floors.get_node_or_null("FloorPlan_01") as Node3D
+			var test_partitions := test_floor.get_node_or_null("RoomPartitions") as Node3D if test_floor != null else null
+			var test_corridors := test_floor.get_node_or_null("CorridorSurfaces") as Node3D if test_floor != null else null
+			var test_corridor_valid := test_corridors != null and test_corridors.get_child_count() > 0
+			if test_shape == "SQUARED":
+				var test_straight_corridor := test_corridors.get_child(0) as MeshInstance3D if test_corridors != null and test_corridors.get_child_count() == 1 else null
+				test_corridor_valid = test_corridor_valid and test_straight_corridor != null and is_equal_approx(test_straight_corridor.scale.x, ROOM_LAYOUT_CALCULATOR.CORRIDOR_WIDTH)
+			elif test_corridors != null:
+				for corridor_piece_value in test_corridors.get_children():
+					var corridor_piece := corridor_piece_value as MeshInstance3D
+					test_corridor_valid = test_corridor_valid and corridor_piece != null and is_equal_approx(corridor_piece.scale.x, ROOM_LAYOUT_CALCULATOR.CORRIDOR_WIDTH)
+			var test_door_counts: Array = test_partitions.get_meta("room_access_doors_per_room", []) if test_partitions != null else []
+			var test_doors_valid := test_door_counts.size() == 4 and bool(test_partitions.get_meta("room_access_doors_complete", false))
+			test_doors_valid = test_doors_valid and _room_access_doors_use_distinct_wall_sections(test_partitions)
+			for test_door_count in test_door_counts:
+				test_doors_valid = test_doors_valid and int(test_door_count) >= 2
+			var test_door_widths: Array = test_partitions.get_meta("door_opening_widths_metres", []) if test_partitions != null else []
+			var test_door_geometry_valid := not test_door_widths.is_empty()
+			for test_door_width in test_door_widths:
+				test_door_geometry_valid = test_door_geometry_valid and float(test_door_width) >= 0.8
+			var test_window_counts: Array = test_partitions.get_meta("room_window_openings_per_room", []) if test_partitions != null else []
+			var test_exterior_requirements: Array = test_partitions.get_meta("room_exterior_window_required_per_room", []) if test_partitions != null else []
+			var test_portal_room_indices: Array[int] = [
+				int(test_partitions.get_meta("entrance_room_index", -1)) if test_partitions != null else -1,
+				int(test_partitions.get_meta("exit_room_index", -1)) if test_partitions != null else -1
+			]
+			var test_windows_valid := (
+				test_window_counts.size() == 4
+				and test_exterior_requirements.size() == 4
+				and test_portal_room_indices[0] >= 0
+				and test_portal_room_indices[1] >= 0
+				and test_portal_room_indices[0] != test_portal_room_indices[1]
+				and bool(test_partitions.get_meta("room_windows_complete", false))
+			)
+			var expected_test_window_count := 0
+			for room_index in range(test_window_counts.size()):
+				var should_have_test_window := bool(test_exterior_requirements[room_index]) and not test_portal_room_indices.has(room_index)
+				if should_have_test_window:
+					expected_test_window_count += 1
+				test_windows_valid = test_windows_valid and int(test_window_counts[room_index]) == (1 if should_have_test_window else 0)
+			test_windows_valid = test_windows_valid and int(test_partitions.get_meta("window_opening_count", -1)) == expected_test_window_count
+			var test_exterior_details := shell.get_node_or_null("GeneratedExteriorDetails") as Node3D
+			test_windows_valid = test_windows_valid and test_exterior_details != null and int(test_exterior_details.get_meta("window_opening_geometry_count", -1)) == expected_test_window_count
+			if test_shape == "CIRCULAR":
+				var test_circular_walls := shell.get_node_or_null("CircularWallSegments") as Node3D
+				var test_generated_room_indices: Array = test_circular_walls.get_meta("circular_exterior_window_room_indices", []) if test_circular_walls != null else []
+				test_windows_valid = test_windows_valid and test_circular_walls != null and int(test_circular_walls.get_meta("circular_portal_window_count", -1)) == 0 and int(test_circular_walls.get_meta("circular_exterior_windows_generated", -1)) == expected_test_window_count
+				for portal_room_index in test_portal_room_indices:
+					test_windows_valid = test_windows_valid and not test_generated_room_indices.has(portal_room_index)
+			if not test_corridor_valid or not test_doors_valid or not test_door_geometry_valid or not test_windows_valid:
+				_fail("BUILDING_ROOM_WINDOWS_SMOKE_TEST: %s %s must keep corridor access, at least two real doors per room, and windows in every eligible room except the two entrance/exit rooms. Door counts: %s; window counts: %s." % [test_shape, test_layout_type, str(test_door_counts), str(test_window_counts)])
+				shell.queue_free()
+				return false
 
 	shell.queue_free()
-	print("BUILDING_ROOM_WINDOWS_SMOKE_TEST: PASS - square and circular Corridor and No Corridor rooms retain at least two real access doorways and the existing one-window-per-shell-room rule.")
+	print("BUILDING_ROOM_WINDOWS_SMOKE_TEST: PASS - square and circular Corridor and No Corridor rooms retain access doors; only ground-floor entrance/exit rooms are windowless.")
 	return true
 
 func _no_corridor_centre_spine_is_complete(room_plan: Dictionary) -> bool:
