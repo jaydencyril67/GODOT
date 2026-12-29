@@ -2159,7 +2159,7 @@ func _run_building_door_geometry_test() -> bool:
 				if left_front == null or left_back == null or right_front == null or right_back == null or right_lock_back == null:
 					_fail("BUILDING_DOORS_SMOKE_TEST: Both front and rear faces, including the rear lock, must follow their matching leaf.")
 					return false
-				if surround == null or frame_hardware == null or rear_frame_hardware == null or surround.get_parent() != model or frame_hardware.get_parent() != model or rear_frame_hardware.get_parent() != model:
+				if surround == null or frame_hardware == null or rear_frame_hardware == null or not model.is_ancestor_of(surround) or not model.is_ancestor_of(frame_hardware) or not model.is_ancestor_of(rear_frame_hardware) or left.is_ancestor_of(surround) or right.is_ancestor_of(surround) or left.is_ancestor_of(frame_hardware) or right.is_ancestor_of(frame_hardware) or left.is_ancestor_of(rear_frame_hardware) or right.is_ancestor_of(rear_frame_hardware):
 					_fail("BUILDING_DOORS_SMOKE_TEST: The complete surround and front/rear frame hardware must remain stationary in the imported assembly.")
 					return false
 
@@ -2218,9 +2218,15 @@ func _run_building_door_geometry_test() -> bool:
 				var left_back_origin := left_back.global_transform.origin
 				var right_front_origin := right_front.global_transform.origin
 				var right_back_origin := right_back.global_transform.origin
+				var surround_frame_transform := surround.global_transform
+				var frame_hardware_transform := frame_hardware.global_transform
+				var rear_frame_hardware_transform := rear_frame_hardware.global_transform
 				door.call("set_door_open", true, true, 1)
 				for _physics_step in range(20):
 					await physics_frame
+				if surround.global_transform.origin.distance_to(surround_frame_transform.origin) > 0.001 or frame_hardware.global_transform.origin.distance_to(frame_hardware_transform.origin) > 0.001 or rear_frame_hardware.global_transform.origin.distance_to(rear_frame_hardware_transform.origin) > 0.001:
+					_fail("BUILDING_DOORS_SMOKE_TEST: Imported front and rear frame geometry must remain stationary while the leaves open.")
+					return false
 				if door_type == "SWING":
 					if left_rotation.angle_to(left.quaternion) < 0.5 or right_rotation.angle_to(right.quaternion) < 0.5:
 						_fail("BUILDING_DOORS_SMOKE_TEST: Both authentic hinge pivots must swing on the physics tick.")
