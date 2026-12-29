@@ -552,7 +552,8 @@ func get_building_configuration() -> Dictionary:
 		"minimum_room_width_metres": ROOM_LAYOUT_CALCULATOR.MINIMUM_ROOM_SIZE.x,
 		"minimum_room_depth_metres": ROOM_LAYOUT_CALCULATOR.MINIMUM_ROOM_SIZE.y,
 		"internal_layout": layout_settings,
-		"corridor_width_metres": ROOM_LAYOUT_CALCULATOR.CORRIDOR_WIDTH if str(layout_settings["layout_type"]) != "NO CORRIDOR" else 0.0
+		"corridor_width_metres": ROOM_LAYOUT_CALCULATOR.CORRIDOR_WIDTH if str(layout_settings["layout_type"]) != "NO CORRIDOR" else 0.0,
+		"building_color": get_building_color_settings()
 	}
 
 
