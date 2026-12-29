@@ -2250,7 +2250,6 @@ func _run_building_door_geometry_test() -> bool:
 					if left.position.x >= left_position.x - 0.75 or right.position.x <= right_position.x + 0.75:
 						_fail("BUILDING_DOORS_SMOKE_TEST: Slide mode must move both leaves through their full opening travel.")
 						return false
-						return false
 					if left_front.global_transform.origin.distance_to(left_front_origin) < 0.25 or left_back.global_transform.origin.distance_to(left_back_origin) < 0.25 or right_front.global_transform.origin.distance_to(right_front_origin) < 0.25 or right_back.global_transform.origin.distance_to(right_back_origin) < 0.25:
 						_fail("BUILDING_DOORS_SMOKE_TEST: Front and rear geometry must follow each sliding leaf.")
 						return false
@@ -2264,7 +2263,7 @@ func _run_building_door_geometry_test() -> bool:
 					_fail("BUILDING_DOORS_SMOKE_TEST: Closing animation must complete for both door leaves.")
 					return false
 				if left.position.distance_to(left_position) > 0.01 or right.position.distance_to(right_position) > 0.01 or left.quaternion.angle_to(left_rotation) > 0.02 or right.quaternion.angle_to(right_rotation) > 0.02:
-					_fail("BUILDING_DOORS_SMOKE_TEST: Closing pose mismatch. left_before=%s left_after=%s right_before=%s right_after=%s left_rotation_delta=%s right_rotation_delta=%s animation_running=%s." % [str(left_position), str(left.position), str(right_position), str(right.position), str(left.quaternion.angle_to(left_rotation)), str(right.quaternion.angle_to(right_rotation)), str(door.call("is_door_animating"))])
+					_fail("BUILDING_DOORS_SMOKE_TEST: Animated closing must restore both imported leaves to their original poses.")
 					return false
 				if not bool(door.call("toggle_door", Vector3(0, 0, 1), false)) or str(door.call("get_interaction_action")) != "Close":
 					_fail("BUILDING_DOORS_SMOKE_TEST: Opening must change the contextual action label to Close.")

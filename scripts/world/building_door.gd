@@ -44,8 +44,17 @@ var _door_design := "WOOD"
 var _door_type := "SWING"
 var _door_open := false
 var _door_enabled := true
-var _door_tween: Tween
+var _door_animating := false
 var _door_rig_ready := false
+var _animation_elapsed := 0.0
+var _animation_left_start_position := Vector3.ZERO
+var _animation_right_start_position := Vector3.ZERO
+var _animation_left_target_position := Vector3.ZERO
+var _animation_right_target_position := Vector3.ZERO
+var _animation_left_start_rotation := Quaternion(Vector3.UP, 0.0)
+var _animation_right_start_rotation := Quaternion(Vector3.UP, 0.0)
+var _animation_left_target_rotation := Quaternion(Vector3.UP, 0.0)
+var _animation_right_target_rotation := Quaternion(Vector3.UP, 0.0)
 var _left_closed_position := Vector3(-SOURCE_HINGE_OFFSET_X_METRES, 0.0, 0.0)
 var _right_closed_position := Vector3(SOURCE_HINGE_OFFSET_X_METRES, 0.0, 0.0)
 var _left_closed_rotation := Quaternion(Vector3.UP, 0.0)
@@ -93,6 +102,26 @@ func _ready() -> void:
 	_apply_door_materials()
 	set_door_enabled(visible)
 	_door_rig_ready = true
+
+
+func _physics_process(delta: float) -> void:
+	if not _door_animating:
+		return
+	_animation_elapsed += delta
+	var progress := clampf(_animation_elapsed / DOOR_ANIMATION_SECONDS, 0.0, 1.0)
+	var eased_progress := 0.5 - 0.5 * cos(progress * PI)
+	if _door_type == "SLIDE":
+		_left_leaf.position = _animation_left_start_position.lerp(_animation_left_target_position, eased_progress)
+		_right_leaf.position = _animation_right_start_position.lerp(_animation_right_target_position, eased_progress)
+	else:
+		_left_leaf.quaternion = _animation_left_start_rotation.slerp(_animation_left_target_rotation, eased_progress)
+		_right_leaf.quaternion = _animation_right_start_rotation.slerp(_animation_right_target_rotation, eased_progress)
+	if progress >= 1.0:
+		_left_leaf.position = _animation_left_target_position
+		_right_leaf.position = _animation_right_target_position
+		_left_leaf.quaternion = _animation_left_target_rotation
+		_right_leaf.quaternion = _animation_right_target_rotation
+		_door_animating = false
 
 
 func _get_default_door_scale() -> Vector3:
@@ -230,7 +259,7 @@ func is_door_open() -> bool:
 	return _door_open
 
 func is_door_animating() -> bool:
-	return is_instance_valid(_door_tween) and _door_tween.is_running()
+	return _door_animating
 
 func is_door_rig_ready() -> bool:
 	return _door_rig_ready
@@ -273,7 +302,7 @@ func set_door_enabled(should_enable: bool) -> void:
 			if target_collision is CollisionShape3D:
 				(target_collision as CollisionShape3D).set_deferred("disabled", not should_enable)
 	set_meta("door_enabled", _door_enabled)
-	if not should_enable and _door_open:
+	if not should_enable and (_door_open or _door_animating):
 		set_door_open(false, false, _last_open_side_sign)
 
 
@@ -284,38 +313,33 @@ func set_door_open(should_open: bool, animate: bool = true, swing_side_sign: int
 	if should_open:
 		_last_open_side_sign = 1 if swing_side_sign >= 0 else -1
 	set_meta("door_open", _door_open)
-	if is_instance_valid(_door_tween) and _door_tween.is_running():
-		_door_tween.kill()
 
-	var left_target_position := _left_closed_position
-	var right_target_position := _right_closed_position
-	var left_target_rotation := _left_closed_rotation
-	var right_target_rotation := _right_closed_rotation
+	_animation_left_target_position = _left_closed_position
+	_animation_right_target_position = _right_closed_position
+	_animation_left_target_rotation = _left_closed_rotation
+	_animation_right_target_rotation = _right_closed_rotation
 	if should_open and _door_type == "SLIDE":
-		left_target_position.x -= SOURCE_LEAF_WIDTH_METRES
-		right_target_position.x += SOURCE_LEAF_WIDTH_METRES
+		_animation_left_target_position.x -= SOURCE_LEAF_WIDTH_METRES
+		_animation_right_target_position.x += SOURCE_LEAF_WIDTH_METRES
 	elif should_open:
-		# The imported pivots face each other already. Opposing signed rotations
-		# swing the two leaves toward the same selected side of the doorway.
+		# Opposed signed rotations swing both leaves toward the selected side.
 		var opening_angle := PI * 0.5
-		left_target_rotation = Quaternion(Vector3.UP, -float(_last_open_side_sign) * opening_angle)
-		right_target_rotation = Quaternion(Vector3.UP, float(_last_open_side_sign) * opening_angle)
+		_animation_left_target_rotation = Quaternion(Vector3.UP, -float(_last_open_side_sign) * opening_angle)
+		_animation_right_target_rotation = Quaternion(Vector3.UP, float(_last_open_side_sign) * opening_angle)
 
 	if not animate or not is_inside_tree():
-		_left_leaf.position = left_target_position
-		_right_leaf.position = right_target_position
-		_left_leaf.quaternion = left_target_rotation
-		_right_leaf.quaternion = right_target_rotation
+		_door_animating = false
+		_left_leaf.position = _animation_left_target_position
+		_right_leaf.position = _animation_right_target_position
+		_left_leaf.quaternion = _animation_left_target_rotation
+		_right_leaf.quaternion = _animation_right_target_rotation
 		return
 
-	_door_tween = create_tween()
-	_door_tween.set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
-	_door_tween.set_parallel(true)
-	_door_tween.set_trans(Tween.TRANS_SINE)
-	_door_tween.set_ease(Tween.EASE_IN_OUT)
-	if _door_type == "SLIDE":
-		_door_tween.tween_property(_left_leaf, "position", left_target_position, DOOR_ANIMATION_SECONDS)
-		_door_tween.tween_property(_right_leaf, "position", right_target_position, DOOR_ANIMATION_SECONDS)
-	else:
-		_door_tween.tween_property(_left_leaf, "quaternion", left_target_rotation, DOOR_ANIMATION_SECONDS)
-		_door_tween.tween_property(_right_leaf, "quaternion", right_target_rotation, DOOR_ANIMATION_SECONDS)
+	# Drive the physics-synchronised bodies directly from the physics tick.
+	# This makes both leaves move together and avoids Tween/physics hand-off drift.
+	_animation_elapsed = 0.0
+	_animation_left_start_position = _left_leaf.position
+	_animation_right_start_position = _right_leaf.position
+	_animation_left_start_rotation = _left_leaf.quaternion
+	_animation_right_start_rotation = _right_leaf.quaternion
+	_door_animating = true
