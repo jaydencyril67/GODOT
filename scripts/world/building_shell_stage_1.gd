@@ -40,6 +40,8 @@ const WALL_SEGMENT_SCENE: PackedScene = preload("res://scenes/world/building_wal
 const GLASS_WINDOW_SCENE: PackedScene = preload("res://scenes/world/building_glass_window.tscn")
 const BUILDING_DOOR_SCENE: PackedScene = preload("res://scenes/world/building_door.tscn")
 const ROOM_LAYOUT_CALCULATOR := preload("res://scripts/world/building_room_layout.gd")
+const BUILDING_WALL_BASE_MATERIAL: StandardMaterial3D = preload("res://scenes/world/building_wall_concrete_material.tres")
+const BUILDING_WALL_COLOR_SHADER: Shader = preload("res://scenes/world/building_wall_color.gdshader")
 
 @onready var _squared_walls: Node3D = $SquaredWalls
 @onready var _circular_wall_segments: Node3D = $CircularWallSegments
@@ -68,7 +70,10 @@ func configure_dimensions(
 	floor_count: int = 1,
 	floor_design_index: int = 0,
 	door_design: String = "WOOD",
-	door_type: String = "SWING"
+	door_type: String = "SWING",
+	building_color_mode: String = "PLAIN",
+	building_primary_color: Color = Color("#D8D1C4"),
+	building_secondary_color: Color = Color("#657E9B")
 ) -> bool:
 	if width_metres < MINIMUM_FOOTPRINT_METRES or depth_metres < MINIMUM_FOOTPRINT_METRES:
 		return false
@@ -77,6 +82,10 @@ func configure_dimensions(
 	var selected_floor_design_index := clampi(floor_design_index, 0, FLOOR_TILE_MATERIALS.size() - 1)
 	var normalized_door_design := door_design.strip_edges().to_upper()
 	var normalized_door_type := door_type.strip_edges().to_upper()
+	var normalized_building_color_mode := building_color_mode.strip_edges().to_upper()
+	if normalized_building_color_mode not in ["PLAIN", "GRADIENT"]:
+		push_warning("[BuildingShell] Unsupported building color mode: " + building_color_mode)
+		return false
 	if normalized_door_design not in ["WOOD", "METAL", "GLASS"] or normalized_door_type not in ["SWING", "SLIDE"]:
 		push_warning("[BuildingShell] Unsupported door design or opening type: %s / %s" % [door_design, door_type])
 		return false
@@ -167,6 +176,60 @@ func configure_dimensions(
 		"building_shell_type",
 		"squared_exterior_with_generated_floor_plans" if selected_shape == "SQUARED" else "elliptical_exterior_with_generated_floor_plans"
 	)
+	if not apply_building_color_settings(normalized_building_color_mode, building_primary_color, building_secondary_color):
+		return false
+	return true
+
+
+func apply_building_color_settings(mode: String, primary_color: Color, secondary_color: Color) -> bool:
+	var normalized_mode := mode.strip_edges().to_upper()
+	if normalized_mode not in ["PLAIN", "GRADIENT"]:
+		push_warning("[BuildingShell] Unsupported building color mode: " + mode)
+		return false
+
+	# Every authored and cutaway wall segment keeps the same concrete PBR maps.
+	# A per-building override changes only its tint, and the gradient shader is
+	# shared by all wall pieces so its transition never restarts at a doorway.
+	var wall_geometry_nodes := find_children("WallGeometry", "MeshInstance3D", true, false)
+	if wall_geometry_nodes.is_empty():
+		push_warning("[BuildingShell] No wall geometry was found for the selected building color.")
+		return false
+
+	var selected_material: Material
+	if normalized_mode == "PLAIN":
+		var tinted_material := BUILDING_WALL_BASE_MATERIAL.duplicate() as StandardMaterial3D
+		if tinted_material == null:
+			push_error("[BuildingShell] Could not duplicate the authored concrete PBR wall material.")
+			return false
+		tinted_material.albedo_color = Color(primary_color.r, primary_color.g, primary_color.b, 1.0)
+		selected_material = tinted_material
+	else:
+		var gradient_material := ShaderMaterial.new()
+		gradient_material.shader = BUILDING_WALL_COLOR_SHADER
+		gradient_material.set_shader_parameter("base_color_texture", BUILDING_WALL_BASE_MATERIAL.albedo_texture)
+		gradient_material.set_shader_parameter("normal_texture", BUILDING_WALL_BASE_MATERIAL.normal_texture)
+		gradient_material.set_shader_parameter("roughness_texture", BUILDING_WALL_BASE_MATERIAL.roughness_texture)
+		gradient_material.set_shader_parameter("ao_texture", BUILDING_WALL_BASE_MATERIAL.ao_texture)
+		gradient_material.set_shader_parameter("primary_color", Color(primary_color.r, primary_color.g, primary_color.b, 1.0))
+		gradient_material.set_shader_parameter("secondary_color", Color(secondary_color.r, secondary_color.g, secondary_color.b, 1.0))
+		gradient_material.set_shader_parameter("gradient_origin", global_position)
+		gradient_material.set_shader_parameter("gradient_axis", global_basis.x.normalized())
+		gradient_material.set_shader_parameter("gradient_extent", maxf(float(get_meta("building_width_metres", MINIMUM_FOOTPRINT_METRES)), MINIMUM_FOOTPRINT_METRES))
+		gradient_material.set_shader_parameter("texture_scale", BUILDING_WALL_BASE_MATERIAL.uv1_scale.x)
+		gradient_material.set_shader_parameter("normal_strength", BUILDING_WALL_BASE_MATERIAL.normal_scale)
+		gradient_material.set_shader_parameter("base_roughness", BUILDING_WALL_BASE_MATERIAL.roughness)
+		selected_material = gradient_material
+
+	for wall_node in wall_geometry_nodes:
+		var wall_geometry := wall_node as MeshInstance3D
+		if wall_geometry != null:
+			wall_geometry.material_override = selected_material
+
+	set_meta("building_color_mode", normalized_mode)
+	set_meta("building_color_primary", Color(primary_color.r, primary_color.g, primary_color.b, 1.0))
+	set_meta("building_color_secondary", Color(secondary_color.r, secondary_color.g, secondary_color.b, 1.0))
+	set_meta("building_color_gradient_direction", "HORIZONTAL_LEFT_TO_RIGHT" if normalized_mode == "GRADIENT" else "NONE")
+	set_meta("building_color_wall_mesh_count", wall_geometry_nodes.size())
 	return true
 
 
