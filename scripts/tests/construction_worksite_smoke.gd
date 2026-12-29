@@ -2236,7 +2236,7 @@ func _run_building_door_geometry_test() -> bool:
 						return false
 				else:
 					if left.position.x >= left_position.x - 0.25 or right.position.x <= right_position.x + 0.25:
-						_fail("BUILDING_DOORS_SMOKE_TEST: Slide mode must move both leaves apart along the doorway track.")
+						_fail("BUILDING_DOORS_SMOKE_TEST: Slide mode must move both leaves apart. left_before=%s left_after=%s right_before=%s right_after=%s tween_running=%s." % [str(left_position), str(left.position), str(right_position), str(right.position), str(door.get("_door_tween") != null and door.get("_door_tween").is_running())])
 						return false
 					if left_front.global_transform.origin.distance_to(left_front_origin) < 0.25 or left_back.global_transform.origin.distance_to(left_back_origin) < 0.25 or right_front.global_transform.origin.distance_to(right_front_origin) < 0.25 or right_back.global_transform.origin.distance_to(right_back_origin) < 0.25:
 						_fail("BUILDING_DOORS_SMOKE_TEST: Front and rear geometry must follow each sliding leaf.")
