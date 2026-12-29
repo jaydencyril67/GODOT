@@ -68,6 +68,10 @@ func place_building_on_plot(
 	var requested_floors := clampi(int(build_configuration.get("floor_count", 1)), 1, 30)
 	var requested_floor_design_index := clampi(int(build_configuration.get("floor_design_index", 0)), 0, 2)
 	var requested_floor_design: String = ["Floor 1", "Floor 2", "Floor 3"][requested_floor_design_index]
+	var requested_building_color: Dictionary = build_configuration.get("building_color", {})
+	var requested_building_color_mode := str(requested_building_color.get("mode", "PLAIN"))
+	var requested_primary_color: Color = requested_building_color.get("primary_color", Color("#D8D1C4"))
+	var requested_secondary_color: Color = requested_building_color.get("secondary_color", Color("#657E9B"))
 	var room_plan: Dictionary = ROOM_LAYOUT_CALCULATOR.build_plan(
 		width_metres,
 		depth_metres,
@@ -103,7 +107,10 @@ func place_building_on_plot(
 		requested_floors,
 		requested_floor_design_index,
 		str(build_configuration.get("door_design", "WOOD")),
-		str(build_configuration.get("door_type", "SWING"))
+		str(build_configuration.get("door_type", "SWING")),
+		requested_building_color_mode,
+		requested_primary_color,
+		requested_secondary_color
 	)):
 		building.queue_free()
 		push_error("[BuildingConstruction] The building wall and room-layout assembly rejected the approved configuration.")
@@ -123,6 +130,10 @@ func place_building_on_plot(
 	building.set_meta("building_floor_design", requested_floor_design)
 	building.set_meta("building_door_design", str(build_configuration.get("door_design", "WOOD")).to_upper())
 	building.set_meta("building_door_type", str(build_configuration.get("door_type", "SWING")).to_upper())
+	building.set_meta("building_color_mode", requested_building_color_mode.strip_edges().to_upper())
+	building.set_meta("building_color_primary", requested_primary_color)
+	building.set_meta("building_color_secondary", requested_secondary_color)
+	building.set_meta("building_color_gradient_direction", "HORIZONTAL_LEFT_TO_RIGHT" if requested_building_color_mode.strip_edges().to_upper() == "GRADIENT" else "NONE")
 	building.set_meta("floor_raise_height_metres", 0.12)
 	building.set_meta("minimum_room_dimensions_metres", Vector2(MINIMUM_ROOM_WIDTH_METRES, MINIMUM_ROOM_DEPTH_METRES))
 	building.set_meta("corridor_width_metres", float(build_configuration.get("corridor_width_metres", ROOM_LAYOUT_CALCULATOR.CORRIDOR_WIDTH)))
